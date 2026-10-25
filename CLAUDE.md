@@ -152,7 +152,8 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 - [ ] T5 Maze engine + tests (backtracker + Wilson, BFS solution)
 - [ ] T6 Web Worker wrapper + progress reporting
 - [ ] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
-- [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS)
+- [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS),
+  following `DESIGN.md`
 - [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11 Word search single-page generator page
@@ -162,6 +163,13 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 - [ ] T15 Book builder: front matter, solutions section, PDF export
 - [ ] T16 Book builder UI
 - [ ] T17 Legal pages, About, Contact, consent banner integration point, sitemap, robots
+
+## Visual design
+
+`DESIGN.md` (repo root, from the owner) is the source of truth for all UI: a Vercel-style
+Geist system (ink #171717 on #fafafa canvas, hairline borders, Geist Sans/Mono, black
+pills for CTAs, 6px controls). Follow its tokens; borrow the style only, never Vercel's
+name, logo or wordmark. Geist is SIL OFL, so it also fits the PDF font rule.
 
 ## Pending decisions
 
@@ -187,7 +195,8 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 ## Gotchas
 
 - Tailwind scans every non-gitignored file for classes. `.agents/` and `docs/` are excluded
-  with `@source not` in `global.css`; exclude any new non-site folder that holds HTML/MD.
+  (and `DESIGN.md`) with `@source not` in `global.css`; exclude any new non-site folder
+  that holds HTML/MD.
 - `.agents/skills/tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (local
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.

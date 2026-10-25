@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Keep Tailwind's class scanner out of agent skills and planning docs. */
+@source not "../../.agents";
+@source not "../../docs";

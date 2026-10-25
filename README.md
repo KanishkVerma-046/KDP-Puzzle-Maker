@@ -1,46 +1,58 @@
-# Astro Starter Kit: Basics
+# KDP Puzzle Maker
+
+A free, open-source website that builds print-ready puzzle book interiors (word search,
+sudoku, mazes) for Amazon KDP. No accounts, no paywall, no AI: every puzzle comes from a
+seeded algorithm and is generated in your browser.
+
+> **Status:** early development. Nothing is usable yet.
+
+## The puzzles you generate are yours
+
+Puzzles and PDFs you generate are free to use for **any purpose, including commercial use**:
+KDP books, Etsy printables, classroom materials, client work. No attribution is required
+(a mention is appreciated). Puzzles are random and not guaranteed to be exclusive. You are
+responsible for meeting KDP's guidelines. The tool is provided as is, so always check a
+printed proof copy before publishing.
+
+## Stack
+
+- [Astro](https://astro.build) (static output) + [Tailwind CSS 4](https://tailwindcss.com) + TypeScript (strict)
+- [Vitest](https://vitest.dev) for tests
+- [pdf-lib](https://pdf-lib.js.org) for vector PDFs with embedded SIL OFL fonts (coming soon)
+- Hosted on Cloudflare Pages. No backend, database or secrets.
+
+## Getting started
+
+Requires Node.js 24 LTS (see `.nvmrc`; Astro needs at least 22.23.4).
 
 ```sh
-npm create astro@latest -- --template basics
+npm install
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+| Command              | What it does                                  |
+| :------------------- | :-------------------------------------------- |
+| `npm run dev`        | Start the dev server at `localhost:4321`      |
+| `npm run build`      | Build the static site to `./dist/`            |
+| `npm run preview`    | Preview the production build locally          |
+| `npm run check`      | Type-check `.astro` and `.ts` files           |
+| `npm test`           | Run the test suite once                       |
+| `npm run test:watch` | Run tests in watch mode                       |
 
-## 🚀 Project Structure
+## Running your own copy
 
-Inside of your Astro project, you'll see the following folders and files:
+Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublisherId`
+(ads stay off while it is `null`).
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
+## Licenses
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+| Part | License |
+| :--- | :------ |
+| Website app (this repo) | [AGPL-3.0](LICENSE) |
+| Puzzle engines (`src/lib/puzzles`, to be published on npm) | MIT (planned) |
+| Word lists (`data/wordlists`) and guide content (`src/content`) | CC BY 4.0 |
+| Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
 
-## 🧞 Commands
+## Contributing
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+See [CONTRIBUTING.md](CONTRIBUTING.md).

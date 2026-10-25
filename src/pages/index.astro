@@ -1,11 +1,14 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from '@layouts/Layout.astro';
+import { site } from '@config/site';
 ---
 
-<Layout>
-	<Welcome />
+<Layout description="Free, open-source puzzle book generator for Amazon KDP.">
+  <main class="mx-auto max-w-2xl p-6">
+    <h1 class="text-3xl font-bold">{site.name}</h1>
+    <p class="mt-4">
+      A free, open-source generator for print-ready word search, sudoku and maze books.
+      Under construction.
+    </p>
+  </main>
 </Layout>

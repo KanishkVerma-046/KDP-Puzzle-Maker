@@ -26,3 +26,7 @@ pnpm-debug.log*
 # per-machine symlinks into .agents/skills
 .factory/
 .kilocode/
+
+# Tailwind docs snapshot (source-available license, keep local only)
+.agents/skills/tailwind-4-docs/references/docs/
+.agents/skills/tailwind-4-docs/references/docs-index.tsx

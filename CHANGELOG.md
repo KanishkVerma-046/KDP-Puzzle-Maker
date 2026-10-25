@@ -21,3 +21,9 @@ Policy (see `docs/engines.md`):
   Grid-only words (ASS, RAPE, …) are now refilled when filler spells them, which
   changes some grids made before this release with the default blocklist.
 - Accented letters are folded to A–Z (Café → CAFE) instead of rejected.
+
+## Sudoku
+
+### outputVersion 1 (2026-10-25)
+
+- First release: 9×9, rotational or no symmetry, four technique bands.

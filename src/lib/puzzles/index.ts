@@ -1,4 +1,5 @@
 // Public API of the puzzles package (planned MIT npm package).
 export { createRng, hashString, seedToUint32 } from './rng';
 export type { Rng, Seed } from './rng';
+export * from './sudoku';
 export * from './wordsearch';

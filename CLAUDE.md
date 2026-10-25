@@ -71,6 +71,7 @@ CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and 
 src/config/site.ts      site name, URL, repoUrl, adsensePublisherId (null = ads off)
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
+src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
 src/lib/kdp/            KDP rules module (single source of truth)
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        Web Worker wrappers
@@ -130,8 +131,8 @@ Claude Docs and Google Drive are not used.
 ## Task checklist
 
 - [x] T1 Foundation · T2 Seeded RNG + test helpers · T3 Word search engine + tests
-- [ ] **T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating) ← current**
-- [ ] T5 Maze engine + tests (backtracker + Wilson, BFS solution)
+- [x] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
+- [ ] **T5 Maze engine + tests (backtracker + Wilson, BFS solution) ← current**
 - [ ] T6 Web Worker wrapper + progress reporting
 - [ ] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
 - [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS)
@@ -154,6 +155,8 @@ Neutral token names; never a third-party brand's name, logo or wordmark.
 
 - Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
+- Sudoku hard band is the slowest (~1 in 194 attempts, ~0.3 s/puzzle): keep, or add
+  X-wing-level techniques (skyscraper, 2-string kite) to hard. See `docs/engines.md`.
 
 ## Gotchas
 

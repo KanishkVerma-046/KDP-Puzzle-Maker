@@ -84,3 +84,68 @@ Decisions:
   redrawn, max 100 passes, then throw; one made only of placed letters restarts
   placement. The golden test uses an empty custom blocklist, so new blocklist versions
   cannot change it.
+
+## Sudoku (`sudoku/`)
+
+```ts
+generateSudoku({
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert', seed,
+  symmetry? = 'rotational' | 'none', maxAttempts? = 5000,
+}) → {
+  puzzle: number[81], solution: number[81],   // row-major, 0 = empty
+  rating: { difficulty, score, clueCount, techniques: Record<Technique, number> },
+  seed, settings: { difficulty, symmetry, maxAttempts }, outputVersion, attempts,
+}
+```
+
+- `solveSudoku(puzzle)` → solution (answer keys); throws on 0 or 2+ solutions.
+- `countSolutions(puzzle, limit = 2)` → 0 (conflicting/unsolvable), 1, or up to `limit`.
+- `ratePuzzle(puzzle)` → rating, or null if the techniques below cannot finish it.
+- `verifySudoku(result)` → `{ ok, problems }`: valid full solution, givens match it,
+  exactly one solution, re-rating equals the stored rating, band = requested
+  difficulty, clue count ≥ `MIN_CLUES`, givens symmetric if requested.
+- `sudokuToString(grid)` / `sudokuFromString(s)`: 81 characters, '.' (or '0' when
+  reading) for empty, whitespace ignored. Also `SUDOKU_TECHNIQUES` (name, band, weight),
+  `SUDOKU_DIFFICULTIES`, `MIN_CLUES`, `geometry(size)`, `SUDOKU_9X9`.
+- Size: every function takes the layout from one `SudokuSize { boxRows, boxCols }`
+  (`geometry.ts`, digits = boxRows × boxCols, ≤ 16, bitmask candidates). Only 9×9 is
+  generated and tested; 4×4, 6×6, 16×16 are Phase 2 (`generateSudoku` has no size
+  option yet).
+
+### Technique bands
+
+The rater solves like a person: each step takes the easiest technique that makes
+progress (one placement or one set of eliminations), in this order. Difficulty is the
+band of the hardest technique used.
+
+| Band | Techniques (score weight per step) |
+|---|---|
+| Easy | hidden single (1), naked single (2) |
+| Medium | pointing pair/triple (6), box-line reduction (6), naked pair (8), hidden pair (10) |
+| Hard | naked triple (15), hidden triple (18), X-wing (20) |
+| Expert | swordfish (30), XY-wing (30), XYZ-wing (35) |
+
+`score` = Σ step weight + a scarcity bonus per step (3 if no single move was open,
+2 if one, 1 if two, 0 if three or more), so puzzles also sort by how often the solver
+had a single way forward. Use it to order puzzles within a band.
+
+Decisions:
+
+- Generation per attempt (`fork('attempt-N')`): fill a full grid by randomized
+  backtracking (reading order, shuffled digits); shuffle removal groups (180° pairs,
+  centre alone, or single cells with `symmetry: 'none'`); remove each group, keeping it
+  only if `countSolutions` stays 1 and the puzzle is still solvable with techniques up
+  to the target band, never below `MIN_CLUES` (easy 36, medium 28, hard/expert 17).
+  Then rate; accept if the band equals the target, else next attempt.
+- The band ceiling during removal means puzzles never need guessing or techniques
+  beyond expert, and easy/medium never overshoot. It also guarantees uniqueness on its
+  own (a full logical solve proves it), so the `countSolutions` check is a second guard.
+- Measured hit rates per attempt (rotational): easy 1/1, medium ~1/11, hard ~1/194,
+  expert ~1/14. Hard is rarest: puzzles stuck after the medium techniques usually need
+  an expert one too. Each attempt costs ~1.6 ms, so hard averages ~0.3 s.
+  `maxAttempts` defaults to 5000 so hard effectively never hits the cap.
+- `attempts` (which attempt succeeded) is in the result for progress reporting and
+  tuning; it is deterministic.
+- Hidden singles and the scarcity scan use allocation-free once/twice bitmasks per unit
+  (5× faster rating than per-digit position arrays).
+- Golden test: one fixed seed per difficulty → exact puzzle string.

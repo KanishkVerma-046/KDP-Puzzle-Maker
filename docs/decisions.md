@@ -123,3 +123,58 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   time `Astro.url.pathname` ends in `.html`, so canonical URLs and the header's current
   page go through `routePath()` (`src/config/routes.ts`).
 - No PRODUCT.md: CLAUDE.md, DESIGN.md and `docs/product-plan.md` hold the product context.
+- Interactive tools are Preact islands (architecture, before T8b). Generators, calculators
+  and the book builder are Preact components with `@preact/signals` for state, added with
+  `astro add preact` (@astrojs/preact 6, Preact 11). Rules:
+  - Anything that can appear inside a tool (buttons, form controls, segmented control,
+    callout, progress bar, badge, card, icons) is written once as Preact `.tsx` in
+    `src/components/ui/`. On static pages it renders without a client directive and ships
+    no JS; inside a tool it is part of the hydrated island. No duplicate Astro versions
+    (`Icon.astro` was replaced by `ui/Icon.tsx`; home and 404 CTAs use `Button`).
+  - Purely static, page-level pieces stay `.astro`: layouts, Breadcrumbs, AdSlot, FAQ,
+    ToolLayout, Prose.
+  - Tools hydrate with `client:visible` or `client:idle` unless they must be interactive
+    at once. Settings and preview can be separate islands sharing state through signals in
+    a module, since ToolLayout puts them in separate slots.
+- UI components (T8b):
+  - ids are explicit props (Field, Checkbox, Switch, ProgressBar; radio sets derive ids
+    from `name`). `useId` is not used: every Preact component rendered from an .astro file
+    is its own root, so generated ids would repeat across a page.
+  - Field passes id, aria-describedby (hint, then error) and aria-invalid to its control
+    through Preact context. In an .astro file, a Preact component's children render as
+    separate slot HTML outside that context, so Field compositions on static pages live in
+    a `.tsx` component (as the style guide's `FormSpecimens.tsx` does). axe caught this.
+  - "Required" is a visible word next to the label (aria-hidden; the control's `required`
+    attribute informs assistive tech), not an asterisk.
+  - Checkbox, radio and switch outlines use `mute` (≥ 3:1 against the surface, WCAG 1.4.11);
+    text inputs keep DESIGN.md's light `border`, darkening on hover. Disabled labels use
+    `faint` (WCAG exempts inactive controls); readouts beside a disabled control (Range
+    output, units) stay `mute`, because axe doesn't count them as part of the control.
+  - SegmentedControl: visually hidden native radios; the chosen segment is filled with ink
+    via `has-checked`, so it is right before hydration and with JS off. Focus ring on the
+    segment via a `focus-ring` utility.
+  - Button `loading`: keeps colours and width (label kept but transparent, spinner on top),
+    `aria-disabled` instead of `disabled` so focus stays, clicks ignored, and a status
+    region (rendered only on buttons given a `loading` prop) announces `loadingText`.
+  - ProgressBar takes `{ done, total }` from createPuzzleClient's onProgress as is; null
+    means indeterminate. A polite status region repeats the count at most every
+    `announceEvery` ms (default 5000), with a trailing update and an immediate one on
+    completion. The fill animates with `transform: scaleX`, not width.
+  - Text inputs are 16px on phones (iOS zooms on focus below that), 14px from `sm`.
+    Text-style inputs default to `autocomplete="off"`; tool settings aren't personal data.
+  - Icons: copied from lucide-static 1.61.0 (ISC, credited in the README), stroke 1.5 to
+    match the 1px borders, rendered as inline SVG strings. No icon package or font.
+  - Prose: scoped styles from tokens, 70ch, h2 = heading-md. Wide tables go in a focusable
+    `.table-scroll` region (role="region", aria-label, tabindex="0") so the table scrolls,
+    not the page; markdown guides will need a rehype step to add that wrapper.
+  - FAQ: `answer` is trusted repo HTML, used for both the page and FAQPage JSON-LD.
+  - ToolLayout: settings and actions share one column with no slot between them, and any
+    `.ad-slot` inside the tool region is hidden by CSS, so the ad rules hold by
+    construction. The sidebar ad sits beside the guide/related/FAQ area from 1280px, not
+    beside the tool, so the preview keeps its full width.
+  - /styleguide: noindex, filtered out of the sitemap and disallowed in robots.txt. Its
+    one island is the ProgressBar demo (`client:visible`).
+  - Tests: Preact components with @testing-library/preact in happy-dom (per file,
+    `// @vitest-environment happy-dom`); Astro components with the Container API in node,
+    which now loads the Preact renderer (`loadRenderers`), since Astro components render
+    Preact icons.

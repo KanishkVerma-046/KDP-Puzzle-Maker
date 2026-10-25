@@ -1,0 +1,22 @@
+/*
+ * The text-input look (DESIGN.md text-input), shared by TextInput, NumberInput,
+ * Select and Textarea. Text is 16px on phones (smaller makes iOS zoom on focus) and
+ * 14px from the sm breakpoint. Invalid: error border, plus the Field's error message.
+ */
+export const controlSurface =
+  'rounded-sm border border-border bg-surface text-ink transition-colors duration-(--duration-fast) ease-out hover:border-faint';
+
+export const controlText = 'text-body-lg sm:text-body-md placeholder:text-mute';
+
+export const controlInvalid = 'aria-invalid:border-error aria-invalid:hover:border-error';
+
+export const controlDisabled =
+  'disabled:cursor-not-allowed disabled:border-border disabled:bg-border-soft disabled:text-faint';
+
+export const controlBox = [
+  'block w-full min-h-button-md px-3 py-2',
+  controlSurface,
+  controlText,
+  controlInvalid,
+  controlDisabled,
+].join(' ');

@@ -1,0 +1,275 @@
+---
+import FAQ from '@components/FAQ.astro';
+import Prose from '@components/Prose.astro';
+import { commonTrimIds, ControlStates, SettingsForm } from '@components/styleguide/FormSpecimens';
+import ProgressDemo from '@components/styleguide/ProgressDemo';
+import Specimen from '@components/styleguide/Specimen.astro';
+import { Badge, Button, Callout, Card, IconButton, ProgressBar } from '@components/ui';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { COVER, formatLength, getInkPaper, getTrim, PAPERBACK_TRIMS, spineTextAllowed, spineWidth } from '@lib/kdp';
+
+/*
+ * Every UI component in each variant and state. Not linked from the site, noindex,
+ * left out of the sitemap and disallowed in robots.txt. Everything here is static
+ * HTML except the ProgressBar demo, which is the one hydrated island.
+ */
+const sections = [
+  { id: 'buttons', title: 'Buttons' },
+  { id: 'form', title: 'Form controls' },
+  { id: 'states', title: 'Control states' },
+  { id: 'feedback', title: 'Callouts and badges' },
+  { id: 'progress', title: 'Progress' },
+  { id: 'cards', title: 'Cards' },
+  { id: 'content', title: 'Guide content' },
+];
+
+const variants = ['primary', 'secondary', 'tertiary'] as const;
+const sizes = ['sm', 'md', 'lg'] as const;
+const sizeLabel = { sm: 'Small, 32px', md: 'Default, 40px', lg: 'Large, 48px' };
+const variantLabel = { primary: 'Primary', secondary: 'Secondary', tertiary: 'Tertiary' };
+
+// Sample content; every KDP number comes from @lib/kdp.
+const minSpineTextPages = COVER.spineTextMinPages;
+const spineRows = [80, 120, 248].map((pages) => ({
+  pages,
+  white: formatLength(spineWidth(pages, 'black-white'), { decimals: 3 }),
+  cream: formatLength(spineWidth(pages, 'black-cream'), { decimals: 3 }),
+  spineText: spineTextAllowed(pages).allowed ? 'Allowed' : 'Not allowed',
+}));
+
+const faq = [
+  {
+    question: 'Can I sell books made with these puzzles?',
+    answer:
+      '<p>Yes. Puzzles and PDFs you generate are yours to use for any purpose, including books you sell on Amazon KDP. No attribution is needed.</p>',
+  },
+  {
+    question: 'Which trim sizes are supported?',
+    answer: `<p>All ${PAPERBACK_TRIMS.trims.length} KDP paperback trim sizes. The book builder lists the four most common first:</p><ul>${commonTrimIds.map((id) => `<li>${getTrim(id).label}</li>`).join('')}</ul>`,
+  },
+];
+
+---
+
+<BaseLayout
+  title="Style guide"
+  description="Every UI component of the site in each variant and state."
+  noindex
+>
+  <div class="page-gutter pt-10 pb-24 sm:pt-14">
+    <header class="max-w-reading">
+      <h1 class="text-display-xl">Style guide</h1>
+      <p class="mt-4 text-body-lg text-body">
+        Every UI component in each variant and state. Use the theme control in the header to
+        check light and dark. Hover states are described in the notes; press Tab to walk
+        through the focus rings.
+      </p>
+      <nav aria-label="Style guide sections" class="mt-8">
+        <ul class="flex flex-wrap gap-x-5 gap-y-1">
+          {
+            sections.map((section) => (
+              <li>
+                <a
+                  href={`#${section.id}`}
+                  class="inline-flex min-h-touch items-center text-label-sm text-ink underline decoration-border underline-offset-4 hover:decoration-ink"
+                >
+                  {section.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+
+    <div class="mt-14 flex flex-col gap-16">
+      <Specimen id="buttons" title="Buttons">
+        <p slot="note">
+          Small buttons are 6px squares for tool controls; default and large are pills for main
+          actions. Hover: primary fades slightly, secondary and tertiary get a grey fill. Under
+          44px, buttons get a 44px touch area on touch screens.
+        </p>
+        {
+          variants.map((variant) => (
+            <div>
+              <h3 class="text-label-sm text-ink">{variantLabel[variant]}</h3>
+              <div class="mt-3 flex flex-wrap items-center gap-3">
+                {sizes.map((size) => (
+                  <Button variant={variant} size={size}>
+                    {sizeLabel[size]}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+        <div>
+          <h3 class="text-label-sm text-ink">With icons, as a link</h3>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <Button size="lg" leadingIcon="download">Download PDF</Button>
+            <Button variant="secondary" leadingIcon="printer">Print</Button>
+            <Button variant="secondary" size="sm" leadingIcon="copy">Copy seed</Button>
+            <Button variant="tertiary" size="sm" trailingIcon="chevronRight" href="#content">
+              Read the guide
+            </Button>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-label-sm text-ink">States</h3>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <Button loading loadingText="Generating puzzles…">Generate puzzles</Button>
+            <Button variant="secondary" loading>Saving</Button>
+            <Button disabled>Download PDF</Button>
+            <Button variant="secondary" disabled>Print</Button>
+            <Button variant="tertiary" disabled>Reset</Button>
+            <Button class="focus-ring">Focus ring shown</Button>
+          </div>
+          <p class="mt-3 text-body-sm text-mute">
+            Loading keeps the button's width, blocks a second click and is announced. The last
+            button shows the focus ring without focus.
+          </p>
+        </div>
+        <div>
+          <h3 class="text-label-sm text-ink">Icon buttons</h3>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <IconButton icon="refresh" aria-label="New seed" />
+            <IconButton icon="copy" aria-label="Copy seed" variant="tertiary" />
+            <IconButton icon="download" aria-label="Download PDF" variant="primary" size="md" />
+            <IconButton icon="printer" aria-label="Print" size="md" />
+            <IconButton icon="close" aria-label="Close" size="lg" variant="tertiary" />
+            <IconButton icon="refresh" aria-label="New seed" disabled />
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen id="form" title="Form controls">
+        <p slot="note">
+          A settings form as a tool would use it. Tab order runs top to bottom; arrow keys move
+          inside the difficulty and paper groups. Hover darkens a control's border.
+        </p>
+        <SettingsForm />
+      </Specimen>
+
+      <Specimen id="states" title="Control states">
+        <p slot="note">
+          Errors pair a red border with an icon and a message tied to the control. Disabled
+          controls use the faint grey, which WCAG allows for inactive controls.
+        </p>
+        <ControlStates />
+      </Specimen>
+
+      <Specimen id="feedback" title="Callouts and badges">
+        <p slot="note">
+          Each tone has its own icon shape and a title; screen readers also hear the tone
+          ("Warning:"). Callouts that appear after an action use role status or alert.
+        </p>
+        <div class="flex max-w-reading flex-col gap-3">
+          <Callout tone="info" title={`Spine text needs ${minSpineTextPages} pages`}>
+            Below that, KDP doesn't allow text on the spine. This book has 64 pages.
+          </Callout>
+          <Callout tone="success" title="Your PDF is ready">
+            120 puzzles and their solutions on 248 pages, 6 × 9 in, cream paper.
+          </Callout>
+          <Callout tone="warning" title="Small cells for young solvers">
+            At this size each maze cell prints at 0.18 in. Kids' mazes read best at 0.4 in or more.
+          </Callout>
+          <Callout tone="error" title="The PDF couldn't be made">
+            Your browser ran out of memory at puzzle 212. Try fewer puzzles per book.
+          </Callout>
+          <Callout tone="info" title="A title on its own is fine too" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Badge>6 × 9 in</Badge>
+          <Badge tone="info" icon="info">Beta</Badge>
+          <Badge tone="success" icon="check">Verified</Badge>
+          <Badge tone="warning" icon="warning">Unverified</Badge>
+          <Badge tone="error" icon="error">Too few pages</Badge>
+        </div>
+      </Specimen>
+
+      <Specimen id="progress" title="Progress">
+        <p slot="note">
+          Takes createPuzzleClient's onProgress value as is. Screen readers hear the count at
+          most every few seconds and when the job ends.
+        </p>
+        <div class="flex max-w-xl flex-col gap-8">
+          <ProgressBar id="sg-progress-a" label="Generating puzzles" progress={{ done: 37, total: 120 }} unit="puzzles" />
+          <ProgressBar id="sg-progress-b" label="Building the PDF" progress={null} pendingText="Preparing pages…" />
+          <div>
+            <h3 class="text-label-sm text-ink">Live demo (hydrated island)</h3>
+            <div class="mt-3">
+              <ProgressDemo client:visible />
+            </div>
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen id="cards" title="Cards">
+        <div class="grid gap-4 md:grid-cols-3">
+          <Card>
+            <h3 class="text-heading-md">Flat card</h3>
+            <p class="mt-2 text-body">The default: a 1px border on white.</p>
+          </Card>
+          <Card variant="elevated">
+            <h3 class="text-heading-md">Elevated card</h3>
+            <p class="mt-2 text-body">For menus and things that float.</p>
+          </Card>
+          <Card variant="panel">
+            <h3 class="text-heading-md">Panel</h3>
+            <p class="mt-2 text-body">Larger containers, such as tool settings.</p>
+          </Card>
+        </div>
+      </Specimen>
+
+      <Specimen id="content" title="Guide content">
+        <p slot="note">Prose styles and the FAQ block, as guide areas on tool pages use them.</p>
+        <Prose>
+          <p>
+            KDP measures the spine from the page count and paper. On white paper each page adds
+            <code>{getInkPaper('black-white').spinePerPage}</code> in; the spine calculator gives
+            the exact figure for your book.
+          </p>
+          <h2>How wide will my spine be?</h2>
+          <p>Three things decide it:</p>
+          <ul>
+            <li>the number of pages, always an even number;</li>
+            <li>the paper: white, cream or colour;</li>
+            <li>the binding, which for puzzle books is <strong>paperback</strong>.</li>
+          </ul>
+          <h3>Spine width by page count</h3>
+          <div class="table-scroll" role="region" aria-label="Spine width by page count" tabindex="0">
+            <table>
+              <thead>
+                <tr><th>Pages</th><th>White paper</th><th>Cream paper</th><th>Spine text</th></tr>
+              </thead>
+              <tbody>
+                {
+                  spineRows.map((row) => (
+                    <tr>
+                      <td>{row.pages}</td>
+                      <td>{row.white}</td>
+                      <td>{row.cream}</td>
+                      <td>{row.spineText}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+          <blockquote>
+            <p>Always order a printed proof before you publish.</p>
+          </blockquote>
+          <pre><code>seed: 20261025
+trim: 6x9
+paper: cream</code></pre>
+          <ol>
+            <li>Pick a trim size.</li>
+            <li>Choose the puzzles.</li>
+            <li>Download the PDF.</li>
+          </ol>
+        </Prose>
+        <FAQ items={faq} id="sg-faq" />
+      </Specimen>
+    </div>
+  </div>
+</BaseLayout>

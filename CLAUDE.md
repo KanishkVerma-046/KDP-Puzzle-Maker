@@ -22,12 +22,11 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 
 ## Reference docs
 
-- KDP rules: see `docs/kdp-rules.md`; read before T7, T9, T14, T15.
-- Engine APIs (RNG, word search, sudoku, maze, workers), shared engine conventions and
-  engine decisions: see `docs/engines.md`; read before any work in `src/lib/puzzles` or
-  `src/lib/workers`.
-- Output changes per engine: `CHANGELOG.md`. Project decisions: `docs/decisions.md`
-  (append new ones there).
+- KDP rules: `docs/kdp-rules.md`; read before T7, T9, T14, T15.
+- Engines and workers (APIs, conventions, decisions): `docs/engines.md`; read before any
+  work in `src/lib/puzzles` or `src/lib/workers`. Output changes: `CHANGELOG.md`.
+- Project decisions: `docs/decisions.md` (append new ones). Before T9, T10 and T16 read its
+  "T7 follow-ups" and "PDF fonts" entries (trims per tool, 0.75 pt lines, TTFs, page limits).
 
 ## Constraints (non-negotiable)
 
@@ -45,16 +44,15 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 - Ads: `<AdSlot type>` reserves fixed space, never prints, never sits between tool settings
   and Download/Print or over a puzzle preview; nothing renders while
   `site.adsensePublisherId` is null. No pop-ups, interstitials or ads in PDFs.
-- Accessibility and performance: semantic HTML, keyboard support, visible focus, AA contrast,
-  Lighthouse 95+.
+- Accessibility, performance: semantic HTML, keyboard, visible focus, AA, Lighthouse 95+.
 
 ## Stack and versions
 
 - Node 24.22.1 LTS (`.nvmrc`; Astro requires ≥ 22.23.4), npm 11. astro 7.4.2, tailwindcss
   + @tailwindcss/vite 4.3.3, typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12,
-  @types/node 24, @astrojs/sitemap 3.7. Geist + Geist Mono woff2 committed in
-  `src/assets/fonts/` (OFL.txt), loaded by the Astro Fonts API (local provider).
-  No UI framework, no linter (yet). Planned: pdf-lib (T10).
+  @types/node 24, @astrojs/sitemap 3.7, @astrojs/preact 6.1 + preact 11 + @preact/signals
+  2.11; dev: @testing-library/preact 3.2, happy-dom 21. Geist/Geist Mono woff2 in
+  `src/assets/fonts/` (Fonts API, local provider). No linter yet. Planned: pdf-lib (T10).
 - Browser floor = Tailwind 4's: Safari 16.4+, Chrome 111+, Firefox 128+. Don't use CSS or
   JS that needs newer browsers without a fallback.
 
@@ -67,19 +65,19 @@ CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and 
 ## Folder map
 
 ```
-src/config/site.ts      site name, description, URL, repoUrl, adsensePublisherId (null = ads off)
-src/config/nav.ts       nav links (header, mobile menu, footer, 404)
-src/config/routes.ts    routePath(): Astro.url.pathname → public URL (no .html, no slash)
+src/config/             site.ts (name, URL, adsensePublisherId: null = ads off), nav.ts (all
+                        nav links), routes.ts (routePath: Astro.url.pathname → public URL)
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
-src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
-src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
-src/lib/puzzles/maze/        maze engine; grid.ts = the one neighbour lookup (MazeGrid)
+src/lib/puzzles/{wordsearch,sudoku,maze}/  engines (blocklist.ts, techniques.ts, grid.ts)
 src/lib/kdp/            KDP rules (single source of truth): data.ts tables, trims, margins, cover, validate
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
-src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, Icon, tool islands
+src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose
+src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
+src/components/styleguide/  style guide specimens and the ProgressDemo island
 src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
 src/layouts/BaseLayout.astro  HTML shell: meta/OG/canonical, fonts, theme script, skip link
+src/layouts/ToolLayout.astro  every tool page: named slots, fixed order, ad rules built in
 src/pages/              routes
 src/content/guides/     guide content (CC BY 4.0)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
@@ -106,10 +104,9 @@ Project skills: `.agents/skills/` (vendored), junctioned into `.claude/skills/`
 | Before marking UI done | `web-design-guidelines` review of changed UI files; fix what it flags |
 | Review pass on a branch | `code-review` (project) or built-in `/code-review`, `simplify` |
 | Engine/library work | `superpowers:test-driven-development` |
-| Bugs, failing tests | `superpowers:systematic-debugging` |
-| Before claiming done | `superpowers:verification-before-completion` |
+| Bugs, failing tests / before claiming done | `superpowers:systematic-debugging` / `superpowers:verification-before-completion` |
 | PDF output checks (T10, T15) | `anthropic-skills:pdf` (inspect fonts, page sizes) |
-| Visual/browser checks | `claude-in-chrome` skill + MCP, or `run` skill |
+| Visual/browser checks | `claude-in-chrome`; if not connected, puppeteer-core + axe-core + lighthouse installed in the scratchpad (never the project) against `astro preview` |
 
 MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome`, `ide` (getDiagnostics).
 Claude Docs and Google Drive are not used.
@@ -120,8 +117,9 @@ design skills that ask for PRODUCT.md should read those instead.
 
 - TypeScript strict (`astro/tsconfigs/strict`); `import type` for types
   (verbatimModuleSyntax is on).
-- Tests colocated as `src/**/*.test.ts`, node environment. Golden values (fixed seed →
-  exact output): never edit to make a test pass.
+- Tests colocated as `src/**/*.test.{ts,tsx}`, node environment; Preact component tests
+  start with `// @vitest-environment happy-dom`. Golden values (fixed seed → exact output):
+  never edit to make a test pass.
 - Engines: pure functions `generateX({ ...options, seed })` returning plain data
   (serializable for Workers), plus `verifyX(result)`. Throw clear errors on impossible
   input. RNG via `createRng`/`fork` only; fork per puzzle. Details: `docs/engines.md`.
@@ -130,9 +128,8 @@ design skills that ask for PRODUCT.md should read those instead.
   from pages or components. Book items are seeded `deriveSeed(bookSeed, label)`.
 - Output versioning: every engine result carries `outputVersion`. Output-affecting data
   is versioned (`_V1`, `_V2`; never edit a published version) and recorded in settings.
-  Algorithm changes that alter output bump `outputVersion` + a `CHANGELOG.md` entry.
-  outputVersion values freeze at the first public launch; before that, golden tests may
-  be updated.
+  Output-changing algorithm edits bump `outputVersion` + a `CHANGELOG.md` entry. Values
+  freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes in TS/Astro, LF line endings (`.gitattributes`).
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
@@ -146,16 +143,13 @@ design skills that ask for PRODUCT.md should read those instead.
 
 ## Task checklist
 
-- [x] T1 Foundation · T2 RNG · T3 Word search · T4 Sudoku · T5 Maze engines · T6 Worker
-- [x] T7 KDP rules module · T8 Tokens, fonts, shell, AdSlot, print styles, home, 404, sitemap
-- [ ] **T8b UI components (buttons, form controls, segmented control, callout, progress bar,
-  FAQ, tool-page layout) and a style guide page ← current**
-- [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area
+- [x] T1–T6 foundation, RNG, engines, worker · T7 KDP rules · T8 shell, home, 404 · T8b UI
+  components, FAQ, Prose, ToolLayout, /styleguide
+- [ ] **T9 KDP calculator pages (spine, cover, margins), each with a guide area ← current**
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
-- [ ] T14 Book builder: layout and pagination engine + tests
-- [ ] T15 Book builder: front matter, solutions section, PDF export
-- [ ] T16 Book builder UI
+- [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
+  solutions section, PDF export (T15); UI (T16)
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 
 ## Visual design
@@ -169,12 +163,20 @@ shadows removed). Use token utilities (`bg-surface`, `text-body-md`, `min-h-butt
 never raw hex. Colour tokens hold light values; `global.css` overrides them for dark, so
 token utilities need no `dark:`. No eyebrow labels above headings. `data-theme` on `<html>`
 forces light/dark, none = system. Print: `.no-print`, `.print-only`; header, footer, nav,
-ads never print. Utilities: `page-gutter`, `touch-target`, `mesh-gradient` (hero only).
+ads never print. Utilities: `page-gutter`, `touch-target`, `focus-ring`, `mesh-gradient`
+(hero only).
 
-## Notes for later tasks
+## UI components
 
-Read the "T7 follow-ups" and "PDF fonts" entries in `docs/decisions.md` before T9, T10 and
-T16 (trims per tool, 0.75 pt minimum line, TTF fonts for pdf-lib, page limit wording).
+- `/styleguide` shows every component in every state (noindex, out of sitemap/robots).
+- Tools are Preact islands (`client:visible`/`client:idle`, `client:load` only if needed),
+  state in `@preact/signals`. Anything usable in a tool lives once in `src/components/ui`
+  (static pages render it with no client directive: zero JS); page-level pieces stay `.astro`.
+- Tool pages use `ToolLayout` and only fill its slots (intro, settings, actions, preview,
+  guide, related, faq). Never put ads in the tool region (CSS hides them anyway).
+- ids are explicit props (no `useId`). Field wires its control through context, so a
+  Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
+- Status: icon + words, never colour alone. ProgressBar takes onProgress's value as is.
 
 ## Pending decisions
 
@@ -192,9 +194,7 @@ T16 (trims per tool, 0.75 pt minimum line, TTF fonts for pdf-lib, page limit wor
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.
 - Astro 6+: tests that render Astro components must use the `node` environment
-  (Container API, see `src/components/components.test.ts`).
+  (Container API with the Preact renderer, see `src/components/components.test.ts`).
 - `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
-- The Fonts API npm provider fails on this repo's path (spaces); fonts use the local
-  provider with files in `src/assets/fonts/`.
 - Under Claude Code (`CLAUDECODE`/`AI_AGENT` env), Vitest hides console logs of passing
   tests (e.g. engine timings). Run with `env -u CLAUDECODE -u AI_AGENT` to see them.

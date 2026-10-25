@@ -132,6 +132,17 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
+
+  /* Indeterminate ProgressBar: a 40% segment sweeping across the track. */
+  --animate-progress-indeterminate: progress-indeterminate 1.6s var(--ease-out) infinite;
+  @keyframes progress-indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
+    }
+  }
 }
 
 @layer base {
@@ -215,6 +226,11 @@
   summary {
     cursor: pointer;
   }
+
+  /* No double-tap zoom delay on controls. */
+  :is(a, button, input, select, textarea, label, summary) {
+    touch-action: manipulation;
+  }
   summary::-webkit-details-marker {
     display: none;
   }
@@ -253,6 +269,15 @@
       translate: -50% -50%;
     }
   }
+}
+
+/*
+ * The site focus ring as a utility, for controls whose focus shows on a wrapper:
+ * `has-[:focus-visible]:focus-ring` (segmented control, number input with a unit).
+ */
+@utility focus-ring {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
 }
 
 /* Content gutter: 16px up to 640px, 24px above (DESIGN.md container). */

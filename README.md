@@ -53,6 +53,13 @@ Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublish
 | Word lists (`data/wordlists`) and guide content (`src/content`) | CC BY 4.0 |
 | Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
 
+### Third-party assets
+
+- Icons: a few icons from [Lucide](https://lucide.dev) (ISC licence, © Lucide Icons and
+  Contributors), copied into `src/components/ui/Icon.tsx`.
+- Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font
+  Licence 1.1), in `src/assets/fonts/` with `OFL.txt`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

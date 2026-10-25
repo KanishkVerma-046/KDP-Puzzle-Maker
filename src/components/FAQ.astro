@@ -1,0 +1,59 @@
+---
+import JsonLd from '@components/JsonLd.astro';
+import Prose from '@components/Prose.astro';
+import Icon from '@components/ui/Icon';
+
+/**
+ * Frequently asked questions as <details>/<summary> (opens and closes without JS),
+ * plus FAQPage JSON-LD built from the same items, so the two never disagree.
+ * `answer` is trusted HTML written in the repo (links, lists, <strong>): it is
+ * rendered as is and also used as the JSON-LD answer text.
+ */
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  items: FaqItem[];
+  title?: string;
+  /** Base for the heading id; change it if a page has two FAQ blocks. */
+  id?: string;
+}
+
+const { items, title = 'Frequently asked questions', id = 'faq' } = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: items.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer },
+  })),
+};
+---
+
+<section aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`} class="text-heading-lg">{title}</h2>
+  <div class="mt-6 max-w-reading border-t border-border">
+    {
+      items.map((item) => (
+        <details class="group border-b border-border">
+          <summary class="flex min-h-touch list-none items-center justify-between gap-4 py-3 text-body-lg font-medium text-ink transition-colors duration-(--duration-fast) ease-out hover:text-body">
+            <span>{item.question}</span>
+            <Icon
+              name="chevronDown"
+              size={18}
+              class="shrink-0 text-mute transition-transform duration-(--duration-fast) ease-out group-open:rotate-180"
+            />
+          </summary>
+          <Prose class="pb-5">
+            <Fragment set:html={item.answer} />
+          </Prose>
+        </details>
+      ))
+    }
+  </div>
+</section>
+<JsonLd data={jsonLd} />

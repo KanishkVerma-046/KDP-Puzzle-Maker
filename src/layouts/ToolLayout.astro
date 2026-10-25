@@ -1,0 +1,130 @@
+---
+import AdSlot from '@components/AdSlot.astro';
+import Breadcrumbs, { type Crumb } from '@components/Breadcrumbs.astro';
+import Prose from '@components/Prose.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+/**
+ * The page structure every tool uses (generators, calculators, book builder). Pages
+ * only fill the named slots:
+ *
+ *   intro     one or two sentences under the H1
+ *   settings  the settings form (inside the settings panel)
+ *   actions   Generate / Download PDF / Print, directly under the settings
+ *   preview   the result
+ *   guide     guide text (rendered in Prose; start headings at h2)
+ *   related   links to related tools
+ *   faq       a <FAQ> block
+ *
+ * Order: breadcrumbs, H1, intro; settings + actions beside the preview (stacked on
+ * phones: settings, actions, preview); below-tool ad; guide, related, FAQ, with the
+ * sidebar ad beside them from 1280px. There is no slot between settings and actions,
+ * and any ad placed inside the tool region is hidden, so an ad can never separate the
+ * settings from their buttons or cover the preview.
+ */
+interface Props {
+  /** The H1. */
+  title: string;
+  /** <title> text, if it should differ from the H1. */
+  metaTitle?: string;
+  description: string;
+  /** Trail below Home, ending with this page. */
+  breadcrumbs: Crumb[];
+  jsonLd?: object | object[];
+  settingsTitle?: string;
+  previewTitle?: string;
+  relatedTitle?: string;
+}
+
+const {
+  title,
+  metaTitle = title,
+  description,
+  breadcrumbs,
+  jsonLd,
+  settingsTitle = 'Settings',
+  previewTitle = 'Preview',
+  relatedTitle = 'Related tools',
+} = Astro.props;
+
+const hasGuide = Astro.slots.has('guide');
+const hasRelated = Astro.slots.has('related');
+---
+
+<BaseLayout title={metaTitle} description={description} jsonLd={jsonLd}>
+  <div class="page-gutter pt-6 pb-20 sm:pt-8">
+    <header class="max-w-reading">
+      <Breadcrumbs items={breadcrumbs} />
+      <h1 class="mt-6 text-heading-lg">{title}</h1>
+      {
+        Astro.slots.has('intro') && (
+          <div class="mt-3 text-body-lg text-body">
+            <slot name="intro" />
+          </div>
+        )
+      }
+    </header>
+
+    <div class="tool mt-8 grid items-start gap-6 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)] lg:gap-8">
+      <div class="flex min-w-0 flex-col gap-4">
+        <section
+          class="rounded-lg border border-border bg-surface p-5 sm:p-6"
+          aria-labelledby="tool-settings-title"
+        >
+          <h2 id="tool-settings-title" class="text-heading-md">{settingsTitle}</h2>
+          <div class="mt-5 flex flex-col gap-5">
+            <slot name="settings" />
+          </div>
+        </section>
+        <div class="tool-actions flex flex-wrap items-center gap-3" role="group" aria-label="Actions">
+          <slot name="actions" />
+        </div>
+      </div>
+
+      <section
+        class="min-w-0 rounded-lg border border-border bg-surface p-4 sm:p-6"
+        aria-labelledby="tool-preview-title"
+      >
+        <h2 id="tool-preview-title" class="text-heading-md">{previewTitle}</h2>
+        <div class="mt-4">
+          <slot name="preview" />
+        </div>
+      </section>
+    </div>
+
+    <AdSlot type="below-tool" class="mt-12" />
+
+    <div class="mt-16 grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div class="flex min-w-0 flex-col gap-16">
+        {
+          hasGuide && (
+            <Prose>
+              <slot name="guide" />
+            </Prose>
+          )
+        }
+        {
+          hasRelated && (
+            <section aria-labelledby="related-tools-title">
+              <h2 id="related-tools-title" class="text-heading-lg">
+                {relatedTitle}
+              </h2>
+              <div class="mt-6">
+                <slot name="related" />
+              </div>
+            </section>
+          )
+        }
+        <slot name="faq" />
+      </div>
+      <AdSlot type="sidebar" />
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  /* Ads never go inside the tool (settings, actions, preview). */
+  .tool :global(.ad-slot) {
+    display: none !important;
+  }
+</style>

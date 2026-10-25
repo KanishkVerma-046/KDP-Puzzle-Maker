@@ -463,7 +463,7 @@ Cards are rectangles at 12–16px radius; CTA buttons and category tabs are full
 
 ## Components
 
-> No hover states are documented yet. Each spec covers Default and (where defined) pressed/active states. Variants live as separate `components:` entries. Every interactive component has a visible focus ring (2px `{colors.link}` outline, 2px offset).
+> Every interactive component has a visible focus ring (2px `{colors.link}` outline, 2px offset). Hover: primary buttons fade to 85% opacity; secondary and tertiary buttons and nav links take a `{colors.border-soft}` fill; inputs darken their border to `{colors.faint}`. Disabled: `{colors.border-soft}` fill and `{colors.faint}` text. The components are built in `src/components/ui/` and shown in every state at `/styleguide`.
 
 ### Navigation
 
@@ -502,6 +502,14 @@ All buttons smaller than 44px get the touch hit-area extension (see Touch Target
 
 **`text-input`** — default form field
 - Background `{colors.surface}`, ink text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.body-md}`, rounded `{rounded.sm}`, min-height 40px, padding `{spacing.xs} {spacing.sm}`. Invalid state: `{colors.error}` border plus an error message with an icon below the field.
+
+**Choice controls** — checkbox, radio, switch, segmented control
+- Checkbox (18px box) and radio (18px circle): `{colors.surface}` with a 1px `{colors.mute}` outline (≥ 3:1 against the surface), filled with `{colors.primary}` when on. The label's click area reaches back to the box.
+- Switch (36×20px): outlined track with a `{colors.mute}` knob when off; `{colors.primary}` track with an `{colors.on-primary}` knob on the right when on. For settings that apply at once.
+- Segmented control: a `{colors.surface}` strip with a 1px `{colors.border}` and 2px inset; the chosen segment is filled with `{colors.primary}`. Segments are 32 or 40px (44px on touch screens), `{typography.button-md}`.
+- Required fields show the word "Required" in `{typography.body-sm}` `{colors.mute}` beside the label.
+
+**`progress-bar`** — 8px `{colors.border}` track, `{colors.primary}` fill, fully rounded; label at left and "37 of 120 puzzles" in `{colors.mute}` at right, optional small Cancel button. Indeterminate: a 40% segment sweeping across (static under reduced motion).
 
 **`status-message`** — inline notice (success, warning, error, info)
 - Soft status background (e.g. `{colors.warning-soft}`), status foreground text and icon (e.g. `{colors.warning}`), type `{typography.body-md}`, rounded `{rounded.sm}`, padding `{spacing.sm} {spacing.md}`. Always starts with an icon and a state word or clear sentence, never color alone. Errors use `role="alert"`; others `role="status"`.

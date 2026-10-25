@@ -1,22 +1,129 @@
 # KDP rules
 
-Source: product plan section 4. Re-verify every value against the KDP help pages
-before launch. In code, these rules live in ONE module, `src/lib/kdp`, with tests (T7).
+Verified on 2026-10-25 against the KDP help pages linked under each table. In code, these
+rules live in ONE module, `src/lib/kdp` (data in `data.ts`, each table with its
+`sourceUrl` and `verifiedOn`). Nothing else may hard-code a KDP number.
 
-| Rule | Value |
-|---|---|
-| Trim sizes (MVP) | 8.5×11", 8×10", 6×9", 5×8" |
-| Page size | Exactly the trim size (no bleed). Bleed adds 0.125" to width, 0.25" to height |
-| File | One page per PDF page, not spreads |
-| Minimum page count | 24 (paperback) |
-| Page count | Even; pad with a blank page (KDP rounds up) |
-| Gutter (inside) by page count | 24–150: 0.375"; 151–300: 0.5"; 301–500: 0.625"; 501–700: 0.75"; 701–828: 0.875" |
-| Outside margins | ≥ 0.25" without bleed, ≥ 0.375" with bleed |
-| Spine width | White: pages × 0.002252"; cream: pages × 0.0025" |
-| Spine text | Only on books over ~79 pages; calculator must warn otherwise |
-| Cover (full wrap) width | bleed + back + spine + front + bleed, bleed = 0.125" |
-| Fonts | Must be embedded in the PDF |
+Sources:
+
+- [M] Set trim size, bleed and margins: https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6
+- [T] Print options (trim sizes): https://kdp.amazon.com/en_US/help/topic/G201834180
+- [C] Create a paperback cover: https://kdp.amazon.com/help/topic/G201953020
+- [S] Paperback submission guidelines: https://kdp.amazon.com/help/topic/G201857950
+
+If a value can't be re-verified, keep it, set `verified: false` on its table in
+`data.ts` and mark it "unverified" here. All values below were verified.
+
+## Interior: file and page
+
+| Rule | Value | Source |
+|---|---|---|
+| File | Single pages, not spreads; all fonts embedded | [S] |
+| Page size, no bleed | Exactly the trim size | [M] |
+| Page size, bleed | Trim + 0.125" width, + 0.25" height (0.125" on top, bottom and outside edge) | [M] [S] |
+| Bleed scope | If one page bleeds, the whole file is set up with bleed; bleed needs a PDF | [M] |
+| Page count | Minimum 24 (72 for standard colour); maximum per trim and ink/paper (table below) | [S] [M] |
+| Even page count | KDP rounds the page count up to an even number; we pad with blank pages | [S] |
+| Page sides | Odd page numbers on right-hand pages, even on left (left-to-right books) | [S] |
+| Minimum font size | 7 pt | [S] |
+| Minimum line weight | 0.75 pt (0.01", 0.3 mm) | [S] |
+| Minimum grayscale fill | 10% | [S] |
+| Image resolution | Minimum 300 DPI (600 recommended maximum) | [S] |
+| Blank pages | Missing or "excessive blank pages" are rejected; no number given | [S] |
 
 Puzzle interiors use no bleed; keep all content inside margins.
 
-Units: inches in the KDP module; convert to PDF points (×72) only in `src/lib/pdf`.
+## Interior: margins [M] [S]
+
+Margins are measured from the edge of the PDF page (so with bleed the page and its
+margins both include the 0.125" bleed). Inside margin and gutter must be the same value.
+
+| Page count | Inside (gutter) | Outside, top, bottom: no bleed | With bleed |
+|---|---|---|---|
+| 24–150 | 0.375" | ≥ 0.25" | ≥ 0.375" |
+| 151–300 | 0.5" | ≥ 0.25" | ≥ 0.375" |
+| 301–500 | 0.625" | ≥ 0.25" | ≥ 0.375" |
+| 501–700 | 0.75" | ≥ 0.25" | ≥ 0.375" |
+| 701–828 | 0.875" | ≥ 0.25" | ≥ 0.375" |
+
+Top, bottom and outside margins don't have to match each other.
+
+### Margin profiles (ours)
+
+| Profile | Inside | Outside, top, bottom |
+|---|---|---|
+| `minimum` | KDP gutter | KDP minimum (0.25" / 0.375" with bleed) |
+| `recommended` (default) | KDP gutter + 0.125" | KDP minimum + 0.25" (0.5" / 0.625" with bleed) |
+
+The allowances live in `MARGIN_ALLOWANCES` in `src/lib/kdp/margins.ts`. They absorb the
+0.125" trim variance KDP mentions for covers and keep puzzles off the fold.
+
+## Paperback trim sizes and page limits (kdp.amazon.com) [M] [S]
+
+Large trim: wider than 6.12" or taller than 9" (different print cost). Custom paperback
+trims are allowed (width 4–8.5", height 6–11.69") but not supported by this app yet [T].
+
+| Trim (w × h) | Large | Black, white | Black, cream | Black, groundwood | Standard colour | Premium colour |
+|---|---|---|---|---|---|---|
+| 5 × 8 | no | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 5.06 × 7.81 | no | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 5.25 × 8 | no | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 5.5 × 8.5 | no | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 6 × 9 | no | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 6.14 × 9.21 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 6.69 × 9.61 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 7 × 10 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 7.44 × 9.69 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 7.5 × 9.25 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 8 × 10 | yes | 24–828 | 24–776 | 24–812 | 72–600 | 24–828 |
+| 8.25 × 6 | yes | 24–800 | 24–750 | 24–784 | 72–600 | 24–800 |
+| 8.25 × 8.25 | yes | 24–800 | 24–750 | 24–784 | 72–600 | 24–800 |
+| 8.5 × 8.5 | yes | 24–590 | 24–550 | 24–578 | 72–600 | 24–590 |
+| 8.5 × 11 | yes | 24–590 | 24–550 | 24–578 | 72–600 | 24–590 |
+| 8.27 × 11.69 | yes | 24–780 | 24–730 | 24–764 | not available | 24–590 |
+
+- No trim excludes cream paper. Only 8.27 × 11.69 (A4) excludes a paper/ink: standard colour.
+- Cream and groundwood are black ink only; colour is printed on white paper.
+- Groundwood is a current option ("now available for paperback books with black and white
+  interiors", about 5% cheaper per page) [T].
+- Hardcover (Phase 2, not implemented): 75–550 pages, trims 5.5×8.5, 6×9, 6.14×9.21, 7×10,
+  8.25×11; no groundwood or standard colour [M].
+
+## Spine width [C] [S]
+
+| Ink and paper | Inches per page |
+|---|---|
+| Black, white | 0.002252 |
+| Black, cream | 0.0025 |
+| Black, groundwood | 0.00235 [S] |
+| Standard colour (white) | 0.002252 [C] |
+| Premium colour (white) | 0.002347 |
+
+[S] lists one "colour paper" factor (0.002347); [C] splits premium (0.002347) and standard
+(0.002252). We use [C].
+
+## Cover [C] [S]
+
+| Rule | Value |
+|---|---|
+| Format | One PDF: back cover, spine, front cover as one image |
+| Width | bleed + back (trim width) + spine + front (trim width) + bleed |
+| Height | bleed + trim height + bleed |
+| Bleed | 0.125" on all outside edges |
+| Front/back text safe zone | ≥ 0.125" inside the trim lines; no front/back text in the spine |
+| Spine text | Allowed from 79 pages ([C]: "at least 79"; [S]: "more than 79"); Cover Creator needs 80 |
+| Spine text clearance | ≥ 0.0625" between text and each spine edge |
+| Fold variance | 0.0625" either side of each fold line |
+| Borders | Not recommended; if used, ≥ 0.25" inside the trim line |
+| Spine shift | "up to 0.0125" (3.2 mm)" is acceptable: the inch and mm values disagree (3.2 mm = 0.125"); not used in calculations |
+| Minimum font size | 7 pt |
+| Images | ≥ 300 DPI; file < 650 MB (40 MB recommended) |
+| Barcode | Placed by KDP on the back cover if not supplied; no size given on these pages |
+
+Our cover safe zones (`coverSize()`): front and back panels inset 0.125" on every side
+(covers the trim lines and the fold variance); spine safe zone inset 0.0625" left and
+right and 0.125" top and bottom. With an even page count, the 79-page rule means 80 in
+practice.
+
+Units: inches in the KDP module. `contentBox()` also returns points (72/in) for the PDF
+writer; other conversions to points happen only in `src/lib/pdf`.

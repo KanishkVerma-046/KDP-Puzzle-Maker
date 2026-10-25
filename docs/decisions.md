@@ -39,3 +39,24 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   the worker ever needs code splitting. The fallback loads `run-job` dynamically so
   the page bundle stays small (~6 KB vs ~30 KB with the engines). Protocol and details
   in `docs/engines.md`.
+- KDP rules (T7): verified 2026-10-25 against four KDP help pages (`docs/kdp-rules.md`).
+  Tables in `src/lib/kdp/data.ts` carry `sourceUrl`, `verifiedOn` and `verified`; a value
+  that can't be re-checked keeps its old number with `verified: false` and is marked
+  "unverified" in the doc (none needed this time). All 16 US paperback trims are in the
+  data (the UI picks which to offer). Groundwood paper included (current option, spine
+  0.00235"/page). Standard colour spine uses the cover page's 0.002252" (the submission
+  page lists only one colour factor, 0.002347"). The print options page's US paperback
+  table currently shows only 5×8; the full table comes from the margins and submission
+  pages, which agree. Spine text follows KDP's 79-page rule (`>= 79`); with even page
+  counts that means 80 in practice, matching Cover Creator.
+- Margin profiles: `minimum` = KDP's minimums; `recommended` (default) = gutter + 0.125",
+  top/bottom/outside + 0.25" (0.5" without bleed, 0.625" with). One constant,
+  `MARGIN_ALLOWANCES`. Margins are measured from the PDF page edge, bleed included.
+- Cover safe zones: front/back inset 0.125" on every side (trim lines and folds; covers
+  the 0.0625" fold variance); spine inset 0.0625" at the sides, 0.125" top and bottom,
+  and none when spine text isn't allowed. `coverSize()` normalizes the page count first.
+- `validateInterior()` also checks the minimum line weight (0.75 pt, KDP submission
+  guidelines) when `minLineWidth` is passed: puzzle grids are thin lines. Page size
+  tolerance is 0.001".
+- KDP functions take `TrimSize` objects (`getTrim(id)`), so tests and a later custom trim
+  size can pass their own.

@@ -74,7 +74,7 @@ src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.
 src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
 src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
 src/lib/puzzles/maze/        maze engine; grid.ts = the one neighbour lookup (MazeGrid)
-src/lib/kdp/            KDP rules module (single source of truth)
+src/lib/kdp/            KDP rules (single source of truth): data.ts tables, trims, margins, cover, validate
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
 src/components/         Astro components (AdSlot, header, footer, tool islands)
@@ -131,8 +131,10 @@ Claude Docs and Google Drive are not used.
   outputVersion values freeze at the first public launch; before that, golden tests may
   be updated.
 - 2-space indent, single quotes in TS/Astro, LF line endings (`.gitattributes`).
-- Units for print layout: inches in the KDP module; convert to PDF points (×72) only in
-  `src/lib/pdf`.
+- All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
+  update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
+- Units for print layout: inches in the KDP module (`contentBox()` also returns points);
+  convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
 - Commit messages: `type: summary (Tn)`.
 
 ## Task checklist
@@ -141,8 +143,8 @@ Claude Docs and Google Drive are not used.
 - [x] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
 - [x] T5 Maze engine + tests (backtracker, Wilson, Prim; BFS solution; wall segments)
 - [x] T6 Web Worker wrapper + progress reporting
-- [ ] **T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count) ← current**
-- [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS)
+- [x] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
+- [ ] **T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS) ← current**
 - [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)

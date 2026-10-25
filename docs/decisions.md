@@ -17,3 +17,11 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   values, all ≥ 4.5:1 on canvas, surface and their soft backgrounds.
 - Output versioning (all engines): `outputVersion` per result, versioned data constants,
   `CHANGELOG.md` for output changes; old algorithms are not kept.
+- Bulk engine tests (300+ seeds) set an explicit `{ timeout: 60_000 }`: the word search
+  bulk test took ~3.7 s alone and hit Vitest's 5 s default once the maze bulk tests ran
+  in parallel.
+- Mazes (T5): Prim's added alongside backtracker and Wilson (plan listed two). Presets use
+  backtracker for easy (kids: long corridors, few dead ends) and Wilson for medium/hard
+  (uniform, more branching); Prim is available but unused by presets because its
+  solutions are short and direct. Metrics gained `junctions` (branch points on the
+  solution) to feed the score. Details in `docs/engines.md`.

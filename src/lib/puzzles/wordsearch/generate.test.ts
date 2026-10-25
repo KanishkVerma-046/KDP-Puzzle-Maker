@@ -116,7 +116,7 @@ describe('test word pool', () => {
 });
 
 describe('generateWordSearch()', () => {
-  it('makes valid puzzles across 300 seeds, four sizes and three presets', () => {
+  it('makes valid puzzles across 300 seeds, four sizes and three presets', { timeout: 60_000 }, () => {
     forEachSeed(300, (seed) => {
       const size = SIZES[seed % SIZES.length];
       const preset = wordSearchPresets[DIFFICULTIES[Math.floor(seed / 4) % 3]];

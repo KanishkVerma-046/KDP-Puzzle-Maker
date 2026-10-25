@@ -24,6 +24,13 @@ Policy (see `docs/engines.md`):
   changes some grids made before this release with the default blocklist.
 - Accented letters are folded to A–Z (Café → CAFE) instead of rejected.
 
+## Maze
+
+### outputVersion 1 (2026-10-25)
+
+- First release: rectangular perfect mazes (2–100 per side), backtracker, Wilson and
+  Prim algorithms, 'corners' and 'farthest' endpoints.
+
 ## Sudoku
 
 ### outputVersion 1 (2026-10-25)

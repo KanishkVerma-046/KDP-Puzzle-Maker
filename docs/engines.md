@@ -162,3 +162,73 @@ Decisions:
 - Hidden singles and the scarcity scan use allocation-free once/twice bitmasks per unit
   (5× faster rating than per-digit position arrays).
 - Golden test: one fixed seed per difficulty → exact puzzle string.
+
+## Maze (`maze/`)
+
+```ts
+generateMaze({
+  cols, rows,                              // 2–100 each
+  algorithm: 'backtracker' | 'wilson' | 'prim', seed,
+  endpoints? = 'corners' | 'farthest',
+}) → {
+  cols, rows, cells: number[],             // row-major wall bitmask: N=1, E=2, S=4, W=8
+  start, end,                              // cell indexes
+  openings: [{ cell, side }, { cell, side }],   // entrance, exit (already open in cells)
+  solutionPath: number[],                  // cells from start to end (BFS)
+  metrics: { solutionLength, deadEnds, turns, junctions, score },
+  seed, settings: { cols, rows, algorithm, endpoints }, outputVersion,
+}
+```
+
+- `verifyMaze(maze)` → `{ ok, problems }`: walls agree between neighbours; outer boundary
+  closed except at the two openings; spanning tree (all cells reachable from cell 0,
+  passages = cells − 1); start/end/openings follow the endpoints rule; solution starts
+  and ends right, moves only between adjacent cells through open walls, never revisits;
+  stored metrics equal a fresh measurement.
+- `toWallSegments(maze)` → `WallSegment[]` (`{ x1, y1, x2, y2 }` in cell units, x right
+  0…cols, y down 0…rows). Runs of collinear wall edges merge into one segment; openings
+  are gaps. Horizontal segments first (by y, then x), then vertical (by x, then y). An
+  edge is drawn if either cell has the wall. 30×40: ~600 segments from ~1270 edges.
+- Also: `mazePresets`, `mazeGrid(cols, rows)`, `MAZE_WALL`, `MAZE_OPPOSITE`,
+  `MAZE_ALGORITHMS`, `MAZE_ENDPOINTS`, `MIN_MAZE_SIZE`, `MAX_MAZE_SIZE`.
+
+| Preset | cols | rows | algorithm | endpoints |
+|---|---|---|---|---|
+| easy | 8–15 | 10–20 | backtracker | corners |
+| medium | 16–28 | 21–36 | wilson | corners |
+| hard | 29–50 | 37–65 | wilson | farthest |
+
+The book builder picks cols/rows within the range to suit the trim size (rows ≥ cols for
+portrait pages). Difficulty comes mostly from grid density.
+
+Metrics: `solutionLength` = cells on the path (ends included); `deadEnds` = cells with
+one open passage, start and end excluded; `turns` = direction changes on the path;
+`junctions` = path cells with 3+ open passages (places to go wrong); `score` =
+solutionLength + turns + 3 × junctions, for ordering mazes of one size/preset.
+
+Measured at 30×40, 100 seeds (dead ends as % of cells, mean solution cells, turns,
+junctions, score) and time per maze:
+
+| Algorithm | Dead ends | Solution | Turns | Junctions | Score | 30×40 | 100×100 |
+|---|---|---|---|---|---|---|---|
+| backtracker | 10.1% | 313 (133–577) | 196 | 28 | 594 | ~0.8 ms | ~8 ms |
+| wilson | 29.0% | 125 (87–201) | 71 | 60 | 377 | ~1.3 ms | ~15 ms |
+| prim | 35.2% | 78 (69–101) | 36 | 50 | 264 | ~0.9 ms | ~8 ms |
+
+Decisions:
+
+- One grid abstraction (`MazeGrid.neighbours(cell)`, N/E/S/W order) is the only way
+  carving, BFS, metrics (turns use link sides, not index arithmetic) and verification
+  find adjacent cells; outer walls are the sides with no neighbour. Masked shapes,
+  circular and hex grids slot in as other `MazeGrid`s (Phase 2); `toWallSegments` is the
+  one rectangular-only piece.
+- Carving uses `fork('carve')` of the seed's RNG and starts every wall closed.
+  Backtracker: explicit stack, random first cell. Wilson: cells in shuffled order, first
+  one seeds the maze, random walks remember the last exit per cell (loop erasure).
+  Prim: frontier-cell variant, random first cell, swap-remove picks.
+- Openings are cleared in `cells` and also listed in `openings`. The endpoints rule
+  never changes the carving: 'farthest' is the 'corners' maze with a different exit.
+- 'farthest' exit: boundary cell other than the start with the largest BFS distance,
+  ties to the highest index; its outer side by preference S, E, W, N.
+- `solutionPath` comes from BFS parents; in a perfect maze it is the only path.
+- Golden test: one fixed seed per algorithm at 8×6 → exact hex string of the cells.

@@ -23,7 +23,7 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 ## Reference docs
 
 - KDP rules: see `docs/kdp-rules.md`; read before T7, T9, T14, T15.
-- Engine APIs (RNG, word search, sudoku), shared engine conventions and engine
+- Engine APIs (RNG, word search, sudoku, maze), shared engine conventions and engine
   decisions: see `docs/engines.md`; read before any work in `src/lib/puzzles`.
 - Output changes per engine: `CHANGELOG.md`. Project decisions: `docs/decisions.md`
   (append new ones there).
@@ -72,6 +72,7 @@ src/config/site.ts      site name, URL, repoUrl, adsensePublisherId (null = ads 
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
 src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
+src/lib/puzzles/maze/        maze engine; grid.ts = the one neighbour lookup (MazeGrid)
 src/lib/kdp/            KDP rules module (single source of truth)
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        Web Worker wrappers
@@ -134,8 +135,8 @@ Claude Docs and Google Drive are not used.
 
 - [x] T1 Foundation · T2 Seeded RNG + test helpers · T3 Word search engine + tests
 - [x] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
-- [ ] **T5 Maze engine + tests (backtracker + Wilson, BFS solution) ← current**
-- [ ] T6 Web Worker wrapper + progress reporting
+- [x] T5 Maze engine + tests (backtracker, Wilson, Prim; BFS solution; wall segments)
+- [ ] **T6 Web Worker wrapper + progress reporting ← current**
 - [ ] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
 - [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS)
 - [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area

@@ -1,0 +1,73 @@
+import type { Seed } from '../rng';
+
+/**
+ * 'backtracker': recursive backtracker (long winding corridors, few dead ends).
+ * 'wilson': loop-erased random walks (uniform over all mazes, more branching).
+ * 'prim': randomized Prim's (many short dead ends).
+ */
+export type MazeAlgorithm = 'backtracker' | 'wilson' | 'prim';
+
+/**
+ * 'corners': start top-left (opening in the top wall), end bottom-right (opening in the
+ * bottom wall). 'farthest': same start; the end is the boundary cell farthest from it.
+ */
+export type MazeEndpoints = 'corners' | 'farthest';
+
+/** A side of a cell; rows grow downward. */
+export type Side = 'N' | 'E' | 'S' | 'W';
+
+/** A gap in the outer wall: `side` of `cell`. */
+export interface MazeOpening {
+  cell: number;
+  side: Side;
+}
+
+export interface MazeMetrics {
+  /** Cells on the solution path, start and end included. */
+  solutionLength: number;
+  /** Cells with exactly one open passage, other than the start and end. */
+  deadEnds: number;
+  /** Changes of direction along the solution path. */
+  turns: number;
+  /** Cells on the solution path with three or more open passages (places to go wrong). */
+  junctions: number;
+  /** solutionLength + turns + 3 × junctions: for ordering mazes of one size (higher = harder). */
+  score: number;
+}
+
+export interface MazeOptions {
+  /** Cells across, 2–100. */
+  cols: number;
+  /** Cells down, 2–100. */
+  rows: number;
+  algorithm: MazeAlgorithm;
+  seed: Seed;
+  /** Default 'corners'. */
+  endpoints?: MazeEndpoints;
+}
+
+/** Everything needed to regenerate a maze: `generateMaze({ ...settings, seed })`. */
+export interface MazeSettings {
+  cols: number;
+  rows: number;
+  algorithm: MazeAlgorithm;
+  endpoints: MazeEndpoints;
+}
+
+export interface MazeResult {
+  cols: number;
+  rows: number;
+  /** Row-major wall bitmask per cell (N = 1, E = 2, S = 4, W = 8; set = wall). */
+  cells: number[];
+  start: number;
+  end: number;
+  /** The entrance (on `start`) and the exit (on `end`), already open in `cells`. */
+  openings: [MazeOpening, MazeOpening];
+  /** Cells from start to end (the only path, since the maze is perfect). */
+  solutionPath: number[];
+  metrics: MazeMetrics;
+  seed: Seed;
+  settings: MazeSettings;
+  /** `MAZE_OUTPUT_VERSION` of the engine that made it. */
+  outputVersion: number;
+}

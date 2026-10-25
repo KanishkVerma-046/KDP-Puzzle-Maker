@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# per-machine symlinks into .agents/skills
+.factory/
+.kilocode/

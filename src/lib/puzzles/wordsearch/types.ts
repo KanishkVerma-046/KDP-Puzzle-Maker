@@ -1,4 +1,5 @@
 import type { Seed } from '../rng';
+import type { Blocklist } from './blocklist';
 import type { Direction } from './directions';
 
 export interface Cell {
@@ -28,8 +29,15 @@ export interface WordSearchOptions {
   filler?: FillerMode;
   /** Fit checks per placement round before retrying from a forked RNG. Default 50 000. */
   maxAttempts?: number;
-  /** Words that must not appear in the grid. Default: the built-in `BLOCKLIST`. */
-  blocklist?: readonly string[];
+  /**
+   * A custom blocklist instead of the built-in one; a missing tier is empty. Default:
+   * the built-in lists of `blocklistVersion`.
+   */
+  blocklist?: Partial<Blocklist>;
+  /** Built-in blocklist version (`BLOCKLISTS`). Default: the latest. */
+  blocklistVersion?: number;
+  /** English letter frequency version (`LETTER_FREQUENCIES`). Default: the latest. */
+  letterFrequencyVersion?: number;
 }
 
 /** Everything needed to regenerate a puzzle: `generateWordSearch({ ...settings, seed })`. */
@@ -41,8 +49,10 @@ export interface WordSearchSettings {
   allowOverlap: boolean;
   filler: FillerMode;
   maxAttempts: number;
+  blocklistVersion: number;
+  letterFrequencyVersion: number;
   /** Only present when a custom blocklist was given (normalized to uppercase). */
-  blocklist?: string[];
+  blocklist?: { strict: string[]; gridOnly: string[] };
 }
 
 export interface Placement {
@@ -61,8 +71,10 @@ export interface WordSearchResult {
   grid: string[][];
   /** One per word, in the order the words were given. */
   placements: Placement[];
-  /** Non-fatal issues with the word list (contained words, palindromes). */
+  /** Non-fatal issues with the word list (folded accents, contained words, palindromes). */
   warnings: string[];
   seed: Seed;
   settings: WordSearchSettings;
+  /** `WORD_SEARCH_OUTPUT_VERSION` of the engine that made it. */
+  outputVersion: number;
 }

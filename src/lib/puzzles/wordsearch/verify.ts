@@ -1,4 +1,4 @@
-import { BLOCKLIST } from './blocklist';
+import { BLOCKLISTS, type Blocklist } from './blocklist';
 import { DIRECTION_VECTORS, isDirection } from './directions';
 import { normalizeWords } from './normalize';
 import { findOccurrences, type Occurrence } from './scan';
@@ -14,19 +14,27 @@ const at = (o: Occurrence) => `row ${o.start.row}, column ${o.start.col} reading
 /**
  * Checks a finished puzzle: grid shape and letters, every placement spells its word
  * along its start and direction (an allowed one), every listed word appears only at its
- * placement, and no blocked word appears. A word that also reads inside one longer
+ * placement, no listed word contains a strict blocked word, and no blocked word of
+ * either tier appears outside a placed word. A word that also reads inside one longer
  * placed word (CAT in CATS: a generation warning) is allowed, and so is a blocked word
- * inside a placed word. Never throws; reports problems instead.
+ * wholly inside one placed word. Never throws; reports problems instead.
  *
- * `blocklist` defaults to the one the puzzle was made with.
+ * `blocklist` defaults to the one the puzzle was made with: the custom one recorded in
+ * its settings, else the built-in lists of its `blocklistVersion`.
  */
 export function verifyWordSearch(
   result: WordSearchResult,
-  blocklist: readonly string[] = result.settings.blocklist ?? BLOCKLIST,
+  blocklist?: Blocklist,
 ): WordSearchVerification {
   const problems: string[] = [];
   const { grid, placements, settings } = result;
   const { rows, cols } = settings;
+  const lists = blocklist ?? settings.blocklist ?? BLOCKLISTS[settings.blocklistVersion];
+  if (!lists) {
+    problems.push(`Blocklist version ${settings.blocklistVersion} does not exist.`);
+  }
+  const strict = (lists?.strict ?? []).map((w) => w.toUpperCase());
+  const gridOnly = (lists?.gridOnly ?? []).map((w) => w.toUpperCase());
 
   if (grid.length !== rows) problems.push(`Grid has ${grid.length} rows, expected ${rows}.`);
   grid.forEach((row, r) => {
@@ -45,6 +53,8 @@ export function verifyWordSearch(
   }
   for (const { word, display } of expected) {
     if (!placements.some((p) => p.word === word)) problems.push(`Word "${display}" is not placed.`);
+    const hit = strict.find((b) => word.includes(b));
+    if (hit) problems.push(`Word "${display}" contains the blocked word "${hit}".`);
   }
 
   for (const p of placements) {
@@ -77,8 +87,7 @@ export function verifyWordSearch(
       problems.push(`Word "${display}" appears more than once: also at ${extra.map(at).join('; ')}.`);
     }
   }
-  for (const entry of blocklist) {
-    const blocked = entry.toUpperCase();
+  for (const blocked of new Set([...strict, ...gridOnly])) {
     for (const o of findOccurrences(grid, blocked)) {
       if (!insidePlacement(o)) problems.push(`Grid contains the blocked word "${blocked}" at ${at(o)}.`);
     }

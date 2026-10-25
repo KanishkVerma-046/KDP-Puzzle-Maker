@@ -1,8 +1,27 @@
 // Word search engine: public API.
-export { BLOCKLIST } from './blocklist';
+export {
+  BLOCKLIST_GRID_ONLY,
+  BLOCKLIST_GRID_ONLY_V1,
+  BLOCKLIST_STRICT,
+  BLOCKLIST_STRICT_V1,
+  BLOCKLISTS,
+  LATEST_BLOCKLIST_VERSION,
+} from './blocklist';
+export type { Blocklist } from './blocklist';
 export { DIRECTION_VECTORS, DIRECTIONS } from './directions';
 export type { Direction } from './directions';
-export { DEFAULT_MAX_ATTEMPTS, generateWordSearch, MAX_GRID_SIZE, MIN_GRID_SIZE } from './generate';
+export {
+  ENGLISH_FREQUENCY_V1,
+  LATEST_LETTER_FREQUENCY_VERSION,
+  LETTER_FREQUENCIES,
+} from './filler';
+export {
+  DEFAULT_MAX_ATTEMPTS,
+  generateWordSearch,
+  MAX_GRID_SIZE,
+  MIN_GRID_SIZE,
+  WORD_SEARCH_OUTPUT_VERSION,
+} from './generate';
 export { normalizeWord, normalizeWords } from './normalize';
 export type { NormalizedWord } from './normalize';
 export { wordSearchPresets } from './presets';

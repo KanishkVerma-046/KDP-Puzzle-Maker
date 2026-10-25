@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../rng';
 import { expectDeterministic, forEachSeed } from '../__tests__/helpers';
-import { BLOCKLIST } from './blocklist';
+import {
+  BLOCKLIST_GRID_ONLY,
+  BLOCKLIST_GRID_ONLY_V1,
+  BLOCKLIST_STRICT,
+  BLOCKLIST_STRICT_V1,
+  BLOCKLISTS,
+  type Blocklist,
+} from './blocklist';
 import { DIRECTION_AXIS, DIRECTION_VECTORS, DIRECTIONS } from './directions';
-import { generateWordSearch } from './generate';
+import { generateWordSearch, WORD_SEARCH_OUTPUT_VERSION } from './generate';
 import { normalizeWords } from './normalize';
 import { wordSearchPresets, type WordSearchDifficulty } from './presets';
 import { findOccurrences } from './scan';
@@ -45,8 +52,11 @@ const cellKey = (cells: readonly Cell[]) =>
 
 const reverse = (s: string) => [...s].reverse().join('');
 
+const DEFAULT_BLOCKLIST: Blocklist = { strict: BLOCKLIST_STRICT, gridOnly: BLOCKLIST_GRID_ONLY };
+const NO_BLOCKLIST: Blocklist = { strict: [], gridOnly: [] };
+
 /** Every property the engine promises, checked independently of verifyWordSearch. */
-function expectValidPuzzle(result: WordSearchResult, blocklist: readonly string[] = BLOCKLIST) {
+function expectValidPuzzle(result: WordSearchResult, blocklist: Blocklist = DEFAULT_BLOCKLIST) {
   expect(verifyWordSearch(result, blocklist)).toEqual({ ok: true, problems: [] });
 
   const { grid, placements, settings } = result;
@@ -71,8 +81,19 @@ function expectValidPuzzle(result: WordSearchResult, blocklist: readonly string[
     expect(cellKey(found[0].cells)).toBe(cellKey(p.cells));
   }
 
-  for (const blocked of blocklist) {
+  for (const blocked of blocklist.strict) {
     expect(findOccurrences(grid, blocked.toUpperCase()), `blocked ${blocked}`).toEqual([]);
+  }
+  // Grid-only words may appear, but only wholly inside one placed word (ASS in GLASS).
+  const placed = placements.map((p) => cellKey(p.cells).split(' '));
+  for (const blocked of blocklist.gridOnly) {
+    for (const o of findOccurrences(grid, blocked.toUpperCase())) {
+      const cells = cellKey(o.cells).split(' ');
+      expect(
+        placed.some((p) => cells.every((c) => p.includes(c))),
+        `grid-only ${blocked} outside a placement`,
+      ).toBe(true);
+    }
   }
 }
 
@@ -87,7 +108,7 @@ describe('test word pool', () => {
   it('is clean: no containment, palindromes or blocked words', () => {
     expect(normalizeWords(POOL).warnings).toEqual([]);
     for (const { word } of normalizeWords(POOL).words) {
-      for (const blocked of BLOCKLIST) {
+      for (const blocked of BLOCKLIST_STRICT) {
         expect(word.includes(blocked) || reverse(word).includes(blocked), word).toBe(false);
       }
     }
@@ -114,14 +135,14 @@ describe('generateWordSearch()', () => {
   it('matches the golden puzzle', () => {
     // GOLDEN VALUES. Do not edit to make a failing test pass: sellers regenerate books
     // from seeds, so any change here changes puzzles that are already published.
-    // (A custom empty blocklist keeps edits to BLOCKLIST from affecting this.)
+    // (A custom empty blocklist keeps new blocklist versions from affecting this.)
     const result = generateWordSearch({
       words: ['Tiger', 'Zebra', 'Otter', 'Panda', 'Koala', 'Lemur'],
       size: 10,
       directions: wordSearchPresets.hard.directions,
       filler: 'wordLetters',
       seed: 'golden',
-      blocklist: [],
+      blocklist: NO_BLOCKLIST,
     });
     expect(result.grid.map((row) => row.join(''))).toEqual([
       'ESIREPSTEM', 'PTAAELGTAS', 'PRREDTEBLM', 'RAEARNTEAR', 'TRVMCOAOOO',
@@ -170,7 +191,11 @@ describe('generateWordSearch()', () => {
       allowOverlap: true,
       filler: 'frequency',
       maxAttempts: 50_000,
+      blocklistVersion: 1,
+      letterFrequencyVersion: 1,
     });
+    expect(result.outputVersion).toBe(WORD_SEARCH_OUTPUT_VERSION);
+    expect(WORD_SEARCH_OUTPUT_VERSION).toBe(1);
     expect(result.placements.map((p) => [p.word, p.display])).toEqual([
       ['TIGER', 'Tiger'],
       ['ICECREAM', 'Ice Cream'],
@@ -314,18 +339,50 @@ describe('generateWordSearch()', () => {
       expect(() => generateWordSearch(opts({ words: ['Tiger', 'TIGER'] }))).toThrow(/same/);
     });
 
-    it('rejects a listed word that contains a blocked word, naming it', () => {
+    it('rejects a listed word that contains a strict blocked word, naming it', () => {
       expect(() => generateWordSearch(opts({ words: ['Tiger', 'Bullshit'] }))).toThrow(
         /"Bullshit"/,
       );
       expect(() =>
-        generateWordSearch(opts({ words: ['Grapefruit'], blocklist: ['rape'] })),
+        generateWordSearch(opts({ words: ['Grapefruit'], blocklist: { strict: ['rape'] } })),
       ).toThrow(/"Grapefruit".*"RAPE"/);
+    });
+
+    it('accepts listed words that contain a grid-only word', () => {
+      expect(BLOCKLIST_GRID_ONLY).toEqual(expect.arrayContaining(['ASS', 'RAPE', 'COCK']));
+      const words = ['Glass', 'Grapefruit', 'Peacock', 'Raccoon', 'Canal'];
+      forEachSeed(10, (seed) => {
+        expectValidPuzzle(generateWordSearch(opts({ words, size: 12, seed })));
+      });
+    });
+
+    it('rejects an unknown blocklist or letter frequency version', () => {
+      expect(() => generateWordSearch(opts({ blocklistVersion: 2 }))).toThrow(
+        /[Bb]locklist version 2/,
+      );
+      expect(() => generateWordSearch(opts({ letterFrequencyVersion: 0 }))).toThrow(
+        /[Ll]etter frequency version 0/,
+      );
     });
 
     it('returns warnings for contained words and palindromes', () => {
       const { warnings } = generateWordSearch(opts({ words: ['Cat', 'Cats', 'Kayak'] }));
       expect(warnings).toHaveLength(2);
+    });
+
+    it('places a folded word without accents and warns about it', () => {
+      const result = generateWordSearch(opts({ words: ['Café', 'Tiger', 'Straße'] }));
+      expect(result.placements.map((p) => [p.word, p.display])).toEqual([
+        ['CAFE', 'Café'],
+        ['TIGER', 'Tiger'],
+        ['STRASSE', 'Straße'],
+      ]);
+      expect(result.warnings).toEqual([
+        '"Café" is placed in the grid as CAFE (accents removed).',
+        '"Straße" is placed in the grid as STRASSE (accents removed).',
+      ]);
+      expect(result.settings.words).toEqual(['Café', 'Tiger', 'Straße']);
+      expectValidPuzzle(result);
     });
   });
 
@@ -372,12 +429,28 @@ describe('generateWordSearch()', () => {
       let changed = 0;
       forEachSeed(30, (seed) => {
         const options = { words, size: 10, directions: wordSearchPresets.hard.directions, seed };
-        const result = generateWordSearch({ ...options, blocklist: TRIGRAMS });
-        expectValidPuzzle(result, TRIGRAMS);
-        const unfiltered = generateWordSearch({ ...options, blocklist: [] });
+        const result = generateWordSearch({ ...options, blocklist: { strict: TRIGRAMS } });
+        expectValidPuzzle(result, { strict: TRIGRAMS, gridOnly: [] });
+        const unfiltered = generateWordSearch({ ...options, blocklist: NO_BLOCKLIST });
         if (JSON.stringify(result.grid) !== JSON.stringify(unfiltered.grid)) changed++;
       });
       // The blocklist really did trip: most grids differ from the unfiltered ones.
+      expect(changed).toBeGreaterThan(20);
+    });
+
+    it('refills grid-only words in the filler but keeps them inside placed words', () => {
+      // GLASS holds ASS: it stays, but every copy of ASS in the filler is redrawn.
+      const gridOnly = [...TRIGRAMS, 'ASS'];
+      const listed = [...words.slice(0, 8), 'Glass'];
+      let changed = 0;
+      forEachSeed(30, (seed) => {
+        const options = { words: listed, size: 10, directions: wordSearchPresets.hard.directions, seed };
+        const result = generateWordSearch({ ...options, blocklist: { gridOnly } });
+        expectValidPuzzle(result, { strict: [], gridOnly });
+        expect(findOccurrences(result.grid, 'ASS')).toHaveLength(1);
+        const unfiltered = generateWordSearch({ ...options, blocklist: NO_BLOCKLIST });
+        if (JSON.stringify(result.grid) !== JSON.stringify(unfiltered.grid)) changed++;
+      });
       expect(changed).toBeGreaterThan(20);
     });
 
@@ -387,14 +460,36 @@ describe('generateWordSearch()', () => {
       const pairs = [...letters].flatMap((a) => [...letters].map((b) => a + b));
       const blocklist = pairs.filter((p) => p !== 'ZZ');
       expect(() =>
-        generateWordSearch({ words: ['Zzzz'], size: 10, directions: ['E'], seed: 1, blocklist }),
+        generateWordSearch({
+          words: ['Zzzz'],
+          size: 10,
+          directions: ['E'],
+          seed: 1,
+          blocklist: { gridOnly: blocklist },
+        }),
       ).toThrow(/blocked word.*refills/);
     });
 
     it('records a custom blocklist in the settings', () => {
-      const result = generateWordSearch({ ...base(3), blocklist: ['xyz'] });
-      expect(result.settings.blocklist).toEqual(['XYZ']);
+      const result = generateWordSearch({ ...base(3), blocklist: { strict: ['xyz'] } });
+      expect(result.settings.blocklist).toEqual({ strict: ['XYZ'], gridOnly: [] });
       expect(generateWordSearch(base(3)).settings).not.toHaveProperty('blocklist');
+    });
+
+    it('keeps version 1 of the lists and uses the latest by default', () => {
+      expect(BLOCKLISTS[1]).toEqual({ strict: BLOCKLIST_STRICT_V1, gridOnly: BLOCKLIST_GRID_ONLY_V1 });
+      const latest = Math.max(...Object.keys(BLOCKLISTS).map(Number));
+      expect(BLOCKLIST_STRICT).toBe(BLOCKLISTS[latest].strict);
+      expect(generateWordSearch(base(3)).settings.blocklistVersion).toBe(latest);
+      // Asking for the versions explicitly gives the same puzzle as the defaults.
+      expect(
+        generateWordSearch({ ...base(3), blocklistVersion: 1, letterFrequencyVersion: 1 }),
+      ).toEqual(generateWordSearch(base(3)));
+    });
+
+    it('rejects blocklist entries that are not 2+ letters A–Z', () => {
+      expect(() => generateWordSearch({ ...base(3), blocklist: { gridOnly: ['a'] } })).toThrow(/"a"/);
+      expect(() => generateWordSearch({ ...base(3), blocklist: { strict: ['é!'] } })).toThrow(/"é!"/);
     });
   });
 

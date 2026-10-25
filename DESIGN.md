@@ -1,39 +1,51 @@
 ---
 version: alpha
-name: Vercel Analysis
-description: An analysis of Vercel's design language — the Geist system, a stark black-on-near-white developer-platform aesthetic where a single ink tone carries every heading, CTA, and border, and the only color the page allows itself is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono labels the technical eyebrows, and pill-shaped black buttons mark the marketing CTAs while 6px square buttons handle app and nav chrome.
+name: Puzzle Book Maker
+description: The visual design system for Puzzle Book Maker (placeholder name) — a stark black-on-near-white tool aesthetic where a single ink tone carries every heading, CTA, and border, and the only decorative color is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono labels the technical eyebrows, and pill-shaped black buttons mark the main CTAs while 6px square buttons handle tool and nav chrome.
 
 colors:
   primary: "#171717"
   on-primary: "#ffffff"
   ink: "#171717"
   body: "#4d4d4d"
-  mute: "#8f8f8f"
+  mute: "#6b6b6b"
   faint: "#a1a1a1"
-  hairline: "#ebebeb"
-  hairline-soft: "#f2f2f2"
+  border: "#ebebeb"
+  border-soft: "#f2f2f2"
   canvas: "#fafafa"
-  canvas-elevated: "#ffffff"
-  link: "#0070f3"
-  link-deep: "#0761d1"
-  link-soft: "#d3e5ff"
-  error: "#ee0000"
-  error-deep: "#c50000"
-  warning: "#f5a623"
-  warning-soft: "#ffefcf"
-  warning-deep: "#ab570a"
-  violet: "#7928ca"
-  violet-soft: "#d8ccf1"
-  cyan: "#50e3c2"
-  cyan-soft: "#aaffec"
-  pink: "#ff0080"
-  magenta: "#eb367f"
-  gradient-develop-start: "#007cf0"
-  gradient-develop-end: "#00dfd8"
-  gradient-preview-start: "#7928ca"
-  gradient-preview-end: "#ff0080"
-  gradient-ship-start: "#ff4d4d"
-  gradient-ship-end: "#f9cb28"
+  surface: "#ffffff"
+  link: "#0068d6"
+  link-deep: "#0057b7"
+  link-soft: "#ebf5ff"
+  success: "#107d32"
+  success-soft: "#e9f9ee"
+  warning: "#a35200"
+  warning-soft: "#fff5db"
+  error: "#d8000c"
+  error-soft: "#ffebeb"
+  info: "#0068d6"
+  info-soft: "#ebf5ff"
+  success-dark: "#4ccf74"
+  success-soft-dark: "#0b2614"
+  warning-dark: "#f5a623"
+  warning-soft-dark: "#2e1f05"
+  error-dark: "#ff6166"
+  error-soft-dark: "#3b0a0d"
+  info-dark: "#52a8ff"
+  info-soft-dark: "#0a1f3d"
+  accent-violet: "#7928ca"
+  accent-violet-soft: "#d8ccf1"
+  accent-cyan: "#50e3c2"
+  accent-cyan-soft: "#aaffec"
+  accent-pink: "#ff0080"
+  accent-magenta: "#eb367f"
+  accent-amber: "#f5a623"
+  gradient-blue-start: "#007cf0"
+  gradient-blue-end: "#00dfd8"
+  gradient-violet-start: "#7928ca"
+  gradient-violet-end: "#ff0080"
+  gradient-warm-start: "#ff4d4d"
+  gradient-warm-end: "#f9cb28"
 
 typography:
   display-xl:
@@ -124,12 +136,18 @@ spacing:
   4xl: 96px
   section: 128px
 
+sizing:
+  button-sm: 32px
+  button-md: 40px
+  button-lg: 48px
+  touch-target: 44px
+
 components:
   nav-bar:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.body}"
     typography: "{typography.body-md}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     padding: "{spacing.sm} {spacing.lg}"
   nav-link:
     textColor: "{colors.body}"
@@ -141,75 +159,96 @@ components:
     textColor: "{colors.on-primary}"
     typography: "{typography.button-lg}"
     rounded: "{rounded.pill}"
+    minHeight: "{sizing.button-md}"
     padding: "0px 14px"
-  button-secondary:
-    backgroundColor: "{colors.canvas-elevated}"
-    textColor: "{colors.ink}"
+  button-primary-lg:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
     typography: "{typography.button-lg}"
     rounded: "{rounded.pill}"
+    minHeight: "{sizing.button-lg}"
+    padding: "0px 20px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.border}"
+    typography: "{typography.button-lg}"
+    rounded: "{rounded.pill}"
+    minHeight: "{sizing.button-md}"
     padding: "0px 14px"
   button-primary-sm:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     typography: "{typography.button-md}"
     rounded: "{rounded.sm}"
-    padding: "0px 6px"
+    minHeight: "{sizing.button-sm}"
+    padding: "0px 10px"
   button-ghost-sm:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.button-md}"
     rounded: "{rounded.sm}"
-    padding: "0px 6px"
+    minHeight: "{sizing.button-sm}"
+    padding: "0px 10px"
   button-category-pill:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.button-md}"
     rounded: "{rounded.pill-category}"
+    minHeight: "{sizing.button-sm}"
     padding: "0px 16px"
   button-icon-circular:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.body-lg}"
     rounded: "{rounded.full}"
+    size: "{sizing.button-md}"
     padding: "0px"
   text-input:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.body-md}"
     rounded: "{rounded.sm}"
+    minHeight: "{sizing.button-md}"
     padding: "{spacing.xs} {spacing.sm}"
+  status-message:
+    backgroundColor: "{colors.info-soft}"
+    textColor: "{colors.info}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.sm}"
+    padding: "{spacing.sm} {spacing.md}"
   feature-card:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.body-md}"
     rounded: "{rounded.md}"
     padding: "{spacing.lg}"
   feature-card-elevated:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.body-md}"
     rounded: "{rounded.md}"
     padding: "{spacing.lg}"
-  pricing-card:
-    backgroundColor: "{colors.canvas-elevated}"
+  panel:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.body-md}"
     rounded: "{rounded.lg}"
     padding: "{spacing.xl}"
   code-block:
-    backgroundColor: "{colors.canvas-elevated}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     typography: "{typography.code}"
     rounded: "{rounded.md}"
     padding: "{spacing.md}"
-  logo-strip:
+  info-strip:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.mute}"
     typography: "{typography.body-md}"
@@ -228,7 +267,7 @@ components:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.body}"
     typography: "{typography.body-md}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.border}"
     padding: "{spacing.3xl} {spacing.lg}"
 
 ---
@@ -236,60 +275,65 @@ components:
 
 ## Overview
 
-Vercel's Geist system is an exercise in subtraction. The page is a near-white sheet (`{colors.canvas}` — #fafafa) carrying near-black ink (`{colors.ink}` — #171717), and almost nothing else competes. Headings, body copy, primary buttons, and the thin 1px borders that define every card all draw from the same ink-and-grey ladder. The one place color is allowed to exist is the hero, where a soft multi-stop **mesh gradient** — cyan, blue, violet, magenta, amber — blooms behind or beside the headline as the brand's entire decorative system. Everywhere else, restraint.
+This system is an exercise in subtraction. The style is inspired by Vercel's Geist design language. The page is a near-white sheet (`{colors.canvas}` — #fafafa) carrying near-black ink (`{colors.ink}` — #171717), and almost nothing else competes. Headings, body copy, primary buttons, and the thin 1px borders that define every card all draw from the same ink-and-grey ladder. The one place decorative color is allowed is the hero, where a soft multi-stop **mesh gradient** — cyan, blue, violet, magenta, amber — blooms behind or beside the headline. Everywhere else, restraint. (Status colors are functional, not decorative; see Semantic below.)
 
-Typography does the heavy lifting. **Geist Sans** sets the display headline in tightly-tracked weight-600 (the hero h1 runs -2.4px letter-spacing), and **Geist Mono** appears as small uppercase eyebrows labeling sections like a technical spec sheet. Buttons split into two shapes by context: the marketing CTAs are fully rounded black **pills** (`{rounded.pill}` — 100px, "Start Deploying" / "Get a Demo"), while nav and in-app controls use a tight 6px square (`{rounded.sm}`, "Sign Up" / "Log In"). The contrast between the rounded marketing pill and the square app button is itself a deliberate signal of which surface you're on.
+Typography does the heavy lifting. **Geist Sans** sets the display headline in tightly-tracked weight-600 (the hero h1 runs -2.4px letter-spacing), and **Geist Mono** appears as small uppercase eyebrows labeling sections like a technical spec sheet. Buttons split into two shapes by context: the main CTAs are fully rounded black **pills** (`{rounded.pill}` — 100px, "Generate puzzle" / "Download PDF"), while nav and in-tool controls use a tight 6px square (`{rounded.sm}`, "Regenerate" / "Copy seed"). The contrast between the rounded CTA pill and the square tool button is itself a deliberate signal of which surface you're on.
 
-Surfaces barely lift. Cards are white (`{colors.canvas-elevated}`) on the #fafafa canvas, separated by a 1px hairline (`{colors.hairline}` — #ebebeb) and, at most, a whisper-soft layered shadow. Feature sections are built from precise grids of these hairline cards, often holding thin node-graph or code-editor illustrations rendered in the same ink-on-white palette. The page reads like documentation that happens to be selling something — engineered, exact, and confident enough to let a single gradient be the only flourish.
+Surfaces barely lift. Cards are white (`{colors.surface}`) on the #fafafa canvas, separated by a 1px border (`{colors.border}` — #ebebeb) and, at most, a whisper-soft layered shadow. Feature sections are built from precise grids of these bordered cards, often holding thin line illustrations (puzzle grids, page diagrams) rendered in the same ink-on-white palette. The page reads like documentation that happens to be a tool — engineered, exact, and confident enough to let a single gradient be the only flourish.
 
 **Key Characteristics:**
 - A single near-black ink (`{colors.ink}`) carries headings, body, primary CTAs, and borders on a near-white canvas (`{colors.canvas}`) — near-zero chromatic chrome.
 - The multi-stop mesh gradient (cyan → blue → violet → magenta → amber) is the entire decorative system, confined to the hero.
-- Two button shapes by context: rounded black **pills** (`{rounded.pill}`) for marketing CTAs, tight 6px squares (`{rounded.sm}`) for nav/app controls.
+- Two button shapes by context: rounded black **pills** (`{rounded.pill}`) for main CTAs, tight 6px squares (`{rounded.sm}`) for nav/tool controls.
 - Geist Sans for tightly-tracked display type (`{typography.display-xl}` at -2.4px), Geist Mono for uppercase technical eyebrows (`{typography.mono-eyebrow}`).
-- Hairline-bordered white cards (`{colors.hairline}` on `{colors.canvas-elevated}`) in precise grids; depth via 1px border + whisper shadow, never heavy elevation.
-- The classic Vercel gradient trio (develop/preview/ship) survives as a named accent system: `{colors.gradient-develop-start}`→end, preview, ship.
-- Color-block page rhythm: white hero with mesh gradient → logo strip → hairline feature-card grid → code-editor band → template cards → black-text CTA band → grey footer.
+- Bordered white cards (`{colors.border}` on `{colors.surface}`) in precise grids; depth via 1px border + whisper shadow, never heavy elevation.
+- Three two-stop gradients (blue, violet, warm) survive as a named accent system: `{colors.gradient-blue-start}`→end, violet, warm.
+- Color-block page rhythm: white hero with mesh gradient → info strip → bordered feature-card grid → tool/preview band → guide cards → black-text CTA band → grey footer.
 
 ## Colors
 
-> Source pages analyzed: the home page, the AI Gateway page, the customers page, and the pricing page. The ink/canvas/hairline trio recurs on every page; the accent blue (`{colors.link}`) surfaces on pricing, and the mesh-gradient stops live in the hero.
-
 ### Brand & Accent
-- **Ink** (`{colors.primary}` / `{colors.ink}` — #171717): the brand's defining near-black. Headings, primary CTA fill, logo, and the darkest text tier. Paired with `{colors.on-primary}` (white).
-- **Vercel Blue** (`{colors.link}` — #0070f3): the link and accent blue — inline links, pricing highlights, focus signals. Darker press tone `{colors.link-deep}` (#0761d1), pale wash `{colors.link-soft}` (#d3e5ff).
-- **Violet** (`{colors.violet}` — #7928ca), **Cyan** (`{colors.cyan}` — #50e3c2), **Pink** (`{colors.pink}` — #ff0080), **Magenta** (`{colors.magenta}` — #eb367f): the chromatic accent family, used sparingly for illustration accents and as mesh-gradient stops, never as chrome fills.
+- **Ink** (`{colors.primary}` / `{colors.ink}` — #171717): the defining near-black. Headings, primary CTA fill, site name, and the darkest text tier. Paired with `{colors.on-primary}` (white).
+- **Link** (`{colors.link}` — #0068d6): the link and accent blue — inline links, highlights, focus signals. Darker hover/press tone `{colors.link-deep}` (#0057b7), pale wash `{colors.link-soft}` (#ebf5ff). Passes AA on canvas, surface and its soft wash.
+- **Accents** — violet (`{colors.accent-violet}` — #7928ca), cyan (`{colors.accent-cyan}` — #50e3c2), pink (`{colors.accent-pink}` — #ff0080), magenta (`{colors.accent-magenta}` — #eb367f), amber (`{colors.accent-amber}` — #f5a623): the chromatic accent family, used sparingly for illustration accents and as mesh-gradient stops, never as chrome fills or text.
 
 ### Surface
 - **Canvas** (`{colors.canvas}` — #fafafa): the default page background — the near-white sheet everything sits on.
-- **Elevated** (`{colors.canvas-elevated}` — #ffffff): pure white for cards, buttons, inputs, and code blocks lifted off the canvas.
-- **Hairline-Soft Surface** (`{colors.hairline-soft}` — #f2f2f2): the faintest grey fill for subtle alternating panels and inset wells.
+- **Surface** (`{colors.surface}` — #ffffff): pure white for cards, buttons, inputs, and code blocks lifted off the canvas.
+- **Border-Soft Surface** (`{colors.border-soft}` — #f2f2f2): the faintest grey fill for subtle alternating panels and inset wells.
 
 ### Text
 - **Ink** (`{colors.ink}` — #171717): primary headings and high-emphasis text.
 - **Body** (`{colors.body}` — #4d4d4d): standard paragraph and secondary copy, nav links.
-- **Mute** (`{colors.mute}` — #8f8f8f): lower-emphasis captions, logo-strip labels, metadata.
-- **Faint** (`{colors.faint}` — #a1a1a1): the lowest tier — placeholders, disabled labels.
+- **Mute** (`{colors.mute}` — #6b6b6b): lower-emphasis captions, metadata, placeholders. Darkened from #8f8f8f so it passes AA (5.1:1 on canvas, 4.8:1 on `{colors.border-soft}`).
+- **Faint** (`{colors.faint}` — #a1a1a1): disabled labels only. It fails AA, which WCAG allows for disabled controls; never use it for readable text.
 
 ### Borders
-- **Hairline** (`{colors.hairline}` — #ebebeb): the 1px border on every card, input, and divider — the structural workhorse of the system.
+- **Border** (`{colors.border}` — #ebebeb): the 1px border on every card, input, and divider — the structural workhorse of the system.
 
-### Semantic
-- **Error** (`{colors.error}` — #ee0000): validation / destructive, with a deep press tier `{colors.error-deep}` (#c50000).
-- **Warning** (`{colors.warning}` — #f5a623): caution states, with soft `{colors.warning-soft}` and deep `{colors.warning-deep}` tiers.
-- **Success** maps to `{colors.link}` (#0070f3) — the blue doubles as the positive/active signal.
+### Semantic (status)
+Each status has a foreground (text and icon) and a soft background, in light and dark mode. Every foreground passes WCAG AA (4.5:1) on the canvas, the surface and its own soft background. Dark-mode values are checked against the dark canvas #0a0a0a and dark surface #111111 (the rest of the dark palette arrives in T8).
+
+| Status | Light fg | Light soft bg | Light ratios (canvas / surface / soft) | Dark fg | Dark soft bg | Dark ratios (canvas / surface / soft) |
+|---|---|---|---|---|---|---|
+| Success | `{colors.success}` #107d32 | `{colors.success-soft}` #e9f9ee | 5.0 / 5.3 / 4.8 | `{colors.success-dark}` #4ccf74 | `{colors.success-soft-dark}` #0b2614 | 9.9 / 9.4 / 8.1 |
+| Warning | `{colors.warning}` #a35200 | `{colors.warning-soft}` #fff5db | 5.3 / 5.6 / 5.1 | `{colors.warning-dark}` #f5a623 | `{colors.warning-soft-dark}` #2e1f05 | 9.8 / 9.3 / 7.9 |
+| Error | `{colors.error}` #d8000c | `{colors.error-soft}` #ffebeb | 5.1 / 5.4 / 4.7 | `{colors.error-dark}` #ff6166 | `{colors.error-soft-dark}` #3b0a0d | 6.7 / 6.4 / 5.8 |
+| Info | `{colors.info}` #0068d6 (= link) | `{colors.info-soft}` #ebf5ff | 5.1 / 5.3 / 4.8 | `{colors.info-dark}` #52a8ff | `{colors.info-soft-dark}` #0a1f3d | 7.9 / 7.6 / 6.6 |
+
+**Rule: status is never shown by color alone.** Every status message, field error, badge or warning pairs its color with an icon and/or text that names the state ("Error:", "Warning:", a check or alert icon with an accessible label). A red border on an invalid input also gets an error message below it.
 
 ### Brand Gradient
-Three named two-stop gradients form the legacy Vercel gradient identity, surviving as illustration and accent washes:
-- **Develop**: `{colors.gradient-develop-start}` (#007cf0) → `{colors.gradient-develop-end}` (#00dfd8) — blue to cyan.
-- **Preview**: `{colors.gradient-preview-start}` (#7928ca) → `{colors.gradient-preview-end}` (#ff0080) — violet to pink.
-- **Ship**: `{colors.gradient-ship-start}` (#ff4d4d) → `{colors.gradient-ship-end}` (#f9cb28) — red to amber.
-These, blended together, form the hero's multi-stop mesh.
+Three named two-stop gradients serve as illustration and accent washes:
+- **Blue**: `{colors.gradient-blue-start}` (#007cf0) → `{colors.gradient-blue-end}` (#00dfd8) — blue to cyan.
+- **Violet**: `{colors.gradient-violet-start}` (#7928ca) → `{colors.gradient-violet-end}` (#ff0080) — violet to pink.
+- **Warm**: `{colors.gradient-warm-start}` (#ff4d4d) → `{colors.gradient-warm-end}` (#f9cb28) — red to amber.
+These, blended together, form the hero's multi-stop mesh. Never put text directly on a gradient without a solid backing.
 
 ## Typography
 
 ### Font Family
-The system runs entirely on **Geist** — Vercel's own type family. **Geist Sans** (with an `Arial` system fallback) sets all UI and prose; **Geist Mono** sets code, inline technical tokens, and the small uppercase section eyebrows. There is no third face. Geist Sans is a clean geometric-humanist sans; substitute **Inter** if Geist is unavailable, and **JetBrains Mono** or **IBM Plex Mono** for Geist Mono.
+The system runs entirely on **Geist** (SIL Open Font License, so it can also be embedded in generated PDFs). **Geist Sans** (with an `Arial` system fallback) sets all UI and prose; **Geist Mono** sets code, inline technical tokens (seeds, dimensions), and the small uppercase section eyebrows. There is no third face. Geist Sans is a clean geometric-humanist sans; substitute **Inter** if Geist is unavailable, and **JetBrains Mono** or **IBM Plex Mono** for Geist Mono.
 
 ### Hierarchy
 
@@ -303,17 +347,17 @@ The system runs entirely on **Geist** — Vercel's own type family. **Geist Sans
 | `{typography.body-lg}` | 16px | 400 | 24px | 0 | Lead paragraphs, large body |
 | `{typography.body-md}` | 14px | 400 | 20px | 0 | Default body, nav links, table cells |
 | `{typography.body-sm}` | 12px | 400 | 16px | 0 | Captions, footnotes, metadata |
-| `{typography.button-lg}` | 16px | 500 | 20px | 0 | Marketing pill button labels |
-| `{typography.button-md}` | 14px | 500 | 20px | 0 | Nav / app button labels |
+| `{typography.button-lg}` | 16px | 500 | 20px | 0 | CTA pill button labels |
+| `{typography.button-md}` | 14px | 500 | 20px | 0 | Nav / tool button labels |
 | `{typography.code}` | 14px | 400 | 20px | 0 | Code blocks, inline code (Geist Mono) |
 
 ### Principles
 - Display type is defined by tight negative tracking — the larger the heading, the tighter (-2.4px at hero scale, -1.28px at section scale). Body type sits at neutral spacing.
-- Weight is binary: 600 for headings and 500 for buttons/labels; everything else is 400. There is no light or black weight, and no italic.
-- Geist Mono is reserved for two roles only — code, and the small uppercase eyebrow labels that introduce sections like spec-sheet headers.
+- Three weights only: 600 for headings, 500 for buttons and labels, 400 for everything else. There is no light or black weight, and no italic.
+- Geist Mono is reserved for two roles only — code and technical values, and the small uppercase eyebrow labels that introduce sections like spec-sheet headers.
 
 ### Note on Font Substitutes
-Geist Sans and Geist Mono are freely available (open-source, via Vercel / Google Fonts). If unavailable, **Inter** (sans) and **JetBrains Mono** (mono) are the closest open substitutes; keep heading weight at 600 and preserve the negative display tracking.
+Geist Sans and Geist Mono are free and open-source (SIL OFL, via Google Fonts and the Geist repository). If unavailable, **Inter** (sans) and **JetBrains Mono** (mono) are the closest open substitutes; keep heading weight at 600 and preserve the negative display tracking.
 
 ## Layout
 
@@ -321,15 +365,24 @@ Geist Sans and Geist Mono are freely available (open-source, via Vercel / Google
 - **Base unit**: 4px. The scale steps 4 → 8 → 12 → 16 → 24 → 32 → 40 → 64 → 96 → 128px.
 - **Tokens**: `{spacing.xxs}` 4px · `{spacing.xs}` 8px · `{spacing.sm}` 12px · `{spacing.md}` 16px · `{spacing.lg}` 24px · `{spacing.xl}` 32px · `{spacing.2xl}` 40px · `{spacing.3xl}` 64px · `{spacing.4xl}` 96px · `{spacing.section}` 128px.
 - **Card interiors** sit at `{spacing.lg}`–`{spacing.xl}` (24–32px); **section bands** run `{spacing.4xl}`–`{spacing.section}` (96–128px) of vertical rhythm.
-- **Button padding** is horizontal-only — marketing pills run `0px 14px`, nav buttons `0px 6px` — with height set by line-height rather than vertical padding.
+- **Button padding** is horizontal-only — pills run `0px 14px` (`0px 20px` large), small square buttons `0px 10px`. Height is set explicitly with `min-height` (see Button Sizes), never by line-height or vertical padding, and the label is centered with flex alignment.
+
+### Button Sizes
+| Size | Token | Height | Use |
+|---|---|---|---|
+| Small | `{sizing.button-sm}` | 32px | Nav buttons, tool toolbars, category pills (`{components.button-primary-sm}`, `{components.button-ghost-sm}`) |
+| Default | `{sizing.button-md}` | 40px | Most buttons and inputs (`{components.button-primary}`, `{components.button-secondary}`, `{components.text-input}`, `{components.button-icon-circular}` as a 40px circle) |
+| Large | `{sizing.button-lg}` | 48px | Hero and final-step CTAs such as "Download PDF" (`{components.button-primary-lg}`) |
+
+Set the height with `min-height: <token>` so a label that wraps or a larger user font size can grow the button instead of clipping it.
 
 ### Grid & Container
 - Centered max-width container (~1200px) with comfortable gutters; the hero and CTA bands center their content.
-- Feature sections use 2-up, 3-up, and 4-up hairline-card grids that collapse toward 1-up on narrow widths.
-- The pricing page uses a multi-column tier grid; the customers page a logo / case-study grid.
+- Feature sections use 2-up, 3-up, and 4-up bordered-card grids that collapse toward 1-up on narrow widths.
+- Tool pages use a settings column beside a live preview; guide pages a single readable column (~70ch).
 
 ### Whitespace Philosophy
-Whitespace is structural. The near-white canvas and generous section padding do the separating work; cards are grouped by thin hairlines rather than heavy backgrounds. The page breathes — large vertical gaps between bands, tight internal rhythm inside cards.
+Whitespace is structural. The near-white canvas and generous section padding do the separating work; cards are grouped by thin borders rather than heavy backgrounds. The page breathes — large vertical gaps between bands, tight internal rhythm inside cards.
 
 ### Responsive Strategy
 
@@ -342,26 +395,26 @@ Whitespace is structural. The near-white canvas and generous section padding do 
 | Desktop | 1200px+ | Centered max-width container, full multi-column grids |
 
 #### Touch Targets
-Marketing pill CTAs (`{components.button-primary}`) and nav buttons clear the 44px WCAG-AAA target via line-height-driven height. Circular icon buttons (`{components.button-icon-circular}`) keep adequate hit area.
+Visual sizes stay at 32 / 40 / 48px on every device. On touch devices (`@media (pointer: coarse)`), any control whose visual box is smaller than 44×44px gets an invisible hit area of at least `{sizing.touch-target}` (44×44px): an absolutely positioned `::before` pseudo-element centered on the control (`position: relative` on the control; `::before` with `min-width: 44px; min-height: 44px; width: 100%; height: 100%; inset: 50% auto auto 50%; translate: -50% -50%`), or extra transparent padding offset by a negative margin. The visual size and layout do not change. Keep at least 8px between adjacent touch targets so expanded hit areas do not overlap.
 
 #### Collapsing Strategy
-The nav row collapses behind a menu trigger; multi-column hairline-card grids reflow to a single column; code-editor and node-graph illustrations scale or scroll rather than shrink illegibly; the pricing tier grid stacks vertically.
+The nav row collapses behind a menu trigger; multi-column card grids reflow to a single column; puzzle previews scale to the column width rather than shrink illegibly; tool settings stack above the preview.
 
 #### Image Behavior
-The hero mesh gradient is a CSS/SVG composition that scales fluidly. Feature illustrations (node graphs, code editors) are vector/HTML, ink-on-white, scaling crisply. Customer logos sit in a greyscale strip. No heavy raster photography.
+The hero mesh gradient is a CSS/SVG composition that scales fluidly. Illustrations (puzzle grids, page diagrams) are vector/HTML, ink-on-white, scaling crisply. No heavy raster photography.
 
 ## Elevation & Depth
 
 | Level | Treatment | Use |
 |---|---|---|
-| 0 — Flat | 1px hairline (`{colors.hairline}`), no shadow | Default feature cards, inputs, dividers, the canvas |
+| 0 — Flat | 1px border (`{colors.border}`), no shadow | Default feature cards, inputs, dividers, the canvas |
 | 1 — Whisper | Border + `0px 1px 1px rgba(0,0,0,0.04)` micro-shadow | Lightly-raised cards |
-| 2 — Floating | Layered soft shadow (`0px 2px 2px` + `0px 8px 16px -4px` low-alpha black) + inset hairline | Menus, modals, tooltips |
+| 2 — Floating | Layered soft shadow (`0px 2px 2px` + `0px 8px 16px -4px` low-alpha black) + inset border | Menus, popovers, tooltips |
 
-Depth is deliberately minimal. The system prefers a crisp 1px hairline plus the near-white-on-white surface step to a shadow; when a surface floats, it uses a finely-layered, very-low-alpha shadow stack rather than a single heavy drop.
+Depth is deliberately minimal. The system prefers a crisp 1px border plus the near-white-on-white surface step to a shadow; when a surface floats, it uses a finely-layered, very-low-alpha shadow stack rather than a single heavy drop.
 
 ### Decorative Depth
-The hero **mesh gradient** is the only atmospheric element — a soft multi-stop bloom of the brand accent colors against the white canvas. Feature illustrations (ink node-graphs, code editors) add a sense of product depth without color. No glows, no heavy gradients elsewhere.
+The hero **mesh gradient** is the only atmospheric element — a soft multi-stop bloom of the accent colors against the white canvas. Illustrations add a sense of product depth without color. No glows, no heavy gradients elsewhere.
 
 ## Shapes
 
@@ -370,99 +423,112 @@ The hero **mesh gradient** is the only atmospheric element — a soft multi-stop
 | Token | Value | Use |
 |---|---|---|
 | `{rounded.none}` | 0px | Full-bleed bands, dividers |
-| `{rounded.sm}` | 6px | Nav / app buttons, inputs |
+| `{rounded.sm}` | 6px | Nav / tool buttons, inputs, status messages |
 | `{rounded.md}` | 12px | Feature cards, code blocks |
-| `{rounded.lg}` | 16px | Pricing cards, larger panels |
-| `{rounded.pill-category}` | 64px | Category-tab pills (AI Apps / Web Apps) |
-| `{rounded.pill}` | 100px | Marketing CTA pills |
-| `{rounded.full}` | 9999px | Circular icon buttons, avatars, nav ghost links |
+| `{rounded.lg}` | 16px | Panels (tool settings, larger containers) |
+| `{rounded.pill-category}` | 64px | Category-tab pills (Word search / Sudoku / Mazes) |
+| `{rounded.pill}` | 100px | CTA pills |
+| `{rounded.full}` | 9999px | Circular icon buttons, nav ghost links |
 
-The radius language is bimodal: tight 6px squares for functional chrome, full pills for marketing CTAs and category tabs, with 12–16px on content cards in between.
+The radius language is bimodal: tight 6px squares for functional chrome, full pills for CTAs and category tabs, with 12–16px on content cards in between.
 
 ### Geometry
-Cards are rectangles at 12–16px radius; marketing buttons and category tabs are full pills; icon buttons and avatars are circular. Illustrations are line-weight vector graphics in ink on white.
+Cards are rectangles at 12–16px radius; CTA buttons and category tabs are full pills; icon buttons are circular. Illustrations are line-weight vector graphics in ink on white.
 
 ## Components
 
-> No hover states are documented. Each spec covers Default and (where extracted) pressed/active states. Variants live as separate `components:` entries.
+> No hover states are documented yet. Each spec covers Default and (where defined) pressed/active states. Variants live as separate `components:` entries. Every interactive component has a visible focus ring (2px `{colors.link}` outline, 2px offset).
 
 ### Navigation
 
 **`nav-bar`** — top navigation
-- Background `{colors.canvas}`, bottom hairline `{colors.hairline}`, text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.sm} {spacing.lg}`. Holds the black wordmark, ghost nav links, and the Sign Up / Log In buttons at right.
+- Background `{colors.canvas}`, bottom border `{colors.border}`, text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.sm} {spacing.lg}`. Holds the site name (Puzzle Book Maker, placeholder) in ink, ghost nav links, and a small "Open book builder" button at right.
 
 **`nav-link`** — individual nav item
 - Body-grey text `{colors.body}`, type `{typography.body-md}`, fully rounded hit area `{rounded.full}`, padding `{spacing.xs} {spacing.sm}`. Transparent until interacted.
 
 ### Buttons
 
-**`button-primary`** — the black marketing pill ("Start Deploying", "Deploy")
-- Background `{colors.primary}`, text `{colors.on-primary}`, type `{typography.button-lg}`, fully rounded `{rounded.pill}` (100px), padding `0px 14px`.
+**`button-primary`** — the black CTA pill ("Generate puzzle")
+- Background `{colors.primary}`, text `{colors.on-primary}`, type `{typography.button-lg}`, fully rounded `{rounded.pill}` (100px), min-height 40px, padding `0px 14px`.
 
-**`button-secondary`** — the white marketing pill ("Get a Demo")
-- Background `{colors.canvas-elevated}`, text `{colors.ink}`, type `{typography.button-lg}`, rounded `{rounded.pill}`, padding `0px 14px`. Same pill shape as primary, inverted fill.
+**`button-primary-lg`** — the large black CTA pill ("Download PDF")
+- As `button-primary`, min-height 48px, padding `0px 20px`.
 
-**`button-primary-sm`** — the compact black nav CTA ("Sign Up")
-- Background `{colors.primary}`, text `{colors.on-primary}`, type `{typography.button-md}`, tight square `{rounded.sm}` (6px), padding `0px 6px`.
+**`button-secondary`** — the white CTA pill ("Print")
+- Background `{colors.surface}`, text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.button-lg}`, rounded `{rounded.pill}`, min-height 40px, padding `0px 14px`. Same pill shape as primary, inverted fill.
 
-**`button-ghost-sm`** — the white nav/app button ("Log In", "Ask AI")
-- Background `{colors.canvas-elevated}`, text `{colors.ink}`, 1px hairline `{colors.hairline}`, type `{typography.button-md}`, rounded `{rounded.sm}`, padding `0px 6px`.
+**`button-primary-sm`** — the compact black tool button ("Regenerate")
+- Background `{colors.primary}`, text `{colors.on-primary}`, type `{typography.button-md}`, tight square `{rounded.sm}` (6px), min-height 32px, padding `0px 10px`.
 
-**`button-category-pill`** — the category-tab pill ("AI Apps", "Web Apps", "Ecommerce")
-- Background `{colors.canvas-elevated}`, text `{colors.ink}`, type `{typography.button-md}`, rounded `{rounded.pill-category}` (64px), padding `0px 16px`.
+**`button-ghost-sm`** — the white nav/tool button ("Copy seed", "Reset")
+- Background `{colors.surface}`, text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.button-md}`, rounded `{rounded.sm}`, min-height 32px, padding `0px 10px`.
 
-**`button-icon-circular`** — circular icon / carousel control
-- Background `{colors.canvas-elevated}`, text `{colors.ink}`, 1px hairline `{colors.hairline}`, type `{typography.body-lg}`, rounded `{rounded.full}`, no padding.
+**`button-category-pill`** — the category-tab pill ("Word search", "Sudoku", "Mazes")
+- Background `{colors.surface}`, text `{colors.ink}`, type `{typography.button-md}`, rounded `{rounded.pill-category}` (64px), min-height 32px, padding `0px 16px`.
+
+**`button-icon-circular`** — circular icon control
+- Background `{colors.surface}`, text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.body-lg}`, rounded `{rounded.full}`, 40×40px, no padding. Always has an accessible label.
+
+All buttons smaller than 44px get the touch hit-area extension (see Touch Targets).
 
 ### Inputs & Forms
 
 **`text-input`** — default form field
-- Background `{colors.canvas-elevated}`, ink text `{colors.ink}`, 1px hairline `{colors.hairline}`, type `{typography.body-md}`, rounded `{rounded.sm}`, padding `{spacing.xs} {spacing.sm}`.
+- Background `{colors.surface}`, ink text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.body-md}`, rounded `{rounded.sm}`, min-height 40px, padding `{spacing.xs} {spacing.sm}`. Invalid state: `{colors.error}` border plus an error message with an icon below the field.
+
+**`status-message`** — inline notice (success, warning, error, info)
+- Soft status background (e.g. `{colors.warning-soft}`), status foreground text and icon (e.g. `{colors.warning}`), type `{typography.body-md}`, rounded `{rounded.sm}`, padding `{spacing.sm} {spacing.md}`. Always starts with an icon and a state word or clear sentence, never color alone. Errors use `role="alert"`; others `role="status"`.
 
 ### Cards & Containers
 
-**`feature-card`** — flat hairline content card
-- Background `{colors.canvas-elevated}`, 1px hairline `{colors.hairline}`, ink text `{colors.ink}`, type `{typography.body-md}`, rounded `{rounded.md}`, padding `{spacing.lg}`. The workhorse grid tile, often holding a node-graph or code illustration.
+**`feature-card`** — flat bordered content card
+- Background `{colors.surface}`, 1px border `{colors.border}`, ink text `{colors.ink}`, type `{typography.body-md}`, rounded `{rounded.md}`, padding `{spacing.lg}`. The workhorse grid tile, often holding a puzzle illustration.
 
 **`feature-card-elevated`** — lifted card variant
 - Same chrome as `feature-card` with the Level-2 floating shadow for menus / featured tiles.
 
-**`pricing-card`** — pricing tier card
-- Background `{colors.canvas-elevated}`, 1px hairline `{colors.hairline}`, ink text `{colors.ink}`, type `{typography.body-md}`, rounded `{rounded.lg}`, padding `{spacing.xl}`.
+**`panel`** — larger container (tool settings, book builder steps)
+- Background `{colors.surface}`, 1px border `{colors.border}`, ink text `{colors.ink}`, type `{typography.body-md}`, rounded `{rounded.lg}`, padding `{spacing.xl}`.
 
-**`code-block`** — code / terminal surface
-- Background `{colors.canvas-elevated}`, ink text `{colors.ink}`, 1px hairline `{colors.hairline}`, monospace `{typography.code}`, rounded `{rounded.md}`, padding `{spacing.md}`. Syntax rendered in the ink-and-accent palette.
+**`code-block`** — code / technical value surface
+- Background `{colors.surface}`, ink text `{colors.ink}`, 1px border `{colors.border}`, monospace `{typography.code}`, rounded `{rounded.md}`, padding `{spacing.md}`.
 
 ### Bands
 
-**`logo-strip`** — customer logo band
-- Background `{colors.canvas}`, mute text `{colors.mute}`, type `{typography.body-md}`, padding `{spacing.xl} {spacing.lg}`. A greyscale row of customer wordmarks.
+**`info-strip`** — short facts band ("Free for commercial use · No sign-up · Runs in your browser")
+- Background `{colors.canvas}`, mute text `{colors.mute}`, type `{typography.body-md}`, padding `{spacing.xl} {spacing.lg}`.
 
 **`hero-band`** — full-width hero section
 - Background `{colors.canvas}` with the mesh gradient, ink text `{colors.ink}`, display type `{typography.display-xl}`, padding `{spacing.section} {spacing.lg}`.
 
-**`cta-band`** — end-of-page call-to-action band ("Start Deploying")
-- Background `{colors.canvas}`, ink text `{colors.ink}`, display type `{typography.display-xl}`, padding `{spacing.4xl} {spacing.lg}`, with a `{components.button-primary}` pill.
+**`cta-band`** — end-of-page call-to-action band ("Make your first puzzle book")
+- Background `{colors.canvas}`, ink text `{colors.ink}`, display type `{typography.display-xl}`, padding `{spacing.4xl} {spacing.lg}`, with a `{components.button-primary-lg}` pill ("Generate puzzle").
 
 ### Footer
 
 **`footer`** — site footer
-- Background `{colors.canvas}`, top hairline `{colors.hairline}`, body-grey text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.3xl} {spacing.lg}`. Multi-column link groups under the wordmark.
+- Background `{colors.canvas}`, top border `{colors.border}`, body-grey text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.3xl} {spacing.lg}`. Multi-column link groups (Generators, Calculators, Guides, About) under the site name.
 
 ## Do's and Don'ts
 
 ### Do
 - Keep the canvas near-white (`{colors.canvas}`) and let near-black ink (`{colors.ink}`) carry headings, CTAs, and borders — the system is a black-and-white duet.
-- Confine color to the hero mesh gradient and small illustration accents; reserve `{colors.link}` for links and focus.
-- Use the two button shapes by context: black pill (`{components.button-primary}`) for marketing CTAs, 6px square (`{components.button-primary-sm}`) for nav/app.
-- Define cards and inputs with a 1px hairline (`{colors.hairline}`) before any shadow — flat is the default.
+- Confine decorative color to the hero mesh gradient and small illustration accents; reserve `{colors.link}` for links and focus, and status colors for status.
+- Use the two button shapes by context: black pill (`{components.button-primary}`) for main CTAs, 6px square (`{components.button-primary-sm}`) for nav/tool controls.
+- Set button heights with `min-height` from the sizing scale (32 / 40 / 48px) and extend hit areas to 44×44px on coarse pointers.
+- Pair every status color with an icon or text.
+- Define cards and inputs with a 1px border (`{colors.border}`) before any shadow — flat is the default.
 - Set display headings in Geist Sans 600 with tight negative tracking; label sections with uppercase Geist Mono eyebrows (`{typography.mono-eyebrow}`).
-- Step the grey text ladder deliberately: `{colors.ink}` → `{colors.body}` → `{colors.mute}` → `{colors.faint}`.
+- Step the grey text ladder deliberately: `{colors.ink}` → `{colors.body}` → `{colors.mute}`; `{colors.faint}` is for disabled labels only.
 
 ### Don't
 - Don't fill large surfaces with the accent colors — violet/cyan/pink/blue live in the gradient and illustrations, not as chrome.
-- Don't mix the button shapes within one context — marketing CTAs stay pills, app/nav controls stay 6px squares.
-- Don't pile on shadows — depth is a 1px hairline plus, at most, a finely-layered low-alpha shadow stack.
-- Don't set body copy in pure black (`#000000`) — the brand's ink is #171717 and body steps to `{colors.body}`.
+- Don't mix the button shapes within one context — CTAs stay pills, tool/nav controls stay 6px squares.
+- Don't rely on line-height or vertical padding for button height.
+- Don't show status by color alone.
+- Don't pile on shadows — depth is a 1px border plus, at most, a finely-layered low-alpha shadow stack.
+- Don't set body copy in pure black (`#000000`) — the ink is #171717 and body steps to `{colors.body}`.
 - Don't add a second decorative system — the mesh gradient is the only flourish; everything else is ink on white.
 - Don't loosen the display tracking — large Geist headings carry tight negative letter-spacing by design.
+- Don't use any third-party brand's name, logo or wordmark in the UI.

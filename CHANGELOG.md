@@ -1,0 +1,23 @@
+# Changelog
+
+Changes that affect generated output. Sellers regenerate books from seeds, so every
+change that makes an existing seed and settings produce a different puzzle is listed
+here, per engine, with the engine's `outputVersion`.
+
+Policy (see `docs/engines.md`):
+
+- Data that affects output (blocklists, letter weights) is versioned (`_V1`, `_V2`, …).
+  New data adds a version; old versions are kept, and settings record the version used.
+- An algorithm change that alters output bumps the engine's `outputVersion` and gets an
+  entry here. Old algorithms are not kept.
+
+## Word search
+
+### outputVersion 1 (2026-10-25)
+
+- First versioned release. Results carry `outputVersion: 1`; settings record
+  `blocklistVersion: 1` and `letterFrequencyVersion: 1`.
+- Blocklist split into two tiers (`BLOCKLIST_STRICT_V1`, `BLOCKLIST_GRID_ONLY_V1`).
+  Grid-only words (ASS, RAPE, …) are now refilled when filler spells them, which
+  changes some grids made before this release with the default blocklist.
+- Accented letters are folded to A–Z (Café → CAFE) instead of rejected.

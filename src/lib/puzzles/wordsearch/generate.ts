@@ -1,5 +1,6 @@
 import { createRng, type Rng } from '../rng';
-import { BLOCKLIST } from './blocklist';
+import { resolveVersion } from '../versions';
+import { BLOCKLISTS, type Blocklist } from './blocklist';
 import {
   DIRECTION_AXIS,
   DIRECTION_VECTORS,
@@ -7,7 +8,7 @@ import {
   isDirection,
   type Direction,
 } from './directions';
-import { fillerWeights, LETTERS } from './filler';
+import { fillerWeights, LETTER_FREQUENCIES, LETTERS } from './filler';
 import { normalizeWords, type NormalizedWord } from './normalize';
 import { findInCells } from './scan';
 import type {
@@ -23,6 +24,12 @@ export const MIN_GRID_SIZE = 10;
 export const MAX_GRID_SIZE = 25;
 export const DEFAULT_MAX_ATTEMPTS = 50_000;
 
+/**
+ * Bump when an algorithm change alters the output for existing settings and seeds, and
+ * add a CHANGELOG.md entry. Old algorithms are not kept.
+ */
+export const WORD_SEARCH_OUTPUT_VERSION = 1;
+
 /** Placement rounds: the first, then retries, each from its own fork of the seed. */
 const PLACEMENT_ROUNDS = 3;
 /** Scan-and-refill passes per round before giving up on the filler. */
@@ -37,15 +44,23 @@ const FILLERS: readonly FillerMode[] = ['frequency', 'wordLetters'];
  * Words are placed longest first at random positions and allowed directions, with
  * backtracking. Each round may make `maxAttempts` fit checks; a failed round retries
  * from a forked RNG. Empty cells are then filled, and the grid is scanned in all 8
- * directions: any extra copy of a listed word or any blocked word that is not wholly
- * inside one placed word gets its filler cells redrawn, until the grid is clean.
+ * directions: any extra copy of a listed word or any blocked word (either tier) that is
+ * not wholly inside one placed word gets its filler cells redrawn, until the grid is
+ * clean. A listed word containing a strict blocked word is rejected up front.
  *
  * Throws on invalid input (with a message naming the problem word or setting), when
  * the words cannot fit, or when the filler cannot be cleaned.
  */
 export function generateWordSearch(options: WordSearchOptions): WordSearchResult {
   const { words, warnings } = normalizeWords(options.words);
-  const blocked = resolveBlocklist(options.blocklist ?? BLOCKLIST);
+  const builtIn = resolveVersion('Blocklist', BLOCKLISTS, options.blocklistVersion);
+  const frequency = resolveVersion(
+    'Letter frequency',
+    LETTER_FREQUENCIES,
+    options.letterFrequencyVersion,
+  );
+  const custom = options.blocklist && resolveBlocklist(options.blocklist);
+  const { strict, gridOnly } = custom ?? builtIn.value;
   const settings: WordSearchSettings = {
     words: words.map((w) => w.display),
     ...resolveGrid(options),
@@ -53,12 +68,14 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
     allowOverlap: options.allowOverlap ?? true,
     filler: resolveFiller(options.filler),
     maxAttempts: resolveMaxAttempts(options.maxAttempts),
-    ...(options.blocklist ? { blocklist: blocked } : {}),
+    blocklistVersion: builtIn.version,
+    letterFrequencyVersion: frequency.version,
+    ...(custom ? { blocklist: custom } : {}),
   };
   const { rows, cols, directions } = settings;
 
   for (const { word, display } of words) {
-    const hit = blocked.find((b) => word.includes(b));
+    const hit = strict.find((b) => word.includes(b));
     if (hit) throw new Error(`Word "${display}" contains the blocked word "${hit}". Choose another word.`);
     if (!directions.some((d) => maxLength(d, rows, cols) >= word.length)) {
       throw new Error(
@@ -74,9 +91,13 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
     .sort((a, b) => words[b].word.length - words[a].word.length || a - b);
   const targets: Target[] = [
     ...words.map((w) => ({ word: w.word, name: `"${w.display}"` })),
-    ...blocked.map((word) => ({ word, name: 'a blocked word' })),
+    ...[...new Set([...strict, ...gridOnly])].map((word) => ({ word, name: 'a blocked word' })),
   ];
-  const weights = fillerWeights(settings.filler, words.map((w) => w.word));
+  const weights = fillerWeights(
+    settings.filler,
+    words.map((w) => w.word),
+    frequency.value,
+  );
   const rng = createRng(options.seed);
 
   let unplaced: NormalizedWord[] | null = null;
@@ -106,7 +127,14 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
       placements[order[k]] = { word, display, start: mapped[0], direction, cells: mapped };
     });
     const grid = Array.from({ length: rows }, (_, r) => fill.letters.slice(r * cols, (r + 1) * cols));
-    return { grid, placements, warnings, seed: options.seed, settings };
+    return {
+      grid,
+      placements,
+      warnings,
+      seed: options.seed,
+      settings,
+      outputVersion: WORD_SEARCH_OUTPUT_VERSION,
+    };
   }
 
   if (repeated) {
@@ -330,15 +358,18 @@ function resolveMaxAttempts(maxAttempts: number | undefined): number {
   return maxAttempts;
 }
 
-/** Uppercased, deduplicated; entries must be 2+ letters A–Z. */
-function resolveBlocklist(list: readonly string[]): string[] {
-  const out = new Set<string>();
-  for (const entry of list) {
-    const word = entry.trim().toUpperCase();
-    if (!/^[A-Z]{2,}$/.test(word)) {
-      throw new Error(`Blocklist entry "${entry}" must be at least 2 letters A–Z.`);
+/** Each tier uppercased and deduplicated (missing: empty); entries must be 2+ letters A–Z. */
+export function resolveBlocklist(list: Partial<Blocklist>): { strict: string[]; gridOnly: string[] } {
+  const tier = (entries: readonly string[] = []): string[] => {
+    const out = new Set<string>();
+    for (const entry of entries) {
+      const word = entry.trim().toUpperCase();
+      if (!/^[A-Z]{2,}$/.test(word)) {
+        throw new Error(`Blocklist entry "${entry}" must be at least 2 letters A–Z.`);
+      }
+      out.add(word);
     }
-    out.add(word);
-  }
-  return [...out];
+    return [...out];
+  };
+  return { strict: tier(list.strict), gridOnly: tier(list.gridOnly) };
 }

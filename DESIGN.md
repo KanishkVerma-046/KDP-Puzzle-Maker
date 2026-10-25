@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Puzzle Book Maker
-description: The visual design system for Puzzle Book Maker (placeholder name) — a stark black-on-near-white tool aesthetic where a single ink tone carries every heading, CTA, and border, and the only decorative color is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono labels the technical eyebrows, and pill-shaped black buttons mark the main CTAs while 6px square buttons handle tool and nav chrome.
+description: The visual design system for Puzzle Book Maker (placeholder name) — a stark black-on-near-white tool aesthetic where a single ink tone carries every heading, CTA, and border, and the only decorative color is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono sets technical values, and pill-shaped black buttons mark the main CTAs while 6px square buttons handle tool and nav chrome.
 
 colors:
   primary: "#171717"
@@ -85,12 +85,6 @@ typography:
     fontWeight: 500
     lineHeight: 20px
     letterSpacing: -0.28px
-  mono-eyebrow:
-    fontFamily: Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 16px
-    letterSpacing: 0
   body-lg:
     fontFamily: Geist, Arial, sans-serif
     fontSize: 16px
@@ -290,7 +284,7 @@ components:
 
 This system is an exercise in subtraction. The style is inspired by Vercel's Geist design language. The page is a near-white sheet (`{colors.canvas}` — #fafafa) carrying near-black ink (`{colors.ink}` — #171717), and almost nothing else competes. Headings, body copy, primary buttons, and the thin 1px borders that define every card all draw from the same ink-and-grey ladder. The one place decorative color is allowed is the hero, where a soft multi-stop **mesh gradient** — cyan, blue, violet, magenta, amber — blooms behind or beside the headline. Everywhere else, restraint. (Status colors are functional, not decorative; see Semantic below.)
 
-Typography does the heavy lifting. **Geist Sans** sets the display headline in tightly-tracked weight-600 (the hero h1 runs -2.4px letter-spacing), and **Geist Mono** appears as small uppercase eyebrows labeling sections like a technical spec sheet. Buttons split into two shapes by context: the main CTAs are fully rounded black **pills** (`{rounded.pill}` — 100px, "Generate puzzle" / "Download PDF"), while nav and in-tool controls use a tight 6px square (`{rounded.sm}`, "Regenerate" / "Copy seed"). The contrast between the rounded CTA pill and the square tool button is itself a deliberate signal of which surface you're on.
+Typography does the heavy lifting. **Geist Sans** sets the display headline in tightly-tracked weight-600 (the hero h1 runs -2.4px letter-spacing), and **Geist Mono** sets technical values such as seeds and dimensions. Sections open with their heading alone: no eyebrow labels above headings. Buttons split into two shapes by context: the main CTAs are fully rounded black **pills** (`{rounded.pill}` — 100px, "Generate puzzle" / "Download PDF"), while nav and in-tool controls use a tight 6px square (`{rounded.sm}`, "Regenerate" / "Copy seed"). The contrast between the rounded CTA pill and the square tool button is itself a deliberate signal of which surface you're on.
 
 Surfaces barely lift. Cards are white (`{colors.surface}`) on the #fafafa canvas, separated by a 1px border (`{colors.border}` — #ebebeb) and, at most, a whisper-soft layered shadow. Feature sections are built from precise grids of these bordered cards, often holding thin line illustrations (puzzle grids, page diagrams) rendered in the same ink-on-white palette. The page reads like documentation that happens to be a tool — engineered, exact, and confident enough to let a single gradient be the only flourish.
 
@@ -298,7 +292,7 @@ Surfaces barely lift. Cards are white (`{colors.surface}`) on the #fafafa canvas
 - A single near-black ink (`{colors.ink}`) carries headings, body, primary CTAs, and borders on a near-white canvas (`{colors.canvas}`) — near-zero chromatic chrome.
 - The multi-stop mesh gradient (cyan → blue → violet → magenta → amber) is the entire decorative system, confined to the hero.
 - Two button shapes by context: rounded black **pills** (`{rounded.pill}`) for main CTAs, tight 6px squares (`{rounded.sm}`) for nav/tool controls.
-- Geist Sans for tightly-tracked display type (`{typography.display-xl}` at -2.4px), Geist Mono for uppercase technical eyebrows (`{typography.mono-eyebrow}`).
+- Geist Sans for tightly-tracked display type (`{typography.display-xl}` at -2.4px), Geist Mono for code and technical values (`{typography.code}`).
 - Bordered white cards (`{colors.border}` on `{colors.surface}`) in precise grids; depth via 1px border + whisper shadow, never heavy elevation.
 - Three two-stop gradients (blue, violet, warm) survive as a named accent system: `{colors.gradient-blue-start}`→end, violet, warm.
 - Color-block page rhythm: white hero with mesh gradient → info strip → bordered feature-card grid → tool/preview band → guide cards → black-text CTA band → grey footer.
@@ -337,7 +331,7 @@ Each status has a foreground (text and icon) and a soft background, in light and
 **Rule: status is never shown by color alone.** Every status message, field error, badge or warning pairs its color with an icon and/or text that names the state ("Error:", "Warning:", a check or alert icon with an accessible label). A red border on an invalid input also gets an error message below it.
 
 ### Dark mode
-Dark mode follows the system by default; a light / dark / system toggle in the header overrides it (`data-theme` on `<html>`). Every colour token has one light and one dark value (`light-dark()` in `src/styles/global.css`). The ink-and-grey ladder inverts; the accents, gradients and their roles stay the same. In dark mode the primary CTA is a light pill (`{colors.primary-dark}`) with dark text.
+Dark mode follows the system by default; a light / dark / system toggle in the header overrides it (`data-theme` on `<html>`). Every colour token has one light and one dark value: the light value is the default custom property in `src/styles/global.css`, and the dark value overrides it under `[data-theme="dark"]` and, for the system setting, under `prefers-color-scheme: dark`. The ink-and-grey ladder inverts; the accents, gradients and their roles stay the same. In dark mode the primary CTA is a light pill (`{colors.primary-dark}`) with dark text.
 
 | Token | Light | Dark | Dark ratios (canvas #0a0a0a / surface #111111 / border-soft #1a1a1a) |
 |---|---|---|---|
@@ -366,7 +360,7 @@ These, blended together, form the hero's multi-stop mesh. Never put text directl
 ## Typography
 
 ### Font Family
-The system runs entirely on **Geist** (SIL Open Font License, so it can also be embedded in generated PDFs). **Geist Sans** (with an `Arial` system fallback) sets all UI and prose; **Geist Mono** sets code, inline technical tokens (seeds, dimensions), and the small uppercase section eyebrows. There is no third face. Geist Sans is a clean geometric-humanist sans; substitute **Inter** if Geist is unavailable, and **JetBrains Mono** or **IBM Plex Mono** for Geist Mono.
+The system runs entirely on **Geist** (SIL Open Font License, so it can also be embedded in generated PDFs). **Geist Sans** (with an `Arial` system fallback) sets all UI and prose; **Geist Mono** sets code and inline technical tokens (seeds, dimensions). There is no third face. Geist Sans is a clean geometric-humanist sans; substitute **Inter** if Geist is unavailable, and **JetBrains Mono** or **IBM Plex Mono** for Geist Mono.
 
 ### Hierarchy
 
@@ -376,7 +370,6 @@ The system runs entirely on **Geist** (SIL Open Font License, so it can also be 
 | `{typography.heading-lg}` | 32px | 600 | 40px | -1.28px | Major section headings |
 | `{typography.heading-md}` | 20px | 600 | 28px | -0.4px | Sub-section / card headings |
 | `{typography.label-sm}` | 14px | 500 | 20px | -0.28px | Strong labels, nav emphasis |
-| `{typography.mono-eyebrow}` | 12px | 500 | 16px | 0 | Uppercase Geist Mono section eyebrows |
 | `{typography.body-lg}` | 16px | 400 | 24px | 0 | Lead paragraphs, large body |
 | `{typography.body-md}` | 14px | 400 | 20px | 0 | Default body, nav links, table cells |
 | `{typography.body-sm}` | 12px | 400 | 16px | 0 | Captions, footnotes, metadata |
@@ -387,7 +380,7 @@ The system runs entirely on **Geist** (SIL Open Font License, so it can also be 
 ### Principles
 - Display type is defined by tight negative tracking — the larger the heading, the tighter (-2.4px at hero scale, -1.28px at section scale). Body type sits at neutral spacing.
 - Three weights only: 600 for headings, 500 for buttons and labels, 400 for everything else. There is no light or black weight, and no italic.
-- Geist Mono is reserved for two roles only — code and technical values, and the small uppercase eyebrow labels that introduce sections like spec-sheet headers.
+- Geist Mono is reserved for code and technical values (seeds, dimensions, page counts). It is never used for decorative labels, and sections have no eyebrow labels above their headings.
 
 ### Note on Font Substitutes
 Geist Sans and Geist Mono are free and open-source (SIL OFL, via Google Fonts and the Geist repository). If unavailable, **Inter** (sans) and **JetBrains Mono** (mono) are the closest open substitutes; keep heading weight at 600 and preserve the negative display tracking.
@@ -556,7 +549,7 @@ Printed pages carry content only: the header, footer, navigation, ads, theme tog
 - Set button heights with `min-height` from the sizing scale (32 / 40 / 48px) and extend hit areas to 44×44px on coarse pointers.
 - Pair every status color with an icon or text.
 - Define cards and inputs with a 1px border (`{colors.border}`) before any shadow — flat is the default.
-- Set display headings in Geist Sans 600 with tight negative tracking; label sections with uppercase Geist Mono eyebrows (`{typography.mono-eyebrow}`).
+- Set display headings in Geist Sans 600 with tight negative tracking; let the heading introduce its section, with no eyebrow label above it.
 - Step the grey text ladder deliberately: `{colors.ink}` → `{colors.body}` → `{colors.mute}`; `{colors.faint}` is for disabled labels only.
 
 ### Don't

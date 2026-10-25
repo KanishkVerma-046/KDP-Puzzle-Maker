@@ -3,9 +3,10 @@ import Icon from '@components/Icon.astro';
 import GridMark from '@components/shell/GridMark.astro';
 import ThemeToggle from '@components/shell/ThemeToggle.astro';
 import { mainNav, puzzleMakers } from '@config/nav';
+import { routePath } from '@config/routes';
 import { site } from '@config/site';
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const path = routePath(Astro.url.pathname);
 const isCurrent = (href: string) => path === href;
 const inPuzzleMakers = puzzleMakers.some((link) => isCurrent(link.href));
 

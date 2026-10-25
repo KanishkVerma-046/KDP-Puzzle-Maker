@@ -100,3 +100,26 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   DESIGN.md allows Geist Mono eyebrows but doesn't require them). The hero illustration is
   a hand-placed word search page in SVG, not engine output, so the page doesn't call the
   engines. The GitHub link is text only, no third-party logo.
+- PDF fonts (T10): pdf-lib can't embed WOFF2, so the PDF writer needs the official Geist
+  and Geist Mono TTFs (Geist repo releases, github.com/vercel/geist-font) in
+  `public/fonts/` with `OFL.txt`. Web fonts stay the woff2 files in `src/assets/fonts/`.
+- Dark mode (housekeeping after T8, replaces the `light-dark()` approach above): colour
+  tokens in `@theme` hold the light values; a `@variant dark` block in the base layer
+  overrides them, which compiles to `:root[data-theme='dark']` and, inside
+  `@media (prefers-color-scheme: dark)`, `:root:not([data-theme='light'])`. The dark values
+  are written once. The browser floor is now Tailwind 4's own (Safari 16.4, Chrome 111,
+  Firefox 128) instead of `light-dark()`'s. AA re-checked from the CSS: all 66 text pairs
+  ≥ 4.5:1 (lowest: light error on error-soft, 4.67).
+- Fonts (housekeeping): the two woff2 files and the OFL text are committed in
+  `src/assets/fonts/`; the Fonts API reads them from there, and the
+  `@fontsource-variable/*` packages are gone. Same files, same output names in `dist/`.
+- DESIGN.md: the uppercase Geist Mono section eyebrows and the `mono-eyebrow` token are
+  removed, so DESIGN.md and the design skills agree. Geist Mono is for code and technical
+  values only. The 404 page's "Error 404" label went with them.
+- Routes: no trailing slash, `trailingSlash: 'never'` with `build.format: 'file'`
+  (`/word-search-maker` → `word-search-maker.html`, which Cloudflare Pages serves at the
+  slashless URL and redirects the slash form to). Chosen because the nav slugs already
+  have no slash. URLs are locked once published; changing one needs a 301. At build
+  time `Astro.url.pathname` ends in `.html`, so canonical URLs and the header's current
+  page go through `routePath()` (`src/config/routes.ts`).
+- No PRODUCT.md: CLAUDE.md, DESIGN.md and `docs/product-plan.md` hold the product context.

@@ -8,9 +8,10 @@
 
 /*
  * Theme: <html data-theme="light|dark"> forces a mode; no attribute follows the
- * system. Colour tokens use light-dark(), so the colour-scheme below picks the
- * value and every token has exactly one definition. With JS off the attribute is
- * never set and prefers-color-scheme decides.
+ * system. Colour tokens hold light values (@theme); the dark variant below
+ * overrides them on :root[data-theme='dark'] and, inside
+ * @media (prefers-color-scheme: dark), on :root:not([data-theme='light']).
+ * With JS off the attribute is never set and prefers-color-scheme decides.
  */
 @custom-variant dark {
   &:where([data-theme='dark'], [data-theme='dark'] *) {
@@ -36,28 +37,28 @@
   --radius-*: initial;
   --shadow-*: initial;
 
-  /* Colours: light value, dark value. */
-  --color-primary: light-dark(#171717, #ededed);
-  --color-on-primary: light-dark(#ffffff, #0a0a0a);
-  --color-ink: light-dark(#171717, #ededed);
-  --color-body: light-dark(#4d4d4d, #a1a1a1);
-  --color-mute: light-dark(#6b6b6b, #8f8f8f);
-  --color-faint: light-dark(#a1a1a1, #5c5c5c);
-  --color-border: light-dark(#ebebeb, #2e2e2e);
-  --color-border-soft: light-dark(#f2f2f2, #1a1a1a);
-  --color-canvas: light-dark(#fafafa, #0a0a0a);
-  --color-surface: light-dark(#ffffff, #111111);
-  --color-link: light-dark(#0068d6, #52a8ff);
-  --color-link-deep: light-dark(#0057b7, #7dbdff);
-  --color-link-soft: light-dark(#ebf5ff, #0a1f3d);
-  --color-success: light-dark(#107d32, #4ccf74);
-  --color-success-soft: light-dark(#e9f9ee, #0b2614);
-  --color-warning: light-dark(#a35200, #f5a623);
-  --color-warning-soft: light-dark(#fff5db, #2e1f05);
-  --color-error: light-dark(#d8000c, #ff6166);
-  --color-error-soft: light-dark(#ffebeb, #3b0a0d);
-  --color-info: light-dark(#0068d6, #52a8ff);
-  --color-info-soft: light-dark(#ebf5ff, #0a1f3d);
+  /* Colours: light values. Dark values override them in the base layer below. */
+  --color-primary: #171717;
+  --color-on-primary: #ffffff;
+  --color-ink: #171717;
+  --color-body: #4d4d4d;
+  --color-mute: #6b6b6b;
+  --color-faint: #a1a1a1;
+  --color-border: #ebebeb;
+  --color-border-soft: #f2f2f2;
+  --color-canvas: #fafafa;
+  --color-surface: #ffffff;
+  --color-link: #0068d6;
+  --color-link-deep: #0057b7;
+  --color-link-soft: #ebf5ff;
+  --color-success: #107d32;
+  --color-success-soft: #e9f9ee;
+  --color-warning: #a35200;
+  --color-warning-soft: #fff5db;
+  --color-error: #d8000c;
+  --color-error-soft: #ffebeb;
+  --color-info: #0068d6;
+  --color-info-soft: #ebf5ff;
   --color-accent-violet: #7928ca;
   --color-accent-cyan: #50e3c2;
   --color-accent-pink: #ff0080;
@@ -91,9 +92,6 @@
   --text-label-sm--line-height: 1.25rem;
   --text-label-sm--letter-spacing: -0.02em;
   --text-label-sm--font-weight: 500;
-  --text-mono-eyebrow: 0.75rem;
-  --text-mono-eyebrow--line-height: 1rem;
-  --text-mono-eyebrow--font-weight: 500;
   --text-body-lg: 1rem;
   --text-body-lg--line-height: 1.5rem;
   --text-body-md: 0.875rem;
@@ -151,6 +149,33 @@
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
+  }
+
+  /* Dark colour values (DESIGN.md "Dark mode"); same token names as @theme. */
+  :root {
+    @variant dark {
+      --color-primary: #ededed;
+      --color-on-primary: #0a0a0a;
+      --color-ink: #ededed;
+      --color-body: #a1a1a1;
+      --color-mute: #8f8f8f;
+      --color-faint: #5c5c5c;
+      --color-border: #2e2e2e;
+      --color-border-soft: #1a1a1a;
+      --color-canvas: #0a0a0a;
+      --color-surface: #111111;
+      --color-link: #52a8ff;
+      --color-link-deep: #7dbdff;
+      --color-link-soft: #0a1f3d;
+      --color-success: #4ccf74;
+      --color-success-soft: #0b2614;
+      --color-warning: #f5a623;
+      --color-warning-soft: #2e1f05;
+      --color-error: #ff6166;
+      --color-error-soft: #3b0a0d;
+      --color-info: #52a8ff;
+      --color-info-soft: #0a1f3d;
+    }
   }
 
   body {

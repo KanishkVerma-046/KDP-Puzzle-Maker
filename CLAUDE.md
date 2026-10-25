@@ -52,26 +52,24 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 
 - Node 24.22.1 LTS (`.nvmrc`; Astro requires ≥ 22.23.4), npm 11. astro 7.4.2, tailwindcss
   + @tailwindcss/vite 4.3.3, typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12,
-  @types/node 24, @astrojs/sitemap 3.7, @fontsource-variable/geist + geist-mono 5.3 (via the
-  Astro Fonts API, local provider). No UI framework, no linter (yet). Planned: pdf-lib (T10).
+  @types/node 24, @astrojs/sitemap 3.7. Geist + Geist Mono woff2 committed in
+  `src/assets/fonts/` (OFL.txt), loaded by the Astro Fonts API (local provider).
+  No UI framework, no linter (yet). Planned: pdf-lib (T10).
+- Browser floor = Tailwind 4's: Safari 16.4+, Chrome 111+, Firefox 128+. Don't use CSS or
+  JS that needs newer browsers without a fallback.
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Dev server (agents: `npx astro dev --background`, stop with `astro dev stop`) |
-| `npm run check` | `astro check` (types in .astro + .ts) |
-| `npm test` | `vitest run` |
-| `npm run build` | Static build to `dist/` |
-
-CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR
-(`gh run list`). Also `test:watch`, `preview`.
+`npm run dev` (agents: `npx astro dev --background`, stop with `astro dev stop`),
+`npm run check` (astro check), `npm test` (vitest run), `npm run build` (to `dist/`).
+CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR.
 
 ## Folder map
 
 ```
 src/config/site.ts      site name, description, URL, repoUrl, adsensePublisherId (null = ads off)
 src/config/nav.ts       nav links (header, mobile menu, footer, 404)
+src/config/routes.ts    routePath(): Astro.url.pathname → public URL (no .html, no slash)
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
 src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
@@ -85,7 +83,8 @@ src/layouts/BaseLayout.astro  HTML shell: meta/OG/canonical, fonts, theme script
 src/pages/              routes
 src/content/guides/     guide content (CC BY 4.0)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
-public/fonts/           TTFs for PDF embedding (T10); web fonts come from node_modules
+src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
+public/fonts/           TTFs for PDF embedding (T10)
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
 CHANGELOG.md            output-affecting engine changes
@@ -97,9 +96,8 @@ Path aliases (tsconfig, also work in Vitest): `@lib/*`, `@components/*`, `@layou
 
 ## Skills and MCP usage
 
-Project skills: `.agents/skills/` (vendored), linked by junctions in `.claude/skills/`
-(gitignored; picked up next session). Fresh clone, after creating `.claude\skills`:
-`Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".claude\skills\$($_.Name)" $_.FullName }`
+Project skills: `.agents/skills/` (vendored), junctioned into `.claude/skills/`
+(gitignored; fresh-clone setup in CONTRIBUTING.md).
 
 | When | Use |
 |---|---|
@@ -115,6 +113,8 @@ Project skills: `.agents/skills/` (vendored), linked by junctions in `.claude/sk
 
 MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome`, `ide` (getDiagnostics).
 Claude Docs and Google Drive are not used.
+No PRODUCT.md: product context lives in CLAUDE.md, DESIGN.md and `docs/product-plan.md`;
+design skills that ask for PRODUCT.md should read those instead.
 
 ## Conventions
 
@@ -139,6 +139,10 @@ Claude Docs and Google Drive are not used.
 - Units for print layout: inches in the KDP module (`contentBox()` also returns points);
   convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
 - Commit messages: `type: summary (Tn)`.
+- URLs are locked once published; changing one needs a 301 redirect. No trailing slash
+  (`trailingSlash: 'never'`, `build.format: 'file'`): links are `/word-search-maker`, never
+  `/word-search-maker/`. Slugs live in `src/config/nav.ts`. Use `routePath()` for the
+  current path (at build time `Astro.url.pathname` ends in `.html`).
 
 ## Task checklist
 
@@ -162,19 +166,15 @@ Geist Sans/Mono (SIL OFL), black CTA pills, 6px controls, buttons 32/40/48px via
 Neutral token names; never a third-party brand's name, logo or wordmark.
 Tokens: `src/styles/global.css` `@theme` (Tailwind's default colours, type sizes, radii,
 shadows removed). Use token utilities (`bg-surface`, `text-body-md`, `min-h-button-md`),
-never raw hex; colours use `light-dark()`, so no `dark:` needed. `data-theme` on `<html>`
+never raw hex. Colour tokens hold light values; `global.css` overrides them for dark, so
+token utilities need no `dark:`. No eyebrow labels above headings. `data-theme` on `<html>`
 forces light/dark, none = system. Print: `.no-print`, `.print-only`; header, footer, nav,
 ads never print. Utilities: `page-gutter`, `touch-target`, `mesh-gradient` (hero only).
 
 ## Notes for later tasks
 
-- Trims: calculators (T9) offer all 16; the book builder (T16) shows 8.5×11, 8×10, 6×9,
-  5×8 first, plus an "All KDP sizes" option for the rest.
-- T10: every drawn line ≥ 0.75 pt, thinnest grid lines included (`validateInterior` keeps
-  `minLineWidth`). pdf-lib can't embed WOFF2: add the official Geist/Geist Mono TTFs (Geist
-  repo releases, github.com/vercel/geist-font) to `public/fonts/` with `OFL.txt`.
-- T16: no hard-coded page limit; take it from `normalizePageCount` for the trim and paper
-  and say it plainly ("8.5×11 on cream allows up to 550 pages").
+Read the "T7 follow-ups" and "PDF fonts" entries in `docs/decisions.md` before T9, T10 and
+T16 (trims per tool, 0.75 pt minimum line, TTF fonts for pdf-lib, page limit wording).
 
 ## Pending decisions
 
@@ -194,7 +194,7 @@ ads never print. Utilities: `page-gutter`, `touch-target`, `mesh-gradient` (hero
 - Astro 6+: tests that render Astro components must use the `node` environment
   (Container API, see `src/components/components.test.ts`).
 - `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
-- The Fonts API npm provider fails on this repo's path (spaces); use the local provider
-  with package file paths, as in `astro.config.mjs`.
+- The Fonts API npm provider fails on this repo's path (spaces); fonts use the local
+  provider with files in `src/assets/fonts/`.
 - Under Claude Code (`CLAUDECODE`/`AI_AGENT` env), Vitest hides console logs of passing
   tests (e.g. engine timings). Run with `env -u CLAUDECODE -u AI_AGENT` to see them.

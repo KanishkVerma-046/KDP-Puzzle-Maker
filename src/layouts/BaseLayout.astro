@@ -5,6 +5,7 @@ import JsonLd from '@components/JsonLd.astro';
 import SiteFooter from '@components/shell/SiteFooter.astro';
 import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
+import { routePath } from '@config/routes';
 import { site } from '@config/site';
 
 interface Props {
@@ -22,7 +23,7 @@ interface Props {
 const {
   title,
   description = site.description,
-  canonicalPath = Astro.url.pathname,
+  canonicalPath = routePath(Astro.url.pathname),
   noindex = false,
   jsonLd,
 } = Astro.props;

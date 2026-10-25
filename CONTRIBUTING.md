@@ -16,6 +16,14 @@ npm test
 npm run build
 ```
 
+Agent skills used in this repo are vendored in `.agents/skills/`. Claude Code reads them
+through junctions in `.claude/skills/` (gitignored). After a fresh clone on Windows, create
+`.claude\skills` and run in PowerShell:
+
+```powershell
+Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".claude\skills\$($_.Name)" $_.FullName }
+```
+
 ## Ground rules
 
 - **The site is fully static.** No backend, database, accounts, analytics SDKs that need

@@ -16,6 +16,8 @@ export type Technique =
   | 'nakedTriple'
   | 'hiddenTriple'
   | 'xWing'
+  | 'skyscraper'
+  | 'twoStringKite'
   | 'swordfish'
   | 'xyWing'
   | 'xyzWing';

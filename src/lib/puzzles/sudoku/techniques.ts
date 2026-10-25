@@ -254,10 +254,6 @@ function fish(state: CandidateState, k: number): boolean {
 
 export const xWing = (state: CandidateState): boolean => fish(state, 2);
 
-// Expert -----------------------------------------------------------------------------
-
-export const swordfish = (state: CandidateState): boolean => fish(state, 3);
-
 /** Cells, other than `cells` themselves, that see every cell in `cells`. */
 function seenByAll(state: CandidateState, cells: readonly number[]): number[] {
   const [first, ...others] = cells;
@@ -265,6 +261,83 @@ function seenByAll(state: CandidateState, cells: readonly number[]): number[] {
     (i) => !cells.includes(i) && others.every((c) => state.geom.isPeer(c, i)),
   );
 }
+
+type Pair = readonly [number, number];
+
+/** Conjugate pairs: the two cells of each row (`offset` 0) or column (n) where a digit fits exactly twice. */
+function conjugatePairs(state: CandidateState, bit: number, offset: number): Pair[] {
+  const pairs: Pair[] = [];
+  for (let l = 0; l < state.geom.n; l++) {
+    const where = positions(state, state.geom.units[offset + l], bit);
+    if (where.length === 2) pairs.push([where[0], where[1]]);
+  }
+  return pairs;
+}
+
+/**
+ * Two conjugate pairs a1–a2 and b1–b2 of one digit, joined where a1 sees b1: one of a2
+ * and b2 holds the digit (if a2 does not, a1 does, so b1 does not, so b2 does). The
+ * digit goes from every cell that sees both a2 and b2. `joined(a1, b1, a2, b2)` picks
+ * the shape (skyscraper, 2-string kite).
+ */
+function twoLinks(
+  state: CandidateState,
+  bit: number,
+  pairsA: readonly Pair[],
+  pairsB: readonly Pair[],
+  joined: (a1: number, b1: number, a2: number, b2: number) => boolean,
+): boolean {
+  for (const pa of pairsA) {
+    for (const pb of pairsB) {
+      for (const [a1, a2] of [pa, [pa[1], pa[0]]]) {
+        for (const [b1, b2] of [pb, [pb[1], pb[0]]]) {
+          if (new Set([a1, a2, b1, b2]).size !== 4 || !joined(a1, b1, a2, b2)) continue;
+          if (eliminate(state, seenByAll(state, [a2, b2]), bit)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Skyscraper: a digit fits exactly two cells in each of two rows, and one end of each
+ * shares a column (the base). One of the other two ends (the roofs) holds the digit.
+ * The same with rows and columns swapped. Roofs in one column would be an X-wing.
+ */
+export function skyscraper(state: CandidateState): boolean {
+  const { geom } = state;
+  for (let d = 1; d <= geom.n; d++) {
+    const bit = bitOf(d);
+    for (const [offset, crossOf] of [[0, geom.colOf], [geom.n, geom.rowOf]] as const) {
+      const pairs = conjugatePairs(state, bit, offset);
+      const joined = (a1: number, b1: number, a2: number, b2: number) =>
+        crossOf[a1] === crossOf[b1] && crossOf[a2] !== crossOf[b2];
+      if (twoLinks(state, bit, pairs, pairs, joined)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 2-string kite: a digit fits exactly two cells in a row and two in a column, and one
+ * end of each lies in the same box. One of the other two ends holds the digit.
+ */
+export function twoStringKite(state: CandidateState): boolean {
+  const { geom } = state;
+  for (let d = 1; d <= geom.n; d++) {
+    const bit = bitOf(d);
+    const joined = (a1: number, b1: number) => geom.boxOf[a1] === geom.boxOf[b1];
+    if (twoLinks(state, bit, conjugatePairs(state, bit, 0), conjugatePairs(state, bit, geom.n), joined)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Expert -----------------------------------------------------------------------------
+
+export const swordfish = (state: CandidateState): boolean => fish(state, 3);
 
 /**
  * XY-wing: a pivot {x,y} sees pincers {x,z} and {y,z}. Whichever value the pivot takes,
@@ -327,6 +400,8 @@ export const TECHNIQUES: readonly TechniqueInfo[] = Object.freeze([
   { name: 'nakedTriple', band: 'hard', weight: 15, apply: nakedTriple },
   { name: 'hiddenTriple', band: 'hard', weight: 18, apply: hiddenTriple },
   { name: 'xWing', band: 'hard', weight: 20, apply: xWing },
+  { name: 'skyscraper', band: 'hard', weight: 22, apply: skyscraper },
+  { name: 'twoStringKite', band: 'hard', weight: 22, apply: twoStringKite },
   { name: 'swordfish', band: 'expert', weight: 30, apply: swordfish },
   { name: 'xyWing', band: 'expert', weight: 30, apply: xyWing },
   { name: 'xyzWing', band: 'expert', weight: 35, apply: xyzWing },

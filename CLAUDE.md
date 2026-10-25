@@ -123,6 +123,8 @@ Claude Docs and Google Drive are not used.
 - Output versioning: every engine result carries `outputVersion`. Output-affecting data
   is versioned (`_V1`, `_V2`; never edit a published version) and recorded in settings.
   Algorithm changes that alter output bump `outputVersion` + a `CHANGELOG.md` entry.
+  outputVersion values freeze at the first public launch; before that, golden tests may
+  be updated.
 - 2-space indent, single quotes in TS/Astro, LF line endings (`.gitattributes`).
 - Units for print layout: inches in the KDP module; convert to PDF points (×72) only in
   `src/lib/pdf`.
@@ -155,8 +157,6 @@ Neutral token names; never a third-party brand's name, logo or wordmark.
 
 - Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
-- Sudoku hard band is the slowest (~1 in 194 attempts, ~0.3 s/puzzle): keep, or add
-  X-wing-level techniques (skyscraper, 2-string kite) to hard. See `docs/engines.md`.
 
 ## Gotchas
 

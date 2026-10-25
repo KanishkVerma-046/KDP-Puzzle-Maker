@@ -10,6 +10,8 @@ Policy (see `docs/engines.md`):
   New data adds a version; old versions are kept, and settings record the version used.
 - An algorithm change that alters output bumps the engine's `outputVersion` and gets an
   entry here. Old algorithms are not kept.
+- outputVersion values freeze at the first public launch; before that, golden tests may
+  be updated.
 
 ## Word search
 
@@ -27,3 +29,6 @@ Policy (see `docs/engines.md`):
 ### outputVersion 1 (2026-10-25)
 
 - First release: 9×9, rotational or no symmetry, four technique bands.
+- Pre-launch rebalance (still outputVersion 1, nothing published yet): skyscraper and
+  2-string kite join the Hard band; easy puzzles stop at a clue target drawn from 34–40
+  (was: as few as 36 allowed). Easy and hard golden puzzles changed.

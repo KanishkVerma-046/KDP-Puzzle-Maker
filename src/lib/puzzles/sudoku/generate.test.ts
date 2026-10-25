@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expectDeterministic, forEachSeed } from '../__tests__/helpers';
-import { generateSudoku, MIN_CLUES, SUDOKU_OUTPUT_VERSION } from './generate';
+import { EASY_CLUE_RANGE, generateSudoku, MIN_CLUES, SUDOKU_OUTPUT_VERSION } from './generate';
 import { sudokuToString } from './grid';
 import { countSolutions } from './solver';
 import type { SudokuDifficulty, SudokuOptions, SudokuResult } from './types';
@@ -71,9 +71,9 @@ describe('generateSudoku()', () => {
     // from seeds, so any change here changes puzzles that are already published. An
     // intended change bumps SUDOKU_OUTPUT_VERSION and gets a CHANGELOG.md entry.
     const golden: Record<SudokuDifficulty, string> = {
-      easy: '31.4.....5..239..8.291.5...93...7.6.6.7...2.3.8.3...95...6.382.1..548..6.....2.49',
+      easy: '31.4.....5..239..8.291.5...93...7.6.6479.1283.8.3...95...6.382.1..548..6.....2.49',
       medium: '.983..6......2.4...3..9...826..4.8....4...2....9.5..439...8..7...1.6......7..952.',
-      hard: '8.57.2.6.7.25....8...........312....97..6..42....973...........3....96.1.5.4.87.3',
+      hard: '.58..1..9....6..5...3...47...9..574..874.651..641..9...75...1...3..1....8..5..36.',
       expert: '..51...8.98.6.2...4.28.....82......5.7.....1.3......46.....94.1...7.5.68.6...15..',
     };
     for (const difficulty of DIFFICULTIES) {
@@ -126,6 +126,24 @@ describe('generateSudoku()', () => {
       return total / 10;
     };
     expect(clues('easy')).toBeGreaterThan(clues('expert') + 5);
+  });
+
+  it('spreads easy clue counts over 34–40, and fewer clues score higher', () => {
+    expect(EASY_CLUE_RANGE).toEqual({ min: 34, max: 40 });
+    expect(MIN_CLUES.easy).toBe(EASY_CLUE_RANGE.min);
+    const byClues = new Map<number, number[]>();
+    forEachSeed(150, (seed) => {
+      const { clueCount, score } = generateSudoku({ difficulty: 'easy', seed }).rating;
+      expect(clueCount).toBeGreaterThanOrEqual(34);
+      expect(clueCount).toBeLessThanOrEqual(40);
+      byClues.set(clueCount, [...(byClues.get(clueCount) ?? []), score]);
+    });
+    expect(byClues.size, 'distinct clue counts').toBeGreaterThanOrEqual(5);
+    const meanScore = (keep: (clues: number) => boolean) => {
+      const scores = [...byClues].filter(([c]) => keep(c)).flatMap(([, s]) => s);
+      return scores.reduce((a, b) => a + b, 0) / scores.length;
+    };
+    expect(meanScore((c) => c <= 36)).toBeGreaterThan(meanScore((c) => c >= 39) + 3);
   });
 
   describe('validation', () => {

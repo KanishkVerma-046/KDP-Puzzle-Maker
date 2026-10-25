@@ -16,6 +16,8 @@ the MIT npm package). Everything is exported from `@lib/puzzles` (`index.ts`).
 - Tests: colocated `*.test.ts`. Helpers in `src/lib/puzzles/__tests__/helpers.ts`:
   `forEachSeed(n, fn)` (seed in failure message), `expectDeterministic(generate, seed)`.
   Golden values (fixed seed → exact output) are never edited to make a test pass.
+  outputVersion values freeze at the first public launch; before that, golden tests may
+  be updated for intended changes.
 
 ### Output versioning
 
@@ -122,12 +124,14 @@ band of the hardest technique used.
 |---|---|
 | Easy | hidden single (1), naked single (2) |
 | Medium | pointing pair/triple (6), box-line reduction (6), naked pair (8), hidden pair (10) |
-| Hard | naked triple (15), hidden triple (18), X-wing (20) |
+| Hard | naked triple (15), hidden triple (18), X-wing (20), skyscraper (22), 2-string kite (22) |
 | Expert | swordfish (30), XY-wing (30), XYZ-wing (35) |
 
 `score` = Σ step weight + a scarcity bonus per step (3 if no single move was open,
 2 if one, 1 if two, 0 if three or more), so puzzles also sort by how often the solver
-had a single way forward. Use it to order puzzles within a band.
+had a single way forward. Use it to order puzzles within a band. Every placement is a
+step, so fewer clues means a higher score: easy puzzles score ~44 at 40 clues and ~50 at
+34.
 
 Decisions:
 
@@ -135,15 +139,24 @@ Decisions:
   backtracking (reading order, shuffled digits); shuffle removal groups (180° pairs,
   centre alone, or single cells with `symmetry: 'none'`); remove each group, keeping it
   only if `countSolutions` stays 1 and the puzzle is still solvable with techniques up
-  to the target band, never below `MIN_CLUES` (easy 36, medium 28, hard/expert 17).
+  to the target band, never below `MIN_CLUES` (easy 34, medium 28, hard/expert 17).
   Then rate; accept if the band equals the target, else next attempt.
+- Easy clue spread: each easy attempt draws a clue target from `EASY_CLUE_RANGE` (34–40)
+  after the removal shuffle and stops removing once at or below it. A symmetric pair may
+  land one below the target (pairs keep the parity), never below 34. Measured over 1000
+  seeds: every count 34–40 occurs (90–202 each), so books can run easiest to hardest.
+- Skyscraper and 2-string kite share one helper (`twoLinks`): two conjugate pairs
+  joined where one end of each sees the other; whichever far end holds the digit, cells
+  seeing both far ends lose it. Skyscraper: two row (or column) pairs joined in a
+  column (row), far ends not in one line (that is an X-wing). Kite: a row pair and a
+  column pair joined in a box. No uniqueness-based techniques (unique rectangles).
 - The band ceiling during removal means puzzles never need guessing or techniques
   beyond expert, and easy/medium never overshoot. It also guarantees uniqueness on its
   own (a full logical solve proves it), so the `countSolutions` check is a second guard.
-- Measured hit rates per attempt (rotational): easy 1/1, medium ~1/11, hard ~1/194,
-  expert ~1/14. Hard is rarest: puzzles stuck after the medium techniques usually need
-  an expert one too. Each attempt costs ~1.6 ms, so hard averages ~0.3 s.
-  `maxAttempts` defaults to 5000 so hard effectively never hits the cap.
+- Measured (rotational, bulk test): easy 1 attempt / ~1 ms, medium ~11 / ~15 ms, hard
+  ~13 / ~20 ms, expert ~17 / ~30 ms. Before skyscraper and kite joined Hard it needed
+  ~194 attempts (~0.3 s): puzzles stuck after the medium techniques usually needed an
+  expert one. `maxAttempts` defaults to 5000.
 - `attempts` (which attempt succeeded) is in the result for progress reporting and
   tuning; it is deterministic.
 - Hidden singles and the scarcity scan use allocation-free once/twice bitmasks per unit

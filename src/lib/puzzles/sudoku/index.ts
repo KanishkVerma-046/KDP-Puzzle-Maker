@@ -1,6 +1,7 @@
 // Sudoku engine: public API.
 export {
   DEFAULT_SUDOKU_ATTEMPTS,
+  EASY_CLUE_RANGE,
   generateSudoku,
   MIN_CLUES,
   SUDOKU_OUTPUT_VERSION,

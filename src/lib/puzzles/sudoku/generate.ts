@@ -19,11 +19,20 @@ export const SUDOKU_OUTPUT_VERSION = 1;
 export const DEFAULT_SUDOKU_ATTEMPTS = 5000;
 
 /**
+ * Easy puzzles stop losing clues at a target drawn per attempt from this range, so
+ * their clue counts (and scores) spread out and a book can run easiest to hardest.
+ */
+export const EASY_CLUE_RANGE: Readonly<{ min: number; max: number }> = Object.freeze({
+  min: 34,
+  max: 40,
+});
+
+/**
  * Fewest givens per difficulty: clue removal stops here. A secondary check on top of
  * the technique rating, so easy puzzles keep plenty of givens.
  */
 export const MIN_CLUES: Readonly<Record<SudokuDifficulty, number>> = Object.freeze({
-  easy: 36,
+  easy: EASY_CLUE_RANGE.min,
   medium: 28,
   hard: 17,
   expert: 17,
@@ -39,7 +48,8 @@ const SYMMETRIES: readonly SudokuSymmetry[] = ['rotational', 'none'];
  * Each attempt (from `fork('attempt-N')`) fills a full grid by randomized backtracking,
  * then removes clues in random order (180°-symmetric pairs by default). A removal is
  * kept only if the puzzle still has one solution and is still solvable with
- * techniques no harder than the target band, down to `MIN_CLUES`. The result is rated;
+ * techniques no harder than the target band, down to `MIN_CLUES` (easy: down to a clue
+ * target drawn from `EASY_CLUE_RANGE`). The result is rated;
  * if its band is easier than the target, the next attempt starts. Throws after
  * `maxAttempts` attempts.
  */
@@ -57,7 +67,12 @@ export function generateSudoku(options: SudokuOptions): SudokuResult {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const attemptRng = rng.fork(`attempt-${attempt}`);
     const solution = fillGrid(geom, attemptRng);
-    const puzzle = removeClues(solution, geom, attemptRng.shuffle(groups), difficulty);
+    const order = attemptRng.shuffle(groups);
+    const target =
+      difficulty === 'easy'
+        ? attemptRng.int(EASY_CLUE_RANGE.min, EASY_CLUE_RANGE.max)
+        : MIN_CLUES[difficulty];
+    const puzzle = removeClues(solution, geom, order, difficulty, target);
     const rating = rate(puzzle, geom);
     if (rating?.difficulty === difficulty) {
       return {
@@ -117,18 +132,24 @@ function removalGroups(geom: Geometry, symmetry: SudokuSymmetry): number[][] {
 
 /**
  * Empties each group in turn, keeping a removal only if the puzzle still has exactly
- * one solution and stays solvable with techniques up to the target band.
+ * one solution and stays solvable with techniques up to the target band. Stops once
+ * the clue count is at most `targetClues`. A symmetric pair may land one below the
+ * target (pairs keep the parity, so an even target can be out of reach), but never
+ * below `MIN_CLUES`.
  */
 function removeClues(
   solution: readonly number[],
   geom: Geometry,
   order: readonly number[][],
   difficulty: SudokuDifficulty,
+  targetClues: number,
 ): number[] {
   const puzzle = solution.slice();
+  const floor = Math.max(MIN_CLUES[difficulty], targetClues - 1);
   let clues = geom.cellCount;
   for (const group of order) {
-    if (clues - group.length < MIN_CLUES[difficulty]) continue;
+    if (clues <= targetClues) break;
+    if (clues - group.length < floor) continue;
     for (const i of group) puzzle[i] = 0;
     if (search(puzzle, geom, 2).count === 1 && solvableWithin(puzzle, geom, difficulty)) {
       clues -= group.length;

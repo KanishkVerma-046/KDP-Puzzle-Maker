@@ -12,8 +12,10 @@ import {
   nakedSingle,
   nakedTriple,
   pointing,
+  skyscraper,
   swordfish,
   TECHNIQUES,
+  twoStringKite,
   xWing,
   xyWing,
   xyzWing,
@@ -42,6 +44,7 @@ function remove(s: CandidateState, cells: readonly number[], digit: number) {
 }
 
 const row = (r: number) => g.units[r];
+const col = (c: number) => g.units[9 + c];
 const box = (b: number) => g.units[18 + b];
 const has = (s: CandidateState, i: number, d: number) => digitsOf(s.cands[i]).includes(d);
 
@@ -62,6 +65,8 @@ describe('technique table', () => {
       'nakedTriple',
       'hiddenTriple',
       'xWing',
+      'skyscraper',
+      'twoStringKite',
       'swordfish',
       'xyWing',
       'xyzWing',
@@ -216,6 +221,53 @@ describe('hard techniques', () => {
     const expected = [0, 2, 3, 4, 6, 7, 8].flatMap((r) => [cell(r, 2), cell(r, 6)]).sort((a, b) => a - b);
     expect(changed(before, s)).toEqual(expected);
     for (const i of expected) expect(has(s, i, 9)).toBe(false);
+  });
+  it('skyscraper: two row pairs joined in one column remove the digit where both roofs see', () => {
+    const s = blank();
+    // Digit 9 fits only (1,2),(1,6) in row 1 and (5,2),(5,7) in row 5: base column 2.
+    const keep = [cell(1, 2), cell(1, 6), cell(5, 2), cell(5, 7)];
+    remove(s, [...row(1), ...row(5)].filter((i) => !keep.includes(i)), 9);
+    expect(xWing(s)).toBe(false);
+    const before = s.cands.slice();
+    expect(skyscraper(s)).toBe(true);
+    // Either (1,6) or (5,7) is 9; these cells see both.
+    expect(changed(before, s)).toEqual([cell(0, 7), cell(2, 7), cell(3, 6), cell(4, 6)]);
+  });
+
+  it('skyscraper works with column pairs too', () => {
+    const s = blank();
+    // Digit 4 fits only (0,1),(6,1) in column 1 and (0,4),(7,4) in column 4: base row 0.
+    const keep = [cell(0, 1), cell(6, 1), cell(0, 4), cell(7, 4)];
+    remove(s, [...col(1), ...col(4)].filter((i) => !keep.includes(i)), 4);
+    const before = s.cands.slice();
+    expect(skyscraper(s)).toBe(true);
+    expect(changed(before, s)).toEqual([cell(6, 3), cell(6, 5), cell(7, 0), cell(7, 2)]);
+  });
+
+  it('skyscraper leaves an X-wing alone', () => {
+    const s = blank();
+    const corners = [cell(1, 2), cell(1, 6), cell(5, 2), cell(5, 6)];
+    remove(s, [...row(1), ...row(5)].filter((i) => !corners.includes(i)), 9);
+    expect(skyscraper(s)).toBe(false);
+  });
+
+  it('twoStringKite: a row pair and a column pair joined in a box remove the digit where the ends see', () => {
+    const s = blank();
+    // Digit 5 fits only (0,1),(0,6) in row 0 and (2,0),(7,0) in column 0; (0,1) and
+    // (2,0) share box 0, so (0,6) or (7,0) is 5.
+    remove(s, row(0).filter((i) => i !== cell(0, 1) && i !== cell(0, 6)), 5);
+    remove(s, col(0).filter((i) => i !== cell(2, 0) && i !== cell(7, 0)), 5);
+    expect(skyscraper(s)).toBe(false);
+    const before = s.cands.slice();
+    expect(twoStringKite(s)).toBe(true);
+    expect(changed(before, s)).toEqual([cell(7, 6)]);
+  });
+
+  it('twoStringKite needs the joining ends in one box', () => {
+    const s = blank();
+    remove(s, row(0).filter((i) => i !== cell(0, 4) && i !== cell(0, 6)), 5);
+    remove(s, col(0).filter((i) => i !== cell(2, 0) && i !== cell(7, 0)), 5);
+    expect(twoStringKite(s)).toBe(false);
   });
 });
 

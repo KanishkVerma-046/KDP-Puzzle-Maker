@@ -93,6 +93,7 @@ public/fonts/           SIL OFL fonts (served + embedded in PDFs)
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 docs/                   product-plan.{md,pdf}, keyword-map.html (not shipped)
 .agents/skills/         installed agent skills (vendored)
+.claude/skills/         junctions to .agents/skills (gitignored)
 ```
 
 Path aliases (tsconfig, also work in Vitest): `@lib/*`, `@components/*`, `@layouts/*`,
@@ -100,8 +101,11 @@ Path aliases (tsconfig, also work in Vitest): `@lib/*`, `@components/*`, `@layou
 
 ## Skills and MCP usage
 
-Project skills are in `.agents/skills/` and are NOT registered with Claude Code's Skill
-tool: read `.agents/skills/<name>/SKILL.md` (and only the references it points to).
+Project skills live in `.agents/skills/` (vendored, committed) and are registered with
+Claude Code through directory junctions in `.claude/skills/` (gitignored, per machine).
+Load them by name with the Skill tool (e.g. `tailwind-4-docs`). On a fresh clone, recreate
+the links: `Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".claude\skills\$($_.Name)" $_.FullName }`
+(after creating `.claude\skills`). New links are picked up at the next session start.
 
 | When | Use |
 |---|---|
@@ -151,6 +155,10 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 - [ ] T15 Book builder: front matter, solutions section, PDF export
 - [ ] T16 Book builder UI
 - [ ] T17 Legal pages, About, Contact, consent banner integration point, sitemap, robots
+
+## Pending decisions
+
+- Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
 
 ## Decisions log
 

@@ -30,3 +30,6 @@ pnpm-debug.log*
 # Tailwind docs snapshot (source-available license, keep local only)
 .agents/skills/tailwind-4-docs/references/docs/
 .agents/skills/tailwind-4-docs/references/docs-index.tsx
+
+# Claude Code skill links (junctions into .agents/skills, per machine)
+.claude/skills/

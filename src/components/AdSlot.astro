@@ -1,0 +1,58 @@
+---
+import { site } from '@config/site';
+
+/**
+ * Reserved advertising space. Each type has a fixed height, so a loading ad
+ * never shifts the layout.
+ *
+ * Placement rules (also in CLAUDE.md):
+ * - Never between a tool's settings and its Download/Print buttons.
+ * - Never overlapping or inside a puzzle preview.
+ * - Never in generated PDFs; no pop-ups or interstitials.
+ * - `sidebar` only beside content on wide screens (it is hidden below 1280px).
+ *
+ * While `site.adsensePublisherId` is null, production renders nothing and dev
+ * shows a dashed placeholder so pages can be designed around the space.
+ * The AdSense script itself is not loaded yet (see the marked spot in BaseLayout).
+ */
+export type AdSlotType = 'in-article' | 'below-tool' | 'sidebar';
+
+interface Props {
+  type: AdSlotType;
+  class?: string;
+}
+
+const { type, class: className } = Astro.props;
+
+// Reserved height of the ad area itself, excluding the label.
+const heights: Record<AdSlotType, string> = {
+  'in-article': 'min-h-[280px]',
+  'below-tool': 'min-h-[280px]',
+  sidebar: 'min-h-[600px]',
+};
+
+const enabled = site.adsensePublisherId !== null;
+const devPlaceholder = !enabled && import.meta.env.DEV;
+const visibility = type === 'sidebar' ? 'hidden w-[300px] shrink-0 xl:block' : 'block';
+---
+
+{
+  (enabled || devPlaceholder) && (
+    <aside class:list={['ad-slot no-print', visibility, className]} aria-label="Advertisement">
+      <p class="mb-1 text-body-sm text-mute">Advertisement</p>
+      {enabled ? (
+        <div class:list={['w-full overflow-hidden', heights[type]]} data-ad-slot={type} />
+      ) : (
+        <div
+          class:list={[
+            'grid w-full place-items-center rounded-sm border border-dashed border-faint text-body-sm text-mute',
+            heights[type],
+          ]}
+          data-ad-slot={type}
+        >
+          Ad slot: {type} (dev only)
+        </div>
+      )}
+    </aside>
+  )
+}

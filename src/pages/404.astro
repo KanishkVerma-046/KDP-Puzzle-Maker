@@ -1,0 +1,44 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { mainNav, puzzleMakers } from '@config/nav';
+
+const links = [
+  ...puzzleMakers.map((link) => ({ ...link, label: `${link.label} maker` })),
+  ...mainNav,
+];
+---
+
+<BaseLayout
+  title="Page not found"
+  description="This page doesn’t exist. Find the puzzle makers, book builder, KDP calculators and guides from here."
+  noindex
+>
+  <section class="page-gutter py-20 sm:py-28" aria-labelledby="not-found-title">
+    <p class="font-mono text-body-md text-mute">Error 404</p>
+    <h1 id="not-found-title" class="mt-3 text-display-xl text-ink">This page doesn’t exist</h1>
+    <p class="mt-6 max-w-lg text-body-lg text-body">
+      The link may be out of date, or the address has a typo. These are the main parts of
+      the site:
+    </p>
+    <ul class="mt-8 grid max-w-2xl gap-2 sm:grid-cols-2">
+      {
+        links.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class="flex min-h-button-lg items-center rounded-sm border border-border bg-surface px-4 text-label-sm text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft"
+            >
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a
+      href="/"
+      class="mt-10 inline-flex min-h-button-md items-center justify-center rounded-pill bg-primary px-3.5 text-button-lg text-on-primary transition-opacity duration-(--duration-fast) ease-out hover:opacity-85"
+    >
+      Go to the home page
+    </a>
+  </section>
+</BaseLayout>

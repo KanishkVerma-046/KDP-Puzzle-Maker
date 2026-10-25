@@ -1,0 +1,156 @@
+---
+import Icon from '@components/Icon.astro';
+import GridMark from '@components/shell/GridMark.astro';
+import ThemeToggle from '@components/shell/ThemeToggle.astro';
+import { mainNav, puzzleMakers } from '@config/nav';
+import { site } from '@config/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href;
+const inPuzzleMakers = puzzleMakers.some((link) => isCurrent(link.href));
+
+const navLink =
+  'inline-flex min-h-button-sm items-center rounded-full px-3 text-body-md text-body transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink';
+const menuLink =
+  'flex min-h-touch items-center rounded-sm px-3 text-body-lg text-ink hover:bg-border-soft aria-[current=page]:font-medium';
+---
+
+<header class="site-header relative border-b border-border bg-canvas">
+  <div class="page-gutter flex min-h-16 items-center gap-3 lg:gap-6">
+    <a
+      href="/"
+      class="flex min-h-touch shrink-0 items-center gap-2 text-ink"
+      aria-current={isCurrent('/') ? 'page' : undefined}
+    >
+      <GridMark size={22} />
+      <span class="text-body-lg font-semibold tracking-tight sm:text-heading-md" translate="no">{site.name}</span>
+    </a>
+
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex items-center gap-1">
+        <li>
+          <details class="group relative" data-menu>
+            <summary
+              class:list={[navLink, 'gap-1 list-none', inPuzzleMakers && 'font-medium text-ink']}
+            >
+              Puzzle makers
+              <Icon
+                name="chevronDown"
+                size={14}
+                class="transition-transform duration-(--duration-fast) ease-out group-open:rotate-180"
+              />
+            </summary>
+            <ul
+              class="absolute top-full left-0 z-20 mt-2 w-52 rounded-md border border-border bg-surface p-1 shadow-float"
+            >
+              {
+                puzzleMakers.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      class="flex min-h-button-md items-center rounded-sm px-3 text-body-md text-ink hover:bg-border-soft aria-[current=page]:font-medium"
+                      aria-current={isCurrent(link.href) ? 'page' : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </details>
+        </li>
+        {
+          mainNav.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class={navLink}
+                aria-current={isCurrent(link.href) ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-3">
+      <div class="hidden items-center gap-3 lg:flex">
+        <ThemeToggle compact />
+        <a href={site.repoUrl} class={navLink}>GitHub</a>
+      </div>
+
+      <details class="mobile-menu group lg:hidden" data-menu>
+        <summary
+          class="touch-target inline-flex min-h-button-sm list-none items-center gap-2 rounded-sm border border-border bg-surface px-2.5 text-button-md text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft"
+        >
+          <Icon name="menu" class="group-open:hidden" />
+          <Icon name="close" class="hidden group-open:block" />
+          Menu
+        </summary>
+        <div class="absolute inset-x-0 top-full z-20 border-b border-border bg-canvas shadow-float">
+          <nav aria-label="Main" class="page-gutter flex flex-col gap-6 py-6">
+            <div>
+              <p id="menu-puzzle-makers" class="px-3 pb-1 text-label-sm text-mute">Puzzle makers</p>
+              <ul aria-labelledby="menu-puzzle-makers">
+                {
+                  puzzleMakers.map((link) => (
+                    <li>
+                      <a
+                        href={link.href}
+                        class={menuLink}
+                        aria-current={isCurrent(link.href) ? 'page' : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+            <ul class="border-t border-border pt-4">
+              {
+                mainNav.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      class={menuLink}
+                      aria-current={isCurrent(link.href) ? 'page' : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))
+              }
+              <li>
+                <a href={site.repoUrl} class={menuLink}>GitHub</a>
+              </li>
+            </ul>
+            <ThemeToggle class="w-full max-w-sm" />
+          </nav>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  // Optional polish for the <details> menus (they open and close without it):
+  // Escape closes and returns focus, a click outside closes, one menu at a time.
+  (() => {
+    const menus = () => document.querySelectorAll('details[data-menu][open]');
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      menus().forEach((menu) => {
+        menu.open = false;
+        if (menu.contains(document.activeElement)) menu.querySelector('summary')?.focus();
+      });
+    });
+    document.addEventListener('click', (event) => {
+      menus().forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    });
+  })();
+</script>

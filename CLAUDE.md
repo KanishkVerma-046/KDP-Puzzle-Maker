@@ -42,9 +42,9 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 - Guide text, FAQs, headings are static HTML. JS only for tools (Astro islands). Pages must
   make sense with JS disabled.
 - All KDP rules live in ONE module (`src/lib/kdp`) with tests.
-- Ads: `<AdSlot>` reserves its space (no layout shift), hidden in print, never between tool
-  settings and Download/Print buttons, disabled while `site.adsensePublisherId` is null
-  (`src/config/site.ts`). No pop-ups or interstitials. No ads in generated PDFs.
+- Ads: `<AdSlot type>` reserves fixed space, never prints, never sits between tool settings
+  and Download/Print or over a puzzle preview; nothing renders while
+  `site.adsensePublisherId` is null. No pop-ups, interstitials or ads in PDFs.
 - Accessibility and performance: semantic HTML, keyboard support, visible focus, AA contrast,
   Lighthouse 95+.
 
@@ -52,7 +52,8 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 
 - Node 24.22.1 LTS (`.nvmrc`; Astro requires ≥ 22.23.4), npm 11. astro 7.4.2, tailwindcss
   + @tailwindcss/vite 4.3.3, typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12,
-  @types/node 24. No UI framework, no linter (yet). Planned: pdf-lib (T10).
+  @types/node 24, @astrojs/sitemap 3.7, @fontsource-variable/geist + geist-mono 5.3 (via the
+  Astro Fonts API, local provider). No UI framework, no linter (yet). Planned: pdf-lib (T10).
 
 ## Commands
 
@@ -69,7 +70,8 @@ CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and 
 ## Folder map
 
 ```
-src/config/site.ts      site name, URL, repoUrl, adsensePublisherId (null = ads off)
+src/config/site.ts      site name, description, URL, repoUrl, adsensePublisherId (null = ads off)
+src/config/nav.ts       nav links (header, mobile menu, footer, 404)
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = two-tier blocklist
 src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + bands
@@ -77,12 +79,13 @@ src/lib/puzzles/maze/        maze engine; grid.ts = the one neighbour lookup (Ma
 src/lib/kdp/            KDP rules (single source of truth): data.ts tables, trims, margins, cover, validate
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
-src/components/         Astro components (AdSlot, header, footer, tool islands)
-src/layouts/Layout.astro  base HTML shell; imports global.css
+src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, Icon, tool islands
+src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
+src/layouts/BaseLayout.astro  HTML shell: meta/OG/canonical, fonts, theme script, skip link
 src/pages/              routes
 src/content/guides/     guide content (CC BY 4.0)
-src/styles/global.css   Tailwind entry (tokens arrive in T8)
-public/fonts/           SIL OFL fonts (served + embedded in PDFs)
+src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
+public/fonts/           TTFs for PDF embedding (T10); web fonts come from node_modules
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
 CHANGELOG.md            output-affecting engine changes
@@ -139,19 +142,17 @@ Claude Docs and Google Drive are not used.
 
 ## Task checklist
 
-- [x] T1 Foundation · T2 Seeded RNG + test helpers · T3 Word search engine + tests
-- [x] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
-- [x] T5 Maze engine + tests (backtracker, Wilson, Prim; BFS solution; wall segments)
-- [x] T6 Web Worker wrapper + progress reporting
-- [x] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
-- [ ] **T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS) ← current**
+- [x] T1 Foundation · T2 RNG · T3 Word search · T4 Sudoku · T5 Maze engines · T6 Worker
+- [x] T7 KDP rules module · T8 Tokens, fonts, shell, AdSlot, print styles, home, 404, sitemap
+- [ ] **T8b UI components (buttons, form controls, segmented control, callout, progress bar,
+  FAQ, tool-page layout) and a style guide page ← current**
 - [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14 Book builder: layout and pagination engine + tests
 - [ ] T15 Book builder: front matter, solutions section, PDF export
 - [ ] T16 Book builder UI
-- [ ] T17 Legal pages, About, Contact, consent banner integration point, sitemap, robots
+- [ ] T17 Legal pages, About, Contact, consent banner integration point
 
 ## Visual design
 
@@ -159,6 +160,21 @@ Claude Docs and Google Drive are not used.
 Geist Sans/Mono (SIL OFL), black CTA pills, 6px controls, buttons 32/40/48px via
 `min-height` + 44px touch hit areas, AA status tokens never shown by colour alone.
 Neutral token names; never a third-party brand's name, logo or wordmark.
+Tokens: `src/styles/global.css` `@theme` (Tailwind's default colours, type sizes, radii,
+shadows removed). Use token utilities (`bg-surface`, `text-body-md`, `min-h-button-md`),
+never raw hex; colours use `light-dark()`, so no `dark:` needed. `data-theme` on `<html>`
+forces light/dark, none = system. Print: `.no-print`, `.print-only`; header, footer, nav,
+ads never print. Utilities: `page-gutter`, `touch-target`, `mesh-gradient` (hero only).
+
+## Notes for later tasks
+
+- Trims: calculators (T9) offer all 16; the book builder (T16) shows 8.5×11, 8×10, 6×9,
+  5×8 first, plus an "All KDP sizes" option for the rest.
+- T10: every drawn line ≥ 0.75 pt, thinnest grid lines included (`validateInterior` keeps
+  `minLineWidth`). pdf-lib can't embed WOFF2: add the official Geist/Geist Mono TTFs (Geist
+  repo releases, github.com/vercel/geist-font) to `public/fonts/` with `OFL.txt`.
+- T16: no hard-coded page limit; take it from `normalizePageCount` for the trim and paper
+  and say it plainly ("8.5×11 on cream allows up to 550 pages").
 
 ## Pending decisions
 
@@ -175,6 +191,10 @@ Neutral token names; never a third-party brand's name, logo or wordmark.
 - `.agents/skills/tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (local
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.
-- Astro 6+: tests that render Astro components must use the `node` environment.
+- Astro 6+: tests that render Astro components must use the `node` environment
+  (Container API, see `src/components/components.test.ts`).
+- `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
+- The Fonts API npm provider fails on this repo's path (spaces); use the local provider
+  with package file paths, as in `astro.config.mjs`.
 - Under Claude Code (`CLAUDECODE`/`AI_AGENT` env), Vitest hides console logs of passing
   tests (e.g. engine timings). Run with `env -u CLAUDECODE -u AI_AGENT` to see them.

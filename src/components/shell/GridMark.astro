@@ -1,0 +1,14 @@
+---
+/** Placeholder brand mark: a 3×3 puzzle grid with the centre cell filled. */
+interface Props {
+  size?: number;
+  class?: string;
+}
+const { size = 24, class: className } = Astro.props;
+---
+
+<svg class={className} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <rect x="3" y="3" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="2"></rect>
+  <path d="M11.67 3v26M20.33 3v26M3 11.67h26M3 20.33h26" fill="none" stroke="currentColor" stroke-width="2"></path>
+  <rect x="11.67" y="11.67" width="8.66" height="8.66" fill="currentColor"></rect>
+</svg>

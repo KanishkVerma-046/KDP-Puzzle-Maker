@@ -1,0 +1,51 @@
+---
+import Icon, { type IconName } from '@components/Icon.astro';
+
+/**
+ * Light / dark / system switch. Hidden until ThemeScript runs (it does nothing
+ * without JS; the system preference applies then). `compact` shows icons only.
+ */
+interface Props {
+  compact?: boolean;
+  class?: string;
+}
+
+const { compact = false, class: className } = Astro.props;
+
+const choices: { value: string; label: string; icon: IconName }[] = [
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'system', label: 'System', icon: 'monitor' },
+];
+---
+
+<div
+  class:list={[
+    'theme-toggle inline-flex gap-0.5 rounded-sm border border-border bg-surface p-px',
+    className,
+  ]}
+  role="group"
+  aria-label="Colour theme"
+  hidden
+>
+  {
+    choices.map((choice) => (
+      <button
+        type="button"
+        class:list={[
+          'touch-target inline-flex items-center justify-center gap-2 rounded-[5px] text-button-md text-body',
+          'transition-colors duration-(--duration-fast) ease-out',
+          'hover:text-ink aria-pressed:bg-border-soft aria-pressed:text-ink',
+          compact ? 'size-7' : 'min-h-9 flex-1 px-3',
+        ]}
+        data-theme-choice={choice.value}
+        aria-pressed="false"
+        aria-label={compact ? `${choice.label} theme` : undefined}
+        title={compact ? `${choice.label} theme` : undefined}
+      >
+        <Icon name={choice.icon} />
+        {!compact && <span>{choice.label}</span>}
+      </button>
+    ))
+  }
+</div>

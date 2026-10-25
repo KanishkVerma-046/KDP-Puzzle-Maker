@@ -1,0 +1,88 @@
+---
+import '@styles/global.css';
+import { Font } from 'astro:assets';
+import JsonLd from '@components/JsonLd.astro';
+import SiteFooter from '@components/shell/SiteFooter.astro';
+import SiteHeader from '@components/shell/SiteHeader.astro';
+import ThemeScript from '@components/shell/ThemeScript.astro';
+import { site } from '@config/site';
+
+interface Props {
+  /** Page title; the site name is appended. Omit on the home page. */
+  title?: string;
+  description?: string;
+  /** Canonical path, defaults to the current path. */
+  canonicalPath?: string;
+  /** Keep the page out of search results (404). */
+  noindex?: boolean;
+  /** Structured data for this page, rendered as JSON-LD in <head>. */
+  jsonLd?: object | object[];
+}
+
+const {
+  title,
+  description = site.description,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${site.name}` : site.name;
+const canonical = new URL(canonicalPath, Astro.site ?? Astro.url).href;
+
+// Browser chrome colours; these mirror the light and dark --color-canvas tokens.
+const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeScript />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <Font cssVariable="--font-geist" preload />
+    <Font cssVariable="--font-geist-mono" />
+
+    {jsonLd && <JsonLd data={jsonLd} />}
+    <slot name="head" />
+
+    {
+      /*
+       * AdSense script goes here, only when site.adsensePublisherId is set and,
+       * once the consent banner exists (T17), only after consent. Not loaded yet.
+       */
+    }
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="skip-link fixed top-2 left-2 z-50 -translate-y-16 rounded-sm bg-primary px-3 py-2 text-button-md text-on-primary focus:translate-y-0"
+    >
+      Skip to content
+    </a>
+    <SiteHeader />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

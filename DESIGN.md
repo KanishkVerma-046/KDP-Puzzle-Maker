@@ -33,6 +33,19 @@ colors:
   error-soft-dark: "#3b0a0d"
   info-dark: "#52a8ff"
   info-soft-dark: "#0a1f3d"
+  primary-dark: "#ededed"
+  on-primary-dark: "#0a0a0a"
+  ink-dark: "#ededed"
+  body-dark: "#a1a1a1"
+  mute-dark: "#8f8f8f"
+  faint-dark: "#5c5c5c"
+  border-dark: "#2e2e2e"
+  border-soft-dark: "#1a1a1a"
+  canvas-dark: "#0a0a0a"
+  surface-dark: "#111111"
+  link-dark: "#52a8ff"
+  link-deep-dark: "#7dbdff"
+  link-soft-dark: "#0a1f3d"
   accent-violet: "#7928ca"
   accent-violet-soft: "#d8ccf1"
   accent-cyan: "#50e3c2"
@@ -312,7 +325,7 @@ Surfaces barely lift. Cards are white (`{colors.surface}`) on the #fafafa canvas
 - **Border** (`{colors.border}` — #ebebeb): the 1px border on every card, input, and divider — the structural workhorse of the system.
 
 ### Semantic (status)
-Each status has a foreground (text and icon) and a soft background, in light and dark mode. Every foreground passes WCAG AA (4.5:1) on the canvas, the surface and its own soft background. Dark-mode values are checked against the dark canvas #0a0a0a and dark surface #111111 (the rest of the dark palette arrives in T8).
+Each status has a foreground (text and icon) and a soft background, in light and dark mode. Every foreground passes WCAG AA (4.5:1) on the canvas, the surface and its own soft background. Dark-mode values are checked against the dark canvas #0a0a0a and dark surface #111111.
 
 | Status | Light fg | Light soft bg | Light ratios (canvas / surface / soft) | Dark fg | Dark soft bg | Dark ratios (canvas / surface / soft) |
 |---|---|---|---|---|---|---|
@@ -322,6 +335,26 @@ Each status has a foreground (text and icon) and a soft background, in light and
 | Info | `{colors.info}` #0068d6 (= link) | `{colors.info-soft}` #ebf5ff | 5.1 / 5.3 / 4.8 | `{colors.info-dark}` #52a8ff | `{colors.info-soft-dark}` #0a1f3d | 7.9 / 7.6 / 6.6 |
 
 **Rule: status is never shown by color alone.** Every status message, field error, badge or warning pairs its color with an icon and/or text that names the state ("Error:", "Warning:", a check or alert icon with an accessible label). A red border on an invalid input also gets an error message below it.
+
+### Dark mode
+Dark mode follows the system by default; a light / dark / system toggle in the header overrides it (`data-theme` on `<html>`). Every colour token has one light and one dark value (`light-dark()` in `src/styles/global.css`). The ink-and-grey ladder inverts; the accents, gradients and their roles stay the same. In dark mode the primary CTA is a light pill (`{colors.primary-dark}`) with dark text.
+
+| Token | Light | Dark | Dark ratios (canvas #0a0a0a / surface #111111 / border-soft #1a1a1a) |
+|---|---|---|---|
+| canvas | #fafafa | `{colors.canvas-dark}` #0a0a0a | — |
+| surface | #ffffff | `{colors.surface-dark}` #111111 | — |
+| border-soft | #f2f2f2 | `{colors.border-soft-dark}` #1a1a1a | — |
+| border | #ebebeb | `{colors.border-dark}` #2e2e2e | decorative (1.5 / 1.4 / 1.3) |
+| ink / primary | #171717 | `{colors.ink-dark}` #ededed | 16.9 / 16.1 / 14.9 |
+| body | #4d4d4d | `{colors.body-dark}` #a1a1a1 | 7.7 / 7.3 / 6.7 |
+| mute | #6b6b6b | `{colors.mute-dark}` #8f8f8f | 6.1 / 5.8 / 5.4 |
+| faint (disabled only) | #a1a1a1 | `{colors.faint-dark}` #5c5c5c | 3.0 / 2.8 / 2.6 |
+| link / info | #0068d6 | `{colors.link-dark}` #52a8ff | 7.9 / 7.6 / 7.0 (6.6 on link-soft) |
+| link-deep | #0057b7 | `{colors.link-deep-dark}` #7dbdff | 10.0 / 9.5 / 8.8 |
+| link-soft | #ebf5ff | `{colors.link-soft-dark}` #0a1f3d | — |
+| on-primary | #ffffff | `{colors.on-primary-dark}` #0a0a0a | 16.9 on the primary pill |
+
+The hero mesh gradient runs at 60% opacity in dark mode so it glows rather than floods.
 
 ### Brand Gradient
 Three named two-stop gradients serve as illustration and accent washes:
@@ -339,7 +372,7 @@ The system runs entirely on **Geist** (SIL Open Font License, so it can also be 
 
 | Token | Size | Weight | Line Height | Letter Spacing | Use |
 |---|---|---|---|---|---|
-| `{typography.display-xl}` | 48px | 600 | 48px | -2.4px | Hero headline |
+| `{typography.display-xl}` | 36–48px (fluid) | 600 | 1 | -0.05em (-2.4px at 48px) | Hero headline |
 | `{typography.heading-lg}` | 32px | 600 | 40px | -1.28px | Major section headings |
 | `{typography.heading-md}` | 20px | 600 | 28px | -0.4px | Sub-section / card headings |
 | `{typography.label-sm}` | 14px | 500 | 20px | -0.28px | Strong labels, nav emphasis |
@@ -509,6 +542,10 @@ All buttons smaller than 44px get the touch hit-area extension (see Touch Target
 
 **`footer`** — site footer
 - Background `{colors.canvas}`, top border `{colors.border}`, body-grey text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.3xl} {spacing.lg}`. Multi-column link groups (Generators, Calculators, Guides, About) under the site name.
+
+## Print
+
+Printed pages carry content only: the header, footer, navigation, ads, theme toggle and anything marked `.no-print` are hidden, and text prints pure black (#000) on white whatever the theme, so puzzles print at full contrast. `.print-only` content appears only on paper. Single-page puzzle generators rely on this to print just the puzzle.
 
 ## Do's and Don'ts
 

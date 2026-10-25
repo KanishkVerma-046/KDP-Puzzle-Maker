@@ -1,14 +1,260 @@
 ---
-import Layout from '@layouts/Layout.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { puzzleMakers } from '@config/nav';
 import { site } from '@config/site';
+
+// Hero illustration: a hand-placed word search page (static, not engine output).
+const grid = [
+  'NGMYPMVWBP',
+  'PUZZLEYERE',
+  'YBISEEDIMA',
+  'BGPWTSNBAO',
+  'BLREVTBTZD',
+  'OARIRUTUES',
+  'OAHDDPIGTH',
+  'KVMEKNJGUN',
+  'IRNSUDOKUJ',
+  'PAGESNFBNM',
+];
+const words = ['PUZZLE', 'MAZE', 'GRID', 'SUDOKU', 'BOOK', 'PRINT', 'PAGES', 'SEED'];
+const found = new Set(['PUZZLE', 'MAZE', 'GRID']);
+const cell = 28;
+const gridX = 30;
+const gridY = 76;
+const centre = (index: number, origin: number) => origin + index * cell + cell / 2;
+
+const facts = [
+  {
+    title: 'No cost, no account',
+    text: 'Every tool and every PDF is free. There is nothing to sign up for.',
+  },
+  {
+    title: 'Runs in your browser',
+    text: 'Puzzles and PDFs are made on your device. Nothing is uploaded.',
+  },
+  {
+    title: 'Commercial use allowed',
+    text: 'Puzzles you generate are yours, including in books you sell on Amazon.',
+  },
+  {
+    title: 'Open source',
+    text: 'The app is AGPL-3.0 and the puzzle engines are MIT. Read or fork the code.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.name,
+  url: new URL('/', Astro.site ?? Astro.url).href,
+  description: site.description,
+};
+
+const textLink =
+  'inline-flex min-h-touch items-center text-label-sm text-ink underline decoration-border underline-offset-4 transition-colors duration-(--duration-fast) ease-out hover:decoration-ink';
 ---
 
-<Layout description="Free, open-source puzzle book generator for Amazon KDP.">
-  <main class="mx-auto max-w-2xl p-6">
-    <h1 class="text-3xl font-bold">{site.name}</h1>
-    <p class="mt-4">
-      A free, open-source generator for print-ready word search, sudoku and maze books.
-      Under construction.
-    </p>
-  </main>
-</Layout>
+<BaseLayout
+  title="Free puzzle book maker for KDP"
+  description={site.description}
+  jsonLd={jsonLd}
+>
+  <section class="overflow-hidden border-b border-border" aria-labelledby="hero-title">
+    <div
+      class="page-gutter grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:py-32"
+    >
+      <div class="max-w-xl">
+        <h1 id="hero-title" class="text-display-xl text-ink">
+          Free, open-source puzzle book maker for KDP
+        </h1>
+        <p class="mt-6 max-w-lg text-body-lg text-body">
+          Make print-ready word search, sudoku and maze interiors, laid out to Amazon KDP’s
+          trim, margin and bleed rules. It all runs in your browser.
+        </p>
+        <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+          <a
+            href="/book-builder"
+            class="inline-flex min-h-button-lg items-center justify-center rounded-pill bg-primary px-5 text-button-lg text-on-primary transition-opacity duration-(--duration-fast) ease-out hover:opacity-85"
+          >
+            Build a puzzle book
+          </a>
+          <a
+            href={puzzleMakers[0]!.href}
+            class="inline-flex min-h-button-lg items-center justify-center rounded-pill border border-border bg-surface px-5 text-button-lg text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft"
+          >
+            Make a single puzzle
+          </a>
+        </div>
+      </div>
+
+      <div class="relative mx-auto w-full max-w-[22rem] lg:mr-0" aria-hidden="true">
+        <div class="mesh-gradient absolute -inset-12 dark:opacity-60"></div>
+        <div
+          class="absolute inset-0 translate-x-4 -translate-y-3 rotate-3 rounded-[3px] border border-border bg-surface shadow-whisper"
+        >
+        </div>
+        <svg
+          viewBox="0 0 340 440"
+          class="relative block h-auto w-full -rotate-1 rounded-[3px] border border-border bg-surface text-ink shadow-float"
+          role="presentation"
+        >
+          <text x="30" y="46" class="fill-current font-sans text-[17px] font-semibold tracking-tight">
+            Word search 12
+          </text>
+          <text x="310" y="46" text-anchor="end" class="fill-mute font-sans text-[11px]">
+            Find all 8 words
+          </text>
+          <rect
+            x={gridX}
+            y={gridY}
+            width={cell * 10}
+            height={cell * 10}
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1"
+            class="opacity-25"></rect>
+          {
+            grid.map((row, r) =>
+              [...row].map((letter, c) => (
+                <text
+                  x={centre(c, gridX)}
+                  y={centre(r, gridY)}
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  class="fill-current font-mono text-[13px]"
+                >
+                  {letter}
+                </text>
+              )),
+            )
+          }
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x={gridX + 2} y={gridY + cell + 3} width={cell * 6 - 4} height="22" rx="11"></rect>
+            <rect x={gridX + cell * 8 + 3} y={gridY + cell * 2 + 2} width="22" height={cell * 4 - 4} rx="11"
+            ></rect>
+            <rect
+              x={centre(1, gridX) - 12}
+              y={centre(3, gridY) - 11}
+              width={cell * 3 * Math.SQRT2 + 24}
+              height="22"
+              rx="11"
+              transform={`rotate(45 ${centre(1, gridX)} ${centre(3, gridY)})`}></rect>
+          </g>
+          {
+            words.map((word, i) => (
+              <text
+                x={30 + (i % 4) * 72}
+                y={i < 4 ? 388 : 410}
+                class:list={[
+                  'font-sans text-[11px] tracking-wide',
+                  found.has(word) ? 'fill-mute line-through' : 'fill-current',
+                ]}
+              >
+                {word}
+              </text>
+            ))
+          }
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-gutter py-20 sm:py-24" aria-labelledby="tools-title">
+    <h2 id="tools-title" class="max-w-2xl text-heading-lg text-ink">
+      Start with one puzzle or a whole book
+    </h2>
+    <ul class="mt-10 grid gap-4 md:grid-cols-3">
+      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
+        <svg viewBox="0 0 216 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.25">
+            <rect x="0.5" y="0.5" width="64" height="64" rx="3"></rect>
+            <rect x="76.5" y="0.5" width="64" height="64" rx="3"></rect>
+            <path d="M77 22h64M77 43h64M98 1v64M119 1v64" class="opacity-40"></path>
+            <path
+              d="M168.5 0.5h48v64M200.5 64.5h-48v-64M168.5 0.5v32h16M184.5 16.5h32M184.5 16.5v32M152.5 48.5h32M200.5 32.5v32"
+              stroke-linecap="square"></path>
+          </g>
+          <g class="fill-current font-mono text-[11px]" text-anchor="middle">
+            <text x="13" y="20">W</text><text x="33" y="20">O</text><text x="53" y="20">R</text>
+            <text x="13" y="38">A</text><text x="33" y="38">D</text><text x="53" y="38">S</text>
+            <text x="13" y="56">E</text><text x="33" y="56">K</text><text x="53" y="56">T</text>
+            <text x="87.5" y="16">5</text><text x="129.5" y="16">3</text>
+            <text x="108.5" y="37">7</text><text x="87.5" y="58">1</text>
+            <text x="129.5" y="58">9</text>
+          </g>
+        </svg>
+        <h3 class="mt-6 text-heading-md">Puzzle makers</h3>
+        <p class="mt-2 text-body-md text-body">
+          Make one word search, sudoku or maze, then print it or save it as a PDF.
+        </p>
+        <ul class="mt-auto flex flex-wrap gap-x-5 pt-4">
+          {
+            puzzleMakers.map((link) => (
+              <li>
+                <a href={link.href} class={textLink}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </li>
+
+      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
+        <svg viewBox="0 0 160 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.25">
+            <path d="M80 6c-16-6-48-6-76 0v62c28-6 60-6 76 0 16-6 48-6 76 0V6c-28-6-60-6-76 0Zm0 0v62"
+            ></path>
+            <path d="M18 18h48v36H18zM94 18h48v36H94z" class="opacity-40"></path>
+            <path d="M34 18v36M50 18v36M18 30h48M18 42h48M110 18v36M126 18v36M94 30h48M94 42h48"
+              class="opacity-25"></path>
+          </g>
+        </svg>
+        <h3 class="mt-6 text-heading-md">Book builder</h3>
+        <p class="mt-2 text-body-md text-body">
+          Pick a trim size, puzzle type, difficulty and count. Get one KDP-ready interior PDF,
+          solutions included.
+        </p>
+        <p class="mt-auto pt-4">
+          <a href="/book-builder" class={textLink}>Open the book builder</a>
+        </p>
+      </li>
+
+      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
+        <svg viewBox="0 0 176 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.25">
+            <path d="M0.5 4.5h175v52H0.5zM80 4.5v52M96 4.5v52"></path>
+            <path d="M80 66h16M80 62v8M96 62v8" class="opacity-60"></path>
+          </g>
+          <g class="font-sans text-[10px]" text-anchor="middle">
+            <text x="40" y="34" class="fill-mute">Back</text>
+            <text x="136" y="34" class="fill-mute">Front</text>
+          </g>
+        </svg>
+        <h3 class="mt-6 text-heading-md">KDP calculators</h3>
+        <p class="mt-2 text-body-md text-body">
+          Spine width, full cover size and interior margins for every KDP paperback trim size.
+        </p>
+        <p class="mt-auto pt-4">
+          <a href="/kdp-calculators" class={textLink}>Open the calculators</a>
+        </p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="border-t border-border bg-surface" aria-labelledby="facts-title">
+    <div class="page-gutter py-16">
+      <h2 id="facts-title" class="text-heading-md">Free to use, and free to sell</h2>
+      <ul class="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          facts.map((fact) => (
+            <li>
+              <p class="text-label-sm text-ink">{fact.title}</p>
+              <p class="mt-1 text-body-md text-mute">{fact.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

@@ -5,6 +5,8 @@
 export interface SiteConfig {
   /** Display name used in titles, header and footer. */
   name: string;
+  /** One-line description: home page meta description and social cards. */
+  description: string;
   /** Canonical origin, no trailing slash. Used for sitemap and canonical URLs. */
   url: string;
   /** Public source repository. */
@@ -18,6 +20,8 @@ export interface SiteConfig {
 
 export const site: SiteConfig = {
   name: 'Puzzle Book Maker',
+  description:
+    'Free, open-source puzzle book maker for Amazon KDP. Make print-ready word search, sudoku and maze interiors in your browser.',
   url: 'https://example.com',
   repoUrl: 'https://github.com/KanishkVerma-046/KDP-Puzzle-Maker',
   adsensePublisherId: null,

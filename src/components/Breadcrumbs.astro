@@ -1,0 +1,58 @@
+---
+import Icon from '@components/Icon.astro';
+import JsonLd from '@components/JsonLd.astro';
+
+/**
+ * Visible breadcrumb trail plus BreadcrumbList JSON-LD. Pass the trail from the
+ * top level down; the last item is the current page (no link). Home is added.
+ */
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const trail: Crumb[] = [{ label: 'Home', href: '/' }, ...Astro.props.items];
+const absolute = (href: string) => new URL(href, Astro.site ?? Astro.url).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: trail.map((crumb, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: crumb.label,
+    item: absolute(crumb.href),
+  })),
+};
+---
+
+<nav aria-label="Breadcrumb" class="text-body-md">
+  <ol class="flex flex-wrap items-center gap-1 text-mute">
+    {
+      trail.map((crumb, index) => {
+        const last = index === trail.length - 1;
+        return (
+          <li class="inline-flex items-center gap-1">
+            {last ? (
+              <span aria-current="page" class="text-ink">
+                {crumb.label}
+              </span>
+            ) : (
+              <>
+                <a href={crumb.href} class="text-body hover:text-ink hover:underline">
+                  {crumb.label}
+                </a>
+                <Icon name="chevronRight" size={14} />
+              </>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>
+<JsonLd data={jsonLd} />

@@ -5,3 +5,294 @@
 @source not "../../docs";
 @source not "../../DESIGN.md";
 @source not "../../CHANGELOG.md";
+
+/*
+ * Theme: <html data-theme="light|dark"> forces a mode; no attribute follows the
+ * system. Colour tokens use light-dark(), so the colour-scheme below picks the
+ * value and every token has exactly one definition. With JS off the attribute is
+ * never set and prefers-color-scheme decides.
+ */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Design tokens, from DESIGN.md (the source of truth). Tailwind's default colours,
+ * type sizes, radii and shadows are removed so only these exist.
+ * Spacing keeps Tailwind's 4px base: DESIGN.md xxs 4 = 1, xs 8 = 2, sm 12 = 3,
+ * md 16 = 4, lg 24 = 6, xl 32 = 8, 2xl 40 = 10, 3xl 64 = 16, 4xl 96 = 24,
+ * section 128 = 32.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Colours: light value, dark value. */
+  --color-primary: light-dark(#171717, #ededed);
+  --color-on-primary: light-dark(#ffffff, #0a0a0a);
+  --color-ink: light-dark(#171717, #ededed);
+  --color-body: light-dark(#4d4d4d, #a1a1a1);
+  --color-mute: light-dark(#6b6b6b, #8f8f8f);
+  --color-faint: light-dark(#a1a1a1, #5c5c5c);
+  --color-border: light-dark(#ebebeb, #2e2e2e);
+  --color-border-soft: light-dark(#f2f2f2, #1a1a1a);
+  --color-canvas: light-dark(#fafafa, #0a0a0a);
+  --color-surface: light-dark(#ffffff, #111111);
+  --color-link: light-dark(#0068d6, #52a8ff);
+  --color-link-deep: light-dark(#0057b7, #7dbdff);
+  --color-link-soft: light-dark(#ebf5ff, #0a1f3d);
+  --color-success: light-dark(#107d32, #4ccf74);
+  --color-success-soft: light-dark(#e9f9ee, #0b2614);
+  --color-warning: light-dark(#a35200, #f5a623);
+  --color-warning-soft: light-dark(#fff5db, #2e1f05);
+  --color-error: light-dark(#d8000c, #ff6166);
+  --color-error-soft: light-dark(#ffebeb, #3b0a0d);
+  --color-info: light-dark(#0068d6, #52a8ff);
+  --color-info-soft: light-dark(#ebf5ff, #0a1f3d);
+  --color-accent-violet: #7928ca;
+  --color-accent-cyan: #50e3c2;
+  --color-accent-pink: #ff0080;
+  --color-accent-magenta: #eb367f;
+  --color-accent-amber: #f5a623;
+  --color-gradient-blue-start: #007cf0;
+  --color-gradient-blue-end: #00dfd8;
+  --color-gradient-violet-start: #7928ca;
+  --color-gradient-violet-end: #ff0080;
+  --color-gradient-warm-start: #ff4d4d;
+  --color-gradient-warm-end: #f9cb28;
+
+  /* Fonts: the variables come from <Font /> (astro.config.mjs). */
+  --font-sans: var(--font-geist), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale. Display tracking in em so it scales with the fluid size. */
+  --text-display-xl: clamp(2.25rem, 1.65rem + 3vw, 3rem);
+  --text-display-xl--line-height: 1;
+  --text-display-xl--letter-spacing: -0.05em;
+  --text-display-xl--font-weight: 600;
+  --text-heading-lg: 2rem;
+  --text-heading-lg--line-height: 2.5rem;
+  --text-heading-lg--letter-spacing: -0.04em;
+  --text-heading-lg--font-weight: 600;
+  --text-heading-md: 1.25rem;
+  --text-heading-md--line-height: 1.75rem;
+  --text-heading-md--letter-spacing: -0.02em;
+  --text-heading-md--font-weight: 600;
+  --text-label-sm: 0.875rem;
+  --text-label-sm--line-height: 1.25rem;
+  --text-label-sm--letter-spacing: -0.02em;
+  --text-label-sm--font-weight: 500;
+  --text-mono-eyebrow: 0.75rem;
+  --text-mono-eyebrow--line-height: 1rem;
+  --text-mono-eyebrow--font-weight: 500;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1rem;
+  --text-button-lg: 1rem;
+  --text-button-lg--line-height: 1.25rem;
+  --text-button-lg--font-weight: 500;
+  --text-button-md: 0.875rem;
+  --text-button-md--line-height: 1.25rem;
+  --text-button-md--font-weight: 500;
+  --text-code: 0.875rem;
+  --text-code--line-height: 1.25rem;
+
+  /* Radius. */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill-category: 64px;
+  --radius-pill: 100px;
+  --radius-full: 9999px;
+
+  /* Elevation (DESIGN.md levels 1 and 2; level 0 is a border only). */
+  --shadow-whisper: 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-float: 0 2px 2px rgb(0 0 0 / 0.04), 0 8px 16px -4px rgb(0 0 0 / 0.08);
+
+  /* Sizing: buttons set min-height from these, touch hit areas reach 44px. */
+  --spacing-button-sm: 2rem;
+  --spacing-button-md: 2.5rem;
+  --spacing-button-lg: 3rem;
+  --spacing-touch: 2.75rem;
+  --container-page: 75rem;
+  --container-reading: 70ch;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    background-color: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-link-soft);
+    color: var(--color-ink);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  /* One focus ring for every interactive element (DESIGN.md: 2px link, 2px offset). */
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Gives a control smaller than 44px a 44×44px hit area on touch screens (DESIGN.md). */
+@utility touch-target {
+  position: relative;
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 100%;
+      height: 100%;
+      min-width: var(--spacing-touch);
+      min-height: var(--spacing-touch);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/* Content gutter: 16px up to 640px, 24px above (DESIGN.md container). */
+@utility page-gutter {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+/*
+ * The hero mesh gradient: DESIGN.md's only decorative colour. Put it on an
+ * aria-hidden layer behind content, never directly behind text.
+ */
+@utility mesh-gradient {
+  background:
+    radial-gradient(45% 50% at 20% 26%, --alpha(var(--color-accent-cyan) / 85%), transparent 72%),
+    radial-gradient(50% 50% at 80% 20%, --alpha(var(--color-gradient-blue-start) / 70%), transparent 72%),
+    radial-gradient(48% 52% at 76% 78%, --alpha(var(--color-accent-violet) / 65%), transparent 72%),
+    radial-gradient(42% 46% at 24% 82%, --alpha(var(--color-accent-magenta) / 60%), transparent 72%),
+    radial-gradient(34% 34% at 50% 54%, --alpha(var(--color-accent-amber) / 60%), transparent 72%);
+  filter: blur(36px);
+}
+
+/* Print-only content; hidden on screen. */
+@utility print-only {
+  display: none;
+}
+
+/*
+ * Print: only the content prints, black on white whatever the theme.
+ * Single-page generators (T11–T13) rely on this to print just the puzzle.
+ */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    background: #fff;
+    color: #000;
+  }
+  body {
+    background: #fff;
+  }
+  body * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .site-header,
+  .site-footer,
+  .skip-link,
+  nav,
+  .ad-slot,
+  .theme-toggle,
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  a {
+    text-decoration: none;
+  }
+}

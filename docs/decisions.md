@@ -60,3 +60,43 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   tolerance is 0.001".
 - KDP functions take `TrimSize` objects (`getTrim(id)`), so tests and a later custom trim
   size can pass their own.
+- T7 follow-ups (owner): keep `minLineWidth` in `validateInterior`; the PDF writer (T10)
+  draws every line at ≥ 0.75 pt, thinnest grid lines included. The book builder never
+  hard-codes a page limit: it takes it from `normalizePageCount` for the chosen trim and
+  paper and states it plainly ("8.5×11 on cream allows up to 550 pages"). Calculators (T9)
+  offer all 16 trims; the book builder (T16) shows 8.5×11, 8×10, 6×9 and 5×8 first, with an
+  "All KDP sizes" option for the rest.
+- T8 split: T8 is tokens, fonts, layout, shell, AdSlot, print styles, home and 404; T8b
+  (new) is the UI components (buttons, form controls, segmented control, callout, progress
+  bar, FAQ, tool-page layout) and a style guide page.
+- Fonts (T8): Astro's Fonts API (stable since Astro 6) with the local provider, pointed at
+  the woff2 files in `@fontsource-variable/geist` and `geist-mono` (OFL). Builds never
+  fetch fonts. The npm provider was tried first and failed to read `node_modules` from
+  this repo's path (spaces). Latin subset only, one variable file per family (Latin-1
+  covers common accented letters); only Geist is preloaded. `font-display: swap`; Astro
+  adds metric-matched Arial / Courier New fallbacks, so the swap causes no layout shift.
+- Tokens (T8): `@theme` in `global.css` mirrors DESIGN.md; Tailwind's default colours, type
+  sizes, radii and shadows are reset to `initial`, so only design tokens exist. Spacing
+  keeps Tailwind's 4px base (the DESIGN.md scale is all 4px multiples). Display tracking is
+  in em (-0.05em = -2.4px at 48px) and the display size is fluid, 36–48px.
+- Dark mode (T8): each colour token is `light-dark(light, dark)`, driven by `color-scheme`
+  (`light dark` by default, forced by `data-theme` on `<html>`), so every token has one
+  definition and no-JS visitors get the system theme. Needs `light-dark()` (Chrome 123,
+  Safari 17.5, Firefox 120); older browsers lose token colours but stay readable (default
+  black on white). Dark grounds: canvas #0a0a0a, surface #111111, border-soft #1a1a1a,
+  border #2e2e2e; ladder ink #ededed, body #a1a1a1, mute #8f8f8f, faint #5c5c5c; link
+  #52a8ff. All text pairs ≥ 5.4:1 (table in DESIGN.md). The theme script is inline in
+  `<head>` (no flash); localStorage access is wrapped in try/catch; the toggle stays hidden
+  without JS. A forced theme also updates `theme-color`.
+- Ad slots (T8): reserved height of the ad area, plus a one-line "Advertisement" label:
+  `in-article` 280px, `below-tool` 280px (fits the common 300×250 and 336×280 units),
+  `sidebar` 300×600 (half page), only at ≥ 1280px. Production renders nothing while the
+  publisher ID is null; dev shows a dashed placeholder with the same geometry.
+- Routes (T8): nav uses the keyword-map slugs (`/word-search-maker`, `/sudoku-generator`,
+  `/maze-generator`) plus `/book-builder`, `/kdp-calculators` and `/guides`; all live in
+  `src/config/nav.ts`. robots.txt is an endpoint built from `site.url`; the sitemap skips
+  the 404 page, which is `noindex`.
+- Home and 404 (T8): no eyebrow labels or section numbers (the design skills ban them;
+  DESIGN.md allows Geist Mono eyebrows but doesn't require them). The hero illustration is
+  a hand-placed word search page in SVG, not engine output, so the page doesn't call the
+  engines. The GitHub link is text only, no third-party logo.

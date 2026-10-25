@@ -1,0 +1,52 @@
+---
+import GridMark from '@components/shell/GridMark.astro';
+import { footerNav, mainNav, puzzleMakers } from '@config/nav';
+import { site } from '@config/site';
+
+const groups = [
+  { title: 'Puzzle makers', links: puzzleMakers },
+  { title: 'Tools and guides', links: mainNav },
+  { title: 'About', links: [...footerNav, { label: 'GitHub', href: site.repoUrl }] },
+];
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer border-t border-border bg-canvas">
+  <div class="page-gutter grid gap-10 py-16 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+    <div class="max-w-xs">
+      <a href="/" class="inline-flex min-h-touch items-center gap-2 text-ink">
+        <GridMark size={20} />
+        <span class="text-heading-md" translate="no">{site.name}</span>
+      </a>
+      <p class="mt-3 text-body-md text-body">
+        Puzzles you generate are yours to use, including commercially.
+      </p>
+    </div>
+    {
+      groups.map((group) => (
+        <nav aria-label={group.title}>
+          <h2 class="text-label-sm text-ink">{group.title}</h2>
+          <ul class="mt-3 flex flex-col">
+            {group.links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  class="inline-flex min-h-8 items-center text-body-md text-body hover:text-ink hover:underline"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+  </div>
+  <div class="border-t border-border">
+    <p class="page-gutter py-6 text-body-sm text-mute">
+      © {year} {site.name}. The app is{' '}
+      <a href={`${site.repoUrl}/blob/master/LICENSE`} class="underline hover:text-ink">AGPL-3.0</a>,
+      the puzzle engines are MIT, and the guides and word lists are CC BY 4.0.
+    </p>
+  </div>
+</footer>

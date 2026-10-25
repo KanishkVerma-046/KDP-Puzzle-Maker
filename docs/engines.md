@@ -36,7 +36,7 @@ the MIT npm package). Everything is exported from `@lib/puzzles` (`index.ts`).
 
 `createRng(seed: number | string)` → `{ seed, next, int(min, max), bool(p), pick,
 shuffle (copy), weightedPick(items, weights), fork(label) }`. Also `hashString`,
-`seedToUint32`.
+`seedToUint32`, `deriveSeed(parentSeed, label)`.
 
 - mulberry32 (uint32 state). String seeds: low 32 bits of cyrb53 (`h1`), over UTF-16
   code units. Number seeds must be finite integers, taken mod 2^32 (-1 → 4294967295).
@@ -45,6 +45,9 @@ shuffle (copy), weightedPick(items, weights), fork(label) }`. Also `hashString`,
   seed and label, never advances the parent, ignores how far the parent has advanced.
   Always fork per puzzle (`rng.fork('puzzle-17')`) so one puzzle's draws never shift
   another's.
+- `deriveSeed(s, label)` = the seed of `createRng(s).fork(label)` (a uint32), so
+  `createRng(deriveSeed(s, label))` gives exactly the fork's sequence (tested). Book
+  items are seeded with `deriveSeed(bookSeed, label)`; `fork` is defined through it.
 
 ## Word search (`wordsearch/`)
 
@@ -232,3 +235,54 @@ Decisions:
   ties to the highest index; its outer side by preference S, E, W, N.
 - `solutionPath` comes from BFS parents; in a perfect maze it is the only path.
 - Golden test: one fixed seed per algorithm at 8×6 → exact hex string of the cells.
+
+## Workers (`src/lib/workers`)
+
+All generation in the app goes through `createPuzzleClient()` (`@lib/workers`); pages
+never call the engines directly.
+
+```ts
+const client = createPuzzleClient();          // worker started lazily on the first run
+const results = await client.run(
+  { jobId, bookSeed, items: [{ kind: 'sudoku', label: 'sudoku-1', options: { difficulty: 'hard' } }, …],
+    onItemError?: 'abort' | 'continue' },     // default 'abort'
+  { onProgress({ done, total }), onItem(item), onItemError(error), signal },
+);                                            // → (PuzzleItem | PuzzleItemError)[] in item order
+client.dispose();
+```
+
+- Files: `protocol.ts` (message types, `PROTOCOL_VERSION`), `run-job.ts` (`runJob`, the
+  only code that calls engines; no Worker/DOM APIs), `host.ts` (worker side: checks
+  messages, one job at a time), `puzzle.worker.ts` (connects host to `self`),
+  `client.ts`, `yield.ts`.
+- Seeds: item seed = `deriveSeed(bookSeed, label)`; labels must be unique in a job.
+  Every item and item-error event carries its `seed`, so one puzzle can be regenerated
+  alone with `generateX({ ...result.settings, seed })`. Results equal direct engine
+  calls (tested in Node and checked in Chrome).
+- Messages: page → worker `run { job }` and `cancel { jobId }`; worker → page job
+  events with `jobId`. Every message carries `protocolVersion`; a mismatch is rejected
+  on either side (`code: 'protocol'`).
+- Job events: `progress { done, total }` (failed items count as done; sent at the start,
+  at most every 50 ms, and at the end), `item { index, label, kind, seed, result }`,
+  `item-error { index, label, kind, seed, code, message }`, then exactly one of
+  `complete { total, failed }`, `cancelled { done, total }`, `fatal { code, message,
+  index?, label? }`. Engine throws become `{ code: 'engine', message }`.
+- Error codes: `engine`, `bad-job` (checked before any item: unknown kind, duplicate or
+  empty label, bad seed, bad `onItemError`), `protocol`, `busy`, `item-failed` (with
+  'abort'), `internal`. Messages count items from 1 ("Item 2 (\"maze-2\")"), `index`
+  from 0. The client rejects `fatal` with `PuzzleJobError { code, index?, label? }`.
+- Cancel: `runJob` checks `isCancelled` before each item; the worker yields between items
+  so a cancel message is read. The client also terminates the worker on abort and
+  rejects at once with the signal's reason (AbortError); the next run starts a fresh
+  worker. A worker `error`/`messageerror` rejects the run and discards the worker.
+- One job at a time per client; a second `run()` rejects. A pool would replace the
+  `Runner` inside `client.ts` without changing callers.
+- Fallback: without `Worker` (or if creating it throws) jobs run on the main thread,
+  yielding between items; `run-job` is then loaded with a dynamic import, so pages with
+  a worker don't download the engines twice.
+- Bundling: Vite's `new Worker(new URL('./puzzle.worker.ts', import.meta.url),
+  { type: 'module' })`, written inline (Vite only detects it there). Output:
+  `dist/_astro/puzzle.worker-*.js` (~28 KB, Vite's default `iife` worker format).
+- Measured: 120-item mixed job (50 word searches 15×15/15 words, 50 sudoku across all
+  difficulties, 20 mazes 25×32) in ~1.7 s in Node alone (~3.3 s while the full suite
+  runs in parallel).

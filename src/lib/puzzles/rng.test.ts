@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, hashString, seedToUint32 } from './rng';
+import { createRng, deriveSeed, hashString, seedToUint32 } from './rng';
 import { forEachSeed } from './__tests__/helpers';
 
 const take = (seed: number | string, n: number) => {
@@ -243,6 +243,30 @@ describe('weightedPick()', () => {
     expect(() => rng.weightedPick(['a', 'b'], [0, 0])).toThrow(/positive/i);
     expect(() => rng.weightedPick(['a', 'b'], [-1, 2])).toThrow(/negative/i);
     expect(() => rng.weightedPick(['a', 'b'], [1, Number.NaN])).toThrow(/finite/i);
+  });
+});
+
+describe('deriveSeed()', () => {
+  it('createRng(deriveSeed(s, label)) gives the same sequence as createRng(s).fork(label)', () => {
+    const parents = [0, 1, 2026, -1, 4294967295, 'christmas-2026', 'puzzle', ''];
+    const labels = ['puzzle-17', 'item-0', 'Animals: Lion', '', 'é ü'];
+    for (const parent of parents) {
+      for (const label of labels) {
+        const derived = createRng(deriveSeed(parent, label));
+        const forked = createRng(parent).fork(label);
+        expect(derived.seed, `${String(parent)} / ${label}`).toBe(forked.seed);
+        expect(take(derived.seed, 20)).toEqual(Array.from({ length: 20 }, () => forked.next()));
+      }
+    }
+  });
+
+  it('matches the fork golden value', () => {
+    expect(deriveSeed(2026, 'puzzle-17')).toBe(3609001134);
+  });
+
+  it('rejects the same seeds createRng rejects', () => {
+    expect(() => deriveSeed(1.5, 'x')).toThrow(/integer/);
+    expect(() => deriveSeed(Number.NaN, 'x')).toThrow(/finite/);
   });
 });
 

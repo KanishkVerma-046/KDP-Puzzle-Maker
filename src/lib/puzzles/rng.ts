@@ -67,6 +67,15 @@ export function seedToUint32(seed: Seed): number {
   return ((seed % UINT32) + UINT32) % UINT32;
 }
 
+/**
+ * The seed of `createRng(parentSeed).fork(label)`, without making either generator, so
+ * `createRng(deriveSeed(s, label))` gives exactly the sequence of `createRng(s).fork(label)`.
+ * Used to seed each puzzle of a book from the book seed and the puzzle's label.
+ */
+export function deriveSeed(parentSeed: Seed, label: string): number {
+  return hashString(label, seedToUint32(parentSeed));
+}
+
 /** Creates a seeded generator (mulberry32, by Tommy Ettinger, on a uint32 state). */
 export function createRng(seed: Seed): Rng {
   const initial = seedToUint32(seed);
@@ -154,7 +163,7 @@ export function createRng(seed: Seed): Rng {
     },
 
     fork(label: string): Rng {
-      return createRng(hashString(label, initial));
+      return createRng(deriveSeed(initial, label));
     },
   };
 }

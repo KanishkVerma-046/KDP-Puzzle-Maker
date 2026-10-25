@@ -15,16 +15,17 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
   stop and report (what changed, decisions needed, next task). Wait for "next".
 - Subagents: max one, never in parallel, only to save context (broad search, review pass).
   Write code yourself.
-- Keep this file current and about 150 lines: rules, conventions, status. No history;
-  reference material lives in `docs/`.
+- Keep this file current: rules, conventions, status. Hard cap 200 lines; trim only when
+  it goes over. No history; reference material lives in `docs/`.
 - Docs, not memory: Astro Docs MCP before Astro config/integrations/components/content
   collections/routing/build; `tailwind-4-docs` skill before any Tailwind setup or classes.
 
 ## Reference docs
 
 - KDP rules: see `docs/kdp-rules.md`; read before T7, T9, T14, T15.
-- Engine APIs (RNG, word search, sudoku, maze), shared engine conventions and engine
-  decisions: see `docs/engines.md`; read before any work in `src/lib/puzzles`.
+- Engine APIs (RNG, word search, sudoku, maze, workers), shared engine conventions and
+  engine decisions: see `docs/engines.md`; read before any work in `src/lib/puzzles` or
+  `src/lib/workers`.
 - Output changes per engine: `CHANGELOG.md`. Project decisions: `docs/decisions.md`
   (append new ones there).
 
@@ -75,7 +76,7 @@ src/lib/puzzles/sudoku/      sudoku engine; techniques.ts = rater techniques + b
 src/lib/puzzles/maze/        maze engine; grid.ts = the one neighbour lookup (MazeGrid)
 src/lib/kdp/            KDP rules module (single source of truth)
 src/lib/pdf/            pdf-lib writer
-src/lib/workers/        Web Worker wrappers
+src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
 src/components/         Astro components (AdSlot, header, footer, tool islands)
 src/layouts/Layout.astro  base HTML shell; imports global.css
 src/pages/              routes
@@ -121,6 +122,9 @@ Claude Docs and Google Drive are not used.
 - Engines: pure functions `generateX({ ...options, seed })` returning plain data
   (serializable for Workers), plus `verifyX(result)`. Throw clear errors on impossible
   input. RNG via `createRng`/`fork` only; fork per puzzle. Details: `docs/engines.md`.
+- All puzzle generation in the app goes through `createPuzzleClient()` (`@lib/workers`):
+  it runs jobs in the worker with progress and AbortSignal cancel. Never call engines
+  from pages or components. Book items are seeded `deriveSeed(bookSeed, label)`.
 - Output versioning: every engine result carries `outputVersion`. Output-affecting data
   is versioned (`_V1`, `_V2`; never edit a published version) and recorded in settings.
   Algorithm changes that alter output bump `outputVersion` + a `CHANGELOG.md` entry.
@@ -136,8 +140,8 @@ Claude Docs and Google Drive are not used.
 - [x] T1 Foundation · T2 Seeded RNG + test helpers · T3 Word search engine + tests
 - [x] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
 - [x] T5 Maze engine + tests (backtracker, Wilson, Prim; BFS solution; wall segments)
-- [ ] **T6 Web Worker wrapper + progress reporting ← current**
-- [ ] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
+- [x] T6 Web Worker wrapper + progress reporting
+- [ ] **T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count) ← current**
 - [ ] T8 Design system + site shell (tokens, fonts, layout, header/footer, AdSlot, print CSS)
 - [ ] T9 KDP calculator pages (spine, cover, margins), each with a guide area
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
@@ -158,6 +162,8 @@ Neutral token names; never a third-party brand's name, logo or wordmark.
 
 - Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
+- Maze preset sizes must be checked against a minimum printed cell size per trim size in
+  T13 (roughly 0.4" for kids' mazes, at least 0.15" for adults).
 
 ## Gotchas
 

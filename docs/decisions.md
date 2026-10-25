@@ -25,3 +25,17 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   (uniform, more branching); Prim is available but unused by presets because its
   solutions are short and direct. Metrics gained `junctions` (branch points on the
   solution) to feed the score. Details in `docs/engines.md`.
+- Maze junctions metric and score formula (`solutionLength + turns + 3 × junctions`) kept
+  as is; maze presets kept for now (size check per trim size pending, see CLAUDE.md).
+- CLAUDE.md: hard cap 200 lines; trim only when it goes over.
+- Workers (T6): one pure `runJob` shared by the worker, the main-thread fallback and the
+  tests; the worker file is a thin shell over `createJobHost`. Abort terminates the
+  worker as well as sending `cancel` (engines are synchronous, so a cancel message is
+  only read between items). Labels must be unique per job (they seed the items). Jobs
+  are validated before any item runs. Yielding uses `scheduler.yield`, then a
+  MessageChannel round trip, then `setTimeout(0)`: chained zero timeouts are clamped
+  to 4 ms, which would add over a second to a 300-puzzle book. Vite's default `iife`
+  worker format is kept (one self-contained file); switch to `worker.format: 'es'` if
+  the worker ever needs code splitting. The fallback loads `run-job` dynamically so
+  the page bundle stays small (~6 KB vs ~30 KB with the engines). Protocol and details
+  in `docs/engines.md`.

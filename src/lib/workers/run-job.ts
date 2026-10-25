@@ -1,0 +1,176 @@
+/**
+ * The one function that turns a job into puzzles. No Worker or DOM APIs: it runs in the
+ * worker, in the main-thread fallback and in Vitest alike.
+ */
+import {
+  deriveSeed,
+  generateMaze,
+  generateSudoku,
+  generateWordSearch,
+  seedToUint32,
+} from '@lib/puzzles';
+import {
+  PUZZLE_KINDS,
+  type Job,
+  type JobEvent,
+  type JobItem,
+  type PuzzleItem,
+  type PuzzleKind,
+} from './protocol';
+
+export interface RunJobOptions {
+  /** Awaited between items so a cancel message can arrive. Default: none. */
+  pause?: () => Promise<void>;
+  /** Clock in ms for progress throttling. Default `performance.now`. */
+  now?: () => number;
+  /** Minimum ms between progress events (the start and the end are always sent). Default 50. */
+  progressIntervalMs?: number;
+}
+
+const generators: { [K in PuzzleKind]: (item: Extract<JobItem, { kind: K }>, seed: number) => unknown } = {
+  wordsearch: (item, seed) => generateWordSearch({ ...item.options, seed }),
+  sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
+  maze: (item, seed) => generateMaze({ ...item.options, seed }),
+};
+
+const isKind = (kind: unknown): kind is PuzzleKind => PUZZLE_KINDS.includes(kind as PuzzleKind);
+
+/** Messages count items from 1 ("Item 2"); the `index` fields count from 0. */
+const itemName = (index: number, label: string) => `Item ${index + 1} ("${label}")`;
+
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+class BadJob extends Error {
+  constructor(
+    message: string,
+    readonly index?: number,
+    readonly label?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Checks a job that came through postMessage, so nothing about its shape is trusted. */
+function validate(job: Job): void {
+  if (typeof job !== 'object' || job === null) throw new BadJob('A job must be an object.');
+  if (typeof job.jobId !== 'string' || job.jobId === '') throw new BadJob('A job needs a non-empty jobId.');
+  try {
+    seedToUint32(job.bookSeed);
+  } catch (err) {
+    throw new BadJob(`Bad bookSeed: ${errorMessage(err)}`);
+  }
+  if (job.onItemError !== undefined && job.onItemError !== 'abort' && job.onItemError !== 'continue') {
+    throw new BadJob(`onItemError must be "abort" or "continue", got "${String(job.onItemError)}".`);
+  }
+  if (!Array.isArray(job.items)) throw new BadJob('A job needs an items array.');
+
+  const labels = new Set<string>();
+  job.items.forEach((item: JobItem, index) => {
+    if (typeof item !== 'object' || item === null) throw new BadJob(`Item ${index + 1} must be an object.`, index);
+    const { label, kind } = item;
+    if (typeof label !== 'string' || label === '') {
+      throw new BadJob(`Item ${index + 1} needs a non-empty label.`, index);
+    }
+    if (!isKind(kind)) {
+      throw new BadJob(
+        `${itemName(index, label)} has unknown kind "${String(kind)}". Use ${PUZZLE_KINDS.join(', ')}.`,
+        index,
+        label,
+      );
+    }
+    if (typeof item.options !== 'object' || item.options === null) {
+      throw new BadJob(`${itemName(index, label)} needs an options object.`, index, label);
+    }
+    if (labels.has(label)) {
+      throw new BadJob(
+        `${itemName(index, label)} has a duplicate label "${label}". Labels seed the puzzles, so each must be unique.`,
+        index,
+        label,
+      );
+    }
+    labels.add(label);
+  });
+}
+
+/**
+ * Makes every item of `job` in order, each seeded with `deriveSeed(job.bookSeed, label)`.
+ * Emits progress (throttled), one item or item-error event per item, and exactly one
+ * of complete, cancelled or fatal at the end. `isCancelled` is checked before each item.
+ * Never throws: every failure becomes an event.
+ */
+export async function runJob(
+  job: Job,
+  emit: (event: JobEvent) => void,
+  isCancelled: () => boolean,
+  { pause, now = () => performance.now(), progressIntervalMs = 50 }: RunJobOptions = {},
+): Promise<void> {
+  try {
+    validate(job);
+  } catch (err) {
+    if (!(err instanceof BadJob)) throw err;
+    const fatal: JobEvent = { type: 'fatal', code: 'bad-job', message: err.message };
+    if (err.index !== undefined) fatal.index = err.index;
+    if (err.label !== undefined) fatal.label = err.label;
+    emit(fatal);
+    return;
+  }
+
+  const total = job.items.length;
+  const abortOnError = job.onItemError !== 'continue';
+  let done = 0;
+  let failed = 0;
+
+  try {
+    if (isCancelled()) {
+      emit({ type: 'cancelled', done, total });
+      return;
+    }
+    emit({ type: 'progress', done, total });
+    let lastProgress = now();
+
+    for (const [index, item] of job.items.entries()) {
+      if (index > 0 && pause) await pause();
+      if (isCancelled()) {
+        emit({ type: 'cancelled', done, total });
+        return;
+      }
+
+      const { kind, label } = item;
+      const seed = deriveSeed(job.bookSeed, label);
+      // Only the engine call is guarded: an emit failure is not the item's fault.
+      let outcome: { result: unknown } | { error: string };
+      try {
+        outcome = { result: (generators[kind] as (item: JobItem, seed: number) => unknown)(item, seed) };
+      } catch (err) {
+        outcome = { error: errorMessage(err) };
+      }
+      done++;
+      if ('result' in outcome) {
+        emit({ type: 'item', index, label, kind, seed, result: outcome.result } as PuzzleItem);
+      } else {
+        failed++;
+        const message = outcome.error;
+        emit({ type: 'item-error', index, label, kind, seed, code: 'engine', message });
+        if (abortOnError) {
+          emit({
+            type: 'fatal',
+            code: 'item-failed',
+            message: `${itemName(index, label)} failed: ${message}`,
+            index,
+            label,
+          });
+          return;
+        }
+      }
+
+      const t = now();
+      if (done === total || t - lastProgress >= progressIntervalMs) {
+        emit({ type: 'progress', done, total });
+        lastProgress = t;
+      }
+    }
+    emit({ type: 'complete', total, failed });
+  } catch (err) {
+    emit({ type: 'fatal', code: 'internal', message: `Puzzle job failed unexpectedly: ${errorMessage(err)}` });
+  }
+}

@@ -285,23 +285,3 @@ describe('fork()', () => {
     expect(parent.fork('b').next()).toBe(createRng(9).fork('b').next());
   });
 });
-
-describe('Math.random guard', () => {
-  // Engines must be reproducible from a seed, so non-test sources may not use the
-  // global unseeded random source.
-  const sources = import.meta.glob<string>(
-    ['./**/*.ts', '!./**/*.test.ts', '!./__tests__/**'],
-    { query: '?raw', import: 'default', eager: true },
-  );
-
-  it('scans the engine sources', () => {
-    expect(Object.keys(sources)).toContain('./rng.ts');
-  });
-
-  it('finds no Math.random outside tests', () => {
-    const offenders = Object.entries(sources)
-      .filter(([, text]) => /Math\s*\.\s*random/.test(text))
-      .map(([path]) => path);
-    expect(offenders).toEqual([]);
-  });
-});

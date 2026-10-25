@@ -60,7 +60,7 @@ Puzzle interiors use no bleed; keep all content inside margins.
 
 - Node 24.22.1 LTS (`.nvmrc`; Astro requires ≥ 22.23.4). npm 11.
 - astro 7.4.2, tailwindcss + @tailwindcss/vite 4.3.3, typescript 6.0.3,
-  vitest 5.0.5, @astrojs/check 0.9.12. No UI framework, no linter (yet).
+  vitest 5.0.5, @astrojs/check 0.9.12, @types/node 24. No UI framework, no linter (yet).
 - Planned: pdf-lib (T10).
 
 ## Commands
@@ -190,7 +190,8 @@ name, logo or wordmark. Geist is SIL OFL, so it also fits the PDF font rule.
 - `int()` uses rejection sampling on raw uint32 (unbiased); range ≤ 2^32 values.
 - `fork(label)` = `createRng(cyrb53_32(label, parentSeed))`: depends only on the parent's
   seed and label, never advances the parent, ignores how far the parent has advanced.
-- Vitest `fsModuleCache: false`: the persistent cache froze `import.meta.glob` results.
+- Math.random guard (`src/lib/math-random-guard.test.ts`) scans `src/lib` with `node:fs`,
+  not `import.meta.glob`: the Vitest fs module cache froze glob results. Cache stays on.
 
 ## Gotchas
 

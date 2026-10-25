@@ -1,0 +1,344 @@
+import { createRng, type Rng } from '../rng';
+import { BLOCKLIST } from './blocklist';
+import {
+  DIRECTION_AXIS,
+  DIRECTION_VECTORS,
+  DIRECTIONS,
+  isDirection,
+  type Direction,
+} from './directions';
+import { fillerWeights, LETTERS } from './filler';
+import { normalizeWords, type NormalizedWord } from './normalize';
+import { findInCells } from './scan';
+import type {
+  Cell,
+  FillerMode,
+  Placement,
+  WordSearchOptions,
+  WordSearchResult,
+  WordSearchSettings,
+} from './types';
+
+export const MIN_GRID_SIZE = 10;
+export const MAX_GRID_SIZE = 25;
+export const DEFAULT_MAX_ATTEMPTS = 50_000;
+
+/** Placement rounds: the first, then retries, each from its own fork of the seed. */
+const PLACEMENT_ROUNDS = 3;
+/** Scan-and-refill passes per round before giving up on the filler. */
+const REFILL_LIMIT = 100;
+
+const FILLERS: readonly FillerMode[] = ['frequency', 'wordLetters'];
+
+/**
+ * Generates a word search puzzle. Pure and deterministic: the same options (including
+ * the seed) always give the same grid and placements.
+ *
+ * Words are placed longest first at random positions and allowed directions, with
+ * backtracking. Each round may make `maxAttempts` fit checks; a failed round retries
+ * from a forked RNG. Empty cells are then filled, and the grid is scanned in all 8
+ * directions: any extra copy of a listed word or any blocked word that is not wholly
+ * inside one placed word gets its filler cells redrawn, until the grid is clean.
+ *
+ * Throws on invalid input (with a message naming the problem word or setting), when
+ * the words cannot fit, or when the filler cannot be cleaned.
+ */
+export function generateWordSearch(options: WordSearchOptions): WordSearchResult {
+  const { words, warnings } = normalizeWords(options.words);
+  const blocked = resolveBlocklist(options.blocklist ?? BLOCKLIST);
+  const settings: WordSearchSettings = {
+    words: words.map((w) => w.display),
+    ...resolveGrid(options),
+    directions: resolveDirections(options.directions),
+    allowOverlap: options.allowOverlap ?? true,
+    filler: resolveFiller(options.filler),
+    maxAttempts: resolveMaxAttempts(options.maxAttempts),
+    ...(options.blocklist ? { blocklist: blocked } : {}),
+  };
+  const { rows, cols, directions } = settings;
+
+  for (const { word, display } of words) {
+    const hit = blocked.find((b) => word.includes(b));
+    if (hit) throw new Error(`Word "${display}" contains the blocked word "${hit}". Choose another word.`);
+    if (!directions.some((d) => maxLength(d, rows, cols) >= word.length)) {
+      throw new Error(
+        `Word "${display}" has ${word.length} letters, too long for a ${rows}×${cols} grid ` +
+          'in the chosen directions.',
+      );
+    }
+  }
+
+  // Longest first; ties keep the input order.
+  const order = words
+    .map((_, i) => i)
+    .sort((a, b) => words[b].word.length - words[a].word.length || a - b);
+  const targets: Target[] = [
+    ...words.map((w) => ({ word: w.word, name: `"${w.display}"` })),
+    ...blocked.map((word) => ({ word, name: 'a blocked word' })),
+  ];
+  const weights = fillerWeights(settings.filler, words.map((w) => w.word));
+  const rng = createRng(options.seed);
+
+  let unplaced: NormalizedWord[] | null = null;
+  let repeated: string[] | null = null;
+  for (let round = 0; round < PLACEMENT_ROUNDS; round++) {
+    const placement = placeWords(
+      order.map((i) => words[i].word),
+      settings,
+      rng.fork(`place-${round}`),
+    );
+    if (!placement.ok) {
+      const missing = order.slice(placement.placedCount).map((i) => words[i]);
+      if (!unplaced || missing.length < unplaced.length) unplaced = missing;
+      continue;
+    }
+    const fill = fillGrid(placement, settings, targets, weights, rng.fork(`fill-${round}`));
+    if (!fill.ok) {
+      repeated = fill.repeated;
+      continue;
+    }
+
+    const toCell = (i: number): Cell => ({ row: Math.floor(i / cols), col: i % cols });
+    const placements: Placement[] = new Array(words.length);
+    placement.placed.forEach(({ cells, direction }, k) => {
+      const { word, display } = words[order[k]];
+      const mapped = cells.map(toCell);
+      placements[order[k]] = { word, display, start: mapped[0], direction, cells: mapped };
+    });
+    const grid = Array.from({ length: rows }, (_, r) => fill.letters.slice(r * cols, (r + 1) * cols));
+    return { grid, placements, warnings, seed: options.seed, settings };
+  }
+
+  if (repeated) {
+    throw new Error(
+      `Could not keep ${[...new Set(repeated)].join(', ')} from appearing more than once in a ` +
+        `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.`,
+    );
+  }
+  const missing = unplaced ?? [];
+  throw new Error(
+    `Could not fit every word in a ${rows}×${cols} grid (placed ${words.length - missing.length} ` +
+      `of ${words.length}). These words did not fit: ${missing.map((w) => w.display).join(', ')}. ` +
+      'Try a larger grid or fewer words.',
+  );
+}
+
+interface Target {
+  word: string;
+  /** How errors name it. Blocked words are not spelled out in messages. */
+  name: string;
+}
+
+interface Placed {
+  cells: number[];
+  direction: Direction;
+}
+
+type PlacementResult =
+  | { ok: true; placed: Placed[]; letters: string[] }
+  | { ok: false; placedCount: number };
+
+/** Longest straight line in direction `d` that fits in the grid. */
+function maxLength(d: Direction, rows: number, cols: number): number {
+  const { dRow, dCol } = DIRECTION_VECTORS[d];
+  if (dRow === 0) return cols;
+  if (dCol === 0) return rows;
+  return Math.min(rows, cols);
+}
+
+/**
+ * Depth-first placement with backtracking, words in the given order. Two words may
+ * share a cell only if overlap is allowed, the letters match and they cross (never
+ * along the same line, so one word never hides inside another's run).
+ */
+function placeWords(words: readonly string[], settings: WordSearchSettings, rng: Rng): PlacementResult {
+  const { rows, cols, directions, allowOverlap, maxAttempts } = settings;
+  const size = rows * cols;
+  const letters = new Array<string>(size).fill('');
+  const uses = new Uint8Array(size);
+  const axes = new Uint8Array(size);
+  const placed: Placed[] = [];
+  let checks = 0;
+  let deepest = 0;
+
+  // Every in-bounds (direction, start) pair for a word length, as dirIndex * size + start.
+  const candidateCache = new Map<number, Int32Array>();
+  const candidates = (len: number): Int32Array => {
+    let list = candidateCache.get(len);
+    if (!list) {
+      const found: number[] = [];
+      directions.forEach((d, di) => {
+        const { dRow, dCol } = DIRECTION_VECTORS[d];
+        for (let r = 0; r < rows; r++) {
+          const endR = r + dRow * (len - 1);
+          if (endR < 0 || endR >= rows) continue;
+          for (let c = 0; c < cols; c++) {
+            const endC = c + dCol * (len - 1);
+            if (endC >= 0 && endC < cols) found.push(di * size + r * cols + c);
+          }
+        }
+      });
+      list = Int32Array.from(found);
+      candidateCache.set(len, list);
+    }
+    return list;
+  };
+
+  const place = (i: number): boolean => {
+    deepest = Math.max(deepest, i);
+    if (i === words.length) return true;
+    const word = words[i];
+    const pool = candidates(word.length).slice();
+    let left = pool.length;
+    // Draw candidates in random order without repeats (lazy Fisher–Yates).
+    while (left > 0 && checks < maxAttempts) {
+      const j = rng.int(0, left - 1);
+      const candidate = pool[j];
+      pool[j] = pool[--left];
+      checks++;
+
+      const direction = directions[Math.floor(candidate / size)];
+      const start = candidate % size;
+      const { dRow, dCol } = DIRECTION_VECTORS[direction];
+      const step = dRow * cols + dCol;
+      const axis = 1 << DIRECTION_AXIS[direction];
+      let fits = true;
+      for (let k = 0; k < word.length && fits; k++) {
+        const cell = start + step * k;
+        const current = letters[cell];
+        if (current !== '') fits = allowOverlap && current === word[k] && (axes[cell] & axis) === 0;
+      }
+      if (!fits) continue;
+
+      const cells = Array.from({ length: word.length }, (_, k) => start + step * k);
+      cells.forEach((cell, k) => {
+        letters[cell] = word[k];
+        uses[cell]++;
+        axes[cell] |= axis;
+      });
+      placed.push({ cells, direction });
+      if (place(i + 1)) return true;
+      placed.pop();
+      for (const cell of cells) {
+        axes[cell] &= ~axis;
+        if (--uses[cell] === 0) letters[cell] = '';
+      }
+    }
+    return false;
+  };
+
+  return place(0) ? { ok: true, placed, letters } : { ok: false, placedCount: deepest };
+}
+
+type FillResult = { ok: true; letters: string[] } | { ok: false; repeated: string[] };
+
+/**
+ * Fills empty cells, then scans for targets (listed and blocked words) in all 8
+ * directions. An occurrence wholly inside one placement is fine (the word itself, or
+ * a contained word or blocked word inside a longer listed word). Any other occurrence
+ * gets its filler cells redrawn. One made only of placed letters cannot be fixed by
+ * refilling, so the round fails and placement starts again.
+ */
+function fillGrid(
+  placement: { placed: Placed[]; letters: string[] },
+  settings: WordSearchSettings,
+  targets: readonly Target[],
+  weights: readonly number[],
+  rng: Rng,
+): FillResult {
+  const { rows, cols } = settings;
+  const letters = placement.letters.slice();
+  const fixed = letters.map((l) => l !== '');
+  const owners: number[][] = letters.map(() => []);
+  placement.placed.forEach((p, id) => p.cells.forEach((cell) => owners[cell].push(id)));
+  const cellSets = placement.placed.map((p) => new Set(p.cells));
+  const insidePlacement = (cells: number[]) =>
+    owners[cells[0]].some((id) => cells.every((cell) => cellSets[id].has(cell)));
+  const draw = () => rng.weightedPick(LETTERS, weights);
+
+  letters.forEach((l, i) => {
+    if (l === '') letters[i] = draw();
+  });
+
+  for (let pass = 0; ; pass++) {
+    const redraw = new Set<number>();
+    const offenders = new Set<string>();
+    const repeated: string[] = [];
+    for (const target of targets) {
+      for (const { cells } of findInCells(letters, rows, cols, target.word)) {
+        if (insidePlacement(cells)) continue;
+        const free = cells.filter((cell) => !fixed[cell]);
+        if (free.length === 0) repeated.push(target.name);
+        free.forEach((cell) => redraw.add(cell));
+        offenders.add(target.name);
+      }
+    }
+    if (repeated.length > 0) return { ok: false, repeated };
+    if (redraw.size === 0) return { ok: true, letters };
+    if (pass === REFILL_LIMIT) {
+      throw new Error(
+        `Could not fill the grid without spelling ${[...offenders].join(', ')} after ` +
+          `${REFILL_LIMIT} refills. Try another seed, a larger grid or fewer words.`,
+      );
+    }
+    for (const cell of redraw) letters[cell] = draw();
+  }
+}
+
+function resolveGrid(options: WordSearchOptions): { rows: number; cols: number } {
+  const rows = options.rows ?? options.size;
+  const cols = options.cols ?? options.size;
+  if (rows === undefined && cols === undefined) {
+    throw new Error('Set the grid size, or both rows and cols.');
+  }
+  if (rows === undefined) throw new Error('Set rows (or size) as well as cols.');
+  if (cols === undefined) throw new Error('Set cols (or size) as well as rows.');
+  for (const [name, value] of [['rows', rows], ['cols', cols]] as const) {
+    if (!Number.isInteger(value) || value < MIN_GRID_SIZE || value > MAX_GRID_SIZE) {
+      throw new Error(
+        `Grid ${name} must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}, got ${value}.`,
+      );
+    }
+  }
+  return { rows, cols };
+}
+
+/** Deduplicated, in canonical `DIRECTIONS` order, so caller order never changes output. */
+function resolveDirections(directions: readonly Direction[]): Direction[] {
+  if (directions.length === 0) throw new Error('Choose at least one direction.');
+  for (const d of directions) {
+    if (!isDirection(d)) {
+      throw new Error(`Unknown direction "${String(d)}". Use ${DIRECTIONS.join(', ')}.`);
+    }
+  }
+  return DIRECTIONS.filter((d) => directions.includes(d));
+}
+
+function resolveFiller(filler: FillerMode | undefined): FillerMode {
+  if (filler === undefined) return 'frequency';
+  if (!FILLERS.includes(filler)) {
+    throw new Error(`Unknown filler "${String(filler)}". Use "frequency" or "wordLetters".`);
+  }
+  return filler;
+}
+
+function resolveMaxAttempts(maxAttempts: number | undefined): number {
+  if (maxAttempts === undefined) return DEFAULT_MAX_ATTEMPTS;
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+    throw new Error(`maxAttempts must be a positive whole number, got ${maxAttempts}.`);
+  }
+  return maxAttempts;
+}
+
+/** Uppercased, deduplicated; entries must be 2+ letters A–Z. */
+function resolveBlocklist(list: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const entry of list) {
+    const word = entry.trim().toUpperCase();
+    if (!/^[A-Z]{2,}$/.test(word)) {
+      throw new Error(`Blocklist entry "${entry}" must be at least 2 letters A–Z.`);
+    }
+    out.add(word);
+  }
+  return [...out];
+}

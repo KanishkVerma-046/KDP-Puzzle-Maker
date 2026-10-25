@@ -1,0 +1,68 @@
+import type { Seed } from '../rng';
+import type { Direction } from './directions';
+
+export interface Cell {
+  row: number;
+  col: number;
+}
+
+/** How empty cells are filled once the words are placed. */
+export type FillerMode = 'frequency' | 'wordLetters';
+
+export interface WordSearchOptions {
+  /** Display forms, e.g. "Ice Cream". The grid uses the normalized form (ICECREAM). */
+  words: readonly string[];
+  /** Square grid size, 10–25. Use `rows` and `cols` instead for a non-square grid. */
+  size?: number;
+  rows?: number;
+  cols?: number;
+  /** Directions words may read in. Order does not matter. */
+  directions: readonly Direction[];
+  seed: Seed;
+  /** Words may cross and share a matching letter. Default true. */
+  allowOverlap?: boolean;
+  /**
+   * 'frequency' (default): English letter frequencies. 'wordLetters': biased toward
+   * the letters of the word list, which leaves more near-misses and a harder puzzle.
+   */
+  filler?: FillerMode;
+  /** Fit checks per placement round before retrying from a forked RNG. Default 50 000. */
+  maxAttempts?: number;
+  /** Words that must not appear in the grid. Default: the built-in `BLOCKLIST`. */
+  blocklist?: readonly string[];
+}
+
+/** Everything needed to regenerate a puzzle: `generateWordSearch({ ...settings, seed })`. */
+export interface WordSearchSettings {
+  words: string[];
+  rows: number;
+  cols: number;
+  directions: Direction[];
+  allowOverlap: boolean;
+  filler: FillerMode;
+  maxAttempts: number;
+  /** Only present when a custom blocklist was given (normalized to uppercase). */
+  blocklist?: string[];
+}
+
+export interface Placement {
+  /** Normalized grid form, e.g. ICECREAM. */
+  word: string;
+  /** As given, trimmed, e.g. "Ice Cream". */
+  display: string;
+  start: Cell;
+  direction: Direction;
+  /** One cell per letter, from start in reading order. */
+  cells: Cell[];
+}
+
+export interface WordSearchResult {
+  /** `rows` arrays of `cols` uppercase letters A–Z. */
+  grid: string[][];
+  /** One per word, in the order the words were given. */
+  placements: Placement[];
+  /** Non-fatal issues with the word list (contained words, palindromes). */
+  warnings: string[];
+  seed: Seed;
+  settings: WordSearchSettings;
+}

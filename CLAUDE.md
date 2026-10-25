@@ -70,18 +70,17 @@ Puzzle interiors use no bleed; keep all content inside margins.
 | `npm run dev` | Dev server (agents: `npx astro dev --background`, stop with `astro dev stop`) |
 | `npm run check` | `astro check` (types in .astro + .ts) |
 | `npm test` | `vitest run` |
-| `npm run test:watch` | Vitest watch mode |
 | `npm run build` | Static build to `dist/` |
-| `npm run preview` | Serve `dist/` |
 
-CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR.
-Pushed to origin; CI green (first run on `5360df6`). Check with `gh run list`.
+CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR
+(`gh run list`). Also `test:watch`, `preview`.
 
 ## Folder map
 
 ```
 src/config/site.ts      site name, URL, repoUrl, adsensePublisherId (null = ads off)
-src/lib/puzzles/        engines + RNG (pure TS, MIT later)
+src/lib/puzzles/        engines + RNG (pure TS, MIT later); index.ts re-exports all
+src/lib/puzzles/wordsearch/  word search engine; blocklist.ts = profanity/slur list
 src/lib/kdp/            KDP rules module (single source of truth)
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        Web Worker wrappers
@@ -102,11 +101,9 @@ Path aliases (tsconfig, also work in Vitest): `@lib/*`, `@components/*`, `@layou
 
 ## Skills and MCP usage
 
-Project skills live in `.agents/skills/` (vendored, committed) and are registered with
-Claude Code through directory junctions in `.claude/skills/` (gitignored, per machine).
-Load them by name with the Skill tool (e.g. `tailwind-4-docs`). On a fresh clone, recreate
-the links: `Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".claude\skills\$($_.Name)" $_.FullName }`
-(after creating `.claude\skills`). New links are picked up at the next session start.
+Project skills: `.agents/skills/` (vendored), linked by junctions in `.claude/skills/`
+(gitignored; picked up next session). Fresh clone, after creating `.claude\skills`:
+`Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".claude\skills\$($_.Name)" $_.FullName }`
 
 | When | Use |
 |---|---|
@@ -114,16 +111,14 @@ the links: `Get-ChildItem .agents\skills -Directory | % { cmd /c mklink /J ".cla
 | Start of any UI task | `frontend-design`, `impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max` |
 | Before marking UI done | `web-design-guidelines` review of changed UI files; fix what it flags |
 | Review pass on a branch | `code-review` (project) or built-in `/code-review`, `simplify` |
-| iOS/native UI | `ios-design` (not applicable: web only) |
 | Engine/library work | `superpowers:test-driven-development` |
 | Bugs, failing tests | `superpowers:systematic-debugging` |
 | Before claiming done | `superpowers:verification-before-completion` |
 | PDF output checks (T10, T15) | `anthropic-skills:pdf` (inspect fonts, page sizes) |
 | Visual/browser checks | `claude-in-chrome` skill + MCP, or `run` skill |
 
-MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude-in-chrome`
-(browser checks, screenshots, console), `ide` (getDiagnostics), Claude Docs and Google Drive
-(not used by this project).
+MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome` (browser checks), `ide`
+(getDiagnostics). Claude Docs and Google Drive are not used.
 
 ## Conventions
 
@@ -140,15 +135,20 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
   bool(p), pick, shuffle (copy), weightedPick(items, weights), fork(label) }`. Engines take
   an `Rng`, never `Math.random` (a guard test fails the build). Always fork per puzzle
   (`rng.fork('puzzle-17')`) so one puzzle's draws never shift another's.
+- Word search (`@lib/puzzles`): `generateWordSearch({ words, size | rows+cols (10–25),
+  directions, seed, allowOverlap?=true, filler?='frequency'|'wordLetters',
+  maxAttempts?=50000, blocklist?=BLOCKLIST })` → `{ grid, placements[{ word, display,
+  start, direction, cells }], warnings, seed, settings }`. Regenerate with
+  `generateWordSearch({ ...settings, seed })`. `verifyWordSearch(result, blocklist?)` →
+  `{ ok, problems }` (book builder runs it before export). Also `wordSearchPresets`
+  (easy/medium/hard), `findOccurrences(grid, word)`, `BLOCKLIST` (owner review pending).
 - Engine test helpers in `src/lib/puzzles/__tests__/helpers.ts`: `forEachSeed(n, fn)`,
-  `expectDeterministic(generate, seed)`. RNG golden values must never be edited to pass.
+  `expectDeterministic(generate, seed)`. Golden values (RNG, word search): never edit to pass.
 
 ## Task checklist
 
-- [x] T1 Foundation
-- [x] T2 Seeded RNG + shared test helpers
-- [ ] **T3 Word search engine + tests (blocklist scan, frequency-weighted filler) ← current**
-- [ ] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
+- [x] T1 Foundation · T2 Seeded RNG + test helpers · T3 Word search engine + tests
+- [ ] **T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating) ← current**
 - [ ] T5 Maze engine + tests (backtracker + Wilson, BFS solution)
 - [ ] T6 Web Worker wrapper + progress reporting
 - [ ] T7 KDP rules module + tests (trim, margins, gutter, spine, cover size, page count)
@@ -182,8 +182,6 @@ name, logo or wordmark. Geist is SIL OFL, so it also fits the PDF font rule.
 - Vitest config uses Astro's `getViteConfig()` so aliases and Astro settings apply.
 - No ESLint/Prettier for now: strict TS + `astro check` cover T1; revisit if needed.
 - TS preset `strict`, not `strictest` (avoids `!` noise in grid-indexing code).
-- Plan moved to `docs/product-plan.{pdf,md}`; keyword map to `docs/keyword-map.html`.
-- Astro starter Welcome component and assets removed.
 - Tailwind docs snapshot is local-only (license: source-available); gitignored.
 - RNG: mulberry32 (uint32 state). String seeds: low 32 bits of cyrb53 (`h1`), over UTF-16
   code units. Number seeds must be finite integers, taken mod 2^32 (-1 → 4294967295).
@@ -192,6 +190,17 @@ name, logo or wordmark. Geist is SIL OFL, so it also fits the PDF font rule.
   seed and label, never advances the parent, ignores how far the parent has advanced.
 - Math.random guard (`src/lib/math-random-guard.test.ts`) scans `src/lib` with `node:fs`,
   not `import.meta.glob`: the Vitest fs module cache froze glob results. Cache stays on.
+- Word search: 8 directions (rows grow down), canonical `DIRECTIONS` order. Presets: easy
+  E,S; medium +SE,NE; hard all 8 + `wordLetters` filler (50% English, 50% word letters).
+- Overlap on by default, but only for crossing words, never along one line. Placement:
+  longest first, DFS + backtracking, `maxAttempts` fit checks per round, 3 rounds from
+  `fork('place-N')`; fill from `fork('fill-N')`.
+- Cleanup scans listed + blocked words in 8 directions. Allowed only if wholly inside one
+  placement (CAT in CATS: warned). Else redraw just its filler cells, max 100 passes, then
+  throw; one made only of placed letters restarts placement. A listed word containing a
+  blocked word (forwards) throws. Blocklist skips Scunthorpe-prone words (see file);
+  editing it can change existing seeds' grids (golden test uses `blocklist: []`).
+- Accented letters (Café) are rejected, not folded; owner may revisit.
 
 ## Gotchas
 
@@ -202,3 +211,5 @@ name, logo or wordmark. Geist is SIL OFL, so it also fits the PDF font rule.
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.
 - Astro 6+: tests that render Astro components must use the `node` environment.
+- Under Claude Code (`CLAUDECODE`/`AI_AGENT` env), Vitest hides console logs of passing
+  tests (e.g. the word search timing). Run with `env -u CLAUDECODE -u AI_AGENT` to see them.

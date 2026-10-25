@@ -75,6 +75,7 @@ Puzzle interiors use no bleed; keep all content inside margins.
 | `npm run preview` | Serve `dist/` |
 
 CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR.
+Pushed to origin; CI green (first run on `5360df6`). Check with `gh run list`.
 
 ## Folder map
 
@@ -135,12 +136,18 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 - Units for print layout: inches in the KDP module; convert to PDF points (×72) only in
   `src/lib/pdf`.
 - Commit messages: `type: summary (Tn)`.
+- RNG (`@lib/puzzles/rng`): `createRng(seed: number | string)` → `{ seed, next, int(min, max),
+  bool(p), pick, shuffle (copy), weightedPick(items, weights), fork(label) }`. Engines take
+  an `Rng`, never `Math.random` (a guard test fails the build). Always fork per puzzle
+  (`rng.fork('puzzle-17')`) so one puzzle's draws never shift another's.
+- Engine test helpers in `src/lib/puzzles/__tests__/helpers.ts`: `forEachSeed(n, fn)`,
+  `expectDeterministic(generate, seed)`. RNG golden values must never be edited to pass.
 
 ## Task checklist
 
 - [x] T1 Foundation
-- [ ] **T2 Seeded RNG + shared test helpers ← current**
-- [ ] T3 Word search engine + tests (blocklist scan, frequency-weighted filler)
+- [x] T2 Seeded RNG + shared test helpers
+- [ ] **T3 Word search engine + tests (blocklist scan, frequency-weighted filler) ← current**
 - [ ] T4 Sudoku engine + tests (uniqueness check, human-style difficulty rating)
 - [ ] T5 Maze engine + tests (backtracker + Wilson, BFS solution)
 - [ ] T6 Web Worker wrapper + progress reporting
@@ -170,6 +177,12 @@ MCP servers: `astro-docs` (search_astro_docs; mandatory for Astro APIs), `claude
 - Plan moved to `docs/product-plan.{pdf,md}`; keyword map to `docs/keyword-map.html`.
 - Astro starter Welcome component and assets removed.
 - Tailwind docs snapshot is local-only (license: source-available); gitignored.
+- RNG: mulberry32 (uint32 state). String seeds: low 32 bits of cyrb53 (`h1`), over UTF-16
+  code units. Number seeds must be finite integers, taken mod 2^32 (-1 → 4294967295).
+- `int()` uses rejection sampling on raw uint32 (unbiased); range ≤ 2^32 values.
+- `fork(label)` = `createRng(cyrb53_32(label, parentSeed))`: depends only on the parent's
+  seed and label, never advances the parent, ignores how far the parent has advanced.
+- Vitest `fsModuleCache: false`: the persistent cache froze `import.meta.glob` results.
 
 ## Gotchas
 

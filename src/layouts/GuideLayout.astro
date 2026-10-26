@@ -28,15 +28,18 @@ import BaseLayout from '@layouts/BaseLayout.astro';
  * directly before an h2. EmbeddedTool hides any ad inside it.
  *
  * JSON-LD: Article (headline, dates, author from site.ts), plus BreadcrumbList and
- * FAQPage (when the guide has FAQs) from their components.
+ * FAQPage (when the guide has FAQs) from their components. A hub (the `hubs` collection,
+ * same frontmatter) isn't an article: it passes its own `jsonLd` in place of the Article.
  */
 interface Props {
-  entry: CollectionEntry<'guides'>;
+  entry: CollectionEntry<'guides'> | CollectionEntry<'hubs'>;
   /** Trail below Home, ending with this page. */
   breadcrumbs: Crumb[];
+  /** Replaces the Article JSON-LD (hubs). */
+  jsonLd?: object | object[];
 }
 
-const { entry, breadcrumbs } = Astro.props;
+const { entry, breadcrumbs, jsonLd: ownJsonLd } = Astro.props;
 const { Content, headings } = await render(entry);
 const { title, metaTitle, description, intro, faq, related, published, updated } = entry.data;
 const links = related.map(navLink);
@@ -51,7 +54,7 @@ const toc: TocItem[] = [
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 
-const jsonLd = {
+const jsonLd = ownJsonLd ?? {
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: title,
@@ -68,7 +71,12 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={metaTitle} description={description} jsonLd={jsonLd} article={{ published, modified: updated }}>
+<BaseLayout
+  title={metaTitle}
+  description={description}
+  jsonLd={jsonLd}
+  article={ownJsonLd ? undefined : { published, modified: updated }}
+>
   <div class="page-gutter pt-6 pb-20 sm:pt-8">
     <div class="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_300px]">
       <article class="flex min-w-0 flex-col">

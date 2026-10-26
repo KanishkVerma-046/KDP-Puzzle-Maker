@@ -1,0 +1,44 @@
+---
+import { getTrim, inkPaperPhrase } from '@lib/kdp';
+import { blockText, calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
+
+/**
+ * The hub's worked example, built at build time from planBook(): a mixed book of word
+ * searches, sudoku and mazes, page by page. Static HTML, so it answers the question with
+ * JavaScript off. Used inside the hub's MDX.
+ */
+const outcome = calculatePlan(PLANNER_EXAMPLE);
+if (!outcome.ok) throw new Error(`The planner example doesn’t plan: ${outcome.message}`);
+const { plan } = outcome;
+const trim = getTrim(PLANNER_EXAMPLE.trim);
+---
+
+<div class="table-scroll" role="region" aria-label="Example page plan" tabindex="0">
+  <table>
+    <caption>
+      {trim.label}, {inkPaperPhrase(PLANNER_EXAMPLE.paper)}: {plan.totalPages} pages, {plan.blankPages} of them blank,
+      with each section and the solutions starting on a right-hand page.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Pages</th>
+        <th scope="col">What’s on them</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        plan.blocks.map((block) => {
+          const { pages, label } = blockText(block, PLANNER_EXAMPLE.sections);
+          return (
+            <tr>
+              <th scope="row" class="whitespace-nowrap">
+                {pages.replace(/^Pages? /, '')}
+              </th>
+              <td>{label}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>

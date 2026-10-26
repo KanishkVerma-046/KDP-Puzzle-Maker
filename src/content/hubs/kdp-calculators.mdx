@@ -1,0 +1,127 @@
+---
+title: KDP calculators
+metaTitle: KDP Calculators for Spine Width, Cover Size, Margins and Page Count
+description: Free KDP calculators for paperback puzzle books. Plan your page count, then get the margins, spine width and full cover size for your trim and paper.
+intro: Free calculators for every number a KDP paperback needs, in the order you need them. Start with the page count planner, then work out the margins, the spine and the cover.
+published: 2026-10-26
+updated: 2026-10-26
+reviewed: false
+related:
+  - /kdp-trim-sizes
+  - /book-builder
+faq:
+  - question: How many pages does a KDP paperback need?
+    answer: >-
+      <p>At least {minPages} for black ink; standard colour ink needs more. The most depends on
+      the trim size and the ink and paper: up to {maxPages} pages for most trims with black ink
+      on white paper, and fewer on cream paper, with standard colour ink and on the biggest
+      trims, such as 8.5 × 11 in. The planner checks your total against the limit for the trim
+      and paper you choose.</p>
+  - question: Why does my book end with a blank page?
+    answer: >-
+      <p>Printed books have an even number of pages, because every sheet has two sides. When
+      your content fills an odd number of pages, KDP adds a blank page at the end. The planner
+      adds it for you and counts it in the total.</p>
+  - question: Should every puzzle section start on a right-hand page?
+    answer: >-
+      <p>It is a book convention, not a KDP rule. A section that opens on a right-hand page is
+      easier to find when you flip through, but each one can cost a blank page. Turn the option
+      off in the planner to see how many pages it adds to your book.</p>
+  - question: How many blank pages are too many for KDP?
+    answer: >-
+      <p>KDP doesn’t give a number. Its submission guidelines say a book can be rejected for
+      excessive blank pages, so keep the ones your layout needs, such as the page before a new
+      section, and don’t pad a book to reach a page count.</p>
+  - question: Do I need the final page count before I design the cover?
+    answer: >-
+      <p>Yes. The spine width comes from the page count and the paper, and the full cover width
+      includes the spine. Finish the interior first, then size the cover for its final page
+      count, or the spine text and the back cover will be off.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import EmbeddedTool from '@components/guides/EmbeddedTool.astro';
+import RelatedTools from '@components/RelatedTools.astro';
+import PagePlanner from '@components/tools/planner/PagePlanner';
+import PlanExample from '@components/tools/planner/PlanExample.astro';
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import { SOLUTIONS_PER_PAGE } from '@lib/book/plan';
+import { getTrim, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
+import { calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
+
+export const [spineCalculator, coverCalculator, marginCalculator] = kdpCalculators;
+export const example = calculatePlan(PLANNER_EXAMPLE).plan;
+export const exampleTrim = getTrim(PLANNER_EXAMPLE.trim).label;
+
+## The calculators \{#calculators}
+
+Each one works in your browser, takes your trim size and page count, and gives the numbers KDP
+checks when you upload your files.
+
+<RelatedTools links={[...kdpCalculators, bookBuilder]} columns={2} pending={[bookBuilder.href]} />
+
+## Order of operations \{#order-of-operations}
+
+Most of these numbers depend on the one before, so work through them in this order.
+
+1. **Plan the interior.** Decide the puzzle sections, how many puzzles go on a page, and the
+   front matter. The page count planner below adds them up.
+2. **Fix the final page count.** Answer keys, how-to-play pages and blank pages all count.
+   KDP needs at least {kdp.minPages} pages and an even total.
+3. **Set the margins.** The gutter grows with the page count, so use the
+   <a href={marginCalculator.href}>margin calculator</a> on the final number.
+4. **Work out the spine.** The <a href={spineCalculator.href}>spine width calculator</a> takes
+   the page count and the paper. Spine text needs at least {kdp.spineTextMinPages} pages.
+5. **Size the cover.** The <a href={coverCalculator.href}>cover size calculator</a> adds the
+   front, spine, back and bleed into one canvas for your trim.
+6. **Order a proof.** A printed proof copy shows what no calculator can: how the margins, the
+   grid lines and the spine look on paper.
+
+<AdSlot type="in-article" />
+
+## Plan your page count \{#plan}
+
+Add a section for each kind of puzzle, in the order they appear in the book. The total updates
+as you type, with every page listed, and the result opens the spine and cover calculators with
+your page count filled in.
+
+<EmbeddedTool
+  id="page-count-planner"
+  title="Page count planner"
+  description="Puzzle sections, front matter and solutions, page by page."
+>
+  <noscript>
+    <p class="mb-6 text-body-md text-body">
+      The planner needs JavaScript. Without it, the example below shows how a mixed book is
+      counted, page by page.
+    </p>
+  </noscript>
+  <PagePlanner client:visible={{ rootMargin: '400px' }} />
+</EmbeddedTool>
+
+## How the planner counts pages \{#how-it-counts}
+
+The book follows one fixed order: the title page on page 1, a right-hand page, then the
+copyright page on its back, the “This book belongs to” page, and one how-to-play page for each
+puzzle type. Then come the puzzle sections in your order, and the solutions in the same order.
+
+Each section takes as many pages as its puzzles need at the number per page you choose. When
+the count doesn’t divide evenly, the last page is only partly filled. Solutions work the same
+way, from {SOLUTIONS_PER_PAGE.min} to {SOLUTIONS_PER_PAGE.max} on a page. With “Start sections on a right-hand page” on, a blank page goes
+before any section, and before the solutions, that would otherwise start on a left-hand page.
+
+Last, the total is checked against KDP’s limits for your trim size and paper, and rounded up to
+an even number. Every blank page is listed with the reason it is there. KDP rejects books with
+excessive blank pages but doesn’t say how many is too many, so the planner shows the count and
+leaves the call to you.
+
+### Example: a mixed puzzle book
+
+Fifty word searches two to a page, fifty sudoku four to a page and twenty mazes, on an
+{exampleTrim} page, come to {example.totalPages} pages, {example.blankPages} of them blank:
+
+<PlanExample />
+
+Checked against KDP’s help pages on {kdp.verifiedOn}:
+<a href={SOURCES.submission}>Paperback submission guidelines</a> (page counts and blank pages)
+and <a href={SOURCES.printOptions}>Print options</a> (page limits by trim and paper).

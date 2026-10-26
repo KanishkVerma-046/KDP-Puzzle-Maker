@@ -1,0 +1,75 @@
+---
+import { getCollection } from 'astro:content';
+import Breadcrumbs from '@components/Breadcrumbs.astro';
+import { guidesIndex } from '@config/nav';
+import { routePath } from '@config/routes';
+import { guidesIndexIndexable } from '@config/sitemap';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+/*
+ * The guides index: every entry in the guides collection, newest update first, generated
+ * from the collection. A guide's page is /<entry id> (src/pages/<slug>.astro). With fewer
+ * than three guides the list is thin, so the page is noindex and left out of the sitemap
+ * (src/config/sitemap.ts) until there are more.
+ */
+const guides = (await getCollection('guides')).sort(
+  (a, b) => b.data.updated.valueOf() - a.data.updated.valueOf() || a.data.title.localeCompare(b.data.title),
+);
+const indexable = guidesIndexIndexable(guides.length);
+
+const title = 'Guides';
+const description =
+  'Guides to making KDP puzzle books: trim sizes, margins, page counts and the files KDP asks for, with the numbers from KDP’s own help pages.';
+const url = new URL(routePath(Astro.url.pathname), Astro.site).href;
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url,
+  inLanguage: 'en',
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: guides.map((guide, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: guide.data.title,
+      url: new URL(`/${guide.id}`, Astro.site).href,
+    })),
+  },
+};
+---
+
+<BaseLayout title="KDP Puzzle Book Guides" description={description} jsonLd={jsonLd} noindex={!indexable}>
+  <div class="page-gutter pt-6 pb-20 sm:pt-8">
+    <header class="max-w-reading">
+      <Breadcrumbs items={[guidesIndex]} />
+      <h1 class="mt-6 text-heading-lg">{title}</h1>
+      <p class="mt-3 text-body-lg text-body">
+        How KDP’s print rules work for puzzle books, one topic at a time. Each guide gives the numbers
+        from KDP’s help pages and a calculator where one helps.
+      </p>
+    </header>
+
+    <ol class="mt-10 flex max-w-reading flex-col border-y border-border">
+      {
+        guides.map((guide) => (
+          <li class="flex flex-col gap-1.5 border-border py-6 not-first:border-t">
+            <h2 class="text-heading-md text-ink">
+              <a href={`/${guide.id}`} class="hover:underline">
+                {guide.data.title}
+              </a>
+            </h2>
+            <p class="text-body-md text-body">{guide.data.description}</p>
+            <p class="text-body-sm text-mute">
+              Updated <time datetime={isoDate(guide.data.updated)}>{longDate.format(guide.data.updated)}</time>
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</BaseLayout>

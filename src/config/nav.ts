@@ -21,12 +21,19 @@ export const bookBuilder: NavLink = {
   description: 'A full puzzle book interior as one print-ready PDF.',
 };
 
-export const kdpCalculatorsHub: NavLink = { label: 'KDP calculators', href: '/kdp-calculators' };
+export const kdpCalculatorsHub: NavLink = {
+  label: 'KDP calculators',
+  href: '/kdp-calculators',
+  description: 'Spine, cover, margin and page count calculators for KDP paperbacks.',
+};
+
+/** The guides index (T9d): every guide in the guides collection. */
+export const guidesIndex: NavLink = { label: 'Guides', href: '/guides' };
 
 export const mainNav: NavLink[] = [
   bookBuilder,
   kdpCalculatorsHub,
-  { label: 'Guides', href: '/guides' },
+  guidesIndex,
 ];
 
 export const footerNav: NavLink[] = [
@@ -43,7 +50,11 @@ export const trimSizesGuide: NavLink = {
   description: 'Every KDP paperback trim size with its page limits, margins and gutter.',
 };
 
-/** KDP calculators (T9, T9b, T9c). Slugs from docs/keyword-map.html. */
+/**
+ * KDP calculators (T9, T9b, T9c, T9d). Slugs from docs/keyword-map.html. Keep the order:
+ * pages destructure the spine and cover calculators from the front. The page count
+ * planner has no page of its own; it sits in the hub.
+ */
 export const kdpCalculators: NavLink[] = [
   {
     label: 'Spine width calculator',
@@ -59,6 +70,11 @@ export const kdpCalculators: NavLink[] = [
     label: 'Margin calculator',
     href: `${trimSizesGuide.href}#margins`,
     description: 'Inside and outside margins for your trim size and page count.',
+  },
+  {
+    label: 'Page count planner',
+    href: `${kdpCalculatorsHub.href}#page-count-planner`,
+    description: 'Total pages from your puzzle sections, front matter and solutions.',
   },
 ];
 

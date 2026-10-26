@@ -8,6 +8,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 import { site } from './src/config/site.ts';
+import { countGuides, sitemapFilter } from './src/config/sitemap.ts';
 import { headingAnchor } from './src/lib/markdown/heading-anchor.ts';
 import { tableScroll } from './src/lib/markdown/table-scroll.ts';
 
@@ -26,8 +27,9 @@ export default defineConfig({
     processor: satteri({ hastPlugins: [headingAnchor, tableScroll] }),
   },
   integrations: [
-    // The style guide is noindex and stays out of the sitemap.
-    sitemap({ filter: (page) => !/\/styleguide\/?$/.test(new URL(page).pathname) }),
+    // The style guide is noindex and stays out of the sitemap; so does /guides while it
+    // lists fewer than three guides (src/config/sitemap.ts).
+    sitemap({ filter: sitemapFilter(countGuides()) }),
     preact(),
     // Tool guide copy (src/content/tool-guides) is MDX, so it can import KDP values.
     mdx(),

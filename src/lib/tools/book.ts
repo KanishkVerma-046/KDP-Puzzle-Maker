@@ -37,6 +37,10 @@ const PAPER_PARAMS: Record<InkPaperId, string> = {
   'premium-color': 'premium-color',
 };
 const PAPER_FROM_PARAM = new Map(Object.entries(PAPER_PARAMS).map(([id, param]) => [param, id as InkPaperId]));
+
+/** The short URL name for a paper (`white`, `cream`, …), and back. */
+export const paperParam = (paper: InkPaperId): string => PAPER_PARAMS[paper];
+export const paperFromParam = (param: string | null): InkPaperId | undefined => PAPER_FROM_PARAM.get(param ?? '');
 const TRIM_IDS = new Set(PAPERBACK_TRIMS.trims.map((t) => t.id));
 
 const WHOLE = /^\d+$/;

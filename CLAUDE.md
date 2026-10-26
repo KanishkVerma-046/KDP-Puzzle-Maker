@@ -14,14 +14,14 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
 - Subagents: max one, never in parallel, only to save context. Write code yourself.
 - Keep this file current: rules, conventions, status. Hard cap 200 lines; trim only when
   it goes over. No history; reference material lives in `docs/`.
-- Docs, not memory: Astro Docs MCP before any Astro API work; `tailwind-4-docs` skill
-  before any Tailwind setup or classes.
 
 ## Reference docs
 
 - KDP rules: `docs/kdp-rules.md`; read before T7, T9, T14, T15.
 - Engines and workers (APIs, conventions, decisions): `docs/engines.md`; read before any
   work in `src/lib/puzzles` or `src/lib/workers`. Output changes: `CHANGELOG.md`.
+- Book page plan: `docs/book.md` (read before T14–T16). `planBook()` is the single source of
+  book page counts: T14's PDF must match it, with a test proving pages and positions equal.
 - Project decisions: `docs/decisions.md` (append new ones). Before T10 and T16 read its
   "T7 follow-ups" and "PDF fonts" entries (trims per tool, 0.75 pt lines, TTFs, page limits).
 
@@ -66,6 +66,7 @@ src/config/             site.ts (name, URL, adsensePublisherId: null = ads off),
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/{wordsearch,sudoku,maze}/  engines (blocklist.ts, techniques.ts, grid.ts)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
+src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
 src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: Sätteri plugins
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
@@ -73,17 +74,14 @@ src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD)
 src/components/guides/  EmbeddedTool, TableOfContents, guide-only build-time tables
 src/components/tools/   <tool>/: islands, state.ts, build-time tables; shared/: book state, fields
 src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
-src/components/styleguide/  style guide specimens and the ProgressDemo island
 src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
-src/pages/              routes
-src/content/            tool-guides/<slug>.mdx, guides/ (CC BY 4.0); schema: src/content.config.ts
+src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
 public/fonts/           TTFs for PDF embedding (T10)
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
-CHANGELOG.md            output-affecting engine changes
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
 
@@ -128,11 +126,9 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit, ToolLayout · T9 spine,
-  T9b cover calculators · T9c GuideLayout + /kdp-trim-sizes guide with margin calculator
-- [ ] **T9d ← current**: /kdp-calculators hub with the page count planner as an embedded island
-  (no standalone page).
-- [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
+- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit, ToolLayout · T9–T9d spine
+  and cover calculators, /kdp-trim-sizes guide + margins, /kdp-calculators hub + planner, /guides
+- [ ] **T10 ← current**: PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
   solutions section, PDF export (T15); UI (T16)
@@ -179,10 +175,13 @@ a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-tar
   fixed anchor: `## Heading \{#id}`. Tools sit in `EmbeddedTool` (one island with settings and
   result, `client:visible`, prefixed URL params); in-article ads only before an h2. The
   sidebar ad tops the sidebar, never sticky; the contents below it stick once it scrolls away.
+- Hubs (`src/content/hubs/`) use GuideLayout with their own `jsonLd`, off /guides. /guides is
+  noindex and out of the sitemap below 3 guides (`src/config/sitemap.ts`). Copy: curly ’ (tested).
 
 ## Pending decisions
 
-- Owner edits all tool guide copy before applying for AdSense (reviewed: true).
+- Owner edits all tool guide copy before applying for AdSense (reviewed: true), hub included.
+- /book-builder 404s until T16: related links point there; the hub card says "Coming soon".
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
 - Maze preset sizes must be checked against a minimum printed cell size per trim size in

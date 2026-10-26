@@ -13,8 +13,9 @@
  * In-article ads (`<AdSlot type="in-article" />` in an MDX guide) go between sections,
  * directly before an h2, never inside an EmbeddedTool.
  *
- * Components with their own list layout (a diagram's legend) add `not-prose` to their
- * root, which drops the list bullets, indent and spacing inside it.
+ * Components with their own list or link styles (a diagram's legend, cards, an embedded
+ * tool) add `not-prose` to their root: Prose's list and link styles then skip the root
+ * and everything inside it.
  */
 interface Props {
   class?: string;
@@ -68,35 +69,33 @@ const { class: className } = Astro.props;
     font-weight: 600;
   }
 
-  .prose :global(a) {
+  /*
+   * Links and lists skip anything inside `.not-prose` (and the element itself): these
+   * styles are unlayered, so they would beat a component's own utilities (a button
+   * written as a link would turn blue and underlined).
+   */
+  .prose :global(a:not(.not-prose, .not-prose *)) {
     color: var(--color-link);
     text-decoration-line: underline;
   }
-  .prose :global(a:hover) {
+  .prose :global(a:not(.not-prose, .not-prose *):hover) {
     color: var(--color-link-deep);
   }
 
-  .prose :global(:is(ul, ol)) {
+  .prose :global(:is(ul, ol):not(.not-prose, .not-prose *)) {
     padding-left: calc(var(--spacing) * 5);
   }
-  .prose :global(ul) {
+  .prose :global(ul:not(.not-prose, .not-prose *)) {
     list-style-type: disc;
   }
-  .prose :global(ol) {
+  .prose :global(ol:not(.not-prose, .not-prose *)) {
     list-style-type: decimal;
   }
-  .prose :global(li + li) {
+  .prose :global(li:not(.not-prose *) + li) {
     margin-top: calc(var(--spacing) * 1.5);
   }
   .prose :global(li::marker) {
     color: var(--color-mute);
-  }
-  .prose :global(.not-prose :is(ul, ol)) {
-    padding-left: 0;
-    list-style-type: none;
-  }
-  .prose :global(.not-prose li + li) {
-    margin-top: 0;
   }
 
   .prose :global(:not(pre) > code) {

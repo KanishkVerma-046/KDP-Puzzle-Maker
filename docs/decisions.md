@@ -359,3 +359,51 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - AdSlot renders a plain div with its visible "Advertisement" label, not an
     `<aside aria-label="Advertisement">`: the trim sizes guide's two in-article slots made
     duplicate landmarks (axe landmark-unique, found in dev where placeholders render).
+- Page count planner and calculators hub (T9d):
+  - Plan logic is `planBook()` in `src/lib/book/plan.ts` (pure, no DOM), documented in
+    `docs/book.md`: fixed order (title on page 1, copyright on 2, belongs-to, one how-to-play
+    page per type in order of first use, puzzle sections, solutions in section order, an
+    even-count blank last). Each section's solutions start on a new page, with no blanks
+    between them; front matter never gets blanks. `startOnRight` adds a blank before a puzzle
+    section, or the first solutions page, that would start on an even page. Limits go through
+    `normalizePageCount`; its message (with the limits) becomes the issue, and the spine width
+    is null while there is one. Impossible input throws. No "too many blanks" threshold: the
+    count is shown with a plain note. The book builder (T14) must produce the same pages and
+    prove it in a test (CLAUDE.md).
+  - Tool logic in `src/lib/tools/planner.ts`. URL: one compact parameter for the sections,
+    `plan-sections=w50-2-6.s50-4-9.m20-1-4` (type letter + count, puzzles per page, solutions
+    per page; dot-separated), plus `plan-trim`, `plan-paper` and, only when not the default,
+    `plan-front` (letters of the pages that are on, `tcbh`, or `none`), `plan-right=off`,
+    `plan-units=mm`. Invalid tokens are dropped and invalid values fall back one by one; a
+    count of up to 4 digits is kept so its error shows. Up to 6 sections, up to 999 puzzles per
+    section (not KDP rules; the page limits catch a book that is too long). Defaults: one
+    section of 100 word searches, 1 per page, 6 solutions per page; title, copyright and
+    how-to-play on; 8.5 × 11 in, white paper; start on right on. A new section takes the first
+    unused type (6 solutions per page, 4 for mazes) and 50 puzzles.
+  - Island `PagePlanner` (one island, `client:visible`, 400px root margin) in an
+    EmbeddedTool on the hub. Sections are an ordered list with Move up, Move down and Remove
+    icon buttons (no drag); a polite status announces list changes and focus follows the
+    change (the pressed button, or the other move button at either end; the row that took a
+    removed row's place; a new row's type). The focus target is read during render and the
+    effect depends on it: reading it inside the effect let an earlier render's effect run
+    against the old DOM in Chrome after a count was edited, and focus was lost (happy-dom
+    doesn't reproduce it; the browser QA does). Removing a section has no undo (three fields,
+    announced). KDP limit problems keep the plan visible with a warning and hide the links
+    to the spine and cover calculators; count errors replace it, after the typing pause.
+  - Hub: `/kdp-calculators` uses GuideLayout with a `hubs` collection (same schema as guides,
+    so /guides lists guides only) and passes its own JSON-LD (ItemList of the four
+    calculators, WebApplication for the planner) in place of Article: the smallest change
+    that lets the layout serve a page that isn't an article. Breadcrumb: Home › KDP
+    calculators. The page count planner joins `kdpCalculators` (last, so existing
+    destructuring keeps working) at `/kdp-calculators#page-count-planner`. The book builder
+    card has no link and says "Coming soon" (`RelatedTools` `pending`); related links
+    elsewhere still point to /book-builder until T16. A build-time table (`PlanExample`,
+    50 word searches, 50 sudoku and 20 mazes on 8.5 × 11 in) is the no-JS fallback.
+  - `/guides`: generated from the guides collection, newest update first (title as tie
+    break); CollectionPage + ItemList JSON-LD and breadcrumbs. Noindex, and left out of the
+    sitemap, while there are fewer than 3 guides (`src/config/sitemap.ts`; astro.config counts
+    the MDX files because the sitemap filter runs before collections load).
+  - Prose: link and list styles skip `.not-prose` and everything inside it. They were
+    unlayered, so they beat utilities: a button written as a link inside an embedded tool
+    would have turned blue and underlined, and a `ul.not-prose` kept its bullets.
+  - `book.ts` exports `paperParam`/`paperFromParam` for the short paper names in URLs.

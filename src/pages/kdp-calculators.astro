@@ -1,0 +1,50 @@
+---
+import { getEntry } from 'astro:content';
+import { kdpCalculators, kdpCalculatorsHub } from '@config/nav';
+import { routePath } from '@config/routes';
+import GuideLayout from '@layouts/GuideLayout.astro';
+import { PLANNER_ANCHOR } from '@lib/tools/planner';
+
+/*
+ * The KDP calculators hub: cards for every calculator, the order of operations, and the
+ * page count planner embedded in an EmbeddedTool card (#page-count-planner). Copy lives in
+ * src/content/hubs/kdp-calculators.mdx. It uses GuideLayout with its own JSON-LD (an
+ * ItemList of the calculators and a WebApplication for the planner) in place of Article,
+ * since a hub isn't an article.
+ */
+const hub = await getEntry('hubs', 'kdp-calculators');
+if (!hub) throw new Error('Missing hub: src/content/hubs/kdp-calculators.mdx');
+
+const url = new URL(routePath(Astro.url.pathname), Astro.site).href;
+const absolute = (href: string) => new URL(href, Astro.site).href;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: hub.data.title,
+    description: hub.data.description,
+    url,
+    itemListElement: kdpCalculators.map((link, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: link.label,
+      url: absolute(link.href),
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'KDP page count planner',
+    url: `${url}#${PLANNER_ANCHOR}`,
+    description: 'Plans the page count of a KDP puzzle book from its sections, front matter and solutions.',
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+];
+---
+
+<GuideLayout entry={hub} breadcrumbs={[kdpCalculatorsHub]} jsonLd={jsonLd} />

@@ -5,14 +5,18 @@
  * Human-readable copy: docs/kdp-rules.md.
  */
 
-export const VERIFIED_ON = '2026-10-25';
+export const VERIFIED_ON = '2026-10-26';
 
 export const SOURCES = {
   margins: 'https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6',
   printOptions: 'https://kdp.amazon.com/en_US/help/topic/G201834180',
   cover: 'https://kdp.amazon.com/help/topic/G201953020',
   submission: 'https://kdp.amazon.com/help/topic/G201857950',
+  lowContent: 'https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM',
 } as const;
+
+/** KDP's cover calculator and template generator, linked from the cover help page. */
+export const COVER_TEMPLATE_URL = 'https://kdp.amazon.com/cover-calculator';
 
 export interface Sourced {
   readonly sourceUrl: string;
@@ -216,6 +220,9 @@ export const COVER: Sourced & {
   readonly coverCreatorSpineTextMinPages: number;
   readonly minFontSizePt: number;
   readonly minImageDpi: number;
+  /** Larger cover files won't convert. */
+  readonly maxFileMb: number;
+  readonly recommendedFileMb: number;
 } = {
   sourceUrl: SOURCES.cover,
   verifiedOn: VERIFIED_ON,
@@ -229,4 +236,27 @@ export const COVER: Sourced & {
   coverCreatorSpineTextMinPages: 80,
   minFontSizePt: 7,
   minImageDpi: 300,
+  maxFileMb: 650,
+  recommendedFileMb: 40,
+};
+
+/**
+ * The white box KDP prints its ISBN barcode in when you don't supply one. The low-content
+ * page gives the size and corner; neither it nor the paperback cover page gives an offset
+ * from the trim or spine (the 0.76" and 0.25" offsets on KDP's hardcover page are for
+ * hardcovers only), so no position is stored.
+ */
+export const BARCODE: Sourced & {
+  readonly width: number;
+  readonly height: number;
+  readonly panel: 'back';
+  readonly corner: 'bottom-right';
+} = {
+  sourceUrl: SOURCES.lowContent,
+  verifiedOn: VERIFIED_ON,
+  verified: true,
+  width: 2,
+  height: 1.2,
+  panel: 'back',
+  corner: 'bottom-right',
 };

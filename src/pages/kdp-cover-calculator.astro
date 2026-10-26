@@ -1,0 +1,63 @@
+---
+import { getEntry, render } from 'astro:content';
+import FAQ from '@components/FAQ.astro';
+import RelatedTools from '@components/RelatedTools.astro';
+import CoverResult from '@components/tools/cover/CoverResult';
+import CoverSettings from '@components/tools/cover/CoverSettings';
+import { bookBuilder, kdpCalculators, kdpCalculatorsHub } from '@config/nav';
+import { routePath } from '@config/routes';
+import ToolLayout from '@layouts/ToolLayout.astro';
+
+/*
+ * Cover size calculator, on the tool-page template (see kdp-spine-calculator.astro):
+ * copy from the tool-guides entry, two islands sharing state, a build-time table and
+ * a static example diagram inside the MDX guide, FAQ from frontmatter.
+ */
+const path = routePath(Astro.url.pathname);
+const guide = await getEntry('toolGuides', 'kdp-cover-calculator');
+if (!guide) throw new Error('Missing tool guide: src/content/tool-guides/kdp-cover-calculator.mdx');
+const { Content } = await render(guide);
+const { title, metaTitle, description, intro, faq } = guide.data;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: title,
+  url: new URL(path, Astro.site).href,
+  description,
+  applicationCategory: 'DesignApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const related = [...kdpCalculators.filter((link) => link.href !== path), bookBuilder];
+---
+
+<ToolLayout
+  title={title}
+  metaTitle={metaTitle}
+  description={description}
+  breadcrumbs={[
+    kdpCalculatorsHub,
+    { label: 'Cover size calculator', href: path },
+  ]}
+  jsonLd={jsonLd}
+  settingsTitle="Your book"
+  previewTitle="Cover size"
+>
+  <p slot="intro">{intro}</p>
+  <Fragment slot="settings">
+    <noscript>
+      <p class="text-body-md text-body">
+        The calculator needs JavaScript. Without it, the <a href="#cover-size-chart" class="text-link underline">cover size chart</a> below lists common trims and page counts.
+      </p>
+    </noscript>
+    <CoverSettings client:load />
+  </Fragment>
+  <CoverResult slot="preview" client:load />
+  <Content slot="guide" />
+  <RelatedTools slot="related" links={related} />
+  <FAQ slot="faq" items={faq} />
+</ToolLayout>

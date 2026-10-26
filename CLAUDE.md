@@ -67,11 +67,11 @@ src/config/             site.ts (name, URL, adsensePublisherId: null = ads off),
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/{wordsearch,sudoku,maze}/  engines (blocklist.ts, techniques.ts, grid.ts)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/tools/          tool logic, pure (spine.ts) · src/lib/markdown/: Sätteri hast plugins
+src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: Sätteri plugins
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
 src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose, RelatedTools
-src/components/tools/<tool>/  a tool's islands, state.ts (shared signals), build-time tables
+src/components/tools/   <tool>/: islands, state.ts, build-time tables; shared/: book state, fields
 src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
 src/components/styleguide/  style guide specimens and the ProgressDemo island
 src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
@@ -121,12 +121,11 @@ Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIG
   from pages or components. Book items are seeded `deriveSeed(bookSeed, label)`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
   Values freeze at the first public launch; before that, golden tests may be updated.
-- 2-space indent, single quotes in TS/Astro, LF line endings (`.gitattributes`).
+- 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
 - Units for print layout: inches in the KDP module (`contentBox()` also returns points);
   convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
-- Commit messages: `type: summary (Tn)`.
 - URLs are locked once published; changing one needs a 301 redirect. No trailing slash
   (`trailingSlash: 'never'`, `build.format: 'file'`): links are `/word-search-maker`, never
   `/word-search-maker/`. Slugs live in `src/config/nav.ts`. Use `routePath()` for the
@@ -135,9 +134,10 @@ Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIG
 ## Task checklist
 
 - [x] T1–T6 foundation, RNG, engines, worker · T7 KDP rules · T8 shell, home, 404 · T8b UI
-  components, FAQ, Prose, ToolLayout, /styleguide · T9 spine width calculator
-- [ ] **T9b Cover size calculator (with a cover layout diagram) ← current**
-- [ ] T9c Margin and gutter calculator, page count planner, /kdp-calculators hub page
+  components, FAQ, Prose, ToolLayout, /styleguide · T9 spine, T9b cover size calculators
+- [ ] **T9c ← current**: /kdp-trim-sizes guide with an embedded margin and gutter calculator,
+  the page count planner (placed where the keyword map says; if it lists no slug, propose
+  one), and the /kdp-calculators hub.
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
@@ -162,7 +162,7 @@ removed); use token utilities, never raw hex, no `dark:` (tokens switch themselv
   Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
 - Status: icon + words, never colour alone. ProgressBar takes onProgress's value as is.
 
-## Tool pages (pattern from T9; copy it for T9b–T13)
+## Tool pages (pattern from T9 and T9b; copy it for T9c–T13)
 
 - Page `src/pages/<slug>.astro` (slug from keyword map, in `nav.ts`) fills ToolLayout's slots;
   actions are md pills, primary first (calculators skip the slot); no ads in the tool.
@@ -170,7 +170,8 @@ removed); use token utilities, never raw hex, no `dark:` (tokens switch themselv
   description, intro, faq, reviewed; the body is the guide. No KDP number typed by hand:
   MDX imports from `@lib/kdp` (`KDP_VALUES`), frontmatter uses `{name}` tokens.
 - Logic in `src/lib/tools/<tool>.ts` (pure, tested): URL parse/serialize (invalid → default
-  quietly), validation messages naming the limits, formatting, copy summary.
+  quietly), validation messages naming the limits, formatting, copy summary. Book settings
+  (trim, pages, paper, units) reuse `book.ts`, `createBookState` and `BookFields`.
 - Islands in `src/components/tools/<tool>/` (settings + result, `client:load`) share
   `state.ts` signals; replaceState URL sync after the first change; errors after a typing
   pause or blur; a polite sr-only status reads a short result.

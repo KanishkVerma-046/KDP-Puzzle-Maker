@@ -1,5 +1,5 @@
 import type { InkPaperId, TrimSize } from './data';
-import { COVER } from './data';
+import { BARCODE, COVER } from './data';
 import { getInkPaper, normalizePageCount } from './trims';
 
 /** Spine width in inches. */
@@ -60,6 +60,13 @@ export interface CoverLayout {
   readonly spineText: SpineTextRule & { readonly clearance: number };
   /** Binding variance either side of each fold line. */
   readonly foldVariance: number;
+  /** The box KDP prints its barcode in. KDP gives its size and corner, not its exact position. */
+  readonly barcode: {
+    readonly width: number;
+    readonly height: number;
+    readonly panel: typeof BARCODE.panel;
+    readonly corner: typeof BARCODE.corner;
+  };
 }
 
 /**
@@ -107,5 +114,6 @@ export function coverSize({
     },
     spineText: { ...spineText, clearance },
     foldVariance: COVER.foldVariance,
+    barcode: { width: BARCODE.width, height: BARCODE.height, panel: BARCODE.panel, corner: BARCODE.corner },
   };
 }

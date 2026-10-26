@@ -1,4 +1,4 @@
-import { COVER, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { BARCODE, COVER, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
 import { getInkPaper } from './trims';
 
 /**
@@ -20,6 +20,13 @@ export const KDP_VALUES = {
   spineTextClearance: String(COVER.spineTextClearance),
   coverBleed: String(COVER.bleed),
   coverMinImageDpi: String(COVER.minImageDpi),
+  coverTextSafeInset: String(COVER.textSafeInset),
+  coverFoldVariance: String(COVER.foldVariance),
+  coverMinFontSizePt: String(COVER.minFontSizePt),
+  coverMaxFileMb: String(COVER.maxFileMb),
+  coverRecommendedFileMb: String(COVER.recommendedFileMb),
+  barcodeWidth: String(BARCODE.width),
+  barcodeHeight: String(BARCODE.height),
   minPages: String(Math.min(...limits.map((l) => l.min))),
   maxPages: String(Math.max(...limits.map((l) => l.max))),
   verifiedOn: new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(VERIFIED_ON)),

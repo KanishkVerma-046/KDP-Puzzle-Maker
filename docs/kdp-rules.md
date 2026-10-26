@@ -1,6 +1,6 @@
 # KDP rules
 
-Verified on 2026-10-25 against the KDP help pages linked under each table. In code, these
+Verified on 2026-10-26 against the KDP help pages linked under each table. In code, these
 rules live in ONE module, `src/lib/kdp` (data in `data.ts`, each table with its
 `sourceUrl` and `verifiedOn`). Nothing else may hard-code a KDP number.
 
@@ -10,6 +10,7 @@ Sources:
 - [T] Print options (trim sizes): https://kdp.amazon.com/en_US/help/topic/G201834180
 - [C] Create a paperback cover: https://kdp.amazon.com/help/topic/G201953020
 - [S] Paperback submission guidelines: https://kdp.amazon.com/help/topic/G201857950
+- [L] Low-content books: https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM
 
 If a value can't be re-verified, keep it, set `verified: false` on its table in
 `data.ts` and mark it "unverified" here. All values below were verified.
@@ -102,7 +103,7 @@ trims are allowed (width 4–8.5", height 6–11.69") but not supported by this 
 [S] lists one "colour paper" factor (0.002347); [C] splits premium (0.002347) and standard
 (0.002252). We use [C].
 
-## Cover [C] [S]
+## Cover [C] [S] [L]
 
 | Rule | Value |
 |---|---|
@@ -118,7 +119,9 @@ trims are allowed (width 4–8.5", height 6–11.69") but not supported by this 
 | Spine shift | "up to 0.0125" (3.2 mm)" is acceptable: the inch and mm values disagree (3.2 mm = 0.125"); not used in calculations |
 | Minimum font size | 7 pt |
 | Images | ≥ 300 DPI; file < 650 MB (40 MB recommended) |
-| Barcode | Placed by KDP on the back cover if not supplied; no size given on these pages |
+| Barcode | [L]: KDP places it "in a 2" (50.8 mm) by 1.2" (30.5 mm) white box in the lower right-hand corner of your book's back cover" when you don't supply one. [C] and [S] give no size. No paperback page gives its offset from the trim or spine (the hardcover page's 0.76" from the bottom and 0.25" from the hinge are hardcover rules), so `coverSize()` stores the size and corner only |
+| Colour | [C]: images in CMYK; spot colours converted to CMYK; colour profiles are removed; avoid mixing colour spaces |
+| File | [C]: flatten transparencies, embed fonts, no locked or encrypted files |
 
 Our cover safe zones (`coverSize()`): front and back panels inset 0.125" on every side
 (covers the trim lines and the fold variance); spine safe zone inset 0.0625" left and

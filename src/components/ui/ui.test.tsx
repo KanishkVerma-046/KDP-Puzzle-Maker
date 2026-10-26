@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
+import { CopyButton } from './CopyButton';
 import { Field } from './Field';
 import { NumberInput } from './NumberInput';
 import { ProgressBar } from './ProgressBar';
@@ -232,5 +233,30 @@ describe('countText', () => {
   it('counts non-empty lines and words', () => {
     expect(countText('')).toEqual({ lines: 0, words: 0 });
     expect(countText('CAT\n\nDOG\nSEA HORSE\n')).toEqual({ lines: 3, words: 4 });
+  });
+});
+
+describe('CopyButton', () => {
+  const stubClipboard = (writeText: (text: string) => Promise<void>) =>
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+  it('copies the text, says so, then returns to its label', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    render(<CopyButton text={() => 'Cover: 12.5202 × 9.25 in'} />);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy result' })));
+    expect(writeText).toHaveBeenCalledWith('Cover: 12.5202 × 9.25 in');
+    expect(screen.getByRole('button').textContent).toBe('Copied');
+    expect(screen.getByRole('status').textContent).toBe('Result copied');
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(screen.getByRole('button').textContent).toBe('Copy result');
+  });
+
+  it('asks the visitor to copy by hand when the clipboard refuses', async () => {
+    stubClipboard(() => Promise.reject(new Error('denied')));
+    render(<CopyButton text={() => 'x'} />);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy result' })));
+    expect(screen.getByRole('status').textContent).toBe("Couldn't copy. Select the result and copy it yourself.");
   });
 });

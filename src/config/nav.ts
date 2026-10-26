@@ -36,6 +36,13 @@ export const footerNav: NavLink[] = [
   { label: 'Contact', href: '/contact' },
 ];
 
+/** The trim sizes guide (T9c); the margin and gutter calculator sits in its #margins section. */
+export const trimSizesGuide: NavLink = {
+  label: 'KDP trim sizes guide',
+  href: '/kdp-trim-sizes',
+  description: 'Every KDP paperback trim size with its page limits, margins and gutter.',
+};
+
 /** KDP calculators (T9, T9b, T9c). Slugs from docs/keyword-map.html. */
 export const kdpCalculators: NavLink[] = [
   {
@@ -50,7 +57,7 @@ export const kdpCalculators: NavLink[] = [
   },
   {
     label: 'Margin calculator',
-    href: '/kdp-trim-sizes#margins',
+    href: `${trimSizesGuide.href}#margins`,
     description: 'Inside and outside margins for your trim size and page count.',
   },
 ];

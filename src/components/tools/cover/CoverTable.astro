@@ -1,0 +1,60 @@
+---
+import { formatWidth } from '@lib/tools/book';
+import { coverTableRows } from '@lib/tools/cover';
+
+/**
+ * Full cover sizes for the common puzzle trims at a few page counts, built at build
+ * time from @lib/kdp. Static HTML, so it answers the question with JavaScript off.
+ * The height depends only on the trim, so it sits under the trim and the cells hold
+ * the width; that keeps the table narrow enough for a phone. Used inside the MDX guide.
+ */
+const rows = coverTableRows();
+const trims = [...new Set(rows.map((row) => row.trim))];
+---
+
+<div class="table-scroll" role="region" aria-label="Full cover size by trim and page count" tabindex="0">
+  <table>
+    <caption>
+      Full cover with bleed, black ink on white or cream paper. Each trim's cover height is under
+      its name; the paper columns give the width.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Trim</th>
+        <th scope="col">Pages</th>
+        <th scope="col">White</th>
+        <th scope="col">Cream</th>
+      </tr>
+    </thead>
+    {
+      trims.map((trim) => {
+        const group = rows.filter((row) => row.trim === trim);
+        const height = group[0].height;
+        return (
+          <tbody>
+            {group.map((row, i) => (
+              <tr>
+                {i === 0 && (
+                  <th scope="rowgroup" rowspan={group.length}>
+                    {trim.label}
+                    <span class="block font-normal text-mute">{formatWidth(height, 'in')} tall</span>
+                    <span class="block font-normal text-mute">{formatWidth(height, 'mm')}</span>
+                  </th>
+                )}
+                <th scope="row">{row.pages}</th>
+                <td>
+                  {formatWidth(row.white, 'in')}
+                  <span class="block text-mute">{formatWidth(row.white, 'mm')}</span>
+                </td>
+                <td>
+                  {formatWidth(row.cream, 'in')}
+                  <span class="block text-mute">{formatWidth(row.cream, 'mm')}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        );
+      })
+    }
+  </table>
+</div>

@@ -91,4 +91,9 @@ describe('coverSize()', () => {
       /above the maximum of 590/,
     );
   });
+
+  it('carries the barcode box size and corner, without a position KDP does not publish', () => {
+    const c = coverSize({ trim: getTrim('6x9'), pageCount: 120, paper: 'black-white' });
+    expect(c.barcode).toEqual({ width: 2, height: 1.2, panel: 'back', corner: 'bottom-right' });
+  });
 });

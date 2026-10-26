@@ -1,13 +1,15 @@
-import { useSignal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
-import { Button } from '@components/ui/Button';
+import { useEffect } from 'preact/hooks';
 import { Callout } from '@components/ui/Callout';
+import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
+import { kdpCalculators } from '@config/nav';
 import { COVER, getInkPaper, getTrim, inkPaperPhrase } from '@lib/kdp';
+import { otherUnit } from '@lib/tools/book';
+import { coverSearch } from '@lib/tools/cover';
 import { formatWidth, spinePixels, spineSummary, type SpineResult as Result, type Units } from '@lib/tools/spine';
 import { announcement, settings, shown, startUrlSync, units } from './state';
 
-const otherUnit = (u: Units): Units => (u === 'in' ? 'mm' : 'in');
+const coverCalculator = kdpCalculators[1];
 // One term and its value: stacked on phones, side by side from sm.
 const row = 'grid gap-0.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-6';
 
@@ -39,7 +41,6 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
   const { width, spineText } = result;
   const value = settings.value;
   const factor = getInkPaper(value.paper).spinePerPage;
-  const clearShare = Math.min(50, (spineText.clearance / width) * 100);
 
   return (
     <>
@@ -50,7 +51,9 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
             Also {formatWidth(width, otherUnit(u))}, or {spinePixels(width)} px at {COVER.minImageDpi} DPI
           </p>
         </div>
-        <CopyResult result={result} />
+        <CopyButton
+          text={() => spineSummary(result, value, `${window.location.origin}${window.location.pathname}`)}
+        />
       </div>
 
       {result.addedBlankPages > 0 && (
@@ -59,23 +62,6 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
           {result.printedPages} pages.
         </Callout>
       )}
-
-      {/* The spine as it sits on the flat cover, left to right: clearance, text area, clearance. */}
-      <div aria-hidden="true" class="flex h-9 overflow-hidden rounded-sm border border-input bg-surface">
-        {spineText.usableWidth !== null ? (
-          <>
-            <span class="h-full bg-border-soft" style={{ width: `${clearShare}%` }} />
-            <span class="flex h-full flex-1 items-center justify-center border-x border-dashed border-input px-1 text-body-sm text-mute">
-              Spine text
-            </span>
-            <span class="h-full bg-border-soft" style={{ width: `${clearShare}%` }} />
-          </>
-        ) : (
-          <span class="flex h-full flex-1 items-center justify-center bg-border-soft text-body-sm text-mute">
-            No spine text
-          </span>
-        )}
-      </div>
 
       <dl class="flex flex-col gap-3 text-body-md">
         <div class={row}>
@@ -113,36 +99,13 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
           </dd>
         </div>
       </dl>
+
+      <p class="text-body-md text-body">
+        <a href={`${coverCalculator.href}${coverSearch(value)}`} class="text-link underline hover:text-link-deep">
+          See this spine on the full cover layout
+        </a>
+        , drawn to scale with the spine text area and its clearance.
+      </p>
     </>
-  );
-}
-
-function CopyResult({ result }: { result: Result }) {
-  const state = useSignal<'idle' | 'copied' | 'failed'>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    clearTimeout(timer.current);
-    try {
-      const pageUrl = `${window.location.origin}${window.location.pathname}`;
-      await navigator.clipboard.writeText(spineSummary(result, settings.value, pageUrl));
-      state.value = 'copied';
-      timer.current = setTimeout(() => (state.value = 'idle'), 2500);
-    } catch {
-      state.value = 'failed';
-    }
-  };
-
-  return (
-    <div class="flex flex-col items-start gap-1.5">
-      <Button variant="secondary" size="sm" leadingIcon={state.value === 'copied' ? 'check' : 'copy'} onClick={copy}>
-        {state.value === 'copied' ? 'Copied' : 'Copy result'}
-      </Button>
-      <span role="status" class={state.value === 'failed' ? 'max-w-48 text-body-sm text-error' : 'sr-only'}>
-        {state.value === 'copied' && 'Result copied'}
-        {state.value === 'failed' && "Couldn't copy. Select the result and copy it yourself."}
-      </span>
-    </div>
   );
 }

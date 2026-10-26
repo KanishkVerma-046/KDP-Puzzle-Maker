@@ -5,6 +5,7 @@ export { Button, buttonClass, type ButtonProps, type ButtonSize, type ButtonStat
 export { Callout, type CalloutProps, type CalloutTone } from './Callout';
 export { Card, type CardProps, type CardVariant } from './Card';
 export { Checkbox, type CheckboxProps } from './Checkbox';
+export { CopyButton, type CopyButtonProps } from './CopyButton';
 export type { ChoiceOption } from './choice';
 export { cx } from './cx';
 export { Field, FieldError, FieldHint, FieldLabel, useFieldControl, type FieldProps } from './Field';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillKdpValues, KDP_VALUES } from './copy';
-import { COVER, INK_PAPERS, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { BARCODE, COVER, INK_PAPERS, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
 import { getInkPaper } from './trims';
 
 describe('KDP_VALUES', () => {
@@ -17,6 +17,16 @@ describe('KDP_VALUES', () => {
     expect(KDP_VALUES.spineTextClearance).toBe(String(COVER.spineTextClearance));
   });
 
+  it('takes the cover zones, barcode and file limits from COVER and BARCODE', () => {
+    expect(KDP_VALUES.coverTextSafeInset).toBe(String(COVER.textSafeInset));
+    expect(KDP_VALUES.coverFoldVariance).toBe(String(COVER.foldVariance));
+    expect(KDP_VALUES.coverMinFontSizePt).toBe(String(COVER.minFontSizePt));
+    expect(KDP_VALUES.coverMaxFileMb).toBe(String(COVER.maxFileMb));
+    expect(KDP_VALUES.coverRecommendedFileMb).toBe(String(COVER.recommendedFileMb));
+    expect(KDP_VALUES.barcodeWidth).toBe(String(BARCODE.width));
+    expect(KDP_VALUES.barcodeHeight).toBe(String(BARCODE.height));
+  });
+
   it('gives the lowest minimum and the highest maximum page count over all trims', () => {
     const limits = PAPERBACK_TRIMS.trims.flatMap((trim) => Object.values(trim.pageLimits)).filter((l) => l !== null);
     expect(KDP_VALUES.minPages).toBe(String(Math.min(...limits.map((l) => l.min))));
@@ -24,8 +34,8 @@ describe('KDP_VALUES', () => {
   });
 
   it('writes the verification date out in words', () => {
-    expect(VERIFIED_ON).toBe('2026-10-25');
-    expect(KDP_VALUES.verifiedOn).toBe('October 25, 2026');
+    expect(VERIFIED_ON).toBe('2026-10-26');
+    expect(KDP_VALUES.verifiedOn).toBe('October 26, 2026');
   });
 
   it('has a spine factor for every ink and paper type', () => {

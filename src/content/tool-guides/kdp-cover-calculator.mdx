@@ -1,0 +1,169 @@
+---
+title: KDP cover size calculator
+metaTitle: KDP Cover Calculator for Full Paperback Cover Size
+description: Free KDP cover calculator. Get the full paperback cover size with spine and bleed in inches, mm and pixels, with a to-scale layout of the safe zones.
+intro: Pick your trim size, page count and paper to get the full wrap-around cover size of a KDP paperback in inches, millimetres and pixels, with a to-scale layout of the panels, safe zones and barcode box.
+reviewed: false
+faq:
+  - question: How do I work out the cover size for a KDP paperback?
+    answer: >-
+      <p>Width is bleed + back cover + spine + front cover + bleed, and height is bleed + trim
+      height + bleed. The bleed is {coverBleed} in, the back and front covers are each your trim
+      width, and the spine depends on your page count and paper. The calculator above adds it up
+      for any trim size.</p>
+  - question: How many pixels should my KDP cover be?
+    answer: >-
+      <p>KDP asks for at least {coverMinImageDpi} DPI, so multiply the full cover size in inches
+      by {coverMinImageDpi}. A canvas can only be a whole number of pixels, so round up; the extra
+      fraction of a pixel falls in the bleed. The calculator shows the rounded size for your book.</p>
+  - question: Where does the barcode go on a KDP cover?
+    answer: >-
+      <p>If you don't add your own, KDP prints the barcode in a {barcodeWidth} × {barcodeHeight} in
+      white box in the lower right of the back cover, and covers anything underneath it. Keep that
+      corner free of text and important artwork.</p>
+  - question: Can I put my title on the spine?
+    answer: >-
+      <p>Only if the book has at least {spineTextMinPages} pages ({coverCreatorSpineTextMinPages}
+      in KDP's Cover Creator). Leave {spineTextClearance} in between the text and each edge of the
+      spine, because the fold can shift slightly when the book is bound.</p>
+  - question: Do I need a new cover if I change the page count or paper?
+    answer: >-
+      <p>Yes. The spine width follows the page count and the paper, and the full cover width follows
+      the spine. The front and back covers stay the same size, but the front cover moves sideways,
+      so a cover made for the old count puts the folds in the wrong place.</p>
+  - question: What file does KDP want for a paperback cover?
+    answer: >-
+      <p>One PDF with the back cover, spine and front cover as a single image. KDP asks for images of
+      at least {coverMinImageDpi} DPI in CMYK, embedded fonts and flattened transparencies. Files over
+      {coverMaxFileMb} MB won't convert, and KDP recommends {coverRecommendedFileMb} MB or less.</p>
+---
+
+import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
+import { CoverDiagram } from '@components/tools/cover/CoverDiagram';
+import CoverTable from '@components/tools/cover/CoverTable.astro';
+import { COVER, COVER_TEMPLATE_URL, formatLength, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
+import { formatWidth } from '@lib/tools/book';
+import { calculateCover, formatSize } from '@lib/tools/cover';
+
+export const [spineCalculator] = kdpCalculators;
+export const cover = (trim, pages, paper) => {
+  const outcome = calculateCover({ trim, pages: String(pages), paper, units: 'in' });
+  if (!outcome.ok) throw new Error(outcome.message);
+  return outcome.result;
+};
+export const exact = (inches) => formatLength(inches, { decimals: 6 });
+export const one = cover('6x9', 120, 'black-white');
+export const two = cover('8.5x11', 100, 'black-cream');
+export const px = (inches) => Math.round(inches * COVER.minImageDpi * 100) / 100;
+export const coverCreatorCount = kdp.coverCreatorSpineTextMinPages;
+
+## What a full-wrap cover is
+
+A KDP paperback cover is one flat image that wraps around the book: the back cover on the left,
+the spine in the middle and the front cover on the right. Around all of it runs a strip of bleed
+that the printer trims off. You upload it as a single PDF, so its size has to match your book
+exactly: the trim size sets the two covers, and the page count and paper set the spine between them.
+
+## The cover size formula
+
+Width = bleed + back cover + spine + front cover + bleed. Height = bleed + trim height + bleed.
+The bleed is {kdp.coverBleed} in on every outside edge, and the back and front covers are each the
+trim width. The spine is the page count times the paper factor ({kdp.spinePerPageWhite} in per page
+for white paper, {kdp.spinePerPageCream} in for cream).
+
+**6 × 9 in, 120 pages, white paper.** The spine is 120 × {kdp.spinePerPageWhite} = {exact(one.layout.spineWidth)}.
+The width is {kdp.coverBleed} + {one.trim.width} + {exact(one.layout.spineWidth)} + {one.trim.width} + {kdp.coverBleed} = {exact(one.layout.width)},
+and the height is {kdp.coverBleed} + {one.trim.height} + {kdp.coverBleed} = {exact(one.layout.height)}. In pixels at
+{kdp.coverMinImageDpi} DPI that is {one.pixels.width} × {one.pixels.height}.
+
+**8.5 × 11 in, 100 pages, cream paper.** The spine is 100 × {kdp.spinePerPageCream} = {exact(two.layout.spineWidth)}, so
+the full cover is {formatSize(two.layout.width, two.layout.height, 'in')}, or {two.pixels.width} × {two.pixels.height} px.
+Here it is to scale:
+
+<CoverDiagram
+  layout={two.layout}
+  units="in"
+  id="example-diagram"
+  title={`Example cover layout for ${two.trim.label}, ${two.printedPages} pages, ${inkPaperPhrase('black-cream')}`}
+/>
+
+## Bleed, trim and safe zones
+
+The trim line is where the printed book ends. Anything between it and the outer edge of the file
+is bleed: extend your background colour or artwork into it, so no white edge shows if the cut is
+slightly off, but put nothing there you need to keep.
+
+Inside the trim, keep text and logos at least {kdp.coverTextSafeInset} in away from the trim lines
+and the two fold lines. The folds are not exact: KDP allows {kdp.coverFoldVariance} in of movement
+on either side of each one, so a title placed right next to the spine can end up wrapping round it.
+The dashed boxes in the calculator's diagram show these safe zones.
+
+## Spine text and its clearance
+
+KDP prints spine text from {kdp.spineTextMinPages} pages; its Cover Creator needs {coverCreatorCount}.
+On a thinner book, leave the spine plain, or it may slip onto the covers. When you do have spine
+text, keep {kdp.spineTextClearance} in clear on each side of it: on the 6 × 9 in example that leaves
+{formatWidth(one.spineTextWidth, 'in')} for the title and author name, set at {kdp.coverMinFontSizePt} pt or larger.
+
+## The barcode box
+
+If you don't supply your own barcode, KDP prints one in a {kdp.barcodeWidth} × {kdp.barcodeHeight} in
+white box in the lower right corner of the back cover, on top of whatever is there. Keep that corner
+free of text and important artwork. KDP's help pages give the size of the box but not its exact
+distance from the edges, so the diagram places it inside the safe zone as a guide; the template
+KDP generates for your book shows the exact spot.
+
+## Setting up a custom size in Canva
+
+Canva and other design apps that work in pixels need the cover size at {kdp.coverMinImageDpi} DPI,
+KDP's minimum for cover images.
+
+1. Enter your trim size, page count and paper in the calculator and note the full cover size in pixels.
+   It is rounded up, since a canvas can only be whole pixels and a smaller one would fall short of the
+   cover. For the 6 × 9 in example it is {one.pixels.width} × {one.pixels.height} px.
+2. Create a design with a custom size, choose pixels as the unit, and enter that width and height.
+3. Mark the zones before you design. On the example, the trim line is {px(COVER.bleed)} px in from
+   every edge, and the spine runs from {px(one.layout.spine.x)} px to {px(one.layout.spine.x + one.layout.spine.width)} px across.
+4. Export a PDF of the whole wrap, then check it against KDP's file rules: one PDF with all three
+   panels, fonts embedded, transparencies flattened and images in CMYK.
+
+## Common mistakes
+
+- **The wrong paper.** Cream paper is thicker than white, so the same book on cream has a wider spine
+  and a wider cover. Size the cover for the paper you will choose when you publish.
+- **Changing the page count after the cover is made.** Adding puzzles, solutions or a blank page
+  widens the spine and moves the front cover. Finish the interior, count its pages, then size the cover.
+- **Text in the bleed or on the folds.** Anything past the trim line is cut off, and anything too
+  close to a fold can wrap onto the spine. Keep text inside the safe zones.
+- **Artwork under the barcode box.** KDP's box covers it, so keep that corner plain.
+- **Uploading only the front cover.** A paperback needs the whole wrap in one file.
+
+## Checking against KDP's cover template
+
+KDP has its own <a href={COVER_TEMPLATE_URL}>cover calculator and template generator</a>. It asks
+for the same details as this calculator and makes a template for your exact book. To check one
+against the other:
+
+1. Enter the same trim size, final page count and paper in both.
+2. Compare the full cover width and height, and the spine width.
+3. If they differ, one of the inputs has changed, usually the page count or the paper.
+4. Design on KDP's template, keeping text inside the safe zones and clear of the barcode box.
+5. Order a printed proof before you publish and check the spine against the folds.
+
+## Cover size chart
+
+Full cover sizes for common puzzle book trims, from the same KDP rules as the calculator:
+
+<CoverTable />
+
+## Next steps
+
+The <a href={spineCalculator.href}>spine width calculator</a> covers the spine on its own, with the
+spine text rule. The <a href={trimSizesGuide.href}>KDP trim sizes guide</a> lists every trim with its
+page limits and margins, and the <a href={bookBuilder.href}>book builder</a> makes a whole puzzle
+interior as one print-ready PDF.
+
+Checked against KDP's help pages on {kdp.verifiedOn}:
+<a href={SOURCES.cover}>Create a paperback cover</a>,
+<a href={SOURCES.submission}>Paperback submission guidelines</a> and
+<a href={SOURCES.lowContent}>Low-content books</a> (the barcode box).

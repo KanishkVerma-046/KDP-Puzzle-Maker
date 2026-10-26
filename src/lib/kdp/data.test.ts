@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BARCODE,
   COVER,
   EDGE_MARGINS,
   GUTTER_BANDS,
@@ -10,7 +11,7 @@ import {
   VERIFIED_ON,
 } from './data';
 
-const TABLES = { COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS };
+const TABLES = { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS };
 
 describe('KDP data tables', () => {
   it.each(Object.entries(TABLES))('%s names a KDP help page and a check date', (_, table) => {
@@ -65,5 +66,14 @@ describe('KDP data tables', () => {
       expect(bands[i].minPages).toBe(bands[i - 1].maxPages + 1);
       expect(bands[i].gutter).toBeGreaterThan(bands[i - 1].gutter);
     }
+  });
+
+  it('keeps the cover file size limits: 650 MB maximum, 40 MB recommended', () => {
+    expect(COVER.maxFileMb).toBe(650);
+    expect(COVER.recommendedFileMb).toBe(40);
+  });
+
+  it('sizes the barcode box KDP adds as 2" × 1.2" in the lower right of the back cover', () => {
+    expect(BARCODE).toMatchObject({ width: 2, height: 1.2, panel: 'back', corner: 'bottom-right', verified: true });
   });
 });

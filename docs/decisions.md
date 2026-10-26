@@ -233,3 +233,50 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - JSON-LD: WebApplication (`isAccessibleForFree`, Offer price 0), plus BreadcrumbList and
     FAQPage from the existing components. The breadcrumb links to /kdp-calculators (T9c).
   - Guide copy is unreviewed (`reviewed: false`); the owner edits it before AdSense.
+- Owner decisions after T9:
+  - Spine slug stays `/kdp-spine-calculator`.
+  - Margins follow the keyword map: the margin and gutter calculator is an island in the
+    #margins section of the trim sizes guide (`/kdp-trim-sizes`), not a page of its own.
+    `trimSizesGuide` in nav.ts holds that URL; the margin link is derived from it.
+  - Copy result stays next to the result on calculators.
+  - T9c is the `/kdp-trim-sizes` guide with the embedded margin and gutter calculator, the
+    page count planner (where the keyword map says; it lists no slug, so one is proposed in
+    T9c's report) and the `/kdp-calculators` hub.
+- Spine page result (T9b): the "Spine text" bar is gone. It wasn't to scale and its
+  segments had no labels; drawn to scale, a 0.0625" clearance on a thin spine is too narrow
+  to label at 375px. In its place a link opens the cover calculator with the same settings,
+  where the spine sits on the full cover diagram, to scale.
+- KDP rules re-checked on 2026-10-26 (`VERIFIED_ON`): the margins, print options, cover and
+  submission pages match `data.ts`. Barcode: the low-content page gives KDP's box as
+  2" × 1.2", lower right of the back cover (the paperback cover page gives no size). No
+  paperback page gives its offset from the trim or spine (the hardcover page's 0.76" and
+  0.25" are hardcover rules), so `BARCODE` and `coverSize().barcode` hold the size and
+  corner only. The diagram draws the box at the corner of the back safe zone and says KDP's
+  template shows the exact spot. `COVER` gains the file size limits (650 MB, 40 MB
+  recommended); `COVER_TEMPLATE_URL` is KDP's cover calculator and template generator.
+- Cover calculator (T9b):
+  - Slug `/kdp-cover-calculator` (keyword map); H1 "KDP cover size calculator", meta title
+    leads with "KDP cover calculator".
+  - Shared code: `src/lib/tools/book.ts` (settings, URL parse and serialize with a parameter
+    order per tool, `checkBook` page validation, `formatWidth`, `otherUnit`);
+    `src/components/tools/shared/` (`createBookState`, the signals, timing and URL sync both
+    calculators use; `BookFields`, the four fields, placed in each tool's own order); and
+    `CopyButton` in `src/components/ui`. The spine calculator keeps its exports and tests.
+  - URL `?trim=6x9&pages=120&paper=white` (+ `&units=mm`); the spine URL keeps its order.
+  - Pixels at 300 DPI are rounded up (`coverPixels`, after rounding to 6 decimals so float
+    noise can't add a pixel): a canvas is whole pixels and must not be smaller than the cover.
+    The spine calculator keeps its rounded pixel width.
+  - Diagram: geometry is pure (`src/lib/tools/cover-diagram.ts`, tested against
+    `coverSize()`); `CoverDiagram` renders it. Two label layouts, each with its own viewBox
+    width (compact 320, full 640, which adds the panel widths), switched by a container
+    query at 34rem, so labels render about 11.5–15px at any width. Ink-on-white linework
+    from theme tokens: hatched bleed, solid trim line, muted fold lines, dashed safe zones,
+    a filled spine text area and a barcode box with bars; a text legend names every mark.
+    `role="img"` with a title and a description that states every number it shows.
+  - `.not-prose` in Prose drops list styles inside components such as the legend.
+  - Build-time content: a static example diagram (8.5 × 11, 100 pages, cream) and a table
+    of 8.5 × 11, 8 × 10, 6 × 9 and 5 × 8 at 50–200 pages; the cover height sits under each
+    trim and the cells hold the width, so the table fits a 375px screen.
+  - "Canva" appears in the result's pixel note and the guide although DESIGN.md keeps
+    third-party brand names out of the UI: the owner asked for a note for Canva users. It is
+    a plain mention, no logo or styling.

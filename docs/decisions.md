@@ -178,3 +178,20 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     `// @vitest-environment happy-dom`); Astro components with the Container API in node,
     which now loads the Preact renderer (`loadRenderers`), since Astro components render
     Preact icons.
+- UI fixes (housekeeping before T9):
+  - Text inputs, selects and textareas get their own border token, `input` (#8a8a8a light,
+    #707070 dark: ≥ 3.3:1 on canvas and surface, WCAG 1.4.11), darkening on hover to
+    `input-hover` (#4d4d4d / #a1a1a1). `border` stays the decorative card and button edge;
+    disabled controls fall back to it.
+  - Dark soft status grounds are 10% tints of the status colour over the dark surface
+    (#17241b, #282013, #29191a, #182029) instead of saturated fills. Callouts add a 1px
+    outline in the tone at 35%; icon and title keep the full colour. All status text,
+    body and ink pairs stay ≥ 4.5:1 (lowest: light error on error-soft, 4.67).
+  - Indeterminate ProgressBar: 45° grey (`mute`) stripes over the whole track, moving sideways
+    (`progress-stripes` utility + `animate-progress-stripes`). Under reduced motion they
+    stand still, so a still frame still reads as busy.
+  - ToolLayout action bar: every action is a default-size (40px) pill, primary first, the
+    rest secondary; no large buttons inside tools. The actions slot is optional and only
+    renders when filled (calculators keep Copy result with the result).
+  - /styleguide is no longer disallowed in robots.txt (crawlers must fetch it to see its
+    noindex); it stays noindex and out of the sitemap. Supersedes the T8b note above.

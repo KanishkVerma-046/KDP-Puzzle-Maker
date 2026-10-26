@@ -12,6 +12,8 @@ colors:
   faint: "#a1a1a1"
   border: "#ebebeb"
   border-soft: "#f2f2f2"
+  input: "#8a8a8a"
+  input-hover: "#4d4d4d"
   canvas: "#fafafa"
   surface: "#ffffff"
   link: "#0068d6"
@@ -26,13 +28,13 @@ colors:
   info: "#0068d6"
   info-soft: "#ebf5ff"
   success-dark: "#4ccf74"
-  success-soft-dark: "#0b2614"
+  success-soft-dark: "#17241b"
   warning-dark: "#f5a623"
-  warning-soft-dark: "#2e1f05"
+  warning-soft-dark: "#282013"
   error-dark: "#ff6166"
-  error-soft-dark: "#3b0a0d"
+  error-soft-dark: "#29191a"
   info-dark: "#52a8ff"
-  info-soft-dark: "#0a1f3d"
+  info-soft-dark: "#182029"
   primary-dark: "#ededed"
   on-primary-dark: "#0a0a0a"
   ink-dark: "#ededed"
@@ -41,6 +43,8 @@ colors:
   faint-dark: "#5c5c5c"
   border-dark: "#2e2e2e"
   border-soft-dark: "#1a1a1a"
+  input-dark: "#707070"
+  input-hover-dark: "#a1a1a1"
   canvas-dark: "#0a0a0a"
   surface-dark: "#111111"
   link-dark: "#52a8ff"
@@ -216,7 +220,7 @@ components:
   text-input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    borderColor: "{colors.border}"
+    borderColor: "{colors.input}"
     typography: "{typography.body-md}"
     rounded: "{rounded.sm}"
     minHeight: "{sizing.button-md}"
@@ -316,17 +320,20 @@ Surfaces barely lift. Cards are white (`{colors.surface}`) on the #fafafa canvas
 - **Faint** (`{colors.faint}` — #a1a1a1): disabled labels only. It fails AA, which WCAG allows for disabled controls; never use it for readable text.
 
 ### Borders
-- **Border** (`{colors.border}` — #ebebeb): the 1px border on every card, input, and divider — the structural workhorse of the system.
+- **Border** (`{colors.border}` — #ebebeb): the 1px border on every card, button, and divider — the structural workhorse of the system. It is decorative (1.2:1), so it never outlines a control on its own.
+- **Input** (`{colors.input}` — #8a8a8a): the 1px border of text inputs, selects and textareas, 3.45:1 on the surface and 3.31:1 on the canvas (WCAG 1.4.11 asks 3:1 for the edge of a control). Hover darkens it to **Input hover** (`{colors.input-hover}` — #4d4d4d); focus adds the 2px link ring. Disabled controls fall back to `{colors.border}`.
 
 ### Semantic (status)
 Each status has a foreground (text and icon) and a soft background, in light and dark mode. Every foreground passes WCAG AA (4.5:1) on the canvas, the surface and its own soft background. Dark-mode values are checked against the dark canvas #0a0a0a and dark surface #111111.
 
 | Status | Light fg | Light soft bg | Light ratios (canvas / surface / soft) | Dark fg | Dark soft bg | Dark ratios (canvas / surface / soft) |
 |---|---|---|---|---|---|---|
-| Success | `{colors.success}` #107d32 | `{colors.success-soft}` #e9f9ee | 5.0 / 5.3 / 4.8 | `{colors.success-dark}` #4ccf74 | `{colors.success-soft-dark}` #0b2614 | 9.9 / 9.4 / 8.1 |
-| Warning | `{colors.warning}` #a35200 | `{colors.warning-soft}` #fff5db | 5.3 / 5.6 / 5.1 | `{colors.warning-dark}` #f5a623 | `{colors.warning-soft-dark}` #2e1f05 | 9.8 / 9.3 / 7.9 |
-| Error | `{colors.error}` #d8000c | `{colors.error-soft}` #ffebeb | 5.1 / 5.4 / 4.7 | `{colors.error-dark}` #ff6166 | `{colors.error-soft-dark}` #3b0a0d | 6.7 / 6.4 / 5.8 |
-| Info | `{colors.info}` #0068d6 (= link) | `{colors.info-soft}` #ebf5ff | 5.1 / 5.3 / 4.8 | `{colors.info-dark}` #52a8ff | `{colors.info-soft-dark}` #0a1f3d | 7.9 / 7.6 / 6.6 |
+| Success | `{colors.success}` #107d32 | `{colors.success-soft}` #e9f9ee | 5.0 / 5.3 / 4.8 | `{colors.success-dark}` #4ccf74 | `{colors.success-soft-dark}` #17241b | 9.9 / 9.4 / 8.0 |
+| Warning | `{colors.warning}` #a35200 | `{colors.warning-soft}` #fff5db | 5.3 / 5.6 / 5.1 | `{colors.warning-dark}` #f5a623 | `{colors.warning-soft-dark}` #282013 | 9.8 / 9.3 / 7.9 |
+| Error | `{colors.error}` #d8000c | `{colors.error-soft}` #ffebeb | 5.1 / 5.4 / 4.7 | `{colors.error-dark}` #ff6166 | `{colors.error-soft-dark}` #29191a | 6.7 / 6.4 / 5.7 |
+| Info | `{colors.info}` #0068d6 (= link) | `{colors.info-soft}` #ebf5ff | 5.1 / 5.3 / 4.8 | `{colors.info-dark}` #52a8ff | `{colors.info-soft-dark}` #182029 | 7.9 / 7.6 / 6.6 |
+
+In dark mode the soft grounds are 10% tints of the status colour over the dark surface (#111111), not saturated fills: the tint only hints at the tone, and the icon, title and outline carry it. Body text (`{colors.body}`) reads at ≥ 7.4:1 on every light soft ground and ≥ 6.2:1 on every dark one.
 
 **Rule: status is never shown by color alone.** Every status message, field error, badge or warning pairs its color with an icon and/or text that names the state ("Error:", "Warning:", a check or alert icon with an accessible label). A red border on an invalid input also gets an error message below it.
 
@@ -339,6 +346,8 @@ Dark mode follows the system by default; a light / dark / system toggle in the h
 | surface | #ffffff | `{colors.surface-dark}` #111111 | — |
 | border-soft | #f2f2f2 | `{colors.border-soft-dark}` #1a1a1a | — |
 | border | #ebebeb | `{colors.border-dark}` #2e2e2e | decorative (1.5 / 1.4 / 1.3) |
+| input | #8a8a8a | `{colors.input-dark}` #707070 | 4.0 / 3.8 / — (non-text, 3:1 needed) |
+| input-hover | #4d4d4d | `{colors.input-hover-dark}` #a1a1a1 | 7.7 / 7.3 / — |
 | ink / primary | #171717 | `{colors.ink-dark}` #ededed | 16.9 / 16.1 / 14.9 |
 | body | #4d4d4d | `{colors.body-dark}` #a1a1a1 | 7.7 / 7.3 / 6.7 |
 | mute | #6b6b6b | `{colors.mute-dark}` #8f8f8f | 6.1 / 5.8 / 5.4 |
@@ -398,7 +407,9 @@ Geist Sans and Geist Mono are free and open-source (SIL OFL, via Google Fonts an
 |---|---|---|---|
 | Small | `{sizing.button-sm}` | 32px | Nav buttons, tool toolbars, category pills (`{components.button-primary-sm}`, `{components.button-ghost-sm}`) |
 | Default | `{sizing.button-md}` | 40px | Most buttons and inputs (`{components.button-primary}`, `{components.button-secondary}`, `{components.text-input}`, `{components.button-icon-circular}` as a 40px circle) |
-| Large | `{sizing.button-lg}` | 48px | Hero and final-step CTAs such as "Download PDF" (`{components.button-primary-lg}`) |
+| Large | `{sizing.button-lg}` | 48px | Hero and CTA-band buttons (`{components.button-primary-lg}`) |
+
+**Tool action bar.** The actions under a tool's settings (Generate, Download PDF, Print) are all Default (40px) pills: one shape, one size. The primary action comes first, the others are secondary. Large buttons stay out of tools.
 
 Set the height with `min-height: <token>` so a label that wraps or a larger user font size can grow the button instead of clipping it.
 
@@ -463,7 +474,7 @@ Cards are rectangles at 12–16px radius; CTA buttons and category tabs are full
 
 ## Components
 
-> Every interactive component has a visible focus ring (2px `{colors.link}` outline, 2px offset). Hover: primary buttons fade to 85% opacity; secondary and tertiary buttons and nav links take a `{colors.border-soft}` fill; inputs darken their border to `{colors.faint}`. Disabled: `{colors.border-soft}` fill and `{colors.faint}` text. The components are built in `src/components/ui/` and shown in every state at `/styleguide`.
+> Every interactive component has a visible focus ring (2px `{colors.link}` outline, 2px offset). Hover: primary buttons fade to 85% opacity; secondary and tertiary buttons and nav links take a `{colors.border-soft}` fill; text inputs, selects and textareas darken their border from `{colors.input}` to `{colors.input-hover}`. Disabled: `{colors.border-soft}` fill and `{colors.faint}` text. The components are built in `src/components/ui/` and shown in every state at `/styleguide`.
 
 ### Navigation
 
@@ -501,7 +512,7 @@ All buttons smaller than 44px get the touch hit-area extension (see Touch Target
 ### Inputs & Forms
 
 **`text-input`** — default form field
-- Background `{colors.surface}`, ink text `{colors.ink}`, 1px border `{colors.border}`, type `{typography.body-md}`, rounded `{rounded.sm}`, min-height 40px, padding `{spacing.xs} {spacing.sm}`. Invalid state: `{colors.error}` border plus an error message with an icon below the field.
+- Background `{colors.surface}`, ink text `{colors.ink}`, 1px border `{colors.input}` (hover `{colors.input-hover}`), type `{typography.body-md}`, rounded `{rounded.sm}`, min-height 40px, padding `{spacing.xs} {spacing.sm}`. Selects and textareas share the look. Invalid state: `{colors.error}` border plus an error message with an icon below the field.
 
 **Choice controls** — checkbox, radio, switch, segmented control
 - Checkbox (18px box) and radio (18px circle): `{colors.surface}` with a 1px `{colors.mute}` outline (≥ 3:1 against the surface), filled with `{colors.primary}` when on. The label's click area reaches back to the box.
@@ -509,10 +520,10 @@ All buttons smaller than 44px get the touch hit-area extension (see Touch Target
 - Segmented control: a `{colors.surface}` strip with a 1px `{colors.border}` and 2px inset; the chosen segment is filled with `{colors.primary}`. Segments are 32 or 40px (44px on touch screens), `{typography.button-md}`.
 - Required fields show the word "Required" in `{typography.body-sm}` `{colors.mute}` beside the label.
 
-**`progress-bar`** — 8px `{colors.border}` track, `{colors.primary}` fill, fully rounded; label at left and "37 of 120 puzzles" in `{colors.mute}` at right, optional small Cancel button. Indeterminate: a 40% segment sweeping across (static under reduced motion).
+**`progress-bar`** — 8px `{colors.border}` track, `{colors.primary}` fill, fully rounded; label at left and "37 of 120 puzzles" in `{colors.mute}` at right, optional small Cancel button. Indeterminate: the whole track fills with 45° `{colors.mute}` stripes that drift sideways, beside the pending text ("Preparing pages…"). A still frame, or reduced motion (the stripes stand still), still reads as "working", never as a nearly empty bar.
 
 **`status-message`** — inline notice (success, warning, error, info)
-- Soft status background (e.g. `{colors.warning-soft}`), status foreground text and icon (e.g. `{colors.warning}`), type `{typography.body-md}`, rounded `{rounded.sm}`, padding `{spacing.sm} {spacing.md}`. Always starts with an icon and a state word or clear sentence, never color alone. Errors use `role="alert"`; others `role="status"`.
+- Soft status background (e.g. `{colors.warning-soft}`; a subtle tint in dark mode), a 1px outline in the status colour at 35%, status-coloured icon and title (e.g. `{colors.warning}`), body text in `{colors.body}`, type `{typography.body-md}`, rounded `{rounded.sm}`, padding `{spacing.sm} {spacing.md}`. Always starts with an icon and a state word or clear sentence, never color alone. Errors use `role="alert"`; others `role="status"`.
 
 ### Cards & Containers
 

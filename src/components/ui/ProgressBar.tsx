@@ -105,7 +105,8 @@ export function ProgressBar({
               style={{ transform: `scaleX(${ratio})` }}
             />
           ) : (
-            <div class="absolute inset-y-0 left-0 w-2/5 animate-progress-indeterminate rounded-full bg-primary" />
+            // Full-width moving stripes: reads as "working" in a still frame and with reduced motion.
+            <div class="progress-stripes absolute inset-y-0 -left-4 right-0 animate-progress-stripes" />
           )}
         </div>
         {onCancel && (

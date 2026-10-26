@@ -168,7 +168,7 @@ ads never print. Utilities: `page-gutter`, `touch-target`, `focus-ring`, `mesh-g
 
 ## UI components
 
-- `/styleguide` shows every component in every state (noindex, out of sitemap/robots).
+- `/styleguide` shows every component in every state (noindex, out of the sitemap).
 - Tools are Preact islands (`client:visible`/`client:idle`, `client:load` only if needed),
   state in `@preact/signals`. Anything usable in a tool lives once in `src/components/ui`
   (static pages render it with no client directive: zero JS); page-level pieces stay `.astro`.

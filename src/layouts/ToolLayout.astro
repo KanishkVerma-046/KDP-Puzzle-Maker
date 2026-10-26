@@ -10,7 +10,10 @@ import BaseLayout from '@layouts/BaseLayout.astro';
  *
  *   intro     one or two sentences under the H1
  *   settings  the settings form (inside the settings panel)
- *   actions   Generate / Download PDF / Print, directly under the settings
+ *   actions   Generate / Download PDF / Print, directly under the settings. Every action
+ *             is a default-size Button (md, 40px pill); the primary action comes first,
+ *             the rest are secondary. Calculators, whose results update live, leave it
+ *             out and keep their one action (Copy result) with the result.
  *   preview   the result
  *   guide     guide text (rendered in Prose; start headings at h2)
  *   related   links to related tools
@@ -47,6 +50,7 @@ const {
   relatedTitle = 'Related tools',
 } = Astro.props;
 
+const hasActions = Astro.slots.has('actions');
 const hasGuide = Astro.slots.has('guide');
 const hasRelated = Astro.slots.has('related');
 ---
@@ -76,9 +80,13 @@ const hasRelated = Astro.slots.has('related');
             <slot name="settings" />
           </div>
         </section>
-        <div class="tool-actions flex flex-wrap items-center gap-3" role="group" aria-label="Actions">
-          <slot name="actions" />
-        </div>
+        {
+          hasActions && (
+            <div class="tool-actions flex flex-wrap items-center gap-3" role="group" aria-label="Actions">
+              <slot name="actions" />
+            </div>
+          )
+        }
       </div>
 
       <section

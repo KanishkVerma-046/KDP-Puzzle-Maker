@@ -5,12 +5,13 @@ import { Icon } from './Icon';
 export type CalloutTone = 'info' | 'success' | 'warning' | 'error';
 
 // Each tone has its own icon shape (circle, check, triangle, octagon) and a hidden
-// state word, so the tone is never carried by colour alone (DESIGN.md).
+// state word, so the tone is never carried by colour alone (DESIGN.md). The box is a
+// soft tint with a 1px outline in the tone; icon and title carry the full colour.
 const tones: Record<CalloutTone, { box: string; text: string; word: string }> = {
-  info: { box: 'bg-info-soft', text: 'text-info', word: 'Note' },
-  success: { box: 'bg-success-soft', text: 'text-success', word: 'Success' },
-  warning: { box: 'bg-warning-soft', text: 'text-warning', word: 'Warning' },
-  error: { box: 'bg-error-soft', text: 'text-error', word: 'Error' },
+  info: { box: 'border-info/35 bg-info-soft', text: 'text-info', word: 'Note' },
+  success: { box: 'border-success/35 bg-success-soft', text: 'text-success', word: 'Success' },
+  warning: { box: 'border-warning/35 bg-warning-soft', text: 'text-warning', word: 'Warning' },
+  error: { box: 'border-error/35 bg-error-soft', text: 'text-error', word: 'Error' },
 };
 
 export interface CalloutProps {
@@ -33,7 +34,7 @@ export function Callout({ tone = 'info', title, children, live = false, headingL
   const Title = headingLevel ? (`h${headingLevel}` as const) : 'p';
   const role = live ? (tone === 'error' ? 'alert' : 'status') : undefined;
   return (
-    <div role={role} class={cx('flex gap-3 rounded-sm px-4 py-3', style.box, className)}>
+    <div role={role} class={cx('flex gap-3 rounded-sm border px-4 py-3', style.box, className)}>
       <Icon name={tone} size={18} class={cx('mt-px shrink-0', style.text)} />
       <div class="flex min-w-0 flex-col gap-1">
         <Title class={cx('text-label-sm', style.text)}>

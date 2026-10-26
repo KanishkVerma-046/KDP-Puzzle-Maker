@@ -46,6 +46,9 @@
   --color-faint: #a1a1a1;
   --color-border: #ebebeb;
   --color-border-soft: #f2f2f2;
+  /* Text-input, select and textarea borders: >= 3:1 against the surface (WCAG 1.4.11). */
+  --color-input: #8a8a8a;
+  --color-input-hover: #4d4d4d;
   --color-canvas: #fafafa;
   --color-surface: #ffffff;
   --color-link: #0068d6;
@@ -133,14 +136,17 @@
   --duration-base: 200ms;
   --duration-slow: 320ms;
 
-  /* Indeterminate ProgressBar: a 40% segment sweeping across the track. */
-  --animate-progress-indeterminate: progress-indeterminate 1.6s var(--ease-out) infinite;
-  @keyframes progress-indeterminate {
+  /*
+   * Indeterminate ProgressBar: a stripe layer one tile (1rem) wider than the track slides
+   * right by one tile and repeats, so the stripes drift seamlessly (transform only).
+   */
+  --animate-progress-stripes: progress-stripes 0.9s linear infinite;
+  @keyframes progress-stripes {
     from {
-      translate: -100% 0;
+      translate: 0 0;
     }
     to {
-      translate: 250% 0;
+      translate: 1rem 0;
     }
   }
 }
@@ -173,19 +179,22 @@
       --color-faint: #5c5c5c;
       --color-border: #2e2e2e;
       --color-border-soft: #1a1a1a;
+      --color-input: #707070;
+      --color-input-hover: #a1a1a1;
       --color-canvas: #0a0a0a;
       --color-surface: #111111;
       --color-link: #52a8ff;
       --color-link-deep: #7dbdff;
       --color-link-soft: #0a1f3d;
       --color-success: #4ccf74;
-      --color-success-soft: #0b2614;
+      /* Soft status grounds are 10% tints of the status colour over the dark surface. */
+      --color-success-soft: #17241b;
       --color-warning: #f5a623;
-      --color-warning-soft: #2e1f05;
+      --color-warning-soft: #282013;
       --color-error: #ff6166;
-      --color-error-soft: #3b0a0d;
+      --color-error-soft: #29191a;
       --color-info: #52a8ff;
-      --color-info-soft: #0a1f3d;
+      --color-info-soft: #182029;
     }
   }
 
@@ -303,6 +312,23 @@
     radial-gradient(42% 46% at 24% 82%, --alpha(var(--color-accent-magenta) / 60%), transparent 72%),
     radial-gradient(34% 34% at 50% 54%, --alpha(var(--color-accent-amber) / 60%), transparent 72%);
   filter: blur(36px);
+}
+
+/*
+ * 45° grey (mute) stripes on a 16px tile, for the indeterminate ProgressBar. Under reduced
+ * motion the stripes stand still.
+ */
+@utility progress-stripes {
+  background-image: linear-gradient(
+    -45deg,
+    var(--color-mute) 25%,
+    transparent 25%,
+    transparent 50%,
+    var(--color-mute) 50%,
+    var(--color-mute) 75%,
+    transparent 75%
+  );
+  background-size: 1rem 1rem;
 }
 
 /* Print-only content; hidden on screen. */

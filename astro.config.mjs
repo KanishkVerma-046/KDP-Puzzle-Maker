@@ -16,7 +16,7 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   integrations: [
-    // The style guide is noindex and stays out of the sitemap (robots.txt disallows it too).
+    // The style guide is noindex and stays out of the sitemap.
     sitemap({ filter: (page) => !/\/styleguide\/?$/.test(new URL(page).pathname) }),
     preact(),
   ],

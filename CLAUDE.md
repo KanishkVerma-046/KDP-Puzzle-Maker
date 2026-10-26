@@ -18,8 +18,8 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
 ## Reference docs
 
 - KDP rules: `docs/kdp-rules.md`; read before T7, T9, T14, T15.
-- Engines and workers (APIs, conventions, decisions): `docs/engines.md`; read before any
-  work in `src/lib/puzzles` or `src/lib/workers`. Output changes: `CHANGELOG.md`.
+- Engines, workers, PDF writer (APIs, conventions, decisions): `docs/engines.md`; read before
+  any work in `src/lib/puzzles`, `src/lib/workers` or `src/lib/pdf`. Output changes: `CHANGELOG.md`.
 - Book page plan: `docs/book.md` (read before T14–T16). `planBook()` is the single source of
   book page counts: T14's PDF must match it, with a test proving pages and positions equal.
 - Project decisions: `docs/decisions.md` (append new ones). Before T10 and T16 read its
@@ -48,9 +48,9 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
   + @tailwindcss/vite 4.3.3, typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12,
   @types/node 24, @astrojs/sitemap 3.7, @astrojs/preact 6.1 + preact 11 + @preact/signals
   2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4 + satteri 0.10 (Astro 7's Markdown
-  processor); dev: @testing-library/preact 3.2, happy-dom 21. Geist/Geist Mono woff2 in
-  `src/assets/fonts/` (Fonts API, local provider). No linter yet. Planned: pdf-lib (T10).
-- Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+); newer CSS/JS needs a fallback.
+  processor), pdf-lib 1.17.1 + @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2,
+  happy-dom 21. Geist/Geist Mono woff2 in `src/assets/fonts/` (Fonts API, local). No linter.
+- Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+); newer CSS/JS: fallback.
 
 ## Commands
 
@@ -68,7 +68,7 @@ src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pur
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
 src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: Sätteri plugins
-src/lib/pdf/            pdf-lib writer
+src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; guides/ (EmbeddedTool,
                         TableOfContents); tools/<tool>/ (islands, state.ts; shared/: book state,
@@ -77,13 +77,12 @@ src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLay
 src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
-public/fonts/           TTFs for PDF embedding (T10)
+src/assets/fonts-pdf/   static TTFs for PDF embedding (Geist, Atkinson Hyperlegible), OFL beside each
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 scripts/                check-links.mjs (internal link checker over dist/)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
-
 Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.
 
 ## Skills and MCP usage
@@ -93,7 +92,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   `web-design-guidelines` review of changed UI files; fix findings.
 - Engine/library work: `superpowers:test-driven-development`. Bugs: `systematic-debugging`;
   before claiming done: `verification-before-completion`. Reviews: `code-review`, `simplify`.
-  PDF checks (T10, T15): `anthropic-skills:pdf`.
+  PDF checks (T10b, T15): `anthropic-skills:pdf`.
 - Browser checks: `claude-in-chrome`; if not connected, puppeteer-core + axe-core +
   lighthouse installed in the scratchpad (never the project) against `astro preview`.
 
@@ -118,6 +117,10 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
 - Units for print layout: inches in the KDP module (`contentBox()` also returns points);
   convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
+- PDF: draw only through `PdfPage` (guards always throw: lines ≥ 0.75 pt, `SHADES` fills ≥ 10%,
+  text ≥ 7 pt, DeviceGray). Renderers lay out first; `doesnt-fit` draws nothing. PDF tests use
+  `src/lib/pdf/__tests__/harness.ts` (`inspectPdf`, `pdfProblems`, `elementProblems`). TTFs are
+  fetched only when a PDF is being made, passed to `createDocument`; never on page load.
 - URLs are locked once published; changing one needs a 301 redirect. No trailing slash
   (`trailingSlash: 'never'`, `build.format: 'file'`): links are `/word-search-maker`, never
   `/word-search-maker/`. Use `routePath()` for the current path (at build time
@@ -128,11 +131,11 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-- [ ] **T10 ← current**: PDF core (fonts, page setup, drawing primitives with KDP guards, text
-  helpers, verification harness) and the word search renderer
-- [ ] T10b: sudoku and maze renderers, answer key variants, single-page printable export
-  (Letter / A4 / KDP trims), full-book benchmark
-- [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
+  · T10 PDF core (fonts, KDP guards, text helpers, harness) and word search renderer
+- [ ] **T10b ← current**: sudoku and maze renderers, answer key variants, single-page
+  printable export (Letter / A4 / KDP trims), full-book benchmark
+- [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13; check
+  presets against a minimum printed cell per trim: ~0.4" kids' mazes, ≥ 0.15" adults)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
   solutions section, PDF export (T15); UI (T16). T16 note: removing a section that holds
   typed content (e.g. a custom word list) needs undo (a short "Section removed. Undo" message).
@@ -155,7 +158,7 @@ theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-targe
 - ids are explicit props (no `useId`). Field wires its control through context, so a
   Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
 
-## Tool pages (pattern from T9 and T9b; copy it for T10–T13)
+## Tool pages (pattern from T9 and T9b; copy it for T11–T13)
 
 - Page `src/pages/<slug>.astro` (slug from keyword map, in `nav.ts`) fills ToolLayout's slots;
   actions are md pills, primary first (calculators skip the slot); no ads in the tool.
@@ -174,20 +177,17 @@ theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-targe
 ## Guides (GuideLayout, from T9c)
 
 - `src/content/guides/<slug>.mdx` (tool-guide frontmatter + `published`, `updated`, `related`
-  nav hrefs); the page passes entry + breadcrumbs to `GuideLayout`. H2s make the contents;
-  fixed anchor: `## Heading \{#id}`. Tools sit in `EmbeddedTool` (one island with settings and
-  result, `client:visible`, prefixed URL params); in-article ads only before an h2. The
-  sidebar ad tops the sidebar, never sticky; the contents below it stick once it scrolls away.
+  nav hrefs); page passes entry + breadcrumbs to `GuideLayout`. H2s make the contents; fixed
+  anchor `## Heading \{#id}`. Tools: `EmbeddedTool` (one island, `client:visible`, prefixed URL
+  params). In-article ads only before an h2; sidebar ad on top, not sticky (contents stick).
 - Hubs (`src/content/hubs/`) use GuideLayout with their own `jsonLd`, off /guides. /guides is
   noindex and out of the sitemap below 3 guides (`src/config/sitemap.ts`). Copy: curly ’ (tested).
 
 ## Pending decisions
 
-- Owner edits all tool guide copy before applying for AdSense (reviewed: true), hub included.
+- Owner edits all tool guide copy and the hub before applying for AdSense (reviewed: true),
+  and reviews both blocklist tiers (`wordsearch/blocklist.ts`).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
-- Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
-- Maze preset sizes must be checked against a minimum printed cell size per trim size in
-  T13 (roughly 0.4" for kids' mazes, at least 0.15" for adults).
 
 ## Gotchas
 

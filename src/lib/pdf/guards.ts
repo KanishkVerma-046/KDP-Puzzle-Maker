@@ -1,0 +1,59 @@
+import { INTERIOR } from '@lib/kdp';
+
+/*
+ * KDP guards for every drawing call. They throw, always: a line, fill or font size KDP
+ * would reject is a bug in the renderer, and failing loudly beats a file the seller
+ * uploads and KDP bounces. Nothing is silently thickened or enlarged.
+ */
+
+/**
+ * The fills and stroke shades the writer may use, as ink coverage (1 = black). All are
+ * black or grey at or above KDP's 10% minimum; `light` sits at 15% so printer variation
+ * can't push it under. Interiors are black and white: every colour is DeviceGray.
+ */
+export const SHADES = {
+  black: 1,
+  dark: 0.6,
+  mid: 0.3,
+  light: 0.15,
+} as const;
+
+export type Shade = (typeof SHADES)[keyof typeof SHADES];
+
+const ALLOWED_SHADES = new Set<number>(Object.values(SHADES));
+
+export const isAllowedShade = (ink: number): ink is Shade => ALLOWED_SHADES.has(ink);
+
+export class PdfGuardError extends Error {
+  override name = 'PdfGuardError';
+}
+
+const finite = (value: number, what: string) => {
+  if (!Number.isFinite(value)) throw new PdfGuardError(`${what} must be a finite number, got ${value}.`);
+};
+
+export function assertLineWidth(width: number): void {
+  finite(width, 'Line width');
+  if (width < INTERIOR.minLineWidthPt) {
+    throw new PdfGuardError(`Line width ${width} pt is under KDP's minimum of ${INTERIOR.minLineWidthPt} pt.`);
+  }
+}
+
+export function assertFontSize(size: number): void {
+  finite(size, 'Font size');
+  if (size < INTERIOR.minFontSizePt) {
+    throw new PdfGuardError(`Font size ${size} pt is under KDP's minimum of ${INTERIOR.minFontSizePt} pt.`);
+  }
+}
+
+export function assertShade(ink: number): asserts ink is Shade {
+  finite(ink, 'Shade');
+  if (ink < INTERIOR.minGrayscaleFill) {
+    throw new PdfGuardError(
+      `A ${Math.round(ink * 100)}% grey is lighter than KDP's ${INTERIOR.minGrayscaleFill * 100}% minimum.`,
+    );
+  }
+  if (!isAllowedShade(ink)) {
+    throw new PdfGuardError(`Shade ${ink} is not one of SHADES (${[...ALLOWED_SHADES].join(', ')}).`);
+  }
+}

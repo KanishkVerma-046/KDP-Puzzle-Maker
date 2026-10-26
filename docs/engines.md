@@ -286,3 +286,74 @@ client.dispose();
 - Measured: 120-item mixed job (50 word searches 15×15/15 words, 50 sudoku across all
   difficulties, 20 mazes 25×32) in ~1.7 s in Node alone (~3.3 s while the full suite
   runs in parallel).
+
+## PDF writer (`src/lib/pdf`)
+
+Pure TypeScript over pdf-lib 1.17 and @pdf-lib/fontkit, no DOM, so it runs in the worker.
+Font bytes are passed in; nothing here fetches. Everything is exported from `@lib/pdf`.
+
+```ts
+const doc = await createDocument({
+  title, author, subject?, creationDate? = now,   // producer and creator: site.name
+  fonts: { 'geist-regular': bytes, … },           // each one passed is embedded, subset
+  record? = false,                                // record bounding boxes (tests)
+});
+const page = addPage(doc, { trim: getTrim('6x9'), bleed: false });   // one page, never spreads
+const box = contentBox({ trim, pageCount, pageNumber, bleed });      // @lib/kdp, in points
+const fit = drawWordSearch(page, box, result, {
+  showAnswers?, largePrint?, title?, puzzleNumber?, wordBank? = true, gridLines? = false,
+});  // → { ok: true, layout } | { ok: false, code: 'doesnt-fit', error }; nothing drawn on error
+const bytes = await doc.save();
+```
+
+- Files: `document.ts` (createDocument, addPage, pageSizePt), `fonts.ts` (PDF_FONTS,
+  PDF_CHARSET), `page.ts` (PdfPage), `guards.ts` (SHADES, assert*), `text.ts`,
+  `shapes.ts` (capsulePath), `wordsearch.ts` (layoutWordSearch, drawWordSearch,
+  WORD_SEARCH_STYLES, wordSearchHeading).
+- Fonts (`PDF_FONTS`): `geist-regular`, `geist-medium`, `geist-semibold`,
+  `atkinson-regular`, `atkinson-bold`; static TTFs in `src/assets/fonts-pdf/`. Each embeds
+  as a Type0/Identity-H subset named `<TAG>+<PostScript name>` with a fixed six-letter
+  tag (pdf-lib would add a random suffix). `PDF_CHARSET` (A–Z, a–z, 0–9, Latin-1 letters,
+  punctuation, curly quotes, dashes, ×) is tested to survive subsetting glyph for glyph.
+- `PdfPage` draws only through `path(commands, { stroke?, fill? })`, `line`, `polyline`,
+  `rect`, `fill` and `text` (one black line of text, left end of the baseline at x, y).
+  Guards (always on, they throw `PdfGuardError`): stroke ≥ 0.75 pt, fills and stroke
+  shades from `SHADES` (ink coverage: black 1, dark 0.6, mid 0.3, light 0.15; under 10%
+  names KDP's minimum), text ≥ 7 pt, glyph present in the font, finite coordinates.
+  Colour is DeviceGray only. Strokes use round joins and butt caps (rect: miter at right
+  angles), so the recorded box is the path's points (Bézier control points included)
+  plus half the stroke width. Each font gets one resource name per page (pdf-lib's own
+  `drawText({ font })` adds one per call: 60 entries for 60 letters, 75% larger files).
+- Text: `measureText(font, text, size)`, `fitTextInBox(font, text, { width, height?, size,
+  minSize? })` (largest size ≤ size that fits, in 0.01 pt steps; error under minSize or
+  7 pt), `wrapText(font, text, { size, width })` (greedy at spaces; a word wider than the
+  line is an error). Results are `{ ok: true, … } | { ok: false, error }`.
+- Word search layout: heading at the top of the box (semibold 18 pt, may shrink to 12),
+  then the grid and word bank centred in the rest. Cells are square and fill the width or
+  the height left over (max 40 pt); letters are 0.58 × the cell (Geist Medium, ≥ 8 pt),
+  centred on the cap height. Word bank: display forms sorted with `localeCompare(…, 'en')`,
+  balanced columns (lengths differ by ≤ 1, longer first) of equal width, as many as fit;
+  11 pt, shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: Atkinson
+  Hyperlegible (bold heading 24 pt, letters 0.6 × cell, ≥ 16 pt, cell ≤ 54 pt, bank 16 →
+  14 pt). Frame 1 pt (1.25 large print); optional grid lines 0.75 pt. Headings: "Puzzle 12:
+  Animals", "Solution 12: Animals", "Animals: solution".
+- "Doesn't fit" names the letter size it would need and the largest grid that fits
+  ("Use a grid of 13 × 13 or smaller", or rows and columns for a non-square grid, or "choose
+  a larger trim size" below 10). 8.5 × 11 in fits every standard grid up to 25 × 25; 5 × 8
+  in refuses the largest.
+- Answer key: a capsule outline (1 pt, 1.5 large print, black) around each placed word,
+  from its first to its last cell centre, radius 0.36 × cell, drawn under the letters.
+  Chosen over a grey fill: overlapping fills merge into one blob where words cross, while
+  outlines stay separate, and a 15% tint depends on press variation (outlines don't). At
+  0.36 the outline clears the letter and parallel diagonal neighbours (0.354 × cell apart
+  from the centre line) barely touch; 0.4 overlapped them.
+- Determinism: same input and `creationDate` → byte-identical PDF (tested).
+- Verification harness (`src/lib/pdf/__tests__/harness.ts`, for T10b and T15):
+  `loadFontBytes(ids?)` reads the TTFs; `inspectPdf(bytes)` parses a PDF back (pages and
+  MediaBox, metadata, every font's FontFile2, subset tag and ToUnicode map);
+  `pdfProblems(pdf, pageSizes)` (page count, exact MediaBox, embedded and subset fonts);
+  `elementProblems(page.elements, box)` (outside the box, line < 0.75 pt, text < 7 pt,
+  shade not allowed); `glyphShape(font, glyphId)`. `wordsearch.matrix.test.ts` runs 48
+  pages (four trims × large print × answers × 3, sizes 10–25, all presets).
+- Measured (Node): 50 pages of 15 × 15 (25 puzzles, 25 solutions) at 6 × 9 in: ~210 KB,
+  ~0.9 s including font embedding.

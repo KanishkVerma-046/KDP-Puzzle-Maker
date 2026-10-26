@@ -420,3 +420,22 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   Node's type stripping, so `nav.ts` must stay import-free.
 - Planner limits are one constant, `PLANNER_LIMITS` (`sections` 6, `puzzlesPerSection`
   999), expected to grow with Phase 2 puzzle types.
+- PDF fonts (T10, replaces the T10 entry above): static TTFs in `src/assets/fonts-pdf/`
+  with each family's `OFL.txt` beside its files; `public/fonts/` is gone. Geist Regular,
+  Medium and SemiBold from the official release zip
+  https://github.com/vercel/geist-font/releases/download/v1.8.2/geist-font-v1.8.2.zip
+  (`Geist/ttf/`, font version 1.802). Atkinson Hyperlegible Regular and Bold from
+  https://github.com/googlefonts/atkinson-hyperlegible at commit
+  1cb311624b2ddf88e9e37873999d165a8cd28b46 (`fonts/ttf/`, font version 1.006; the original
+  family, not "Next"). Static, not variable: fontkit doesn't handle variable fonts
+  reliably (tested: no variation axes). pdf-lib 1.17.1 with @pdf-lib/fontkit 1.1.1, fonts
+  subset on embed; every PDF_CHARSET glyph is tested outline for outline after subsetting.
+  The app fetches the files only when a PDF is being made (T11/T15), never on page load.
+- PDF guards (T10) throw in every build, not only in development and tests: a line, shade
+  or size KDP rejects is a renderer bug, and a loud failure beats a file KDP bounces. Fills
+  are limited to `SHADES` (black, 60%, 30%, 15%); 15% rather than 10% for the lightest so
+  press variation can't take it under KDP's minimum.
+- Word search answer key (T10): capsule outlines, not a grey fill (reasons and radius in
+  docs/engines.md).
+- PDF determinism (T10): fixed subset tags (`GEISTR+Geist-Regular`) instead of pdf-lib's
+  random name suffix; creation and modification dates injectable.

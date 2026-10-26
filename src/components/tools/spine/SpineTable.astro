@@ -1,0 +1,54 @@
+---
+import { formatWidth, spineTableRows } from '@lib/tools/spine';
+
+/**
+ * Spine widths for common page counts, built at build time from @lib/kdp. Static
+ * HTML, so it answers the question with JavaScript off. Used inside the MDX guide.
+ */
+const rows = spineTableRows();
+const creamMax = Math.max(...rows.filter((r) => r.cream !== null).map((r) => r.pages));
+const fmt = (inches: number | null, units: 'in' | 'mm') => (inches === null ? '–' : formatWidth(inches, units));
+---
+
+<div class="table-scroll" role="region" aria-label="Spine width by page count" tabindex="0">
+  <table>
+    <caption>
+      Black ink. Cream paper stops at {creamMax} pages; white paper goes to {rows.at(-1)!.pages} on
+      most trims.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Pages</th>
+        <th scope="col">White paper</th>
+        <th scope="col">Cream paper</th>
+        <th scope="col">Spine text</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">{row.pages}</th>
+            <td>
+              {fmt(row.white, 'in')}
+              <span class="block text-mute">{fmt(row.white, 'mm')}</span>
+            </td>
+            <td>
+              {row.cream === null ? (
+                <span>
+                  –<span class="sr-only">not available</span>
+                </span>
+              ) : (
+                <>
+                  {fmt(row.cream, 'in')}
+                  <span class="block text-mute">{fmt(row.cream, 'mm')}</span>
+                </>
+              )}
+            </td>
+            <td>{row.spineText ? 'Allowed' : 'No'}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

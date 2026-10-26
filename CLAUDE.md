@@ -2,30 +2,27 @@
 
 ## Project summary
 
-Free, open-source website that generates print-ready puzzle book interiors (word search,
-sudoku, mazes) for Amazon KDP sellers, entirely in the browser.
-Users pick puzzle type, trim size, difficulty and count, then download one KDP-compliant PDF.
-Also: free single-page generators, KDP calculators (spine, cover, margins) and guides.
-Income is AdSense only; generated puzzles are free for any use, including commercial.
-Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
+Free, open-source site that makes print-ready puzzle book interiors (word search, sudoku,
+mazes) for Amazon KDP sellers in the browser: pick type, trim, difficulty and count, download
+one KDP-compliant PDF. Also single-page generators, KDP calculators and guides. AdSense only;
+puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this is the summary).
 
 ## Working rules
 
 - One task at a time (see checklist). When done: run checks, update this file, commit,
   stop and report (what changed, decisions needed, next task). Wait for "next".
-- Subagents: max one, never in parallel, only to save context (broad search, review pass).
-  Write code yourself.
+- Subagents: max one, never in parallel, only to save context. Write code yourself.
 - Keep this file current: rules, conventions, status. Hard cap 200 lines; trim only when
   it goes over. No history; reference material lives in `docs/`.
-- Docs, not memory: Astro Docs MCP before Astro config/integrations/components/content
-  collections/routing/build; `tailwind-4-docs` skill before any Tailwind setup or classes.
+- Docs, not memory: Astro Docs MCP before any Astro API work; `tailwind-4-docs` skill
+  before any Tailwind setup or classes.
 
 ## Reference docs
 
 - KDP rules: `docs/kdp-rules.md`; read before T7, T9, T14, T15.
 - Engines and workers (APIs, conventions, decisions): `docs/engines.md`; read before any
   work in `src/lib/puzzles` or `src/lib/workers`. Output changes: `CHANGELOG.md`.
-- Project decisions: `docs/decisions.md` (append new ones). Before T9, T10 and T16 read its
+- Project decisions: `docs/decisions.md` (append new ones). Before T10 and T16 read its
   "T7 follow-ups" and "PDF fonts" entries (trims per tool, 0.75 pt lines, TTFs, page limits).
 
 ## Constraints (non-negotiable)
@@ -41,9 +38,8 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 - Guide text, FAQs, headings are static HTML. JS only for tools (Astro islands). Pages must
   make sense with JS disabled.
 - All KDP rules live in ONE module (`src/lib/kdp`) with tests.
-- Ads: `<AdSlot type>` reserves fixed space, never prints, never sits between tool settings
-  and Download/Print or over a puzzle preview; nothing renders while
-  `site.adsensePublisherId` is null. No pop-ups, interstitials or ads in PDFs.
+- Ads: `<AdSlot type>` reserves fixed space, never prints, never sits between settings and
+  actions or over a preview; off while `site.adsensePublisherId` is null. No pop-ups or PDF ads.
 - Accessibility, performance: semantic HTML, keyboard, visible focus, AA, Lighthouse 95+.
 
 ## Stack and versions
@@ -51,7 +47,8 @@ Full plan: `docs/product-plan.md` (don't re-read; this file is the summary).
 - Node 24.22.1 LTS (`.nvmrc`; Astro requires ≥ 22.23.4), npm 11. astro 7.4.2, tailwindcss
   + @tailwindcss/vite 4.3.3, typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12,
   @types/node 24, @astrojs/sitemap 3.7, @astrojs/preact 6.1 + preact 11 + @preact/signals
-  2.11; dev: @testing-library/preact 3.2, happy-dom 21. Geist/Geist Mono woff2 in
+  2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4 + satteri 0.10 (Astro 7's Markdown
+  processor); dev: @testing-library/preact 3.2, happy-dom 21. Geist/Geist Mono woff2 in
   `src/assets/fonts/` (Fonts API, local provider). No linter yet. Planned: pdf-lib (T10).
 - Browser floor = Tailwind 4's: Safari 16.4+, Chrome 111+, Firefox 128+. Don't use CSS or
   JS that needs newer browsers without a fallback.
@@ -69,17 +66,19 @@ src/config/             site.ts (name, URL, adsensePublisherId: null = ads off),
                         nav links), routes.ts (routePath: Astro.url.pathname → public URL)
 src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
 src/lib/puzzles/{wordsearch,sudoku,maze}/  engines (blocklist.ts, techniques.ts, grid.ts)
-src/lib/kdp/            KDP rules (single source of truth): data.ts tables, trims, margins, cover, validate
+src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
+src/lib/tools/          tool logic, pure (spine.ts) · src/lib/markdown/: Sätteri hast plugins
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
-src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose
+src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose, RelatedTools
+src/components/tools/<tool>/  a tool's islands, state.ts (shared signals), build-time tables
 src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
 src/components/styleguide/  style guide specimens and the ProgressDemo island
 src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
 src/layouts/BaseLayout.astro  HTML shell: meta/OG/canonical, fonts, theme script, skip link
 src/layouts/ToolLayout.astro  every tool page: named slots, fixed order, ad rules built in
 src/pages/              routes
-src/content/guides/     guide content (CC BY 4.0)
+src/content/            tool-guides/<slug>.mdx, guides/ (CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
 public/fonts/           TTFs for PDF embedding (T10)
@@ -89,47 +88,39 @@ CHANGELOG.md            output-affecting engine changes
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
 
-Path aliases (tsconfig, also work in Vitest): `@lib/*`, `@components/*`, `@layouts/*`,
-`@config/*`, `@styles/*`.
+Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.
 
 ## Skills and MCP usage
 
-Project skills: `.agents/skills/` (vendored), junctioned into `.claude/skills/`
-(gitignored; fresh-clone setup in CONTRIBUTING.md).
+Project skills: `.agents/skills/` (vendored), junctioned into `.claude/skills/` (gitignored;
+setup in CONTRIBUTING.md).
 
-| When | Use |
-|---|---|
-| Any Tailwind setup/classes | `tailwind-4-docs` (snapshot in `references/docs/`; re-sync if > 1 week old) |
-| Start of any UI task | `frontend-design`, `impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max` |
-| Before marking UI done | `web-design-guidelines` review of changed UI files; fix what it flags |
-| Review pass on a branch | `code-review` (project) or built-in `/code-review`, `simplify` |
-| Engine/library work | `superpowers:test-driven-development` |
-| Bugs, failing tests / before claiming done | `superpowers:systematic-debugging` / `superpowers:verification-before-completion` |
-| PDF output checks (T10, T15) | `anthropic-skills:pdf` (inspect fonts, page sizes) |
-| Visual/browser checks | `claude-in-chrome`; if not connected, puppeteer-core + axe-core + lighthouse installed in the scratchpad (never the project) against `astro preview` |
+- Tailwind: `tailwind-4-docs` (re-sync its snapshot if > 1 week old). Start of any UI task:
+  `frontend-design`, `impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`.
+  Before marking UI done: `web-design-guidelines` review of changed UI files; fix findings.
+- Engine/library work: `superpowers:test-driven-development`. Bugs: `systematic-debugging`;
+  before claiming done: `verification-before-completion`. Reviews: `code-review`, `simplify`.
+  PDF checks (T10, T15): `anthropic-skills:pdf`.
+- Browser checks: `claude-in-chrome`; if not connected, puppeteer-core + axe-core +
+  lighthouse installed in the scratchpad (never the project) against `astro preview`.
 
-MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome`, `ide` (getDiagnostics).
-Claude Docs and Google Drive are not used.
-No PRODUCT.md: product context lives in CLAUDE.md, DESIGN.md and `docs/product-plan.md`;
-design skills that ask for PRODUCT.md should read those instead.
+MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome`, `ide`; not Claude Docs or
+Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIGN.md and
+`docs/product-plan.md` instead.
 
 ## Conventions
 
-- TypeScript strict (`astro/tsconfigs/strict`); `import type` for types
-  (verbatimModuleSyntax is on).
+- TypeScript strict; `import type` for types (verbatimModuleSyntax is on).
 - Tests colocated as `src/**/*.test.{ts,tsx}`, node environment; Preact component tests
   start with `// @vitest-environment happy-dom`. Golden values (fixed seed → exact output):
   never edit to make a test pass.
-- Engines: pure functions `generateX({ ...options, seed })` returning plain data
-  (serializable for Workers), plus `verifyX(result)`. Throw clear errors on impossible
-  input. RNG via `createRng`/`fork` only; fork per puzzle. Details: `docs/engines.md`.
+- Engines: pure `generateX({ ...options, seed })` → plain data, plus `verifyX(result)`;
+  clear errors on impossible input; RNG via `createRng`/`fork`. Details: `docs/engines.md`.
 - All puzzle generation in the app goes through `createPuzzleClient()` (`@lib/workers`):
   it runs jobs in the worker with progress and AbortSignal cancel. Never call engines
   from pages or components. Book items are seeded `deriveSeed(bookSeed, label)`.
-- Output versioning: every engine result carries `outputVersion`. Output-affecting data
-  is versioned (`_V1`, `_V2`; never edit a published version) and recorded in settings.
-  Output-changing algorithm edits bump `outputVersion` + a `CHANGELOG.md` entry. Values
-  freeze at the first public launch; before that, golden tests may be updated.
+- Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
+  Values freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes in TS/Astro, LF line endings (`.gitattributes`).
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
@@ -144,8 +135,9 @@ design skills that ask for PRODUCT.md should read those instead.
 ## Task checklist
 
 - [x] T1–T6 foundation, RNG, engines, worker · T7 KDP rules · T8 shell, home, 404 · T8b UI
-  components, FAQ, Prose, ToolLayout, /styleguide
-- [ ] **T9 KDP calculator pages (spine, cover, margins), each with a guide area ← current**
+  components, FAQ, Prose, ToolLayout, /styleguide · T9 spine width calculator
+- [ ] **T9b Cover size calculator (with a cover layout diagram) ← current**
+- [ ] T9c Margin and gutter calculator, page count planner, /kdp-calculators hub page
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
@@ -154,32 +146,40 @@ design skills that ask for PRODUCT.md should read those instead.
 
 ## Visual design
 
-`DESIGN.md` (repo root) is the source of truth for all UI: ink on #fafafa, 1px borders,
-Geist Sans/Mono (SIL OFL), black CTA pills, 6px controls, buttons 32/40/48px via
-`min-height` + 44px touch hit areas, AA status tokens never shown by colour alone.
-Neutral token names; never a third-party brand's name, logo or wordmark.
-Tokens: `src/styles/global.css` `@theme` (Tailwind's default colours, type sizes, radii,
-shadows removed). Use token utilities (`bg-surface`, `text-body-md`, `min-h-button-md`),
-never raw hex. Colour tokens hold light values; `global.css` overrides them for dark, so
-token utilities need no `dark:`. No eyebrow labels above headings. `data-theme` on `<html>`
-forces light/dark, none = system. Print: `.no-print`, `.print-only`; header, footer, nav,
-ads never print. Utilities: `page-gutter`, `touch-target`, `focus-ring`, `mesh-gradient`
-(hero only).
+`DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA
+pills, 6px controls, buttons 32/40/48px + 44px touch areas, status never by colour alone, no
+eyebrows, no third-party brand names. Tokens in `global.css` `@theme` (Tailwind defaults
+removed); use token utilities, never raw hex, no `dark:` (tokens switch themselves).
+`data-theme` on `<html>` forces a theme. Print: `.no-print`, `.print-only`. Utilities:
+`page-gutter`, `touch-target`, `focus-ring`, `mesh-gradient` (hero), `progress-stripes`.
 
 ## UI components
 
 - `/styleguide` shows every component in every state (noindex, out of the sitemap).
-- Tools are Preact islands (`client:visible`/`client:idle`, `client:load` only if needed),
-  state in `@preact/signals`. Anything usable in a tool lives once in `src/components/ui`
-  (static pages render it with no client directive: zero JS); page-level pieces stay `.astro`.
-- Tool pages use `ToolLayout` and only fill its slots (intro, settings, actions, preview,
-  guide, related, faq). Never put ads in the tool region (CSS hides them anyway).
+- Tools are Preact islands with `@preact/signals` state. Anything usable in a tool lives
+  once in `src/components/ui` (zero JS on static pages); page-level pieces stay `.astro`.
 - ids are explicit props (no `useId`). Field wires its control through context, so a
   Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
 - Status: icon + words, never colour alone. ProgressBar takes onProgress's value as is.
 
+## Tool pages (pattern from T9; copy it for T9b–T13)
+
+- Page `src/pages/<slug>.astro` (slug from keyword map, in `nav.ts`) fills ToolLayout's slots;
+  actions are md pills, primary first (calculators skip the slot); no ads in the tool.
+  Copy lives in `src/content/tool-guides/<slug>.mdx`: frontmatter title, metaTitle,
+  description, intro, faq, reviewed; the body is the guide. No KDP number typed by hand:
+  MDX imports from `@lib/kdp` (`KDP_VALUES`), frontmatter uses `{name}` tokens.
+- Logic in `src/lib/tools/<tool>.ts` (pure, tested): URL parse/serialize (invalid → default
+  quietly), validation messages naming the limits, formatting, copy summary.
+- Islands in `src/components/tools/<tool>/` (settings + result, `client:load`) share
+  `state.ts` signals; replaceState URL sync after the first change; errors after a typing
+  pause or blur; a polite sr-only status reads a short result.
+- No-JS: a `<noscript>` note plus a build-time table in the guide. JSON-LD: WebApplication
+  (price 0) on the page; breadcrumbs and FAQ add their own.
+
 ## Pending decisions
 
+- Owner edits all tool guide copy before applying for AdSense (reviewed: true).
 - Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
 - Maze preset sizes must be checked against a minimum printed cell size per trim size in
@@ -193,8 +193,7 @@ ads never print. Utilities: `page-gutter`, `touch-target`, `focus-ring`, `mesh-g
 - `.agents/skills/tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (local
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.
-- Astro 6+: tests that render Astro components must use the `node` environment
-  (Container API with the Preact renderer, see `src/components/components.test.ts`).
+- Tests that render Astro components use the `node` environment (see `components.test.ts`).
 - `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
-- Under Claude Code (`CLAUDECODE`/`AI_AGENT` env), Vitest hides console logs of passing
-  tests (e.g. engine timings). Run with `env -u CLAUDECODE -u AI_AGENT` to see them.
+- Git Bash rewrites `/path` arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
+- Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.

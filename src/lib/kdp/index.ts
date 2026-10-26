@@ -1,5 +1,7 @@
 // KDP rules module: the single source of every KDP print rule and measurement.
 export * from './data';
+export { fillKdpValues, KDP_VALUES } from './copy';
+export type { KdpValueName } from './copy';
 export { coverSize, spineTextAllowed, spineWidth } from './cover';
 export type { CoverLayout, Rect, Span, SpineTextRule } from './cover';
 export {
@@ -11,7 +13,7 @@ export {
   outsideMarginFor,
 } from './margins';
 export type { ContentBox, MarginProfile, Margins, Size } from './margins';
-export { getInkPaper, getTrim, normalizePageCount, pageLimitsFor } from './trims';
+export { getInkPaper, getTrim, inkPaperPhrase, normalizePageCount, pageLimitsFor } from './trims';
 export {
   formatLength,
   inToMm,

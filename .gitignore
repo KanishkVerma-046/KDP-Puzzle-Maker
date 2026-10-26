@@ -33,3 +33,6 @@ pnpm-debug.log*
 
 # Claude Code skill links (junctions into .agents/skills, per machine)
 .claude/skills/
+
+# Python bytecode (skill scripts)
+__pycache__/

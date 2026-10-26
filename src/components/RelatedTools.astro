@@ -1,0 +1,22 @@
+---
+import type { NavLink } from '@config/nav';
+
+/** Related tools for a tool page's `related` slot: name, link and one line each. */
+interface Props {
+  links: NavLink[];
+}
+const { links } = Astro.props;
+---
+
+<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {
+    links.map((link) => (
+      <li class="relative flex flex-col gap-1.5 rounded-md border border-border bg-surface p-5 transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft">
+        <a href={link.href} class="text-label-sm text-ink after:absolute after:inset-0 after:rounded-md">
+          {link.label}
+        </a>
+        {link.description && <p class="text-body-md text-body">{link.description}</p>}
+      </li>
+    ))
+  }
+</ul>

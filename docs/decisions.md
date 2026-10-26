@@ -195,3 +195,41 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     renders when filled (calculators keep Copy result with the result).
   - /styleguide is no longer disallowed in robots.txt (crawlers must fetch it to see its
     noindex); it stays noindex and out of the sitemap. Supersedes the T8b note above.
+- T9 split: T9 is the spine width calculator, built end to end as the template for every
+  tool page; T9b the cover size calculator (with a cover layout diagram); T9c the margin
+  and gutter calculator, a page count planner and the /kdp-calculators hub.
+- Spine calculator (T9):
+  - Slug `/kdp-spine-calculator`. The keyword map has no spine page (it files the spine
+    keywords, all under 100 searches, under `/kdp-cover-calculator`), so the slug follows
+    its lead spine keyword, "kdp spine calculator"; the title targets "KDP spine width
+    calculator". Calculator slugs live in `kdpCalculators` (nav.ts): cover
+    `/kdp-cover-calculator`, margins `/kdp-trim-sizes#margins` (both from the keyword map).
+  - Tool copy is a content collection, `toolGuides` (`src/content/tool-guides/*.mdx`, glob
+    loader). Frontmatter: title, metaTitle, description (≤ 160), intro, faq, reviewed. The
+    schema runs every string through `fillKdpValues`, so `{spineTextMinPages}` tokens in
+    frontmatter become KDP values and an unknown token fails the build. MDX bodies import
+    `KDP_VALUES` and functions from `@lib/kdp`. `KDP_VALUES` (`src/lib/kdp/copy.ts`) holds
+    display strings derived from the data tables, never typed values.
+  - MDX via @astrojs/mdx with Astro 7's default processor, Sätteri, configured explicitly
+    (`@astrojs/markdown-satteri`) to add one hast plugin: `tableScroll` wraps every table in
+    Prose's focusable `.table-scroll` region, named after the nearest heading before it.
+    Sätteri instead of unified: no remark/rehype dependencies, and its `wrapNode` does
+    the job in a few lines.
+  - Two islands (settings, result), both `client:load`, sharing signals in `state.ts`.
+    The URL is read once after hydration (SSR renders the defaults) and written with
+    replaceState only after the visitor changes something. Unknown or invalid parameters
+    fall back to defaults one by one; a whole page count outside KDP's limits is kept so
+    its error shows. Errors wait for a 600 ms pause, a blur or a change to another setting,
+    and the result panel keeps the last valid result meanwhile.
+  - Results: width in the chosen unit (inches to 4 decimals, mm to 2), the other unit and
+    pixels at `COVER.minImageDpi` (300). Spine text allowed from `COVER.spineTextMinPages`
+    with the width left after `spineTextClearance` on each side. Odd counts are rounded up
+    to even before the width is computed (as KDP prints them). The live region is a
+    separate sr-only status with a one-line summary, so the whole panel isn't re-read.
+  - Build-time table: the KDP minimum, the counts either side of the spine text minimum,
+    round counts to 700, and the highest cream and white maximums over all trims; white
+    and cream, inches and mm. A test checks every row against `spineWidth()`.
+  - No calculator uses ToolLayout's actions slot; Copy result sits with the result.
+  - JSON-LD: WebApplication (`isAccessibleForFree`, Offer price 0), plus BreadcrumbList and
+    FAQPage from the existing components. The breadcrumb links to /kdp-calculators (T9c).
+  - Guide copy is unreviewed (`reviewed: false`); the owner edits it before AdSense.

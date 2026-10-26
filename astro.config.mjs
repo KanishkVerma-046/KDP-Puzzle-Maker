@@ -1,11 +1,14 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 
+import { satteri } from '@astrojs/markdown-satteri';
+import mdx from '@astrojs/mdx';
 import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 import { site } from './src/config/site.ts';
+import { tableScroll } from './src/lib/markdown/table-scroll.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -15,10 +18,17 @@ export default defineConfig({
   // URLs are locked once published; changing one needs a 301 redirect.
   trailingSlash: 'never',
   build: { format: 'file' },
+  // Markdown and MDX go through Sätteri (Astro's default processor). tableScroll wraps
+  // tables in Prose's focusable scrolling region.
+  markdown: {
+    processor: satteri({ hastPlugins: [tableScroll] }),
+  },
   integrations: [
     // The style guide is noindex and stays out of the sitemap.
     sitemap({ filter: (page) => !/\/styleguide\/?$/.test(new URL(page).pathname) }),
     preact(),
+    // Tool guide copy (src/content/tool-guides) is MDX, so it can import KDP values.
+    mdx(),
   ],
   // Geist and Geist Mono (SIL OFL), committed in src/assets/fonts with OFL.txt: one
   // variable woff2 per family, latin subset (Latin-1 covers common accented letters;

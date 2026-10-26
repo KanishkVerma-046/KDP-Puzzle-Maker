@@ -1,0 +1,159 @@
+---
+title: KDP spine width calculator
+metaTitle: KDP Spine Width Calculator for Paperbacks
+description: Free KDP spine width calculator. Enter your page count and paper to get the spine width in inches, millimetres and pixels, and the spine text rule.
+intro: Enter your page count and paper to get the spine width of a KDP paperback in inches, millimetres and pixels, and whether KDP lets you print text on the spine.
+reviewed: false
+faq:
+  - question: How do I calculate the spine width for a KDP paperback?
+    answer: >-
+      <p>Multiply the page count by KDP's factor for your paper: {spinePerPageWhite} in per page
+      for black ink on white paper, {spinePerPageCream} in for cream paper and
+      {spinePerPagePremiumColor} in for premium colour. The calculator above does the sum and
+      rounds odd page counts up the way KDP does.</p>
+  - question: How many pages does a book need for text on the spine?
+    answer: >-
+      <p>KDP prints spine text from {spineTextMinPages} pages. Page counts are always even, so in
+      practice the smallest book with spine text has one page more, which is also what KDP's
+      Cover Creator asks for: {coverCreatorSpineTextMinPages} pages.</p>
+  - question: Why is the spine wider on cream paper?
+    answer: >-
+      <p>Cream paper is thicker than white, so each page adds more: {spinePerPageCream} in against
+      {spinePerPageWhite} in. The same interior printed on cream gets a wider spine, so changing
+      the paper means resizing the cover.</p>
+  - question: Does the trim size change the spine width?
+    answer: >-
+      <p>No. The spine depends only on the page count and the paper. The trim size changes how
+      many pages KDP will print (larger trims have lower maximums) and how wide the whole cover
+      is, but not the spine.</p>
+  - question: What happens if my page count is odd?
+    answer: >-
+      <p>KDP rounds it up to the next even number and adds a blank page, because every sheet has
+      two sides. Size the spine for the rounded count. The calculator tells you when this
+      happens.</p>
+  - question: How many pixels wide should the spine be?
+    answer: >-
+      <p>KDP asks for cover images of at least {coverMinImageDpi} DPI, so multiply the spine width
+      in inches by {coverMinImageDpi}. The calculator shows the result in pixels. Design the whole
+      cover at that resolution so the spine lines up with KDP's template.</p>
+  - question: Does this calculator work for hardcover books?
+    answer: >-
+      <p>No. KDP hardcovers have their own page limits and cover rules. This calculator is for
+      paperbacks.</p>
+---
+
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import SpineTable from '@components/tools/spine/SpineTable.astro';
+import { COVER, formatLength, getTrim, KDP_VALUES as kdp, MM_PER_INCH, SOURCES, spineWidth } from '@lib/kdp';
+import { formatWidth } from '@lib/tools/spine';
+
+export const [, coverCalculator, marginCalculator] = kdpCalculators;
+export const width = (pages, paper, units = 'in') => formatWidth(spineWidth(pages, paper), units);
+export const exact = (pages, paper) => formatLength(spineWidth(pages, paper), { decimals: 6 });
+export const textArea = (pages, paper) => formatWidth(spineWidth(pages, paper) - 2 * COVER.spineTextClearance, 'in');
+export const creamExtra = (pages) => spineWidth(pages, 'black-cream') - spineWidth(pages, 'black-white');
+export const smallTrim = getTrim('5x8').label;
+export const largeTrim = getTrim('8.5x11').label;
+
+## What the spine is, and why its width changes
+
+The spine is the strip of cover that wraps around the bound edge of the pages. On a KDP
+paperback it is part of a single cover file: back cover, spine and front cover side by side,
+with bleed around the outside. You don't choose the spine width. It follows from the book
+itself: how many pages it has and how thick each sheet of paper is. Add pages and the spine
+grows. Switch from white to cream paper and it grows too, because cream paper is thicker.
+
+The trim size has no effect. A 120-page book is as thick at {smallTrim} as at {largeTrim}.
+The calculator asks for the trim only because it sets the range of page counts KDP will print.
+
+## The spine width formula
+
+Spine width = page count × paper factor. KDP publishes one factor per paper, in inches per page:
+
+| Ink and paper | Inches per page |
+|---|---|
+| Black ink, white paper | {kdp.spinePerPageWhite} |
+| Black ink, cream paper | {kdp.spinePerPageCream} |
+| Black ink, groundwood paper | {kdp.spinePerPageGroundwood} |
+| Standard colour ink, white paper | {kdp.spinePerPageStandardColor} |
+| Premium colour ink, white paper | {kdp.spinePerPagePremiumColor} |
+
+Multiply the page count by the factor to get inches, then multiply by {MM_PER_INCH} if your
+design app works in millimetres.
+
+**A 120-page word search book on white paper:** 120 × {kdp.spinePerPageWhite} = {exact(120, 'black-white')}.
+Rounded, that is {width(120, 'black-white')}, or {width(120, 'black-white', 'mm')}.
+
+**A 300-page sudoku book on cream paper:** 300 × {kdp.spinePerPageCream} = {exact(300, 'black-cream')},
+or {width(300, 'black-cream', 'mm')}. The same book on white paper would be
+{width(300, 'black-white')} wide.
+
+## When you can print text on the spine
+
+KDP allows spine text from {kdp.spineTextMinPages} pages. Page counts are always even, so in
+practice the thinnest book with spine text has one page more, which is also the minimum for
+KDP's Cover Creator ({kdp.coverCreatorSpineTextMinPages} pages). Below that, leave the spine
+blank: on a spine that thin, anything printed there can slip onto the front or back cover.
+
+Spine text also needs room at the sides. KDP asks for at least {kdp.spineTextClearance} in
+between the text and each edge of the spine, so the space for text is the spine width minus
+twice that. On the 120-page example, that leaves {textArea(120, 'black-white')} for the title
+and author name, set at no less than KDP's minimum of {COVER.minFontSizePt} pt. The calculator
+shows this usable width for your book.
+
+## Odd page counts and blank pages
+
+Every printed sheet has two sides, so a KDP book always has an even number of pages. If your
+interior PDF has an odd number, KDP rounds it up and adds a blank page: a 121-page file prints
+as 122 pages, and the spine has to be sized for 122. The calculator rounds for you and says when
+it has.
+
+Blank pages count toward the spine like any other page. Puzzle books often use a few, for
+example so the solutions start on a right-hand page. That is normal, but KDP can reject a
+book with "excessive" blank pages and doesn't say how many is too many, so don't pad a book
+just to reach a page count.
+
+## Common mistakes
+
+- **Using the wrong paper factor.** Cream paper adds more per page than white. At 300 pages the
+  difference is {formatWidth(creamExtra(300), 'in')} ({formatWidth(creamExtra(300), 'mm')}),
+  enough to push spine text off-centre and move the fold lines into your artwork.
+- **Designing the cover before the page count is final.** Ten more puzzles with their solutions
+  can add twenty pages, and on white paper twenty pages add {width(20, 'black-white')} to the
+  spine. Finish the interior, count its pages, then size the cover.
+- **Reusing an old cover template.** A template made for another book carries that book's page
+  count and paper. Change either and its spine is wrong, even when the trim size is the same.
+- **Forgetting the bleed.** The whole cover has {kdp.coverBleed} in of bleed on its outside
+  edges, on top of the back cover, spine and front cover. The <a href={coverCalculator.href}>cover size calculator</a> adds it all up.
+
+## Using this with KDP's cover template
+
+KDP's cover template tool asks for the same details as this calculator (trim size, page count,
+paper and ink) and gives you a template file that marks the back cover, spine, front cover,
+bleed and barcode area. To check one against the other:
+
+1. Finish the interior PDF and note its final page count.
+2. Enter that page count and the same paper here, and compare the spine width with the
+   template's spine.
+3. If they differ, check the page count and paper you gave each tool. A mismatch almost always
+   means one of them changed.
+4. Design on the template, keeping spine text inside the usable width the calculator shows.
+5. Order a printed proof before you publish, and check the spine text against the folds.
+
+## Spine width chart
+
+Spine widths for common page counts, from the same KDP factors as the calculator:
+
+<SpineTable />
+
+## Next steps
+
+With the spine width settled, the <a href={coverCalculator.href}>cover size calculator</a> gives
+the full cover dimensions for your trim size, the <a href={marginCalculator.href}>margin
+calculator</a> sets the interior margins for your page count, and the
+<a href={bookBuilder.href}>book builder</a> makes a whole puzzle interior as one print-ready PDF.
+
+Checked against KDP's help pages on {kdp.verifiedOn}:
+<a href={SOURCES.cover}>Create a paperback cover</a>,
+<a href={SOURCES.submission}>Paperback submission guidelines</a> and
+<a href={SOURCES.margins}>Set trim size, bleed and margins</a>.

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { fillKdpValues, KDP_VALUES } from './copy';
+import { COVER, INK_PAPERS, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { getInkPaper } from './trims';
+
+describe('KDP_VALUES', () => {
+  it('formats the spine factors from the ink and paper table', () => {
+    expect(KDP_VALUES.spinePerPageWhite).toBe(String(getInkPaper('black-white').spinePerPage));
+    expect(KDP_VALUES.spinePerPageCream).toBe(String(getInkPaper('black-cream').spinePerPage));
+    expect(KDP_VALUES.spinePerPageGroundwood).toBe(String(getInkPaper('black-groundwood').spinePerPage));
+    expect(KDP_VALUES.spinePerPagePremiumColor).toBe(String(getInkPaper('premium-color').spinePerPage));
+  });
+
+  it('takes the spine text rules from COVER', () => {
+    expect(KDP_VALUES.spineTextMinPages).toBe(String(COVER.spineTextMinPages));
+    expect(KDP_VALUES.coverCreatorSpineTextMinPages).toBe(String(COVER.coverCreatorSpineTextMinPages));
+    expect(KDP_VALUES.spineTextClearance).toBe(String(COVER.spineTextClearance));
+  });
+
+  it('gives the lowest minimum and the highest maximum page count over all trims', () => {
+    const limits = PAPERBACK_TRIMS.trims.flatMap((trim) => Object.values(trim.pageLimits)).filter((l) => l !== null);
+    expect(KDP_VALUES.minPages).toBe(String(Math.min(...limits.map((l) => l.min))));
+    expect(KDP_VALUES.maxPages).toBe(String(Math.max(...limits.map((l) => l.max))));
+  });
+
+  it('writes the verification date out in words', () => {
+    expect(VERIFIED_ON).toBe('2026-10-25');
+    expect(KDP_VALUES.verifiedOn).toBe('October 25, 2026');
+  });
+
+  it('has a spine factor for every ink and paper type', () => {
+    for (const type of INK_PAPERS.types) {
+      expect(Object.values(KDP_VALUES)).toContain(String(type.spinePerPage));
+    }
+    expect(KDP_VALUES.spinePerPageStandardColor).toBe(String(getInkPaper('standard-color').spinePerPage));
+  });
+});
+
+describe('fillKdpValues', () => {
+  it('replaces {name} tokens with KDP values', () => {
+    expect(fillKdpValues('Spine text from {spineTextMinPages} pages.')).toBe(
+      `Spine text from ${COVER.spineTextMinPages} pages.`,
+    );
+  });
+
+  it('leaves text without tokens alone', () => {
+    expect(fillKdpValues('No numbers here.')).toBe('No numbers here.');
+  });
+
+  it('throws on an unknown token, so a typo fails the build', () => {
+    expect(() => fillKdpValues('{spineTextMinPage}')).toThrow(/Unknown KDP value "spineTextMinPage"/);
+  });
+});

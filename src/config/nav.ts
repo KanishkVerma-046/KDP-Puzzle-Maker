@@ -5,6 +5,8 @@
 export interface NavLink {
   label: string;
   href: string;
+  /** One line for related-tool lists. */
+  description?: string;
 }
 
 export const puzzleMakers: NavLink[] = [
@@ -13,9 +15,17 @@ export const puzzleMakers: NavLink[] = [
   { label: 'Maze', href: '/maze-generator' },
 ];
 
+export const bookBuilder: NavLink = {
+  label: 'Book builder',
+  href: '/book-builder',
+  description: 'A full puzzle book interior as one print-ready PDF.',
+};
+
+export const kdpCalculatorsHub: NavLink = { label: 'KDP calculators', href: '/kdp-calculators' };
+
 export const mainNav: NavLink[] = [
-  { label: 'Book builder', href: '/book-builder' },
-  { label: 'KDP calculators', href: '/kdp-calculators' },
+  bookBuilder,
+  kdpCalculatorsHub,
   { label: 'Guides', href: '/guides' },
 ];
 
@@ -24,4 +34,23 @@ export const footerNav: NavLink[] = [
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms', href: '/terms' },
   { label: 'Contact', href: '/contact' },
+];
+
+/** KDP calculators (T9, T9b, T9c). Slugs from docs/keyword-map.html. */
+export const kdpCalculators: NavLink[] = [
+  {
+    label: 'Spine width calculator',
+    href: '/kdp-spine-calculator',
+    description: 'Spine width from your page count and paper, with the spine text rule.',
+  },
+  {
+    label: 'Cover size calculator',
+    href: '/kdp-cover-calculator',
+    description: 'Full cover size with bleed, spine and safe zones for any trim size.',
+  },
+  {
+    label: 'Margin calculator',
+    href: '/kdp-trim-sizes#margins',
+    description: 'Inside and outside margins for your trim size and page count.',
+  },
 ];

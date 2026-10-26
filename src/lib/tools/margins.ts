@@ -183,19 +183,30 @@ export function calculateMargins(settings: MarginSettings): MarginOutcome {
 /** The chosen profile's gutter, from the result (KDP's minimum plus any allowance). */
 export const chosenMargins = (result: MarginResult): Margins => result.margins[result.profile];
 
+/** "0.5 in (recommended: 0.625 in)": KDP's minimum gutter at a page count, then the recommended one. */
+function gutterPair(minimum: number, recommended: number, units: Units): string {
+  return `${formatWidth(minimum, units)} (recommended: ${formatWidth(recommended, units)})`;
+}
+
+/** The current band's gutter: KDP's minimum, with the recommended value beside it. */
+export function bandGutterText(result: MarginResult, units: Units): string {
+  const { minimum, recommended } = result.margins;
+  return `KDP’s minimum gutter is ${gutterPair(minimum.inside, recommended.inside, units)}.`;
+}
+
 /**
- * One sentence on the gutter band: where it next grows, or why it can't. The gutter
- * follows KDP's minimum plus the profile's allowance, so the next value does too.
+ * One sentence on the gutter band: where KDP's minimum next grows, or why it can't. Both
+ * values are named, so a recommended gutter never reads as a KDP rule.
  */
 export function nextStepText(result: MarginResult, units: Units): string {
-  const { band, next, range, trim } = result;
+  const { next, range, trim, bleed } = result;
   if (next) {
-    const grows = next.gutter - band.gutter;
-    return `At ${next.minPages} pages the gutter grows to ${formatWidth(chosenMargins(result).inside + grows, units)}.`;
+    const recommended = marginsFor({ pageCount: next.minPages, bleed, profile: 'recommended' }).inside;
+    return `At ${next.minPages} pages KDP’s minimum gutter becomes ${gutterPair(next.gutter, recommended, units)}.`;
   }
   if (nextGutterBand(result.printedPages)) {
     // KDP has a wider band, but this trim can't reach it.
-    return `${trim.label} prints at most ${range.max} pages, so the gutter can’t grow further.`;
+    return `${trim.label} prints at most ${range.max} pages, so KDP’s minimum gutter can’t grow further.`;
   }
   return 'This is KDP’s widest gutter band.';
 }
@@ -213,11 +224,11 @@ export function marginSummary(result: MarginResult, settings: MarginSettings, pa
     result.addedBlankPages > 0 ? `${result.pages} pages (printed as ${result.printedPages})` : `${result.pages} pages`;
   const { right } = result.live;
   return [
-    `${PROFILE_LABELS[result.profile]} margins: gutter (inside) ${w(chosen.inside)}; outside, top and bottom ${w(chosen.outside)}`,
-    `KDP minimum: gutter ${w(minimum.inside)}; outside, top and bottom ${w(minimum.outside)}`,
+    `${result.profile === 'minimum' ? 'KDP minimum margins' : 'Recommended margins (KDP’s minimum plus an allowance)'}: gutter (inside) ${w(chosen.inside)}; outside, top and bottom ${w(chosen.outside)}`,
+    ...(result.profile === 'minimum' ? [] : [`KDP minimum: gutter ${w(minimum.inside)}; outside, top and bottom ${w(minimum.outside)}`]),
     `Live area: ${formatSize(right.width, right.height, u)} on every page. Odd (right-hand) pages have the gutter on the left, even (left-hand) pages on the right`,
     `Page size: ${formatSize(result.pageSize.width, result.pageSize.height, u)} ${result.bleed ? 'with bleed' : 'without bleed'}`,
-    `Gutter band: ${bandText(result.band)}. ${nextStepText(result, u)}`,
+    `Gutter band: ${bandText(result.band)}. ${bandGutterText(result, u)} ${nextStepText(result, u)}`,
     `Book: ${pages}, ${result.trim.label}`,
     `${pageUrl}${marginSearch(settings, current)}`,
   ].join('\n');

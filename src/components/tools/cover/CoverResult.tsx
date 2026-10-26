@@ -140,7 +140,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
           <dd class="text-ink">
             Unless you add your own, KDP prints its barcode in a{' '}
             <Size width={layout.barcode.width} height={layout.barcode.height} units={u} /> white box in the lower right of
-            the back cover. Keep that corner clear; KDP's template shows the exact spot.
+            the back cover. Keep that corner clear; KDP’s template shows the exact spot.
           </dd>
         </div>
         <div class={row}>

@@ -257,6 +257,6 @@ describe('CopyButton', () => {
     stubClipboard(() => Promise.reject(new Error('denied')));
     render(<CopyButton text={() => 'x'} />);
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy result' })));
-    expect(screen.getByRole('status').textContent).toBe("Couldn't copy. Select the result and copy it yourself.");
+    expect(screen.getByRole('status').textContent).toBe("Couldn’t copy. Select the result and copy it yourself.");
   });
 });

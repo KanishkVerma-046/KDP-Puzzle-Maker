@@ -177,7 +177,8 @@ a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-tar
 - `src/content/guides/<slug>.mdx` (tool-guide frontmatter + `published`, `updated`, `related`
   nav hrefs); the page passes entry + breadcrumbs to `GuideLayout`. H2s make the contents;
   fixed anchor: `## Heading \{#id}`. Tools sit in `EmbeddedTool` (one island with settings and
-  result, `client:visible`, prefixed URL params); in-article ads only before an h2.
+  result, `client:visible`, prefixed URL params); in-article ads only before an h2. The
+  sidebar ad tops the sidebar, never sticky; the contents below it stick once it scrolls away.
 
 ## Pending decisions
 

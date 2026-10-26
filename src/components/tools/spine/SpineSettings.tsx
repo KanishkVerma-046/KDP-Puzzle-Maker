@@ -10,7 +10,7 @@ export default function SpineSettings() {
     <div class="flex flex-col gap-5">
       <PagesField state={state} prefix="spine" />
       <PaperField state={state} prefix="spine" />
-      <TrimField state={state} prefix="spine" hint="The trim doesn't change the spine; it sets KDP's page limits." />
+      <TrimField state={state} prefix="spine" hint="The trim doesn’t change the spine; it sets KDP’s page limits." />
       <UnitsField state={state} prefix="spine" />
     </div>
   );

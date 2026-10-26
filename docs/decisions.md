@@ -341,3 +341,21 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   printing cost page (`SOURCES.printingCost`, checked 2026-10-26) prices them higher for
   black ink both below and above 110 pages. The guide says that and no prices; none are
   stored. A "new trim size means a new edition" FAQ was dropped: no KDP page confirmed it.
+- Fixes after T9c:
+  - Guide sidebar: the sidebar ad now sits at the top of the sidebar, above the contents,
+    and is never sticky; the contents below it turn sticky once the ad has scrolled out of
+    view. Supersedes "the sidebar ad sits at the foot of the sidebar column" above.
+  - Margin calculator wording: gutter sentences always name KDP's minimum first and the
+    recommended value in brackets ("At 151 pages KDP’s minimum gutter becomes 0.5 in
+    (recommended: 0.625 in)."), whichever profile is chosen; the copied summary labels the
+    recommended margins as "KDP’s minimum plus an allowance", and the guide says the
+    recommended profile is the calculator's own, not a KDP rule.
+  - Curly apostrophes everywhere in UI copy (spine and cover calculators, guides, style
+    guide, `book.ts` messages). `src/components/curly-quotes.test.ts` scans components,
+    content, layouts, pages and `src/lib/tools` and fails on a straight apostrophe inside a
+    word, after stripping comments, imports, `<style>`/`<script>` and MDX code. String and
+    attribute delimiters never sit between two letters, so they aren't matched; visible
+    attribute text (hint, title) is copy and is checked.
+  - AdSlot renders a plain div with its visible "Advertisement" label, not an
+    `<aside aria-label="Advertisement">`: the trim sizes guide's two in-article slots made
+    duplicate landmarks (axe landmark-unique, found in dev where placeholders render).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contentBox, getTrim, interiorPageSize, ptToIn } from '@lib/kdp';
 import {
+  bandGutterText,
   calculateMargins,
   liveAreaRows,
   MARGIN_DEFAULTS,
@@ -133,16 +134,27 @@ describe('calculateMargins', () => {
 
 describe('next gutter step', () => {
   it.each([
-    [{ pages: '150', profile: 'minimum' }, 'At 151 pages the gutter grows to 0.5 in.'],
-    [{ pages: '150' }, 'At 151 pages the gutter grows to 0.625 in.'],
-    [{ pages: '151', profile: 'minimum' }, 'At 301 pages the gutter grows to 0.625 in.'],
-    [{ pages: '24', units: 'mm' }, 'At 151 pages the gutter grows to 15.88 mm.'],
-    [{ pages: '700', profile: 'minimum' }, 'At 701 pages the gutter grows to 0.875 in.'],
+    // The profile doesn't change the text: both values are always named.
+    [{ pages: '150', profile: 'minimum' }, 'At 151 pages KDP’s minimum gutter becomes 0.5 in (recommended: 0.625 in).'],
+    [{ pages: '150' }, 'At 151 pages KDP’s minimum gutter becomes 0.5 in (recommended: 0.625 in).'],
+    [{ pages: '151', bleed: true }, 'At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).'],
+    [{ pages: '24', units: 'mm' }, 'At 151 pages KDP’s minimum gutter becomes 12.7 mm (recommended: 15.88 mm).'],
+    [{ pages: '700', profile: 'minimum' }, 'At 701 pages KDP’s minimum gutter becomes 0.875 in (recommended: 1 in).'],
     [{ pages: '701' }, 'This is KDP’s widest gutter band.'],
-    [{ trim: '8.5x11', pages: '550' }, '8.5 × 11 in prints at most 600 pages, so the gutter can’t grow further.'],
+    [
+      { trim: '8.5x11', pages: '550' },
+      '8.5 × 11 in prints at most 600 pages, so KDP’s minimum gutter can’t grow further.',
+    ],
   ] as const)('%j → %s', (overrides, text) => {
     const value = settings(overrides);
     expect(nextStepText(result(value), value.units)).toBe(text);
+  });
+
+  it('names the current band’s minimum and recommended gutter', () => {
+    expect(bandGutterText(result(settings()), 'in')).toBe('KDP’s minimum gutter is 0.375 in (recommended: 0.5 in).');
+    expect(bandGutterText(result(settings({ pages: '200', profile: 'minimum' })), 'in')).toBe(
+      'KDP’s minimum gutter is 0.5 in (recommended: 0.625 in).',
+    );
   });
 
   it("is null when the trim can't reach the next band", () => {
@@ -164,11 +176,11 @@ describe('marginSummary and marginAnnouncement', () => {
     const value = settings({ pages: '151', bleed: true });
     expect(marginSummary(result(value), value, 'https://example.com/kdp-trim-sizes', '?ref=nav')).toBe(
       [
-        'Recommended margins: gutter (inside) 0.625 in; outside, top and bottom 0.625 in',
+        'Recommended margins (KDP’s minimum plus an allowance): gutter (inside) 0.625 in; outside, top and bottom 0.625 in',
         'KDP minimum: gutter 0.5 in; outside, top and bottom 0.375 in',
         'Live area: 4.875 × 8 in on every page. Odd (right-hand) pages have the gutter on the left, even (left-hand) pages on the right',
         'Page size: 6.125 × 9.25 in with bleed',
-        'Gutter band: 151–300 pages. At 301 pages the gutter grows to 0.75 in.',
+        'Gutter band: 151–300 pages. KDP’s minimum gutter is 0.5 in (recommended: 0.625 in). At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).',
         'Book: 151 pages (printed as 152), 6 × 9 in',
         'https://example.com/kdp-trim-sizes?ref=nav&margin-trim=6x9&margin-pages=151&margin-bleed=on',
       ].join('\n'),

@@ -18,13 +18,13 @@ faq:
       fraction of a pixel falls in the bleed. The calculator shows the rounded size for your book.</p>
   - question: Where does the barcode go on a KDP cover?
     answer: >-
-      <p>If you don't add your own, KDP prints the barcode in a {barcodeWidth} × {barcodeHeight} in
+      <p>If you don’t add your own, KDP prints the barcode in a {barcodeWidth} × {barcodeHeight} in
       white box in the lower right of the back cover, and covers anything underneath it. Keep that
       corner free of text and important artwork.</p>
   - question: Can I put my title on the spine?
     answer: >-
       <p>Only if the book has at least {spineTextMinPages} pages ({coverCreatorSpineTextMinPages}
-      in KDP's Cover Creator). Leave {spineTextClearance} in between the text and each edge of the
+      in KDP’s Cover Creator). Leave {spineTextClearance} in between the text and each edge of the
       spine, because the fold can shift slightly when the book is bound.</p>
   - question: Do I need a new cover if I change the page count or paper?
     answer: >-
@@ -35,7 +35,7 @@ faq:
     answer: >-
       <p>One PDF with the back cover, spine and front cover as a single image. KDP asks for images of
       at least {coverMinImageDpi} DPI in CMYK, embedded fonts and flattened transparencies. Files over
-      {coverMaxFileMb} MB won't convert, and KDP recommends {coverRecommendedFileMb} MB or less.</p>
+      {coverMaxFileMb} MB won’t convert, and KDP recommends {coverRecommendedFileMb} MB or less.</p>
 ---
 
 import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
@@ -96,7 +96,7 @@ slightly off, but put nothing there you need to keep.
 Inside the trim, keep text and logos at least {kdp.coverTextSafeInset} in away from the trim lines
 and the two fold lines. The folds are not exact: KDP allows {kdp.coverFoldVariance} in of movement
 on either side of each one, so a title placed right next to the spine can end up wrapping round it.
-The dashed boxes in the calculator's diagram show these safe zones.
+The dashed boxes in the calculator’s diagram show these safe zones.
 
 ## Spine text and its clearance
 
@@ -107,16 +107,16 @@ text, keep {kdp.spineTextClearance} in clear on each side of it: on the 6 × 9 i
 
 ## The barcode box
 
-If you don't supply your own barcode, KDP prints one in a {kdp.barcodeWidth} × {kdp.barcodeHeight} in
+If you don’t supply your own barcode, KDP prints one in a {kdp.barcodeWidth} × {kdp.barcodeHeight} in
 white box in the lower right corner of the back cover, on top of whatever is there. Keep that corner
-free of text and important artwork. KDP's help pages give the size of the box but not its exact
+free of text and important artwork. KDP’s help pages give the size of the box but not its exact
 distance from the edges, so the diagram places it inside the safe zone as a guide; the template
 KDP generates for your book shows the exact spot.
 
 ## Setting up a custom size in Canva
 
 Canva and other design apps that work in pixels need the cover size at {kdp.coverMinImageDpi} DPI,
-KDP's minimum for cover images.
+KDP’s minimum for cover images.
 
 1. Enter your trim size, page count and paper in the calculator and note the full cover size in pixels.
    It is rounded up, since a canvas can only be whole pixels and a smaller one would fall short of the
@@ -124,7 +124,7 @@ KDP's minimum for cover images.
 2. Create a design with a custom size, choose pixels as the unit, and enter that width and height.
 3. Mark the zones before you design. On the example, the trim line is {px(COVER.bleed)} px in from
    every edge, and the spine runs from {px(one.layout.spine.x)} px to {px(one.layout.spine.x + one.layout.spine.width)} px across.
-4. Export a PDF of the whole wrap, then check it against KDP's file rules: one PDF with all three
+4. Export a PDF of the whole wrap, then check it against KDP’s file rules: one PDF with all three
    panels, fonts embedded, transparencies flattened and images in CMYK.
 
 ## Common mistakes
@@ -135,10 +135,10 @@ KDP's minimum for cover images.
   widens the spine and moves the front cover. Finish the interior, count its pages, then size the cover.
 - **Text in the bleed or on the folds.** Anything past the trim line is cut off, and anything too
   close to a fold can wrap onto the spine. Keep text inside the safe zones.
-- **Artwork under the barcode box.** KDP's box covers it, so keep that corner plain.
+- **Artwork under the barcode box.** KDP’s box covers it, so keep that corner plain.
 - **Uploading only the front cover.** A paperback needs the whole wrap in one file.
 
-## Checking against KDP's cover template
+## Checking against KDP’s cover template
 
 KDP has its own <a href={COVER_TEMPLATE_URL}>cover calculator and template generator</a>. It asks
 for the same details as this calculator and makes a template for your exact book. To check one
@@ -147,7 +147,7 @@ against the other:
 1. Enter the same trim size, final page count and paper in both.
 2. Compare the full cover width and height, and the spine width.
 3. If they differ, one of the inputs has changed, usually the page count or the paper.
-4. Design on KDP's template, keeping text inside the safe zones and clear of the barcode box.
+4. Design on KDP’s template, keeping text inside the safe zones and clear of the barcode box.
 5. Order a printed proof before you publish and check the spine against the folds.
 
 ## Cover size chart
@@ -163,7 +163,7 @@ spine text rule. The <a href={trimSizesGuide.href}>KDP trim sizes guide</a> list
 page limits and margins, and the <a href={bookBuilder.href}>book builder</a> makes a whole puzzle
 interior as one print-ready PDF.
 
-Checked against KDP's help pages on {kdp.verifiedOn}:
+Checked against KDP’s help pages on {kdp.verifiedOn}:
 <a href={SOURCES.cover}>Create a paperback cover</a>,
 <a href={SOURCES.submission}>Paperback submission guidelines</a> and
 <a href={SOURCES.lowContent}>Low-content books</a> (the barcode box).

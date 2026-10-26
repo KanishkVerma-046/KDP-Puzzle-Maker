@@ -37,7 +37,7 @@ export function CopyButton({ text, label = 'Copy result', copiedText = 'Result c
       </Button>
       <span role="status" class={state.value === 'failed' ? 'max-w-48 text-body-sm text-error' : 'sr-only'}>
         {state.value === 'copied' && copiedText}
-        {state.value === 'failed' && "Couldn't copy. Select the result and copy it yourself."}
+        {state.value === 'failed' && "Couldn’t copy. Select the result and copy it yourself."}
       </span>
     </div>
   );

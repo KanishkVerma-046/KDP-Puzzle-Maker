@@ -9,7 +9,12 @@ import { site } from '@config/site';
  * - Never between a tool's settings and its Download/Print buttons.
  * - Never overlapping or inside a puzzle preview.
  * - Never in generated PDFs; no pop-ups or interstitials.
- * - `sidebar` only beside content on wide screens (it is hidden below 1280px).
+ * - `sidebar` only beside content on wide screens (it is hidden below 1280px), and never
+ *   sticky. In a guide it sits at the top of the sidebar, above the contents, which only
+ *   turn sticky once the ad has scrolled out of view.
+ *
+ * A plain div with a visible "Advertisement" label, not an <aside> landmark: a page with
+ * several slots would otherwise repeat the same landmark name (axe landmark-unique).
  *
  * While `site.adsensePublisherId` is null, production renders nothing and dev
  * shows a dashed placeholder so pages can be designed around the space.
@@ -38,7 +43,7 @@ const visibility = type === 'sidebar' ? 'hidden w-[300px] shrink-0 xl:block' : '
 
 {
   (enabled || devPlaceholder) && (
-    <aside class:list={['ad-slot no-print', visibility, className]} aria-label="Advertisement">
+    <div class:list={['ad-slot no-print', visibility, className]}>
       <p class="mb-1 text-body-sm text-mute">Advertisement</p>
       {enabled ? (
         <div class:list={['w-full overflow-hidden', heights[type]]} data-ad-slot={type} />
@@ -53,6 +58,6 @@ const visibility = type === 'sidebar' ? 'hidden w-[300px] shrink-0 xl:block' : '
           Ad slot: {type} (dev only)
         </div>
       )}
-    </aside>
+    </div>
   )
 }

@@ -99,7 +99,7 @@ export function checkBook(settings: BookSettings): BookCheck {
     return {
       ok: false,
       field: 'paper',
-      message: `${trim.label} isn't available with ${paper}. Choose another paper or trim size.`,
+      message: `${trim.label} isn’t available with ${paper}. Choose another paper or trim size.`,
     };
   }
 

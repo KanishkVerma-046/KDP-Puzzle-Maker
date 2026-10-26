@@ -8,8 +8,8 @@ import { getTrim, INTERIOR, MARGIN_ALLOWANCES, pageRangeFor, type MarginProfile,
 import { formatWidth, otherUnit, type Units } from '@lib/tools/book';
 import { formatSize } from '@lib/tools/cover';
 import {
+  bandGutterText,
   bandText,
-  chosenMargins,
   marginSummary,
   nextStepText,
   pagesHint,
@@ -52,7 +52,7 @@ export default function MarginCalculator() {
           options={profileOptions}
           value={state.profile.value}
           onChange={state.setProfile}
-          hint={`Recommended adds ${formatWidth(MARGIN_ALLOWANCES.edge, state.units.value)} on the edges and ${formatWidth(MARGIN_ALLOWANCES.gutter, state.units.value)} on the gutter.`}
+          hint={`Recommended adds ${formatWidth(MARGIN_ALLOWANCES.edge, state.units.value)} to the edges and ${formatWidth(MARGIN_ALLOWANCES.gutter, state.units.value)} to the gutter, on top of KDP’s minimum.`}
           fullWidth
         />
         <Switch
@@ -90,7 +90,6 @@ const SIDES: { key: keyof Margins; label: string }[] = [
 
 function ResultView({ result, units: u }: { result: MarginResult; units: Units }) {
   const settings = state.settings.value;
-  const chosen = chosenMargins(result);
   const { right, left } = result.live;
   // A value and its unit never split across lines.
   const w = (inches: number) => <span class="whitespace-nowrap">{formatWidth(inches, u)}</span>;
@@ -181,8 +180,7 @@ function ResultView({ result, units: u }: { result: MarginResult; units: Units }
         <div class={row}>
           <dt class="text-mute">Gutter band</dt>
           <dd class="text-ink">
-            {bandText(result.band)}: KDP’s minimum gutter is {w(result.band.gutter)}
-            {result.profile === 'recommended' && <>, {w(chosen.inside)} recommended</>}. {nextStepText(result, u)}
+            {bandText(result.band)}. {bandGutterText(result, u)} {nextStepText(result, u)}
           </dd>
         </div>
         <div class={row}>

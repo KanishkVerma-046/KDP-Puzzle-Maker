@@ -2,7 +2,7 @@
 title: KDP trim sizes and margins
 metaTitle: KDP Trim Sizes and Book Sizes, with a Margin Calculator
 description: All {trimCount} KDP paperback trim sizes in inches and mm with page limits, plus a free margin and gutter calculator for your page count and bleed.
-intro: KDP prints paperbacks in {trimCount} trim sizes. Here is every one with its page limits, the best sizes for puzzle books, and how KDP's margins and gutter work, with a calculator for your own book.
+intro: KDP prints paperbacks in {trimCount} trim sizes. Here is every one with its page limits, the best sizes for puzzle books, and how KDP’s margins and gutter work, with a calculator for your own book.
 published: 2026-10-26
 updated: 2026-10-26
 reviewed: false
@@ -71,7 +71,7 @@ set up the paperback on KDP, and your interior PDF and your cover are both made 
 
 To choose one, start from what goes on the page. A puzzle book needs room for the grid at a size
 people can solve, the clue list or word list, and a clear page number, all inside the margins.
-Then think about the reader: larger pages suit large print and children's books, smaller ones are
+Then think about the reader: larger pages suit large print and children’s books, smaller ones are
 easier to carry. Last, check the page limit, because larger trims hold fewer pages, and the print
 cost: KDP treats any trim wider than {kdp.largeTrimMaxWidth} in or taller than {kdp.largeTrimMaxHeight} in
 as a large trim, and its printing cost tables price large trims higher.
@@ -94,7 +94,7 @@ large type on one page, so it is the usual choice for large print word search an
 for older readers. It is a large trim, and it holds at most {maxPages('8.5x11', 'black-white')} pages
 on white paper and {maxPages('8.5x11', 'black-cream')} on cream, which is plenty for a puzzle book.
 
-**8 × 10 in, for children's activity books.** A little smaller than letter size, still with space
+**8 × 10 in, for children’s activity books.** A little smaller than letter size, still with space
 for big mazes, large word search letters and room to draw. It is also a large trim.
 
 **6 × 9 in, for standard collections.** A regular trim, so it costs less to print than the two
@@ -124,9 +124,9 @@ the wider gutter.
 ### Outside, top and bottom margins
 
 The other three margins are the same for every page count: at least {kdp.edgeMarginNoBleed} in
-without bleed and {kdp.edgeMarginBleed} in with bleed. They don't have to match each other, but
-puzzle books usually keep them equal. KDP's minimums leave no room for the small shifts that
-happen in printing and trimming, so the calculator also offers a recommended profile: it adds
+without bleed and {kdp.edgeMarginBleed} in with bleed. They don’t have to match each other, but
+puzzle books usually keep them equal. KDP’s minimums leave no room for the small shifts that
+happen in printing and trimming, so the calculator also offers a recommended profile of its own (not a KDP rule): it adds
 {kdp.recommendedEdgeAllowance} in to the outside, top and bottom ({kdp.recommendedEdgeNoBleed} in
 without bleed) and {kdp.recommendedGutterAllowance} in to the gutter.
 
@@ -195,10 +195,10 @@ Without bleed, it is the same for every page count in a gutter band:
 - **Mirrored margins left off.** With the same margins on every page, the wide margin ends up on
   the outside of every other page, and those puzzles run into the spine.
 - **Choosing bleed by accident.** With bleed chosen, KDP expects every page to be larger than the
-  trim size; with no bleed, exactly the trim size. A file made for one setting doesn't match the
+  trim size; with no bleed, exactly the trim size. A file made for one setting doesn’t match the
   other. Pick the setting that matches your file, and keep it for the whole book.
 - **Text under {kdp.interiorMinFontSizePt} pt or lines thinner than {kdp.interiorMinLineWidthPt} pt.**
-  KDP's minimums for printed text and lines also apply to answer keys and grid lines.
+  KDP’s minimums for printed text and lines also apply to answer keys and grid lines.
 
 ## Next steps
 
@@ -207,7 +207,7 @@ and paper, and the <a href={coverCalculator.href}>cover size calculator</a> size
 wrap-around cover for your trim. The <a href={bookBuilder.href}>book builder</a> lays out a whole
 puzzle interior at your trim size, with the margins and gutter set for its page count.
 
-Checked against KDP's help pages on {kdp.verifiedOn}:
+Checked against KDP’s help pages on {kdp.verifiedOn}:
 <a href={SOURCES.margins}>Set trim size, bleed and margins</a>,
 <a href={SOURCES.submission}>Paperback submission guidelines</a> (page sides and minimums) and
 <a href={SOURCES.printingCost}>Printing cost</a> (large trims).

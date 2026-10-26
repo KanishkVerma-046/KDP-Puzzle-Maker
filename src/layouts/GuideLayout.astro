@@ -16,9 +16,12 @@ import BaseLayout from '@layouts/BaseLayout.astro';
  * trail; everything else comes from the entry (src/content/guides/<slug>.mdx).
  *
  * Order: breadcrumbs, H1, intro, "Last updated", table of contents (a closed <details>
- * below 1280px; from 1280px a sticky list in the sidebar, above the sidebar ad), the
- * guide in Prose, related tools and guides, FAQ. The contents list the MDX's H2s, then
- * the related and FAQ sections.
+ * below 1280px; from 1280px a list in the sidebar), the guide in Prose, related tools and
+ * guides, FAQ. The contents list the MDX's H2s, then the related and FAQ sections.
+ *
+ * Sidebar (from 1280px): the sidebar ad at the top, never sticky, then the contents,
+ * which turn sticky once the ad has scrolled out of view. The ad scrolls away with the
+ * page, so the sticky contents never slide over it.
  *
  * Inside the MDX: tools go in an EmbeddedTool card (one island holding settings and
  * result); in-article ads (`<AdSlot type="in-article" />`) go between sections only,
@@ -101,11 +104,11 @@ const jsonLd = {
       </article>
 
       <div class="hidden flex-col gap-12 xl:flex">
-        {/* The contents stay in view down the guide; the ad sits below them, never under them. */}
+        {/* The ad scrolls away with the page; the contents below it then stick for the rest of the guide. */}
+        <AdSlot type="sidebar" />
         <div class="flex-1">
           <TableOfContents items={toc} class="sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto" />
         </div>
-        <AdSlot type="sidebar" />
       </div>
     </div>
   </div>

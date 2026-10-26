@@ -106,7 +106,7 @@ export function ControlStates() {
       <Field id="st-title" label="Puzzle title" required error="Enter a title, or turn titles off.">
         <TextInput name="st-title" value="" />
       </Field>
-      <Field id="st-pages" label="Page count" error={`Enter ${limits.min} pages or more; KDP won't print fewer.`}>
+      <Field id="st-pages" label="Page count" error={`Enter ${limits.min} pages or more; KDP won’t print fewer.`}>
         <NumberInput name="st-pages" value={12} min={limits.min} max={limits.max} step={2} unit="pages" />
       </Field>
       <Field id="st-trim" label="Trim size" hint="Pick a puzzle type first." disabled>

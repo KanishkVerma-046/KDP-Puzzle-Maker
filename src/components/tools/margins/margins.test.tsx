@@ -41,7 +41,7 @@ describe('margin calculator island', () => {
 
   it('shows the next gutter step and the live area for each page side', () => {
     fireEvent.input(pagesInput(), { target: { value: '300' } });
-    expect(text()).toContain('At 301 pages the gutter grows to 0.625 in.');
+    expect(text()).toContain('At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).');
     // Minimum with bleed: gutter 0.5 in, outside 0.375 in.
     expect(text()).toContain('The gutter is on the left: the live area starts 0.5 in from the left edge.');
     expect(text()).toContain('The gutter is on the right: the live area starts 0.375 in from the left edge.');

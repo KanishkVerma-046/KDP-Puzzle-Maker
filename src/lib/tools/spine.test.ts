@@ -165,7 +165,7 @@ describe('calculateSpine', () => {
     expect(calculateSpine(settings({ paper: 'standard-color', trim: trim.id }))).toEqual({
       ok: false,
       field: 'paper',
-      message: `${trim.label} isn't available with standard colour ink, white paper. Choose another paper or trim size.`,
+      message: `${trim.label} isn’t available with standard colour ink, white paper. Choose another paper or trim size.`,
     });
   });
 });

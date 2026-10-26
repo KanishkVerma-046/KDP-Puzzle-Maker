@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { GUTTER_BANDS, PAPERBACK_TRIMS } from './data';
 import {
   contentBox,
+  gutterBand,
   gutterFor,
   interiorPageSize,
   MARGIN_ALLOWANCES,
   marginsFor,
+  nextGutterBand,
   outsideMarginFor,
 } from './margins';
 import { getTrim } from './trims';
@@ -170,5 +172,39 @@ describe('contentBox()', () => {
         }
       }
     }
+  });
+});
+
+describe('gutterBand() and nextGutterBand()', () => {
+  it.each([
+    [24, 24, 150],
+    [150, 24, 150],
+    [151, 151, 300],
+    [300, 151, 300],
+    [301, 301, 500],
+    [828, 701, 828],
+  ])('%i pages is in the %i–%i band', (pages, minPages, maxPages) => {
+    expect(gutterBand(pages)).toMatchObject({ minPages, maxPages, gutter: gutterFor(pages) });
+  });
+
+  it.each([
+    [24, 151, 0.5],
+    [150, 151, 0.5],
+    [151, 301, 0.625],
+    [300, 301, 0.625],
+    [500, 501, 0.75],
+    [700, 701, 0.875],
+  ])('after %i pages the gutter next grows at %i pages, to %f"', (pages, minPages, gutter) => {
+    expect(nextGutterBand(pages)).toMatchObject({ minPages, gutter });
+  });
+
+  it('has no next band in the last one', () => {
+    expect(nextGutterBand(701)).toBeNull();
+    expect(nextGutterBand(828)).toBeNull();
+  });
+
+  it('throws outside the bands, like gutterFor()', () => {
+    expect(() => gutterBand(23)).toThrow(/No KDP gutter for 23 pages/);
+    expect(() => nextGutterBand(829)).toThrow(/No KDP gutter for 829 pages/);
   });
 });

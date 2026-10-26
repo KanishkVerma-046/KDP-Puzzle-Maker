@@ -1,0 +1,58 @@
+---
+import { bandText, liveAreaRows } from '@lib/tools/margins';
+import { formatSize } from '@lib/tools/cover';
+
+/**
+ * The live area of the common puzzle trims in the first three gutter bands, without
+ * bleed, for both margin profiles, built at build time from contentBox(). Static HTML,
+ * so the margins section answers the question with JavaScript off.
+ */
+const rows = liveAreaRows();
+const trims = [...new Set(rows.map((row) => row.trim))];
+const mm = (size: { width: number; height: number }) => formatSize(size.width, size.height, 'mm');
+const inches = (size: { width: number; height: number }) => formatSize(size.width, size.height, 'in');
+---
+
+<div class="table-scroll" role="region" aria-label="Live area by trim and page count" tabindex="0">
+  <table>
+    <caption>
+      Live area (width × height inside the margins) without bleed. It is the same on left-hand and right-hand pages;
+      only the side the gutter is on changes.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Trim</th>
+        <th scope="col">Pages</th>
+        <th scope="col">KDP minimum</th>
+        <th scope="col">Recommended</th>
+      </tr>
+    </thead>
+    {
+      trims.map((trim) => {
+        const group = rows.filter((row) => row.trim === trim);
+        return (
+          <tbody>
+            {group.map((row, i) => (
+              <tr>
+                {i === 0 && (
+                  <th scope="rowgroup" rowspan={group.length}>
+                    {trim.label}
+                  </th>
+                )}
+                <th scope="row">{bandText(row.band).replace(' pages', '')}</th>
+                <td>
+                  {inches(row.minimum)}
+                  <span class="block text-mute">{mm(row.minimum)}</span>
+                </td>
+                <td>
+                  {inches(row.recommended)}
+                  <span class="block text-mute">{mm(row.recommended)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        );
+      })
+    }
+  </table>
+</div>

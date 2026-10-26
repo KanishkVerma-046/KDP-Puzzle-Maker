@@ -10,6 +10,9 @@
  *     <table>…</table>
  *   </div>
  *
+ * In-article ads (`<AdSlot type="in-article" />` in an MDX guide) go between sections,
+ * directly before an h2, never inside an EmbeddedTool.
+ *
  * Components with their own list layout (a diagram's legend) add `not-prose` to their
  * root, which drops the list bullets, indent and spacing inside it.
  */
@@ -45,6 +48,9 @@ const { class: className } = Astro.props;
     line-height: var(--text-heading-md--line-height);
     letter-spacing: var(--text-heading-md--letter-spacing);
     font-weight: var(--text-heading-md--font-weight);
+  }
+  .prose :global(:is(h2, h3)) {
+    scroll-margin-top: calc(var(--spacing) * 6);
   }
   .prose :global(h3) {
     margin-top: calc(var(--spacing) * 8);
@@ -117,6 +123,11 @@ const { class: className } = Astro.props;
     color: var(--color-ink);
   }
 
+  /* An in-article ad between sections gets room on both sides. */
+  .prose > :global(.ad-slot) {
+    margin-block: calc(var(--spacing) * 10);
+  }
+
   .prose :global(hr) {
     margin-block: calc(var(--spacing) * 10);
     border-top: 1px solid var(--color-border);
@@ -146,7 +157,8 @@ const { class: className } = Astro.props;
     font-weight: 500;
     white-space: nowrap;
   }
-  .prose :global(tr:last-child td) {
+  /* The scrolling region draws the outer edge; rows between tbody groups keep theirs. */
+  .prose :global(tbody:last-child tr:last-child :is(th, td)) {
     border-bottom: 0;
   }
   .prose :global(caption) {

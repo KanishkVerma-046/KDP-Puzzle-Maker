@@ -16,6 +16,8 @@ export interface SiteConfig {
    * While null, every <AdSlot> renders nothing and no ad script loads.
    */
   adsensePublisherId: string | null;
+  /** Byline for guides (Article JSON-LD). */
+  author: { type: 'Organization' | 'Person'; name: string; url: string };
 }
 
 export const site: SiteConfig = {
@@ -25,4 +27,6 @@ export const site: SiteConfig = {
   url: 'https://example.com',
   repoUrl: 'https://github.com/KanishkVerma-046/KDP-Puzzle-Maker',
   adsensePublisherId: null,
+  // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
+  author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://example.com' },
 };

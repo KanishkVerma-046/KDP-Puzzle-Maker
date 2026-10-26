@@ -61,3 +61,26 @@ describe('fillKdpValues', () => {
     expect(() => fillKdpValues('{spineTextMinPage}')).toThrow(/Unknown KDP value "spineTextMinPage"/);
   });
 });
+
+describe('KDP_VALUES for the trim sizes and margins guide', () => {
+  it('takes the margins, bleed and trim rules from the data tables', () => {
+    expect(KDP_VALUES).toMatchObject({
+      interiorBleed: '0.125',
+      interiorMinFontSizePt: '7',
+      interiorMinLineWidthPt: '0.75',
+      edgeMarginNoBleed: '0.25',
+      edgeMarginBleed: '0.375',
+      gutterMin: '0.375',
+      gutterMinMaxPages: '150',
+      gutterMax: '0.875',
+      gutterMaxMinPages: '701',
+      recommendedEdgeAllowance: '0.25',
+      recommendedGutterAllowance: '0.125',
+      recommendedEdgeNoBleed: '0.5',
+      recommendedEdgeBleed: '0.625',
+      largeTrimMaxWidth: '6.12',
+      largeTrimMaxHeight: '9',
+      trimCount: String(PAPERBACK_TRIMS.trims.length),
+    });
+  });
+});

@@ -13,6 +13,8 @@ export const SOURCES = {
   cover: 'https://kdp.amazon.com/help/topic/G201953020',
   submission: 'https://kdp.amazon.com/help/topic/G201857950',
   lowContent: 'https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM',
+  /** Printing cost tables: large trims are priced higher. Prices are not stored. */
+  printingCost: 'https://kdp.amazon.com/en_US/help/topic/G201834340',
 } as const;
 
 /** KDP's cover calculator and template generator, linked from the cover help page. */

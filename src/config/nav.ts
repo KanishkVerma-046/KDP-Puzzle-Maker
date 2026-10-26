@@ -61,3 +61,14 @@ export const kdpCalculators: NavLink[] = [
     description: 'Inside and outside margins for your trim size and page count.',
   },
 ];
+
+/**
+ * Every link above, for looking one up by its href (a guide's `related` frontmatter).
+ * Throws on an unknown href, so a typo fails the build.
+ */
+export function navLink(href: string): NavLink {
+  const all = [...puzzleMakers, bookBuilder, kdpCalculatorsHub, ...mainNav, ...footerNav, trimSizesGuide, ...kdpCalculators];
+  const link = all.find((l) => l.href === href);
+  if (!link) throw new Error(`No nav link for "${href}". Add it to src/config/nav.ts first.`);
+  return link;
+}

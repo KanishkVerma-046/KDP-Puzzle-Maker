@@ -27,6 +27,15 @@ export function pageLimitsFor(trim: TrimSize, paper: InkPaperId): PageLimits | n
   return trim.pageLimits[paper];
 }
 
+/**
+ * The page counts KDP prints for a trim with any ink and paper it offers: the lowest
+ * minimum and the highest maximum. For tools that don't ask for the paper (margins).
+ */
+export function pageRangeFor(trim: TrimSize): PageLimits {
+  const limits = Object.values(trim.pageLimits).filter((l) => l !== null);
+  return { min: Math.min(...limits.map((l) => l.min)), max: Math.max(...limits.map((l) => l.max)) };
+}
+
 /** Lower-cased ink/paper label for use mid-sentence ("black ink, white paper"). */
 export function inkPaperPhrase(paper: InkPaperId): string {
   const { label } = getInkPaper(paper);

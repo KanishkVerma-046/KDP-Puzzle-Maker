@@ -1,6 +1,7 @@
 import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
+import { navLink } from '@config/nav';
 import { fillKdpValues } from '@lib/kdp';
 
 /*
@@ -30,4 +31,44 @@ const toolGuides = defineCollection({
   }),
 });
 
-export const collections = { toolGuides };
+/*
+ * Guides (CC BY 4.0), rendered with GuideLayout: one MDX file per guide, named after its
+ * slug. Same frontmatter pattern as tool guides, plus dates and related links. The body
+ * is the article; H2s become the table of contents.
+ */
+const guides = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/guides' }),
+  schema: z.object({
+    /** The H1, and the Article headline. */
+    title: text,
+    /** The <title>, before the site name. */
+    metaTitle: text,
+    /** Meta description: aim for 150–160 characters. */
+    description: text.pipe(z.string().max(160)),
+    /** One or two sentences under the H1 (plain text). */
+    intro: text,
+    /** Answers are trusted HTML; also used for FAQPage JSON-LD. Leave out for no FAQ. */
+    faq: z.array(z.object({ question: text, answer: text })).default([]),
+    /** Hrefs of related tools and guides from src/config/nav.ts, in display order. */
+    related: z
+      .array(z.string())
+      .default([])
+      .superRefine((hrefs, ctx) => {
+        for (const href of hrefs) {
+          try {
+            navLink(href);
+          } catch (error) {
+            ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          }
+        }
+      }),
+    /** YYYY-MM-DD. */
+    published: z.coerce.date(),
+    /** YYYY-MM-DD, shown as "Last updated". */
+    updated: z.coerce.date(),
+    /** True once the owner has edited the copy (needed before applying for AdSense). */
+    reviewed: z.boolean(),
+  }),
+});
+
+export const collections = { toolGuides, guides };

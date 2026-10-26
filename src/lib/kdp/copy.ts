@@ -1,4 +1,5 @@
-import { BARCODE, COVER, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { MARGIN_ALLOWANCES } from './margins';
 import { getInkPaper } from './trims';
 
 /**
@@ -7,6 +8,7 @@ import { getInkPaper } from './trims';
  * answers uses `{spineTextMinPages}` tokens, filled by `fillKdpValues`.
  */
 const limits = PAPERBACK_TRIMS.trims.flatMap((trim) => Object.values(trim.pageLimits)).filter((l) => l !== null);
+const { bands } = GUTTER_BANDS;
 const factor = (id: Parameters<typeof getInkPaper>[0]) => String(getInkPaper(id).spinePerPage);
 
 export const KDP_VALUES = {
@@ -27,6 +29,22 @@ export const KDP_VALUES = {
   coverRecommendedFileMb: String(COVER.recommendedFileMb),
   barcodeWidth: String(BARCODE.width),
   barcodeHeight: String(BARCODE.height),
+  interiorBleed: String(INTERIOR.bleed),
+  interiorMinFontSizePt: String(INTERIOR.minFontSizePt),
+  interiorMinLineWidthPt: String(INTERIOR.minLineWidthPt),
+  edgeMarginNoBleed: String(EDGE_MARGINS.noBleed),
+  edgeMarginBleed: String(EDGE_MARGINS.bleed),
+  gutterMin: String(bands[0].gutter),
+  gutterMinMaxPages: String(bands[0].maxPages),
+  gutterMax: String(bands.at(-1)!.gutter),
+  gutterMaxMinPages: String(bands.at(-1)!.minPages),
+  recommendedEdgeAllowance: String(MARGIN_ALLOWANCES.edge),
+  recommendedGutterAllowance: String(MARGIN_ALLOWANCES.gutter),
+  recommendedEdgeNoBleed: String(EDGE_MARGINS.noBleed + MARGIN_ALLOWANCES.edge),
+  recommendedEdgeBleed: String(EDGE_MARGINS.bleed + MARGIN_ALLOWANCES.edge),
+  largeTrimMaxWidth: String(LARGE_TRIM.maxRegularWidth),
+  largeTrimMaxHeight: String(LARGE_TRIM.maxRegularHeight),
+  trimCount: String(PAPERBACK_TRIMS.trims.length),
   minPages: String(Math.min(...limits.map((l) => l.min))),
   maxPages: String(Math.max(...limits.map((l) => l.max))),
   verifiedOn: new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(VERIFIED_ON)),

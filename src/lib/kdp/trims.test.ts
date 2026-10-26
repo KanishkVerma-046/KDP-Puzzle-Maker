@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrimSize } from './data';
-import { getInkPaper, getTrim, normalizePageCount, pageLimitsFor } from './trims';
+import { getInkPaper, getTrim, normalizePageCount, pageLimitsFor, pageRangeFor } from './trims';
 
 const sixByNine = getTrim('6x9');
 
@@ -74,5 +74,15 @@ describe('normalizePageCount()', () => {
   it('throws on a count that is not a whole number', () => {
     expect(() => normalizePageCount(100.5, sixByNine, 'black-white')).toThrow(/whole number/);
     expect(() => normalizePageCount(Number.NaN, sixByNine, 'black-white')).toThrow(/whole number/);
+  });
+});
+
+describe('pageRangeFor()', () => {
+  it('spans the lowest minimum and the highest maximum over the ink and paper types KDP offers', () => {
+    expect(pageRangeFor(getTrim('6x9'))).toEqual({ min: 24, max: 828 });
+    // Standard colour allows 600 on 8.5 × 11, more than white (590) or cream (550).
+    expect(pageRangeFor(getTrim('8.5x11'))).toEqual({ min: 24, max: 600 });
+    // No standard colour on A4.
+    expect(pageRangeFor(getTrim('8.27x11.69'))).toEqual({ min: 24, max: 780 });
   });
 });

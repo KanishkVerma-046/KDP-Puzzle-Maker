@@ -50,14 +50,13 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
   2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4 + satteri 0.10 (Astro 7's Markdown
   processor); dev: @testing-library/preact 3.2, happy-dom 21. Geist/Geist Mono woff2 in
   `src/assets/fonts/` (Fonts API, local provider). No linter yet. Planned: pdf-lib (T10).
-- Browser floor = Tailwind 4's: Safari 16.4+, Chrome 111+, Firefox 128+. Don't use CSS or
-  JS that needs newer browsers without a fallback.
+- Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+); newer CSS/JS needs a fallback.
 
 ## Commands
 
-`npm run dev` (agents: `npx astro dev --background`, stop with `astro dev stop`),
-`npm run check` (astro check), `npm test` (vitest run), `npm run build` (to `dist/`).
-CI (`.github/workflows/ci.yml`): `npm ci`, check, test, build on every push and PR.
+`npm run dev` (agents: `npx astro dev --background`, stop: `astro dev stop`), `npm run check`,
+`npm test`, `npm run build` (to `dist/`). CI (`.github/workflows/ci.yml`): `npm ci`, check,
+test, build on every push and PR.
 
 ## Folder map
 
@@ -71,12 +70,12 @@ src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: S
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
 src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose, RelatedTools
+src/components/guides/  EmbeddedTool, TableOfContents, guide-only build-time tables
 src/components/tools/   <tool>/: islands, state.ts, build-time tables; shared/: book state, fields
 src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
 src/components/styleguide/  style guide specimens and the ProgressDemo island
 src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
-src/layouts/BaseLayout.astro  HTML shell: meta/OG/canonical, fonts, theme script, skip link
-src/layouts/ToolLayout.astro  every tool page: named slots, fixed order, ad rules built in
+src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
 src/pages/              routes
 src/content/            tool-guides/<slug>.mdx, guides/ (CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
@@ -92,12 +91,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Skills and MCP usage
 
-Project skills: `.agents/skills/` (vendored), junctioned into `.claude/skills/` (gitignored;
-setup in CONTRIBUTING.md).
-
-- Tailwind: `tailwind-4-docs` (re-sync its snapshot if > 1 week old). Start of any UI task:
-  `frontend-design`, `impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`.
-  Before marking UI done: `web-design-guidelines` review of changed UI files; fix findings.
+- Tailwind: `tailwind-4-docs` (re-sync if > 1 week old). Start of any UI task: `frontend-design`,
+  `impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`. Before marking UI done:
+  `web-design-guidelines` review of changed UI files; fix findings.
 - Engine/library work: `superpowers:test-driven-development`. Bugs: `systematic-debugging`;
   before claiming done: `verification-before-completion`. Reviews: `code-review`, `simplify`.
   PDF checks (T10, T15): `anthropic-skills:pdf`.
@@ -105,8 +101,7 @@ setup in CONTRIBUTING.md).
   lighthouse installed in the scratchpad (never the project) against `astro preview`.
 
 MCP: `astro-docs` (mandatory for Astro APIs), `claude-in-chrome`, `ide`; not Claude Docs or
-Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIGN.md and
-`docs/product-plan.md` instead.
+Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/product-plan.md`.
 
 ## Conventions
 
@@ -133,11 +128,10 @@ Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIG
 
 ## Task checklist
 
-- [x] T1–T6 foundation, RNG, engines, worker · T7 KDP rules · T8 shell, home, 404 · T8b UI
-  components, FAQ, Prose, ToolLayout, /styleguide · T9 spine, T9b cover size calculators
-- [ ] **T9c ← current**: /kdp-trim-sizes guide with an embedded margin and gutter calculator,
-  the page count planner (placed where the keyword map says; if it lists no slug, propose
-  one), and the /kdp-calculators hub.
+- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit, ToolLayout · T9 spine,
+  T9b cover calculators · T9c GuideLayout + /kdp-trim-sizes guide with margin calculator
+- [ ] **T9d ← current**: /kdp-calculators hub with the page count planner as an embedded island
+  (no standalone page).
 - [ ] T10 PDF writer (pdf-lib, font embedding, vector grid drawing)
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
@@ -148,21 +142,21 @@ Google Drive. No PRODUCT.md: design skills that ask for it read CLAUDE.md, DESIG
 
 `DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA
 pills, 6px controls, buttons 32/40/48px + 44px touch areas, status never by colour alone, no
-eyebrows, no third-party brand names. Tokens in `global.css` `@theme` (Tailwind defaults
-removed); use token utilities, never raw hex, no `dark:` (tokens switch themselves).
-`data-theme` on `<html>` forces a theme. Print: `.no-print`, `.print-only`. Utilities:
-`page-gutter`, `touch-target`, `focus-ring`, `mesh-gradient` (hero), `progress-stripes`.
+eyebrows, no third-party logos (factual name mentions like Canva are fine, never as
+endorsement). Tokens in `global.css` `@theme` (Tailwind defaults removed); token utilities
+only, never raw hex, no `dark:` (tokens switch themselves); `data-theme` on `<html>` forces
+a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-target`,
+`focus-ring`, `mesh-gradient` (hero), `progress-stripes`.
 
 ## UI components
 
-- `/styleguide` shows every component in every state (noindex, out of the sitemap).
-- Tools are Preact islands with `@preact/signals` state. Anything usable in a tool lives
-  once in `src/components/ui` (zero JS on static pages); page-level pieces stay `.astro`.
+- `/styleguide` shows every component in every state (noindex, not in the sitemap). Tools
+  are Preact islands with `@preact/signals` state; anything usable in a tool lives once in
+  `src/components/ui` (zero JS on static pages); page-level pieces stay `.astro`.
 - ids are explicit props (no `useId`). Field wires its control through context, so a
   Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
-- Status: icon + words, never colour alone. ProgressBar takes onProgress's value as is.
 
-## Tool pages (pattern from T9 and T9b; copy it for T9c–T13)
+## Tool pages (pattern from T9 and T9b; copy it for T10–T13)
 
 - Page `src/pages/<slug>.astro` (slug from keyword map, in `nav.ts`) fills ToolLayout's slots;
   actions are md pills, primary first (calculators skip the slot); no ads in the tool.
@@ -170,13 +164,20 @@ removed); use token utilities, never raw hex, no `dark:` (tokens switch themselv
   description, intro, faq, reviewed; the body is the guide. No KDP number typed by hand:
   MDX imports from `@lib/kdp` (`KDP_VALUES`), frontmatter uses `{name}` tokens.
 - Logic in `src/lib/tools/<tool>.ts` (pure, tested): URL parse/serialize (invalid → default
-  quietly), validation messages naming the limits, formatting, copy summary. Book settings
-  (trim, pages, paper, units) reuse `book.ts`, `createBookState` and `BookFields`.
+  quietly), validation messages naming the limits, formatting, copy summary. State builds
+  on `createCalculatorState`; book settings reuse `book.ts`, `createBookState`, `BookFields`.
 - Islands in `src/components/tools/<tool>/` (settings + result, `client:load`) share
   `state.ts` signals; replaceState URL sync after the first change; errors after a typing
   pause or blur; a polite sr-only status reads a short result.
 - No-JS: a `<noscript>` note plus a build-time table in the guide. JSON-LD: WebApplication
   (price 0) on the page; breadcrumbs and FAQ add their own.
+
+## Guides (GuideLayout, from T9c)
+
+- `src/content/guides/<slug>.mdx` (tool-guide frontmatter + `published`, `updated`, `related`
+  nav hrefs); the page passes entry + breadcrumbs to `GuideLayout`. H2s make the contents;
+  fixed anchor: `## Heading \{#id}`. Tools sit in `EmbeddedTool` (one island with settings and
+  result, `client:visible`, prefixed URL params); in-article ads only before an h2.
 
 ## Pending decisions
 
@@ -194,7 +195,6 @@ removed); use token utilities, never raw hex, no `dark:` (tokens switch themselv
 - `.agents/skills/tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (local
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
 - nvm-windows `nvm use` switches Node globally on this machine.
-- Tests that render Astro components use the `node` environment (see `components.test.ts`).
 - `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
 - Git Bash rewrites `/path` arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
 - Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.

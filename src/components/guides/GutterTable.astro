@@ -1,0 +1,45 @@
+---
+import { GUTTER_BANDS, MARGIN_ALLOWANCES } from '@lib/kdp';
+import { formatWidth } from '@lib/tools/book';
+
+/**
+ * KDP's gutter (inside margin) by page count, from GUTTER_BANDS, with the recommended
+ * gutter beside it. Static HTML for the trim sizes guide's margins section.
+ */
+const inches = (value: number) => formatWidth(value, 'in');
+---
+
+<div class="table-scroll" role="region" aria-label="KDP gutter by page count" tabindex="0">
+  <table>
+    <caption>
+      Inside margin (gutter) by page count. The recommended gutter adds {formatWidth(MARGIN_ALLOWANCES.gutter, 'in')} to
+      KDP's minimum.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Page count</th>
+        <th scope="col">KDP minimum</th>
+        <th scope="col">Recommended</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        GUTTER_BANDS.bands.map((band) => (
+          <tr>
+            <th scope="row">
+              {band.minPages}–{band.maxPages}
+            </th>
+            <td>
+              {inches(band.gutter)}
+              <span class="block text-mute">{formatWidth(band.gutter, 'mm')}</span>
+            </td>
+            <td>
+              {inches(band.gutter + MARGIN_ALLOWANCES.gutter)}
+              <span class="block text-mute">{formatWidth(band.gutter + MARGIN_ALLOWANCES.gutter, 'mm')}</span>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

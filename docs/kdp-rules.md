@@ -11,6 +11,7 @@ Sources:
 - [C] Create a paperback cover: https://kdp.amazon.com/help/topic/G201953020
 - [S] Paperback submission guidelines: https://kdp.amazon.com/help/topic/G201857950
 - [L] Low-content books: https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM
+- [P] Printing cost: https://kdp.amazon.com/en_US/help/topic/G201834340
 
 If a value can't be re-verified, keep it, set `verified: false` on its table in
 `data.ts` and mark it "unverified" here. All values below were verified.
@@ -61,7 +62,9 @@ The allowances live in `MARGIN_ALLOWANCES` in `src/lib/kdp/margins.ts`. They abs
 
 ## Paperback trim sizes and page limits (kdp.amazon.com) [M] [S]
 
-Large trim: wider than 6.12" or taller than 9" (different print cost). Custom paperback
+Large trim: wider than 6.12" or taller than 9" (different print cost [M]; the printing cost
+tables price large trims higher, for black ink both below and above 110 pages [P]; prices
+themselves are not stored). Custom paperback
 trims are allowed (width 4–8.5", height 6–11.69") but not supported by this app yet [T].
 
 | Trim (w × h) | Large | Black, white | Black, cream | Black, groundwood | Standard colour | Premium colour |

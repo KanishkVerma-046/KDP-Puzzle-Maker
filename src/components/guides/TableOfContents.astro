@@ -1,0 +1,64 @@
+---
+import Icon from '@components/ui/Icon';
+
+/**
+ * A guide's table of contents: links to its H2s. `collapsible` is the phone and tablet
+ * version, a closed <details> under the intro; the other is the list for the sidebar.
+ * Plain links and <details>, so both work without JavaScript.
+ */
+export interface TocItem {
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  items: TocItem[];
+  collapsible?: boolean;
+  class?: string;
+}
+
+const { items, collapsible = false, class: className } = Astro.props;
+const link =
+  'block py-1.5 text-body-md text-body transition-colors duration-(--duration-fast) ease-out hover:text-ink hover:underline';
+---
+
+{
+  collapsible ? (
+    <details class:list={['group rounded-md border border-border bg-surface', className]}>
+      <summary class="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 px-4 text-label-sm text-ink">
+        On this page
+        <Icon
+          name="chevronDown"
+          size={18}
+          class="shrink-0 text-mute transition-transform duration-(--duration-fast) ease-out group-open:rotate-180"
+        />
+      </summary>
+      <nav aria-label="On this page" class="border-t border-border px-4 py-2">
+        <ol>
+          {items.map((item) => (
+            <li>
+              <a href={`#${item.slug}`} class={link}>
+                {item.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  ) : (
+    <nav aria-labelledby="toc-title" class={className}>
+      <p id="toc-title" class="text-label-sm text-ink">
+        On this page
+      </p>
+      <ol class="mt-2 border-l border-border">
+        {items.map((item) => (
+          <li>
+            <a href={`#${item.slug}`} class:list={[link, '-ml-px border-l border-transparent pl-4 hover:border-ink']}>
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

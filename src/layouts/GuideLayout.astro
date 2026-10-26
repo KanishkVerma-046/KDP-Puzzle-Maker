@@ -1,0 +1,112 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import AdSlot from '@components/AdSlot.astro';
+import Breadcrumbs, { type Crumb } from '@components/Breadcrumbs.astro';
+import FAQ from '@components/FAQ.astro';
+import TableOfContents, { type TocItem } from '@components/guides/TableOfContents.astro';
+import Prose from '@components/Prose.astro';
+import RelatedTools from '@components/RelatedTools.astro';
+import { navLink } from '@config/nav';
+import { routePath } from '@config/routes';
+import { site } from '@config/site';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+/**
+ * The page structure every guide uses. Pages pass a `guides` entry and the breadcrumb
+ * trail; everything else comes from the entry (src/content/guides/<slug>.mdx).
+ *
+ * Order: breadcrumbs, H1, intro, "Last updated", table of contents (a closed <details>
+ * below 1280px; from 1280px a sticky list in the sidebar, above the sidebar ad), the
+ * guide in Prose, related tools and guides, FAQ. The contents list the MDX's H2s, then
+ * the related and FAQ sections.
+ *
+ * Inside the MDX: tools go in an EmbeddedTool card (one island holding settings and
+ * result); in-article ads (`<AdSlot type="in-article" />`) go between sections only,
+ * directly before an h2. EmbeddedTool hides any ad inside it.
+ *
+ * JSON-LD: Article (headline, dates, author from site.ts), plus BreadcrumbList and
+ * FAQPage (when the guide has FAQs) from their components.
+ */
+interface Props {
+  entry: CollectionEntry<'guides'>;
+  /** Trail below Home, ending with this page. */
+  breadcrumbs: Crumb[];
+}
+
+const { entry, breadcrumbs } = Astro.props;
+const { Content, headings } = await render(entry);
+const { title, metaTitle, description, intro, faq, related, published, updated } = entry.data;
+const links = related.map(navLink);
+const url = new URL(routePath(Astro.url.pathname), Astro.site).href;
+
+const toc: TocItem[] = [
+  ...headings.filter((heading) => heading.depth === 2).map(({ slug, text }) => ({ slug, text })),
+  ...(links.length > 0 ? [{ slug: 'related-title', text: 'Related tools and guides' }] : []),
+  ...(faq.length > 0 ? [{ slug: 'faq-title', text: 'Frequently asked questions' }] : []),
+];
+
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  url,
+  mainEntityOfPage: url,
+  datePublished: isoDate(published),
+  dateModified: isoDate(updated),
+  inLanguage: 'en',
+  author: { '@type': site.author.type, name: site.author.name, url: site.author.url },
+  publisher: { '@type': 'Organization', name: site.name, url: site.url },
+  isAccessibleForFree: true,
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+};
+---
+
+<BaseLayout title={metaTitle} description={description} jsonLd={jsonLd} article={{ published, modified: updated }}>
+  <div class="page-gutter pt-6 pb-20 sm:pt-8">
+    <div class="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <article class="flex min-w-0 flex-col">
+        <header class="max-w-reading">
+          <Breadcrumbs items={breadcrumbs} />
+          <h1 class="mt-6 text-heading-lg">{title}</h1>
+          <p class="mt-3 text-body-lg text-body">{intro}</p>
+          <p class="mt-4 text-body-md text-mute">
+            Last updated <time datetime={isoDate(updated)}>{longDate.format(updated)}</time>
+          </p>
+        </header>
+
+        <TableOfContents items={toc} collapsible class="mt-8 max-w-reading xl:hidden" />
+
+        <div class="mt-10 flex flex-col gap-16">
+          <Prose>
+            <Content />
+          </Prose>
+          {
+            links.length > 0 && (
+              <section aria-labelledby="related-title">
+                <h2 id="related-title" class="scroll-mt-6 text-heading-lg">
+                  Related tools and guides
+                </h2>
+                <div class="mt-6">
+                  <RelatedTools links={links} />
+                </div>
+              </section>
+            )
+          }
+          {faq.length > 0 && <FAQ items={faq} />}
+        </div>
+      </article>
+
+      <div class="hidden flex-col gap-12 xl:flex">
+        {/* The contents stay in view down the guide; the ad sits below them, never under them. */}
+        <div class="flex-1">
+          <TableOfContents items={toc} class="sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto" />
+        </div>
+        <AdSlot type="sidebar" />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

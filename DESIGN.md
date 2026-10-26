@@ -580,4 +580,4 @@ Printed pages carry content only: the header, footer, navigation, ads, theme tog
 - Don't set body copy in pure black (`#000000`) — the ink is #171717 and body steps to `{colors.body}`.
 - Don't add a second decorative system — the mesh gradient is the only flourish; everything else is ink on white.
 - Don't loosen the display tracking — large Geist headings carry tight negative letter-spacing by design.
-- Don't use any third-party brand's name, logo or wordmark in the UI.
+- Don't use any third-party logo or wordmark, and never word a mention as an endorsement or partnership. Naming a third-party tool as a plain fact ("Canva and other design apps work in pixels") is fine in guide copy and helper notes.

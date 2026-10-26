@@ -1,0 +1,49 @@
+---
+import { PAPERBACK_TRIMS, pageLimitsFor } from '@lib/kdp';
+import { formatWidth } from '@lib/tools/book';
+
+/**
+ * Every KDP paperback trim size, built at build time from @lib/kdp: inches and mm,
+ * whether it is a large trim, and the most pages KDP prints on white and cream paper.
+ * Static HTML, so it reads with JavaScript off. Used in the trim sizes guide.
+ */
+const mm = (inches: number) => formatWidth(inches, 'mm').replace(/ mm$/, '');
+const rows = PAPERBACK_TRIMS.trims.map((trim) => ({
+  trim,
+  mm: `${mm(trim.width)} × ${mm(trim.height)} mm`,
+  white: pageLimitsFor(trim, 'black-white')?.max,
+  cream: pageLimitsFor(trim, 'black-cream')?.max,
+}));
+---
+
+<div class="table-scroll" role="region" aria-label="KDP paperback trim sizes" tabindex="0">
+  <table>
+    <caption>
+      All {rows.length} KDP paperback trim sizes, width × height. Max pages are for black ink on white or cream
+      paper; every trim starts at the same minimum.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Trim size</th>
+        <th scope="col">Large trim</th>
+        <th scope="col">Max pages, white</th>
+        <th scope="col">Max pages, cream</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {row.trim.label}
+              <span class="block font-normal text-mute">{row.mm}</span>
+            </th>
+            <td>{row.trim.large ? 'Yes' : 'No'}</td>
+            <td>{row.white}</td>
+            <td>{row.cream}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

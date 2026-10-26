@@ -1,4 +1,4 @@
-import type { TrimSize } from './data';
+import type { GutterBand, TrimSize } from './data';
 import { EDGE_MARGINS, GUTTER_BANDS, INTERIOR } from './data';
 import { assertWholePageCount } from './trims';
 import { inToPt } from './units';
@@ -24,17 +24,28 @@ export type MarginProfile = 'minimum' | 'recommended';
  */
 export const MARGIN_ALLOWANCES = { edge: 0.25, gutter: 0.125 } as const;
 
-/** KDP's minimum inside margin (gutter) for a page count. */
-export function gutterFor(pageCount: number): number {
+/** KDP's gutter band for a page count: the page range and its minimum inside margin. */
+export function gutterBand(pageCount: number): GutterBand {
   assertWholePageCount(pageCount);
-  const band = GUTTER_BANDS.bands.find((b) => pageCount >= b.minPages && pageCount <= b.maxPages);
+  const { bands } = GUTTER_BANDS;
+  const band = bands.find((b) => pageCount >= b.minPages && pageCount <= b.maxPages);
   if (!band) {
-    const { bands } = GUTTER_BANDS;
     throw new Error(
       `No KDP gutter for ${pageCount} pages: KDP gutters cover ${bands[0].minPages}–${bands.at(-1)!.maxPages} pages.`,
     );
   }
-  return band.gutter;
+  return band;
+}
+
+/** The band after this page count's, where the gutter next grows; null in the last band. */
+export function nextGutterBand(pageCount: number): GutterBand | null {
+  const { bands } = GUTTER_BANDS;
+  return bands[bands.indexOf(gutterBand(pageCount)) + 1] ?? null;
+}
+
+/** KDP's minimum inside margin (gutter) for a page count. */
+export function gutterFor(pageCount: number): number {
+  return gutterBand(pageCount).gutter;
 }
 
 /** KDP's minimum top, bottom and outside margin. */

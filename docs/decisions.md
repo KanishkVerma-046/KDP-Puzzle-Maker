@@ -280,3 +280,64 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - "Canva" appears in the result's pixel note and the guide although DESIGN.md keeps
     third-party brand names out of the UI: the owner asked for a note for Canva users. It is
     a plain mention, no logo or styling.
+- Owner decisions after T9b:
+  - Brand names: factual mentions of third-party tools (e.g. Canva) are fine in guide copy
+    and helper notes. Never third-party logos, and never worded as an endorsement or
+    partnership. DESIGN.md and CLAUDE.md say this; supersedes the T9b Canva note above.
+  - Page count planner: no standalone page. It is an island in the /kdp-calculators hub
+    ("KDP page count calculator" searches are mostly word-count estimates for novels).
+  - T9c split: T9c is GuideLayout and the /kdp-trim-sizes guide with the embedded margin
+    and gutter calculator; T9d (new) is the /kdp-calculators hub with the page count planner.
+- GuideLayout (T9c):
+  - Guides are a content collection, `guides` (`src/content/guides/*.mdx`): the tool-guide
+    frontmatter (title, metaTitle, description, intro, faq, reviewed) plus `published`,
+    `updated` and `related` (hrefs from nav.ts, checked by `navLink()` at build time). FAQ
+    is optional. A page passes the entry and its breadcrumbs; GuideLayout renders the rest.
+  - Order: breadcrumbs, H1, intro, "Last updated", contents, prose, related, FAQ. Contents
+    list the MDX's H2s plus the related and FAQ sections. Below 1280px they are a closed
+    <details>; from 1280px a sticky list in the sidebar. The sidebar ad sits at the foot of
+    the sidebar column, after the contents' sticky area ends, so the sticky contents never
+    scroll over it (an ad sliding under them would be hidden). No scrollspy: guides stay
+    script-free outside tools.
+  - Fixed anchors: a hast plugin, `headingAnchor`, turns a trailing `{#id}` (escaped
+    `\{#id}` in MDX) into the heading's id before Astro's heading ids run, so
+    `/kdp-trim-sizes#margins` survives copy edits and the contents use the same id.
+  - EmbeddedTool: a framed card (h3 title) in the prose holding one island with settings
+    and result together, so nothing can sit between them; it hides any `.ad-slot` inside.
+    In-article ads go in the MDX between sections, directly before an h2.
+  - JSON-LD: Article (headline, description, dates, author and publisher from site.ts,
+    CC BY 4.0 licence); BreadcrumbList and FAQPage from their components. BaseLayout's new
+    `article` prop sets og:type article with published and modified times. `site.author`
+    is a placeholder Organization until the brand is chosen.
+  - Prose: h2/h3 get scroll-margin-top; in-article ads get 40px either side; the last row's
+    bottom border is dropped only in the last tbody (it was dropped in every tbody, and only
+    on td, which left stray lines under row headers and broke group separators).
+- Margin and gutter calculator (T9c):
+  - One island, `MarginCalculator`, `client:visible` with a 400px root margin: it sits
+    mid-guide, so no JS loads until the reader nears it (26 KB gzip once loaded).
+  - URL parameters carry a `margin-` prefix (`margin-trim`, `margin-pages`, `margin-bleed=on`,
+    `margin-profile=minimum`, `margin-units=mm`) and the writer keeps the page's other
+    parameters and the hash.
+  - There is no paper setting, so the page count is checked against `pageRangeFor(trim)`:
+    the lowest minimum and highest maximum over every ink and paper for that trim, with a
+    hint saying the exact limit depends on the paper. Odd counts round up to even first.
+  - Results: both profiles side by side (chosen column shaded, plus a check and the word
+    "Selected"), the live area with where it starts on right-hand and left-hand pages, the
+    gutter band and where it next grows (`nextGutterBand`; at the chosen profile's gutter;
+    none when the trim's maximum is below the next band), the PDF page size, Copy result.
+  - Spread diagram: geometry in `src/lib/tools/spread-diagram.ts`, tested against
+    `contentBox()`; left-hand page then right-hand page from their own PDF origins, shaded
+    gutters at the fold, dashed live areas, hatched bleed on the outside edges. Compact
+    (320) and full (640) viewBoxes switched by container query, as on the cover diagram;
+    height capped so square trims don't fill the screen.
+  - Shared state: `createCalculatorState` (settings as one signal, outcome, typing pause,
+    announcement, URL sync with `parse`/`search(settings, current)`); `createBookState` is
+    now a thin wrapper with the same API. `TrimField`, `UnitsField` and the new
+    `PageCountField` take only the signals they use.
+  - New calculator copy uses curly apostrophes; the spine and cover calculators still use
+    straight ones in their TSX strings (follow-up, not changed here).
+- KDP rules (T9c): `gutterBand`, `nextGutterBand` and `pageRangeFor` added. Large trims cost
+  more to print: the margins page says they "have different printing costs", and the
+  printing cost page (`SOURCES.printingCost`, checked 2026-10-26) prices them higher for
+  black ink both below and above 110 pages. The guide says that and no prices; none are
+  stored. A "new trim size means a new edition" FAQ was dropped: no KDP page confirmed it.

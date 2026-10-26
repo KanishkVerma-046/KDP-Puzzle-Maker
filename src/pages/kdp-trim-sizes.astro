@@ -1,0 +1,20 @@
+---
+import { getEntry } from 'astro:content';
+import { trimSizesGuide } from '@config/nav';
+import GuideLayout from '@layouts/GuideLayout.astro';
+
+/*
+ * The KDP trim sizes guide, with the margin and gutter calculator in its #margins
+ * section. Copy, tables and the calculator live in src/content/guides/kdp-trim-sizes.mdx.
+ */
+const guide = await getEntry('guides', 'kdp-trim-sizes');
+if (!guide) throw new Error('Missing guide: src/content/guides/kdp-trim-sizes.mdx');
+---
+
+<GuideLayout
+  entry={guide}
+  breadcrumbs={[
+    { label: 'Guides', href: '/guides' },
+    { label: 'KDP trim sizes', href: trimSizesGuide.href },
+  ]}
+/>

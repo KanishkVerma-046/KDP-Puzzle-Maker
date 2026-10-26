@@ -18,6 +18,8 @@ interface Props {
   noindex?: boolean;
   /** Structured data for this page, rendered as JSON-LD in <head>. */
   jsonLd?: object | object[];
+  /** Open Graph type: guides are articles, with their dates. */
+  article?: { published: Date; modified: Date };
 }
 
 const {
@@ -26,6 +28,7 @@ const {
   canonicalPath = routePath(Astro.url.pathname),
   noindex = false,
   jsonLd,
+  article,
 } = Astro.props;
 
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
@@ -50,7 +53,15 @@ const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {
+      article && (
+        <>
+          <meta property="article:published_time" content={article.published.toISOString()} />
+          <meta property="article:modified_time" content={article.modified.toISOString()} />
+        </>
+      )
+    }
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

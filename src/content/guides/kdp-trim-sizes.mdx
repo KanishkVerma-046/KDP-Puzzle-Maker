@@ -1,0 +1,213 @@
+---
+title: KDP trim sizes and margins
+metaTitle: KDP Trim Sizes and Book Sizes, with a Margin Calculator
+description: All {trimCount} KDP paperback trim sizes in inches and mm with page limits, plus a free margin and gutter calculator for your page count and bleed.
+intro: KDP prints paperbacks in {trimCount} trim sizes. Here is every one with its page limits, the best sizes for puzzle books, and how KDP's margins and gutter work, with a calculator for your own book.
+published: 2026-10-26
+updated: 2026-10-26
+reviewed: false
+related:
+  - /kdp-spine-calculator
+  - /kdp-cover-calculator
+  - /book-builder
+faq:
+  - question: Which KDP trim size should I use for a puzzle book?
+    answer: >-
+      <p>6 × 9 in suits most adult puzzle collections, and it is the largest
+      regular trim, so it costs less to print than the large trims. For large print
+      puzzle books, 8.5 × 11 in gives the most room. The table above lists all {trimCount}.</p>
+  - question: What margins does KDP require?
+    answer: >-
+      <p>The top, bottom and outside margins must be at least {edgeMarginNoBleed} in without
+      bleed and {edgeMarginBleed} in with bleed. The inside margin, or gutter, depends on the
+      page count: {gutterMin} in up to {gutterMinMaxPages} pages, rising in steps to
+      {gutterMax} in from {gutterMaxMinPages} pages.</p>
+  - question: What is the gutter in a KDP book?
+    answer: >-
+      <p>The gutter is the inside margin, on the edge of each page that is bound into the spine.
+      Thicker books curve more at the spine, so KDP asks for a wider gutter as the page count
+      grows. Keep puzzles and text out of it, or they disappear into the fold.</p>
+  - question: Do I need bleed for a puzzle book interior?
+    answer: >-
+      <p>Usually not. KDP only needs bleed when images, backgrounds or illustrations reach the
+      edge of the page. Puzzles, word lists and answers sit inside the margins, so a puzzle
+      interior can use the trim size as its page size and the smaller {edgeMarginNoBleed} in
+      margins.</p>
+  - question: What page size should my PDF be?
+    answer: >-
+      <p>Without bleed, exactly the trim size: 6 × 9 in for a 6 × 9 in book. With bleed, add
+      {interiorBleed} in to the width and twice that to the height, so a 6 × 9 in book becomes
+      6.125 × 9.25 in.</p>
+  - question: Are odd pages on the left or the right?
+    answer: >-
+      <p>On the right. Page 1 is a right-hand page, so every odd page has its gutter on the left
+      edge and every even page has it on the right. Mirror your margins, or turn on mirrored or
+      facing pages in your layout app.</p>
+  - question: What is a large trim size on KDP?
+    answer: >-
+      <p>Any trim wider than {largeTrimMaxWidth} in or taller than {largeTrimMaxHeight} in, such
+      as 8 × 10 in and 8.5 × 11 in. KDP prices large trims higher in its printing cost tables, so
+      the same page count costs more to print, which lowers your royalty at the same list
+      price.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import EmbeddedTool from '@components/guides/EmbeddedTool.astro';
+import GutterTable from '@components/guides/GutterTable.astro';
+import TrimSizeTable from '@components/guides/TrimSizeTable.astro';
+import LiveAreaTable from '@components/tools/margins/LiveAreaTable.astro';
+import MarginCalculator from '@components/tools/margins/MarginCalculator';
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import { getTrim, KDP_VALUES as kdp, pageLimitsFor, SOURCES } from '@lib/kdp';
+
+export const [spineCalculator, coverCalculator] = kdpCalculators;
+export const maxPages = (id, paper) => pageLimitsFor(getTrim(id), paper).max;
+
+## What trim size means
+
+The trim size is the size of the finished book: the width and height of each page after the
+printer cuts it. A 6 × 9 in paperback has pages 6 in wide and 9 in tall. You choose it when you
+set up the paperback on KDP, and your interior PDF and your cover are both made to fit it.
+
+To choose one, start from what goes on the page. A puzzle book needs room for the grid at a size
+people can solve, the clue list or word list, and a clear page number, all inside the margins.
+Then think about the reader: larger pages suit large print and children's books, smaller ones are
+easier to carry. Last, check the page limit, because larger trims hold fewer pages, and the print
+cost: KDP treats any trim wider than {kdp.largeTrimMaxWidth} in or taller than {kdp.largeTrimMaxHeight} in
+as a large trim, and its printing cost tables price large trims higher.
+
+## Every KDP paperback trim size
+
+KDP offers these {kdp.trimCount} standard sizes for paperbacks. The page limits are for black ink;
+colour ink has its own limits, and every size needs at least {kdp.minPages} pages.
+
+<TrimSizeTable />
+
+<AdSlot type="in-article" />
+
+## Best trim sizes for puzzle books
+
+Four sizes cover most puzzle books. All of them work with the book builder.
+
+**8.5 × 11 in, for large print.** The size of a US letter sheet, with room for a big grid and
+large type on one page, so it is the usual choice for large print word search and sudoku books
+for older readers. It is a large trim, and it holds at most {maxPages('8.5x11', 'black-white')} pages
+on white paper and {maxPages('8.5x11', 'black-cream')} on cream, which is plenty for a puzzle book.
+
+**8 × 10 in, for children's activity books.** A little smaller than letter size, still with space
+for big mazes, large word search letters and room to draw. It is also a large trim.
+
+**6 × 9 in, for standard collections.** A regular trim, so it costs less to print than the two
+above, and a common size for adult puzzle collections. A 15 × 15 word search or one sudoku
+grid per page fits comfortably.
+
+**5 × 8 in, for pocket and travel books.** Small enough for a bag or a coat pocket, which suits
+travel sudoku and quick puzzles. Keep grids simple: at this size, a dense 20 × 20 word search gets
+cramped.
+
+## KDP margins and gutter \{#margins}
+
+Margins keep everything that matters away from the edges the printer cuts and the edge the binding
+swallows. KDP measures every margin from the edge of the PDF page.
+
+### The gutter grows with the page count
+
+The inside margin, called the gutter, sits on the edge of each page that is glued into the spine.
+A thicker book curves more at the spine, so KDP asks for a wider gutter as the page count grows:
+
+<GutterTable />
+
+The page count is the number KDP prints, after it rounds an odd count up to even. At a band edge,
+plan ahead: a 148-page book that gains a few pages of answers moves into the next band and needs
+the wider gutter.
+
+### Outside, top and bottom margins
+
+The other three margins are the same for every page count: at least {kdp.edgeMarginNoBleed} in
+without bleed and {kdp.edgeMarginBleed} in with bleed. They don't have to match each other, but
+puzzle books usually keep them equal. KDP's minimums leave no room for the small shifts that
+happen in printing and trimming, so the calculator also offers a recommended profile: it adds
+{kdp.recommendedEdgeAllowance} in to the outside, top and bottom ({kdp.recommendedEdgeNoBleed} in
+without bleed) and {kdp.recommendedGutterAllowance} in to the gutter.
+
+### Bleed or no bleed
+
+Bleed is for anything printed right up to the edge of the page: a photo, a background colour, a
+border. KDP trims {kdp.interiorBleed} in off the top, bottom and outside edge, so a bleed file is
+that much larger: the trim plus {kdp.interiorBleed} in wide and plus twice that tall. If one page
+bleeds, the whole file needs bleed.
+
+Puzzle books rarely need it. Grids, word lists and answers sit inside the margins, and a white
+page edge is normal. Without bleed, the PDF page is exactly the trim size and the outside margins
+can be smaller.
+
+### Odd pages are right-hand pages
+
+Page 1 is a right-hand page. Every odd page has its gutter on the left edge, and every even page
+has it on the right, so the two pages of a spread mirror each other. Set your layout app to
+mirrored or facing pages, so the wider margin always lands on the inside.
+
+### Work out your margins
+
+Enter your trim size and page count to get the margins for both profiles, the live area (the
+printable space inside the margins) and where your gutter next grows. The diagram shows a spread
+to scale.
+
+<EmbeddedTool
+  id="margin-calculator"
+  title="Margin and gutter calculator"
+  description="Margins are measured from the edge of the PDF page, bleed included."
+>
+  <noscript>
+    <p class="mb-6 text-body-md text-body">
+      The calculator needs JavaScript. Without it, the gutter table above and the live area
+      table below give the margins for common trims. The result shown is for 6 × 9 in, 120 pages,
+      no bleed.
+    </p>
+  </noscript>
+  <MarginCalculator client:visible={{ rootMargin: '400px' }} />
+</EmbeddedTool>
+
+### Setting up your file
+
+Most layout apps ask for the same numbers. Set the document size to the PDF page size from the
+calculator, turn on facing or mirrored pages, and enter the gutter as the inside margin and the
+other three as they are. Start the document on a right-hand page, so page 1 lands where KDP prints
+it. With bleed, run background artwork out to the bleed edge and keep everything else inside the
+live area. Export one PDF of single pages, not spreads, with all fonts embedded, as KDP asks.
+
+### Live area for common puzzle trims
+
+The live area is the space left for puzzles and text, from the same KDP rules as the calculator.
+Without bleed, it is the same for every page count in a gutter band:
+
+<LiveAreaTable />
+
+<AdSlot type="in-article" />
+
+## Common mistakes
+
+- **The gutter for the wrong page count.** Margins set for the first draft stop being enough once
+  the solutions section pushes the book into the next gutter band. Check the final page count, or
+  use the wider gutter from the start.
+- **Content crossing into the gutter.** A grid that fills the page width can reach the fold on one
+  side of the spread. Keep every puzzle inside the live area, on left-hand and right-hand pages.
+- **Mirrored margins left off.** With the same margins on every page, the wide margin ends up on
+  the outside of every other page, and those puzzles run into the spine.
+- **Choosing bleed by accident.** With bleed chosen, KDP expects every page to be larger than the
+  trim size; with no bleed, exactly the trim size. A file made for one setting doesn't match the
+  other. Pick the setting that matches your file, and keep it for the whole book.
+- **Text under {kdp.interiorMinFontSizePt} pt or lines thinner than {kdp.interiorMinLineWidthPt} pt.**
+  KDP's minimums for printed text and lines also apply to answer keys and grid lines.
+
+## Next steps
+
+The <a href={spineCalculator.href}>spine width calculator</a> gives the spine for your page count
+and paper, and the <a href={coverCalculator.href}>cover size calculator</a> sizes the full
+wrap-around cover for your trim. The <a href={bookBuilder.href}>book builder</a> lays out a whole
+puzzle interior at your trim size, with the margins and gutter set for its page count.
+
+Checked against KDP's help pages on {kdp.verifiedOn}:
+<a href={SOURCES.margins}>Set trim size, bleed and margins</a>,
+<a href={SOURCES.submission}>Paperback submission guidelines</a> (page sides and minimums) and
+<a href={SOURCES.printingCost}>Printing cost</a> (large trims).

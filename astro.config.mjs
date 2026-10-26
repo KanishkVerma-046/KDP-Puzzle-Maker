@@ -8,6 +8,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 import { site } from './src/config/site.ts';
+import { headingAnchor } from './src/lib/markdown/heading-anchor.ts';
 import { tableScroll } from './src/lib/markdown/table-scroll.ts';
 
 // https://astro.build/config
@@ -18,10 +19,11 @@ export default defineConfig({
   // URLs are locked once published; changing one needs a 301 redirect.
   trailingSlash: 'never',
   build: { format: 'file' },
-  // Markdown and MDX go through Sätteri (Astro's default processor). tableScroll wraps
-  // tables in Prose's focusable scrolling region.
+  // Markdown and MDX go through Sätteri (Astro's default processor). headingAnchor gives
+  // headings ending in {#id} a fixed id; tableScroll wraps tables in Prose's focusable
+  // scrolling region.
   markdown: {
-    processor: satteri({ hastPlugins: [tableScroll] }),
+    processor: satteri({ hastPlugins: [headingAnchor, tableScroll] }),
   },
   integrations: [
     // The style guide is noindex and stays out of the sitemap.

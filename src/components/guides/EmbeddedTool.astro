@@ -1,0 +1,56 @@
+---
+/**
+ * A tool inside a guide's prose (an MDX body): a framed card with a heading, so the tool
+ * reads as separate from the article around it. Put the whole tool in one island inside
+ * it, settings and result together:
+ *
+ *   <EmbeddedTool id="margin-calculator" title="Margin and gutter calculator">
+ *     <noscript>…what to read instead without JavaScript…</noscript>
+ *     <MarginCalculator client:visible />
+ *   </EmbeddedTool>
+ *
+ * Ads never go inside the card: any `.ad-slot` in it is hidden, and with the settings
+ * and the result in one island, nothing can be placed between them.
+ */
+interface Props {
+  /** Heading id base and anchor for the card (`<id>-title`). */
+  id: string;
+  /** The card's heading (an h3: the guide's sections are h2s). */
+  title: string;
+  /** One sentence under the heading. */
+  description?: string;
+}
+
+const { id, title, description } = Astro.props;
+---
+
+<section id={id} class="embedded-tool not-prose rounded-lg border border-border bg-surface p-4 sm:p-6" aria-labelledby={`${id}-title`}>
+  <h3 id={`${id}-title`} class="text-heading-md">{title}</h3>
+  {description && <p class="mt-1 text-body-md text-body">{description}</p>}
+  <div class="mt-6">
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* Scoped and unlayered, so these win over Prose's flow and heading styles. */
+  .embedded-tool {
+    margin-block: calc(var(--spacing) * 8);
+    scroll-margin-top: calc(var(--spacing) * 6);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+  }
+  .embedded-tool h3 {
+    margin-top: 0;
+    font-size: var(--text-heading-md);
+    line-height: var(--text-heading-md--line-height);
+    letter-spacing: var(--text-heading-md--letter-spacing);
+  }
+  /* Result tables wrap their headers rather than scroll on a phone. */
+  .embedded-tool :global(th) {
+    white-space: normal;
+  }
+  .embedded-tool :global(.ad-slot) {
+    display: none !important;
+  }
+</style>

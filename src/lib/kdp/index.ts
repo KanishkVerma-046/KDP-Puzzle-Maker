@@ -6,14 +6,16 @@ export { coverSize, spineTextAllowed, spineWidth } from './cover';
 export type { CoverLayout, Rect, Span, SpineTextRule } from './cover';
 export {
   contentBox,
+  gutterBand,
   gutterFor,
   interiorPageSize,
   MARGIN_ALLOWANCES,
   marginsFor,
+  nextGutterBand,
   outsideMarginFor,
 } from './margins';
 export type { ContentBox, MarginProfile, Margins, Size } from './margins';
-export { getInkPaper, getTrim, inkPaperPhrase, normalizePageCount, pageLimitsFor } from './trims';
+export { getInkPaper, getTrim, inkPaperPhrase, normalizePageCount, pageLimitsFor, pageRangeFor } from './trims';
 export {
   formatLength,
   inToMm,

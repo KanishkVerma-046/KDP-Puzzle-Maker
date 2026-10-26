@@ -16,6 +16,11 @@ export interface SiteConfig {
    * While null, every <AdSlot> renders nothing and no ad script loads.
    */
   adsensePublisherId: string | null;
+  /**
+   * While false, every page is noindex and robots.txt lists no sitemap, so a
+   * pre-launch deploy stays out of search results. Set true at launch.
+   */
+  indexable: boolean;
   /** Byline for guides (Article JSON-LD). */
   author: { type: 'Organization' | 'Person'; name: string; url: string };
 }
@@ -24,9 +29,10 @@ export const site: SiteConfig = {
   name: 'Puzzle Book Maker',
   description:
     'Free, open-source puzzle book maker for Amazon KDP. Make print-ready word search, sudoku and maze interiors in your browser.',
-  url: 'https://example.com',
+  url: 'https://kdp-puzzle-maker.pages.dev',
   repoUrl: 'https://github.com/KanishkVerma-046/KDP-Puzzle-Maker',
   adsensePublisherId: null,
+  indexable: false,
   // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
-  author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://example.com' },
+  author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://kdp-puzzle-maker.pages.dev' },
 };

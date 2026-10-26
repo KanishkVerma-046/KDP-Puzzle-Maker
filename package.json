@@ -11,6 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "astro build && npx --yes wrangler@4.152.0 pages deploy dist --project-name kdp-puzzle-maker --branch master",
     "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -14,7 +14,7 @@ interface Props {
   description?: string;
   /** Canonical path, defaults to the current path. */
   canonicalPath?: string;
-  /** Keep the page out of search results (404). */
+  /** Keep the page out of search results (404). Always on while `site.indexable` is false. */
   noindex?: boolean;
   /** Structured data for this page, rendered as JSON-LD in <head>. */
   jsonLd?: object | object[];
@@ -26,11 +26,12 @@ const {
   title,
   description = site.description,
   canonicalPath = routePath(Astro.url.pathname),
-  noindex = false,
+  noindex: noindexProp = false,
   jsonLd,
   article,
 } = Astro.props;
 
+const noindex = noindexProp || !site.indexable;
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url).href;
 

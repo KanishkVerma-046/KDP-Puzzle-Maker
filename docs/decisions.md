@@ -407,3 +407,16 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     unlayered, so they beat utilities: a button written as a link inside an embedded tool
     would have turned blue and underlined, and a `ul.not-prose` kept its bullets.
   - `book.ts` exports `paperParam`/`paperFromParam` for the short paper names in URLs.
+- Route status (housekeeping after T9d): every `NavLink` has `status: 'live' | 'planned'`.
+  The header, footer and 404 page show live routes only (the puzzle makers menu and a
+  footer group disappear while empty); `RelatedTools` derives "Coming soon" from the status
+  (its `pending` prop is gone), so tool pages' book builder card no longer links to a 404.
+  Body copy (home hero, guides) may still link to planned routes.
+- Link checker (`scripts/check-links.mjs`, `npm run check:links`, CI after build): crawls
+  every HTML page in `dist/`; checks `href`/`src` attributes outside script bodies that
+  point at the site (relative, root-relative, or `site.url` such as canonicals) resolve to
+  a file, page or `#id`; fails on trailing slashes. Links to planned routes are warnings,
+  as is a planned route whose page exists (time to flip it). It imports `nav.ts` through
+  Node's type stripping, so `nav.ts` must stay import-free.
+- Planner limits are one constant, `PLANNER_LIMITS` (`sections` 6, `puzzlesPerSection`
+  999), expected to grow with Phase 2 puzzle types.

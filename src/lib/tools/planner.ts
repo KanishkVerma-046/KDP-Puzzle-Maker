@@ -53,10 +53,16 @@ export const PUZZLE_TYPES: Record<PuzzleKind, PuzzleTypeInfo> = {
 const TYPE_ORDER = Object.keys(PUZZLE_TYPES) as PuzzleKind[];
 const TYPE_FROM_LETTER = new Map(TYPE_ORDER.map((type) => [PUZZLE_TYPES[type].letter, type]));
 
-/** The longest section list; a book this mixed is already unusual. */
-export const MAX_SECTIONS = 6;
-/** Most puzzles in one section. Not a KDP rule: the page limits catch a book that is too long. */
-export const MAX_PUZZLES = 999;
+/**
+ * The planner's limits, in one place. Not KDP rules: the page limits catch a book that is
+ * too long. Both will grow as Phase 2 adds puzzle types (more types, more mixed books).
+ */
+export const PLANNER_LIMITS = {
+  /** The longest section list; a book this mixed is already unusual. */
+  sections: 6,
+  /** Most puzzles in one section. */
+  puzzlesPerSection: 999,
+} as const;
 const NEW_SECTION_COUNT = '50';
 
 export const PLANNER_DEFAULTS: PlannerSettings = {
@@ -115,7 +121,7 @@ function parseSections(value: string | null): PlannerSection[] {
   for (const token of (value ?? '').split('.')) {
     const match = SECTION_TOKEN.exec(token);
     const type = match && TYPE_FROM_LETTER.get(match[1]!);
-    if (!match || !type || sections.length === MAX_SECTIONS) continue;
+    if (!match || !type || sections.length === PLANNER_LIMITS.sections) continue;
     const perPage = Number(match[3] ?? 1);
     const solutions = Number(match[4] ?? NaN);
     sections.push({
@@ -186,7 +192,7 @@ function countError(raw: string): string | null {
   if (count === '') return 'Enter the number of puzzles.';
   if (!WHOLE.test(count)) return 'Enter a whole number of puzzles, such as 50.';
   const n = Number(count);
-  if (n < 1 || n > MAX_PUZZLES) return `Enter 1 to ${MAX_PUZZLES} puzzles.`;
+  if (n < 1 || n > PLANNER_LIMITS.puzzlesPerSection) return `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`;
   return null;
 }
 
@@ -215,7 +221,7 @@ export function calculatePlan(settings: PlannerSettings): PlannerOutcome {
 
 /** A new section at the end: the first type not used yet, 50 puzzles, one per page. */
 export function addSection(sections: readonly PlannerSection[]): PlannerSection[] {
-  if (sections.length >= MAX_SECTIONS) return [...sections];
+  if (sections.length >= PLANNER_LIMITS.sections) return [...sections];
   const type = TYPE_ORDER.find((t) => !sections.some((s) => s.type === t)) ?? TYPE_ORDER[0]!;
   const id = Math.max(0, ...sections.map((s) => s.id)) + 1;
   return [

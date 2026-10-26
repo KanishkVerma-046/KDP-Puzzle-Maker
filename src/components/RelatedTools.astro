@@ -1,23 +1,22 @@
 ---
-import type { NavLink } from '@config/nav';
+import { isLive, type NavLink } from '@config/nav';
 
 /**
  * Related tools for a tool page's `related` slot: name, link and one line each. Also the
  * calculator cards inside the hub's prose (`columns={2}`, which fits the reading width).
- * Hrefs in `pending` are pages not built yet: their card shows "Coming soon" and no link.
+ * A `planned` link (page not built yet) gets a card that says "Coming soon" and no link.
  */
 interface Props {
   links: NavLink[];
   columns?: 2 | 3;
-  pending?: string[];
 }
-const { links, columns = 3, pending = [] } = Astro.props;
+const { links, columns = 3 } = Astro.props;
 ---
 
 <ul class:list={['not-prose grid gap-4 sm:grid-cols-2', columns === 3 && 'lg:grid-cols-3']}>
   {
     links.map((link) =>
-      pending.includes(link.href) ? (
+      !isLive(link) ? (
         <li class="flex flex-col gap-1.5 rounded-md border border-border bg-surface p-5">
           <p class="text-label-sm text-ink">{link.label}</p>
           {link.description && <p class="text-body-md text-body">{link.description}</p>}

@@ -1,12 +1,12 @@
 ---
 import Button from '@components/ui/Button';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { mainNav, puzzleMakers } from '@config/nav';
+import { isLive, mainNav, puzzleMakers } from '@config/nav';
 
 const links = [
   ...puzzleMakers.map((link) => ({ ...link, label: `${link.label} maker` })),
   ...mainNav,
-];
+].filter(isLive);
 ---
 
 <BaseLayout

@@ -1,34 +1,45 @@
 /**
  * Site navigation: one list used by the header, the mobile menu, the footer
- * and the 404 page. Some routes don't exist yet (they arrive in T9–T17).
+ * and the 404 page. Routes not built yet are `planned` (they arrive in T10–T17).
+ * This file has no imports: `scripts/check-links.mjs` loads it with Node directly.
  */
 export interface NavLink {
   label: string;
   href: string;
+  /**
+   * `live` pages exist. `planned` ones don't yet: the header, footer and 404 page leave
+   * them out, related-tool cards show them as "Coming soon", and the link checker only
+   * warns about links to them (guide copy may link ahead). Flip to `live` when the page ships.
+   */
+  status: 'live' | 'planned';
   /** One line for related-tool lists. */
   description?: string;
 }
 
+export const isLive = (link: NavLink): boolean => link.status === 'live';
+
 export const puzzleMakers: NavLink[] = [
-  { label: 'Word search', href: '/word-search-maker' },
-  { label: 'Sudoku', href: '/sudoku-generator' },
-  { label: 'Maze', href: '/maze-generator' },
+  { label: 'Word search', href: '/word-search-maker', status: 'planned' },
+  { label: 'Sudoku', href: '/sudoku-generator', status: 'planned' },
+  { label: 'Maze', href: '/maze-generator', status: 'planned' },
 ];
 
 export const bookBuilder: NavLink = {
   label: 'Book builder',
   href: '/book-builder',
+  status: 'planned',
   description: 'A full puzzle book interior as one print-ready PDF.',
 };
 
 export const kdpCalculatorsHub: NavLink = {
   label: 'KDP calculators',
   href: '/kdp-calculators',
+  status: 'live',
   description: 'Spine, cover, margin and page count calculators for KDP paperbacks.',
 };
 
 /** The guides index (T9d): every guide in the guides collection. */
-export const guidesIndex: NavLink = { label: 'Guides', href: '/guides' };
+export const guidesIndex: NavLink = { label: 'Guides', href: '/guides', status: 'live' };
 
 export const mainNav: NavLink[] = [
   bookBuilder,
@@ -37,16 +48,17 @@ export const mainNav: NavLink[] = [
 ];
 
 export const footerNav: NavLink[] = [
-  { label: 'About', href: '/about' },
-  { label: 'Privacy', href: '/privacy' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'About', href: '/about', status: 'planned' },
+  { label: 'Privacy', href: '/privacy', status: 'planned' },
+  { label: 'Terms', href: '/terms', status: 'planned' },
+  { label: 'Contact', href: '/contact', status: 'planned' },
 ];
 
 /** The trim sizes guide (T9c); the margin and gutter calculator sits in its #margins section. */
 export const trimSizesGuide: NavLink = {
   label: 'KDP trim sizes guide',
   href: '/kdp-trim-sizes',
+  status: 'live',
   description: 'Every KDP paperback trim size with its page limits, margins and gutter.',
 };
 
@@ -59,32 +71,46 @@ export const kdpCalculators: NavLink[] = [
   {
     label: 'Spine width calculator',
     href: '/kdp-spine-calculator',
+    status: 'live',
     description: 'Spine width from your page count and paper, with the spine text rule.',
   },
   {
     label: 'Cover size calculator',
     href: '/kdp-cover-calculator',
+    status: 'live',
     description: 'Full cover size with bleed, spine and safe zones for any trim size.',
   },
   {
     label: 'Margin calculator',
     href: `${trimSizesGuide.href}#margins`,
+    status: 'live',
     description: 'Inside and outside margins for your trim size and page count.',
   },
   {
     label: 'Page count planner',
     href: `${kdpCalculatorsHub.href}#page-count-planner`,
+    status: 'live',
     description: 'Total pages from your puzzle sections, front matter and solutions.',
   },
 ];
 
+/** Every link above (some twice). */
+export const allNavLinks: NavLink[] = [
+  ...puzzleMakers,
+  bookBuilder,
+  kdpCalculatorsHub,
+  ...mainNav,
+  ...footerNav,
+  trimSizesGuide,
+  ...kdpCalculators,
+];
+
 /**
- * Every link above, for looking one up by its href (a guide's `related` frontmatter).
+ * Looks a link up by its href (a guide's `related` frontmatter).
  * Throws on an unknown href, so a typo fails the build.
  */
 export function navLink(href: string): NavLink {
-  const all = [...puzzleMakers, bookBuilder, kdpCalculatorsHub, ...mainNav, ...footerNav, trimSizesGuide, ...kdpCalculators];
-  const link = all.find((l) => l.href === href);
+  const link = allNavLinks.find((l) => l.href === href);
   if (!link) throw new Error(`No nav link for "${href}". Add it to src/config/nav.ts first.`);
   return link;
 }

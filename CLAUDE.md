@@ -55,32 +55,31 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
 ## Commands
 
 `npm run dev` (agents: `npx astro dev --background`, stop: `astro dev stop`), `npm run check`,
-`npm test`, `npm run build` (to `dist/`). CI (`.github/workflows/ci.yml`): `npm ci`, check,
-test, build on push/PR. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
+`npm test`, `npm run build` (to `dist/`), `npm run check:links` (after a build: fails on broken
+internal links/#anchors, warns on planned routes). CI (`.github/workflows/ci.yml`): `npm ci`,
+check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
 
 ## Folder map
 
 ```
 src/config/             site.ts (name, URL, adsensePublisherId: null = ads off), nav.ts (all
                         nav links), routes.ts (routePath: Astro.url.pathname → public URL)
-src/lib/puzzles/        engines + RNG + versions.ts (pure TS, MIT later); index.ts re-exports
-src/lib/puzzles/{wordsearch,sudoku,maze}/  engines (blocklist.ts, techniques.ts, grid.ts)
+src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
 src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: Sätteri plugins
 src/lib/pdf/            pdf-lib writer
 src/lib/workers/        puzzle worker, protocol, runJob, createPuzzleClient (index.ts)
-src/components/         AdSlot, Breadcrumbs (+ JSON-LD), JsonLd, FAQ (+ JSON-LD), Prose, RelatedTools
-src/components/guides/  EmbeddedTool, TableOfContents, guide-only build-time tables
-src/components/tools/   <tool>/: islands, state.ts, build-time tables; shared/: book state, fields
-src/components/ui/      Preact UI components (index.ts barrel), Icon (Lucide); see /styleguide
-src/components/shell/   SiteHeader, SiteFooter, ThemeToggle, ThemeScript (head), GridMark
+src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; guides/ (EmbeddedTool,
+                        TableOfContents); tools/<tool>/ (islands, state.ts; shared/: book state,
+                        fields); ui/ (Preact kit, Icon; /styleguide); shell/ (header, footer, theme)
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
 src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
 public/fonts/           TTFs for PDF embedding (T10)
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
+scripts/                check-links.mjs (internal link checker over dist/)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
@@ -121,34 +120,38 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
   convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
 - URLs are locked once published; changing one needs a 301 redirect. No trailing slash
   (`trailingSlash: 'never'`, `build.format: 'file'`): links are `/word-search-maker`, never
-  `/word-search-maker/`. Slugs live in `src/config/nav.ts`. Use `routePath()` for the
-  current path (at build time `Astro.url.pathname` ends in `.html`).
+  `/word-search-maker/`. Use `routePath()` for the current path (at build time
+  `Astro.url.pathname` ends in `.html`). Slugs live in `src/config/nav.ts` with `status`:
+  set `live` when a page ships. Header, footer, 404 list live routes; RelatedTools shows
+  planned ones as "Coming soon"; copy may link to planned routes (check:links warns).
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit, ToolLayout · T9–T9d spine
-  and cover calculators, /kdp-trim-sizes guide + margins, /kdp-calculators hub + planner, /guides
-- [ ] **T10 ← current**: PDF writer (pdf-lib, font embedding, vector grid drawing)
+- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
+- [ ] **T10 ← current**: PDF core (fonts, page setup, drawing primitives with KDP guards, text
+  helpers, verification harness) and the word search renderer
+- [ ] T10b: sudoku and maze renderers, answer key variants, single-page printable export
+  (Letter / A4 / KDP trims), full-book benchmark
 - [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13)
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
-  solutions section, PDF export (T15); UI (T16)
+  solutions section, PDF export (T15); UI (T16). T16 note: removing a section that holds
+  typed content (e.g. a custom word list) needs undo (a short "Section removed. Undo" message).
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 
 ## Visual design
 
 `DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA
 pills, 6px controls, buttons 32/40/48px + 44px touch areas, status never by colour alone, no
-eyebrows, no third-party logos (factual name mentions like Canva are fine, never as
-endorsement). Tokens in `global.css` `@theme` (Tailwind defaults removed); token utilities
-only, never raw hex, no `dark:` (tokens switch themselves); `data-theme` on `<html>` forces
-a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-target`,
-`focus-ring`, `mesh-gradient` (hero), `progress-stripes`.
+eyebrows, no third-party logos (factual name mentions are fine). Tokens in `global.css`
+`@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
+theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-target`,
+`focus-ring`, `mesh-gradient`, `progress-stripes`.
 
 ## UI components
 
-- `/styleguide` shows every component in every state (noindex, not in the sitemap). Tools
-  are Preact islands with `@preact/signals` state; anything usable in a tool lives once in
-  `src/components/ui` (zero JS on static pages); page-level pieces stay `.astro`.
+- `/styleguide` shows every component in every state (noindex, not in sitemap). Tools are
+  Preact islands with `@preact/signals`; tool UI lives once in `src/components/ui` (zero JS
+  on static pages); page-level pieces stay `.astro`.
 - ids are explicit props (no `useId`). Field wires its control through context, so a
   Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
 
@@ -181,7 +184,6 @@ a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-tar
 ## Pending decisions
 
 - Owner edits all tool guide copy before applying for AdSense (reviewed: true), hub included.
-- /book-builder 404s until T16: related links point there; the hub card says "Coming soon".
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
 - Maze preset sizes must be checked against a minimum printed cell size per trim size in
@@ -189,12 +191,10 @@ a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-tar
 
 ## Gotchas
 
-- Tailwind scans every non-gitignored file for classes. `.agents/`, `docs/`, `DESIGN.md`
-  and `CHANGELOG.md` are excluded with `@source not` in `global.css`; exclude any new
-  non-site folder or root doc that holds HTML/MD.
+- Tailwind scans every non-gitignored file: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md`
+  are excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
 - `.agents/skills/tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (local
   snapshot metadata). Re-sync: `python .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
-- nvm-windows `nvm use` switches Node globally on this machine.
-- `astro dev`/`preview` reuse an already running server and print its URL (not always 4321).
+- `nvm use` (nvm-windows) is global; `astro dev`/`preview` reuse a running server (port varies).
 - Git Bash rewrites `/path` arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
 - Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.

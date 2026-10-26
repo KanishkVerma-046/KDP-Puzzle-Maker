@@ -1,13 +1,14 @@
 ---
 import GridMark from '@components/shell/GridMark.astro';
-import { footerNav, mainNav, puzzleMakers } from '@config/nav';
+import { footerNav, isLive, mainNav, puzzleMakers } from '@config/nav';
 import { site } from '@config/site';
 
+// Only built pages; a group with none left is dropped.
 const groups = [
-  { title: 'Puzzle makers', links: puzzleMakers },
-  { title: 'Tools and guides', links: mainNav },
-  { title: 'About', links: [...footerNav, { label: 'GitHub', href: site.repoUrl }] },
-];
+  { title: 'Puzzle makers', links: puzzleMakers.filter(isLive) },
+  { title: 'Tools and guides', links: mainNav.filter(isLive) },
+  { title: 'About', links: [...footerNav.filter(isLive), { label: 'GitHub', href: site.repoUrl }] },
+].filter((group) => group.links.length > 0);
 const year = new Date().getFullYear();
 ---
 

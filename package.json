@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "deploy": "astro build && npx --yes wrangler@4.152.0 pages deploy dist --project-name kdp-puzzle-maker --branch master",
     "check": "astro check",
+    "check:links": "node scripts/check-links.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "astro": "astro"

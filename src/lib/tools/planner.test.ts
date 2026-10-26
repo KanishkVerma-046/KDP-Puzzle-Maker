@@ -7,12 +7,11 @@ import {
   blockText,
   calculatePlan,
   calculatorLinks,
-  MAX_PUZZLES,
-  MAX_SECTIONS,
   moveSection,
   parsePlannerSearch,
   PLANNER_DEFAULTS,
   PLANNER_EXAMPLE,
+  PLANNER_LIMITS,
   plannerAnnouncement,
   plannerSearch,
   plannerSummary,
@@ -92,9 +91,9 @@ describe('parsePlannerSearch and plannerSearch', () => {
     expect(parsePlannerSearch('?plan-sections=w0-1-6.s5000-1-6').sections.map((s) => s.count)).toEqual(['0', '5000']);
   });
 
-  it(`reads at most ${MAX_SECTIONS} sections`, () => {
-    const query = `?plan-sections=${Array(MAX_SECTIONS + 2).fill('w10-1-6').join('.')}`;
-    expect(parsePlannerSearch(query).sections).toHaveLength(MAX_SECTIONS);
+  it(`reads at most ${PLANNER_LIMITS.sections} sections`, () => {
+    const query = `?plan-sections=${Array(PLANNER_LIMITS.sections + 2).fill('w10-1-6').join('.')}`;
+    expect(parsePlannerSearch(query).sections).toHaveLength(PLANNER_LIMITS.sections);
   });
 });
 
@@ -119,8 +118,8 @@ describe('calculatePlan', () => {
   it.each([
     ['', 'Enter the number of puzzles.'],
     ['4.5', 'Enter a whole number of puzzles, such as 50.'],
-    ['0', `Enter 1 to ${MAX_PUZZLES} puzzles.`],
-    ['1000', `Enter 1 to ${MAX_PUZZLES} puzzles.`],
+    ['0', `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`],
+    ['1000', `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`],
   ])('rejects a count of "%s" on that section’s field', (count, message) => {
     const value = mixed();
     value.sections[1] = { ...value.sections[1]!, count };
@@ -143,10 +142,10 @@ describe('section list', () => {
     expect(addSection(list()).at(-1)).toMatchObject({ id: 4, type: 'wordsearch' });
   });
 
-  it(`adds nothing past ${MAX_SECTIONS} sections`, () => {
+  it(`adds nothing past ${PLANNER_LIMITS.sections} sections`, () => {
     let sections = list();
     for (let i = 0; i < 10; i++) sections = addSection(sections);
-    expect(sections).toHaveLength(MAX_SECTIONS);
+    expect(sections).toHaveLength(PLANNER_LIMITS.sections);
   });
 
   it('removes a section but never the last one', () => {

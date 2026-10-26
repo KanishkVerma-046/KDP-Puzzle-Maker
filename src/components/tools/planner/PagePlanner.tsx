@@ -17,8 +17,7 @@ import {
   blockText,
   calculatorLinks,
   countField,
-  MAX_PUZZLES,
-  MAX_SECTIONS,
+  PLANNER_LIMITS,
   plannerSummary,
   PUZZLE_TYPES,
   type PlannerSection,
@@ -87,11 +86,11 @@ export default function PagePlanner() {
             size="sm"
             leadingIcon="plus"
             onClick={state.add}
-            disabled={sections.length >= MAX_SECTIONS}
+            disabled={sections.length >= PLANNER_LIMITS.sections}
           >
             Add section
           </Button>
-          <p class="text-body-sm text-mute">Up to {MAX_SECTIONS} sections.</p>
+          <p class="text-body-sm text-mute">Up to {PLANNER_LIMITS.sections} sections.</p>
         </div>
         <p role="status" class="sr-only">
           {state.listMessage.value}
@@ -205,7 +204,7 @@ function SectionRow({ section, index, count }: { section: PlannerSection; index:
             name={`${ids.row}-count`}
             value={section.count}
             min={1}
-            max={MAX_PUZZLES}
+            max={PLANNER_LIMITS.puzzlesPerSection}
             unit="puzzles"
             onInput={(event) => set({ count: event.currentTarget.value }, true)}
             onBlur={state.settle}

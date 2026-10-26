@@ -56,7 +56,7 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
 
 `npm run dev` (agents: `npx astro dev --background`, stop: `astro dev stop`), `npm run check`,
 `npm test`, `npm run build` (to `dist/`). CI (`.github/workflows/ci.yml`): `npm ci`, check,
-test, build on every push and PR.
+test, build on push/PR. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
 
 ## Folder map
 
@@ -182,7 +182,7 @@ a theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-tar
 ## Pending decisions
 
 - Owner edits all tool guide copy before applying for AdSense (reviewed: true).
-- Brand name and domain are still to be chosen (placeholders in `src/config/site.ts`).
+- Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 - Owner review of both blocklist tiers (`wordsearch/blocklist.ts`).
 - Maze preset sizes must be checked against a minimum printed cell size per trim size in
   T13 (roughly 0.4" for kids' mazes, at least 0.15" for adults).

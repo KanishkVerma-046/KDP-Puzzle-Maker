@@ -1,18 +1,12 @@
 import { PAPERBACK_TRIMS, getTrim } from '@lib/kdp';
 import { creditDefault, fitWordSearch, isHomeSize, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
-import {
-  BLOCKLIST_STRICT,
-  DIRECTIONS,
-  MAX_GRID_SIZE,
-  MIN_GRID_SIZE,
-  normalizeWord,
-  normalizeWords,
-  wordSearchPresets,
-  type Direction,
-  type FillerMode,
-  type WordSearchDifficulty,
-  type WordSearchResult,
-} from '@lib/puzzles';
+import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
+// Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
+import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
+import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
 
 /*
@@ -43,8 +37,8 @@ export interface WordSearchMakerSettings {
 
 export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, maxSeed: 0xffffffff } as const;
 
-/** How the maker's answer page marks words (preview and PDF alike). Capsule until the owner picks. */
-export const MAKER_ANSWER_STYLE: WordSearchAnswerStyle = 'capsule';
+/** How the maker's answer page marks words (preview and PDF alike): lines, the owner's pick. */
+export const MAKER_ANSWER_STYLE: WordSearchAnswerStyle = 'line';
 
 /** The worker job's one item label; with the seed it gives the puzzle's own seed. */
 export const PUZZLE_LABEL = 'puzzle';

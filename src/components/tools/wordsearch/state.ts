@@ -1,10 +1,13 @@
 import { batch, computed, effect, signal } from '@preact/signals';
 import { toolError, type ToolError } from '@components/generator/errors';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
+import { loadPreviewFont } from '@components/generator/preview-font';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
-import { DIRECTIONS, wordSearchPresets, type Direction, type WordSearchDifficulty, type WordSearchResult } from '@lib/puzzles';
+import type { Direction, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
+import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
+import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import {
   checkWordList,
   describeEngineError,
@@ -176,6 +179,9 @@ function run() {
     if (!ready.value) return runner.hold();
     runner.request(request(), { now: first });
     first = false;
+  });
+  effect(() => {
+    if (settings.value.largePrint) void loadPreviewFont();
   });
   // Keep the grid within what the page can hold.
   effect(() => {

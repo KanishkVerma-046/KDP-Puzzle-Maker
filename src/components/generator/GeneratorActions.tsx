@@ -3,6 +3,7 @@ import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
 import { ProgressBar } from '@components/ui/ProgressBar';
 import type { ToolError } from './errors';
+import { actionsId, downloadButtonId } from './SkipToDownload';
 
 export interface GeneratorActionsProps {
   /** Base for ids. */
@@ -28,9 +29,10 @@ export interface GeneratorActionsProps {
 export function GeneratorActions({ id, onDownload, onPrint, downloading, pdfStatus, disabled, error, onWarm }: GeneratorActionsProps) {
   const loadingCode = downloading && pdfStatus !== 'ready';
   return (
-    <div class="flex w-full flex-col gap-3" onFocusIn={onWarm} onPointerEnter={onWarm}>
+    <div id={actionsId(id)} tabIndex={-1} class="flex w-full flex-col gap-3 rounded-sm focus-visible:focus-ring" onFocusIn={onWarm} onPointerEnter={onWarm}>
       <div class="flex flex-wrap items-center gap-3">
         <Button
+          id={downloadButtonId(id)}
           leadingIcon="download"
           onClick={onDownload}
           disabled={disabled}

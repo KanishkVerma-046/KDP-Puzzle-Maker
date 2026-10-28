@@ -1,5 +1,6 @@
 import { inToPt, ptToIn } from '@lib/kdp';
-import { toWallSegments, type MazeEndpoints, type MazeResult, type MazeSide as Side } from '@lib/puzzles';
+import type { MazeEndpoints, MazeResult, MazeSide as Side } from '@lib/puzzles';
+import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';

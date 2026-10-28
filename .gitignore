@@ -27,6 +27,11 @@ pnpm-debug.log*
 .factory/
 .kilocode/
 
+# Impeccable: per-machine engine binary (fetched by `npx impeccable update`, checked against
+# engine-checksums.txt) and Codex hook config
+.agents/skills/impeccable/scripts/bin/
+.codex/
+
 # Tailwind docs snapshot (source-available license, keep local only)
 .agents/skills/tailwind-4-docs/references/docs/
 .agents/skills/tailwind-4-docs/references/docs-index.tsx

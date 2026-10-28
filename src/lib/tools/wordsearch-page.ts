@@ -3,6 +3,7 @@ import {
   cellCentre,
   centredBaseline,
   creditDefault,
+  DEFAULT_ANSWER_STYLE,
   fitWordSearch,
   printableLayout,
   wordSearchSpec,
@@ -70,7 +71,7 @@ export function svgPath(commands: readonly PathCommand[], height: number): strin
 /** The page the PDF draws for this puzzle (page 1 puzzle, page 2 answer), or why it doesn't fit. */
 export function wordSearchPage(
   result: WordSearchResult,
-  { pageSize, largePrint, title, credit, mode, answerStyle = 'capsule' }: WordSearchPageOptions,
+  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE }: WordSearchPageOptions,
 ): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
   const page = mode === 'answer' ? 2 : 1;
   const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });

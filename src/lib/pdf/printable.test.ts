@@ -119,7 +119,7 @@ describe('renderPrintable', () => {
 
   it('passes the word search answer style to the answer page', async () => {
     const input = inputs[0]!;
-    const capsule = await render(input);
+    const capsule = await render({ ...input, answerStyle: 'capsule' } as PrintableInput);
     const line = await render({ ...input, answerStyle: 'line' } as PrintableInput);
     const marks = (pages: typeof line.pages) => pages[1]!.page.elements.filter((e) => e.role === 'answer');
     expect(marks(capsule.pages).every((e) => e.kind === 'path' && e.stroke!.width === 1)).toBe(true);

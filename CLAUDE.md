@@ -25,8 +25,7 @@ only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read
 
 ## Constraints (non-negotiable)
 
-- 100% static: Astro + Tailwind 4 + TypeScript (strict). No backend, database, accounts,
-  payments or secrets. Hosted on Cloudflare Pages.
+- 100% static: Astro + Tailwind 4 + TypeScript (strict) on Cloudflare Pages. No backend, database, accounts, payments or secrets.
 - No AI in puzzle generation. Every puzzle is algorithmic with a seeded RNG (mulberry32):
   same seed, identical output. Never `Math.random()` in `src/lib`.
 - Engines live in `src/lib/puzzles`: no DOM dependencies, run in Web Workers, later shipped
@@ -36,16 +35,16 @@ only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read
 - All KDP rules live in ONE module (`src/lib/kdp`) with tests. Everything free, commercial use too.
 - Ads: `<AdSlot type>` reserves space, never prints, never between settings and actions or
   over a preview; off while `site.adsensePublisherId` is null. No pop-ups or PDF ads.
-- Semantic HTML, keyboard, visible focus, AA, Lighthouse 95+.
+  Semantic HTML, keyboard, visible focus, AA, Lighthouse 95+.
 
 ## Stack and versions
 
 - Node 24.22.1 LTS (`.nvmrc`), npm 11. astro 7.4.2, tailwindcss + @tailwindcss/vite 4.3.3,
   typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12, @astrojs/sitemap 3.7, @astrojs/preact
   6.1 + preact 11 + @preact/signals 2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4,
-  pdf-lib 1.17.1 + @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2, happy-dom 21.
-  Geist woff2 in `src/assets/fonts/` (Fonts API, local). No linter.
-- Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+); newer CSS/JS: fallback.
+  pdf-lib 1.17.1 + @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2, happy-dom 21. Geist
+  woff2 via Fonts API (local). No linter. Browser floor = Tailwind 4's (Safari 16.4+, Chrome
+  111+, Firefox 128+); newer CSS/JS needs a fallback.
 
 ## Commands
 
@@ -64,14 +63,13 @@ src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: S
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, clients; run-now.ts (build time)
-src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/ (shared
-                        generator parts); guides/ (EmbeddedTool,
-                        TableOfContents); tools/<tool>/ (islands, state.ts; shared/: book state,
-                        fields); ui/ (Preact kit, Icon; /styleguide); shell/ (header, footer, theme)
+src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/
+                        (EmbeddedTool, TableOfContents); tools/<tool>/ (islands, state.ts; shared/:
+                        book state, fields); ui/ (Preact kit, Icon; /styleguide); shell/
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
 src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
-src/assets/fonts(-pdf)/ web woff2 (Geist, Geist Mono); PDF TTFs (Geist, Atkinson); OFL beside each
+src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 scripts/                check-links.mjs (links in dist/), gen-font-metrics.mjs (PDF metrics table)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
@@ -91,13 +89,14 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Conventions
 
-- TypeScript strict; `import type` for types (verbatimModuleSyntax is on).
-- Tests colocated `src/**/*.test.{ts,tsx}` (node; Preact: `// @vitest-environment happy-dom`).
-  Golden values (fixed seed → exact output): never edit to make a test pass.
+- TypeScript strict; `import type` for types (verbatimModuleSyntax). Tests colocated
+  `src/**/*.test.{ts,tsx}` (node; Preact: `// @vitest-environment happy-dom`). Golden values
+  (fixed seed → exact output): never edit to make a test pass.
 - Engines: pure `generateX({ ...options, seed })` → plain data, plus `verifyX(result)`;
   clear errors on impossible input; RNG via `createRng`/`fork`. Details: `docs/engines.md`.
 - All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort);
-  never call engines from pages or components (build-time samples: `runJobNow`). Items are
+  never call engines from pages or components (build-time samples: `runJobNow`); page code
+  imports engine values from leaf modules, never the barrels (`engine-imports.test.ts`). Items are
   seeded `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()` (own worker). Islands import
   `@lib/pdf/fit` (no pdf-lib; tested), never `@lib/pdf`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
@@ -110,7 +109,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`,
   text ≥ 7 pt, DeviceGray). Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`,
   `fitAnswerThumbnail`; no fonts needed) is the layout it draws. Tests: `__tests__/harness.ts`.
-  TTFs are fetched only when a PDF is being made, never on page load; fontkit via `fontkit.ts`.
+  PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads only when large
+  print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
 - Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black.
   Large print: Atkinson only, all text ≥ 16 pt but the credit line. The harness enforces both.
   16 pt is our standard (`src/lib/pdf`): copy says “our large-print standard”, never KDP’s.
@@ -123,8 +123,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-  · T10–T10b PDF writer: guards, harness, word search, sudoku, maze, thumbnails, printables
-- [x] T11 word search maker (`/word-search-maker`)
+  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11 word search
 - [ ] **T12 ← current** sudoku, T13 maze single-page generators (maze sizes from `mazePresets`
   + `fitMaze`), on the generator pattern below. T12–T16: offer only what fit checks allow;
   guard errors → `toolError` (plain English, seed logged); credit is a visible toggle.
@@ -133,6 +132,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   typed content (e.g. a custom word list) needs undo ("Section removed. Undo"); offer only the
   solutions-per-page values `fitAnswerThumbnail` accepts for the trim, grid and page count.
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
+- [ ] T18 Themed and preset printables (e.g. /large-print-word-search, holiday word searches,
+  hard sudoku printable): presets of a maker, each with unique guide content (plan §3, §7);
+  the keyword map's large-print keywords belong here.
 
 ## Visual design
 
@@ -147,8 +149,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 - `/styleguide` shows every component in every state (noindex). Tools are Preact islands with
   `@preact/signals`; tool UI lives once in `src/components/ui`; page-level pieces stay `.astro`.
-- ids are explicit props (no `useId`). Field wires its control through context, so a
-  Field and its control must sit in one `.tsx` tree; in `.astro` the control loses its label.
+  ids are explicit props (no `useId`); a Field and its control share one `.tsx` tree.
 
 ## Tool pages (pattern from T9; calculators and generators)
 
@@ -168,7 +169,8 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   changes only after all three mount (`start(island)`), so hydration matches the HTML.
 - `src/components/generator/`: `createPuzzleRunner` (300 ms debounce, aborts, reruns only on a
   new job), `pdf-download` (PDF worker prefetched on first interaction), `toolError`,
-  `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`, `@page`), `syncUrl`.
+  `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`, `@page`), `syncUrl`,
+  `SkipToDownload` (first in the settings island), `loadPreviewFont` (large print on).
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested
   against the PDF writer's drawing); size ranges from fit checks. Build-time sample via
   `runJobNow` is the no-JS view and first render. URL: settings + seed, never typed content.
@@ -183,18 +185,16 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Pending decisions
 
-- Owner edits all tool guide copy and the hub before applying for AdSense (reviewed: true),
-  and reviews both blocklist tiers (`wordsearch/blocklist.ts`).
+- Owner, before AdSense: edits all tool guide copy and the hub (reviewed: true), reviews both
+  blocklist tiers (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
-- Owner writes and reviews the 50–100 themed word lists (plan section 9); starter lists are
-  `reviewed: false`. Owner picks the word search answer style (`MAKER_ANSWER_STYLE`, capsule).
 
 ## Gotchas
 
 - Tailwind scans every non-gitignored file: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md`
   are excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
-- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree`. Re-sync: `python
-  .agents/skills/tailwind-4-docs/scripts/sync_tailwind_docs.py --accept-docs-license`.
-- `nvm use` (nvm-windows) is global; `astro dev`/`preview` reuse a running server (port varies).
+- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree`; re-sync with its
+  `scripts/sync_tailwind_docs.py --accept-docs-license`. `nvm use` (nvm-windows) is global.
+- `astro dev`/`preview` reuse a running server (port varies).
 - Git Bash rewrites `/path` arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
 - Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.

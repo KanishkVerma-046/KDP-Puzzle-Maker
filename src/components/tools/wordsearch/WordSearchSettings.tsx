@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
+import SkipToDownload from '@components/generator/SkipToDownload';
 import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
 import { Checkbox } from '@components/ui/Checkbox';
@@ -12,7 +13,8 @@ import { Switch } from '@components/ui/Switch';
 import { Textarea } from '@components/ui/Textarea';
 import { TextInput } from '@components/ui/TextInput';
 import { creditDefault } from '@lib/pdf/fit';
-import { DIRECTIONS, type Direction, type FillerMode, type WordSearchDifficulty } from '@lib/puzzles';
+import type { Direction, FillerMode, WordSearchDifficulty } from '@lib/puzzles';
+import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { gridLimitNote, parseSeed, WORD_SEARCH_LIMITS } from '@lib/tools/wordsearch';
 import type { WordListInfo } from '@lib/wordlists';
 import {
@@ -83,9 +85,9 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
   const pending = pendingTheme.value;
   const note = gridLimitNote({ pageSize: s.pageSize, largePrint: s.largePrint, limit: lim });
 
-
   return (
     <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm}>
+      <SkipToDownload id="wordsearch" />
       <Field id="wordsearch-title" label="Title" error={titleError.value ?? undefined}>
         <TextInput
           name="title"

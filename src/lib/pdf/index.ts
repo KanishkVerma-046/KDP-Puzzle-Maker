@@ -40,6 +40,7 @@ export {
   drawWordSearchThumbnail,
   fitWordSearch,
   fitWordSearchThumbnail,
+  DEFAULT_ANSWER_STYLE,
   WORD_SEARCH_ANSWER_STYLES,
   WORD_SEARCH_STYLES,
   wordSearchSpec,

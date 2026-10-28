@@ -1,4 +1,5 @@
-import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT, normalizeWord } from '@lib/puzzles';
+import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
 
 /*
  * Themed word lists (data/wordlists/<id>.json, CC BY 4.0). Every list is checked when the

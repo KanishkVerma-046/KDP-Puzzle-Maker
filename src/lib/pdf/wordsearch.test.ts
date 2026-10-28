@@ -128,7 +128,7 @@ describe('drawWordSearch', () => {
   });
 
   it('marks each placed word with a capsule around its first and last cells', async () => {
-    const { page, outcome } = await draw(puzzle15, { mode: 'answer', wordBank: false });
+    const { page, outcome } = await draw(puzzle15, { mode: 'answer', answerStyle: 'capsule', wordBank: false });
     if (!outcome.ok) throw new Error(outcome.error);
     const { grid, cell } = outcome.layout;
     const capsules = page.elements.filter((e) => e.kind === 'path' && e.role === 'answer');
@@ -153,8 +153,8 @@ describe('drawWordSearch', () => {
     for (const largePrint of [false, true]) {
       const result = largePrint ? sampleWordSearch({ seed: 3, size: 12, difficulty: 'hard', count: 10 }) : puzzle15;
       const { page, outcome } = largePrint
-        ? await draw(result, { mode: 'answer', largePrint }, box85x11, '8.5x11')
-        : await draw(result, { mode: 'answer' });
+        ? await draw(result, { mode: 'answer', answerStyle: 'capsule', largePrint }, box85x11, '8.5x11')
+        : await draw(result, { mode: 'answer', answerStyle: 'capsule' });
       if (!outcome.ok) throw new Error(outcome.error);
       const style = largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard;
       const capsules = page.elements.filter((e) => e.kind === 'path' && e.role === 'answer');
@@ -215,10 +215,10 @@ describe('drawWordSearch', () => {
     }
   });
 
-  it('keeps capsules as the default answer style', async () => {
+  it('uses lines as the default answer style', async () => {
     const plain = await draw(puzzle15, { mode: 'answer' });
-    const capsule = await draw(puzzle15, { mode: 'answer', answerStyle: 'capsule' });
-    expect(plain.page.elements).toEqual(capsule.page.elements);
+    const line = await draw(puzzle15, { mode: 'answer', answerStyle: 'line' });
+    expect(plain.page.elements).toEqual(line.page.elements);
   });
 
   it('line width scales with the cell, never under 1 pt, and stays thinner than a letter is tall', () => {

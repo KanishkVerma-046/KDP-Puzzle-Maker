@@ -413,8 +413,8 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: letters 0.6 × cell,
   ≥ 16 pt, cell ≤ 54 pt, bank 18 → 16 pt (never smaller: else "doesn't fit"), bold 24 pt
   heading. Frame 1 pt (1.25 large print); optional grid lines 0.75 pt.
-- Answer mode: `answerStyle` 'capsule' (default) or 'line', on pages, thumbnails
-  (`answerStyle` in the word search thumbnail options) and printables. Capsule: an outline
+- Answer mode: `answerStyle` 'line' (default, `DEFAULT_ANSWER_STYLE`) or 'capsule', on
+  pages, thumbnails (`answerStyle` in the word search thumbnail options) and printables. Capsule: an outline
   (1 pt, 1.5 large print, 60% grey) around each word from its first to its last cell
   centre; radius 0.36 × cell, 0.30 for diagonals (see decisions). Line: one round-capped
   60% grey line through the letter centres, 0.15 × cell wide (≥ 1 pt), running 0.2 cell

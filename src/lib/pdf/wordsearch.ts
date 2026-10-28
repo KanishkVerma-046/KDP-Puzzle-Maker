@@ -42,6 +42,8 @@ export interface WordSearchStyle {
 /** How answer pages mark each word: a capsule outline around it, or a line through it. */
 export type WordSearchAnswerStyle = 'capsule' | 'line';
 export const WORD_SEARCH_ANSWER_STYLES: readonly WordSearchAnswerStyle[] = ['capsule', 'line'];
+/** The answer style when none is given (owner's choice after T11; capsule stays available). */
+export const DEFAULT_ANSWER_STYLE: WordSearchAnswerStyle = 'line';
 
 const STANDARD: WordSearchStyle = {
   fonts: { heading: 'geist-semibold', letters: 'geist-medium', answerLetters: 'geist-semibold', words: 'geist-regular' },
@@ -98,7 +100,7 @@ export const WORD_SEARCH_STYLES = {
 export interface WordSearchDrawOptions {
   /** 'answer': each placed word marked in grey (see `answerStyle`), its letters in semibold. */
   mode?: PuzzleMode;
-  /** Answer marks: 'capsule' (default) outlines each word, 'line' runs through its letters. */
+  /** Answer marks: 'line' (default) runs through each word's letters, 'capsule' outlines it. */
   answerStyle?: WordSearchAnswerStyle;
   /** Atkinson Hyperlegible, every text item ≥ 16 pt. */
   largePrint?: boolean;
@@ -294,7 +296,7 @@ export function cellCentre({ grid, cell }: Pick<WordSearchLayout, 'grid' | 'cell
 export function answerMarks(
   layout: Pick<WordSearchLayout, 'style' | 'grid' | 'cell'>,
   placements: readonly Pick<WordSearchResult['placements'][number], 'cells'>[],
-  answerStyle: WordSearchAnswerStyle = 'capsule',
+  answerStyle: WordSearchAnswerStyle = DEFAULT_ANSWER_STYLE,
 ): AnswerMark[] {
   const { style, cell } = layout;
   return placements.map(({ cells }) => {
@@ -381,7 +383,7 @@ export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult
     render(page, fit.layout, result, {
       mode: options.mode ?? 'puzzle',
       gridLines: options.gridLines ?? false,
-      answerStyle: options.answerStyle ?? 'capsule',
+      answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE,
     });
   }
   return fit;
@@ -390,6 +392,6 @@ export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult
 /** A compact solution: grid with grey answer marks and a label, no word bank. */
 export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
   const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
-  if (fit.ok) render(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? 'capsule' });
+  if (fit.ok) render(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE });
   return fit;
 }

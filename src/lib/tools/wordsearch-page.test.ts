@@ -18,7 +18,7 @@ async function pdfPages(options: Omit<WordSearchPageOptions, 'mode'>) {
   return renderPrintable(doc, {
     kind: 'wordsearch',
     result,
-    answerStyle: options.answerStyle ?? 'capsule',
+    answerStyle: options.answerStyle ?? 'line',
     pageSize: options.pageSize,
     includeAnswerPage: true,
     largePrint: options.largePrint,

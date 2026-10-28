@@ -20,8 +20,9 @@ import type {
   WordSearchSettings,
 } from './types';
 
-export const MIN_GRID_SIZE = 10;
-export const MAX_GRID_SIZE = 25;
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from './limits';
+
+export { MAX_GRID_SIZE, MIN_GRID_SIZE };
 export const DEFAULT_MAX_ATTEMPTS = 50_000;
 
 /**

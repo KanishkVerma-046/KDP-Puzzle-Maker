@@ -558,3 +558,42 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     (`src/lib/wordlists/catalog.ts`, imported only by pages), loaded one list at a time in
     islands (lazy glob in `load.ts`, `WORD_LIST_IDS` from the glob keys). Six starter lists,
     `reviewed: false`; "Sunflower" became "Sprinkler" in Garden (it contains Flower).
+- Housekeeping after T11:
+  - Answer style: 'line' is the default (`DEFAULT_ANSWER_STYLE` in `src/lib/pdf/wordsearch.ts`,
+    used by pages, thumbnails, printables and `answerMarks`; `MAKER_ANSWER_STYLE` = 'line').
+    Owner's choice after comparing both. 'capsule' stays available as an option; its tests
+    now ask for it explicitly. Pre-launch, so no output version applies (PDF styling only).
+  - Large-print preview font: Atkinson Hyperlegible Regular and Bold as latin-subset woff2
+    (Google Fonts' latin range, ~16 KB each), converted from the PDF TTFs with fontTools
+    `pyftsubset --flavor=woff2` (OFL allows it; no Reserved Font Name), in
+    `src/assets/fonts/atkinson-hyperlegible/` with OFL.txt. `loadPreviewFont()`
+    (`src/components/generator/preview-font.ts`) fetches them with the FontFace API the first
+    time large print is on and adds each face to `document.fonts` only once loaded, under
+    our own family name (`KPM Atkinson Hyperlegible`, so a locally installed Atkinson of
+    another version never stands in). Until then the SVG falls back to Geist; SVG text sits
+    at fixed positions, so the swap moves nothing. Replaces the T11 "every font is Geist on
+    screen" rule.
+  - "Skip to download" (`SkipToDownload`, shared): first in each generator's settings island,
+    hidden until focused, then shown over the panel's top corner (absolute, the settings
+    section is `relative`), so focusing it doesn't move the layout. It focuses Download PDF,
+    or the actions group (`tabindex=-1`) when the button is disabled.
+  - Page bundle (/word-search-maker): 56.3 KB gzipped before, 48.6 KB after. The puzzles
+    barrel was in the page: `@lib/puzzles` re-exports every engine and top-level
+    `Object.freeze` calls kept the sudoku and maze generators, the RNG and the word search
+    generator in a 9.4 KB (gz) chunk. Page code now imports engine values from leaf modules
+    (`wordsearch/presets`, `directions`, `normalize`, `blocklist`, new `limits` for the grid
+    sizes, `maze/segments`); `src/lib/engine-imports.test.ts` fails on a value import of a
+    barrel, generator, solver, rater or the RNG from components, tools, pdf, wordlists, kdp,
+    book or config. What remains (gz): shared state chunk 19.2 KB (PDF fit checks and
+    font-metrics table, tool logic, worker clients and protocol, word normalising), Preact
+    4.7, signals 4.3, the three islands 8.2, KDP data 2.8, UI kit ~7.
+  - The preview island stays `client:load`. `start()` waits for all three islands (3 s
+    fallback); a `client:visible` preview below the fold on phones would delay URL restore
+    by 3 s and then hydrate over changed state (the T11 mismatch). It would save only its
+    own 3.8 KB, since state, Preact and signals load for the settings anyway.
+  - Impeccable updated to v4.8.0 (`npx impeccable@4.8.0 update`). Its per-machine engine
+    binary (`scripts/bin/`, 20 MB, verified against `engine-checksums.txt`) and `.codex/`
+    hook config are gitignored; its Claude hooks live in the gitignored
+    `.claude/settings.local.json`.
+  - Backlog: T18, themed and preset printables (large print, holiday word searches, hard
+    sudoku), with the keyword map's large-print keywords.

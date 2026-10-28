@@ -32,6 +32,8 @@ export interface SheetCellsOptions {
   heading: HeadingStyle;
   /** Height kept above each puzzle for its label line. */
   labelRoom: number;
+  /** Columns of cells; by default as many as give the largest square cells (thumbnailBoxes). */
+  columns?: number;
 }
 
 export interface SheetCells {
@@ -48,14 +50,15 @@ export interface SheetCells {
  * The heading of each page and the cells for `count` puzzles in `box`, or why the heading
  * doesn't fit. Both pages share the cells: they start below the lower of the two headings.
  */
-export function sheetCells(box: Box, { count, largePrint, title, label, heading, labelRoom }: SheetCellsOptions): SheetCells | DoesntFit {
+export function sheetCells(box: Box, { count, largePrint, title, label, heading, labelRoom, columns }: SheetCellsOptions): SheetCells | DoesntFit {
   const head = (mode: PuzzleMode) => layoutHeading(puzzleHeading({ mode, ...(title && { title }), ...(label && { label }) }), box, heading);
   const puzzle = head('puzzle');
   if (!puzzle.ok) return puzzle;
   const answer = head('answer');
   if (!answer.ok) return answer;
   const area = { x: box.x, y: box.y, width: box.width, height: Math.min(puzzle.top, answer.top) - box.y };
-  const cells = thumbnailBoxes(area, count, { largePrint, gap: largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard, labelRoom });
+  const gap = largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard;
+  const cells = thumbnailBoxes(area, count, { largePrint, gap, labelRoom, ...(columns !== undefined && { columns }) });
   return { ok: true, headings: { puzzle: puzzle.heading, answer: answer.heading }, area, cells };
 }
 

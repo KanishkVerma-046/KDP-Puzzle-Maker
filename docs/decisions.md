@@ -668,3 +668,40 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     triage text per finding (up to 8,000 characters). The detector stays a manual step in
     UI tasks. Its SessionStart hook (silent) and Stop deep pass stay; the Stop pass only
     scans files the per-edit hook marked, so it is now normally silent too.
+- Maze maker (T13):
+  - Slug `/maze-generator` (keyword map: "maze generator", rated Hard; lead "free maze
+    generator for commercial use"; long tail "for kids", "printable", "random"). The map has
+    no "printable maze maker" or "maze book generator" rows; "printable mazes for kids"
+    belongs to the planned `/printable-mazes` page, so this page doesn't target it.
+  - Settings: title (default "Maze"), audience (Kids / Adults: `MAZE_MIN_CELL_IN`, 0.4 and
+    0.15 in, now in `maze/presets.ts`, overriding the preset's cell size; the Start and
+    Finish labels grow with it), difficulty (radio list, one line each), size (two sliders,
+    5 up to the fit limit, with a note naming the page, count and minimum square), Advanced
+    (paths: "Long winding paths" / "Evenly mixed" / "Many short branches"; Start and Finish:
+    Corners / Farthest), mazes per page (counts whose largest maze is at least 5 × 5 on both
+    pages; kids on Letter get 1, 2 or 4), page size, answer page, credit, seed with "New
+    mazes". No large-print switch (not asked for; the PDF supports it). Defaults: kids, easy,
+    12 × 15, 1 per page, seed 2026, Letter (A4 outside en-US).
+  - A level sets its algorithm and endpoints and the middle of its size range, clamped to
+    the fit limit (kids' medium and hard on Letter come out at the limit, 18 × 19 and
+    16 × 19; harder by their paths and Finish, not size). Changing audience, count or page
+    clamps the size and count down, never up.
+  - URL: `title`, `aud=adults`, `level`, `size=COLSxROWS` (when it isn't the level's middle),
+    `algo` and `ends` (when they differ from the level's), `per`, `page`, `answers=off`,
+    `credit`, `seed`.
+  - Sheets: mazes always in two columns (`columns` option on `sheetCells`/`thumbnailBoxes`):
+    2 per page as two tall cells gives a kids' Letter sheet 8 × 18 mazes instead of 18 × 6.
+  - Preview and PDF share one drawing: `mazeDrawing()` (pure geometry) feeds `renderMaze`
+    and the SVG page model, tested wall for wall, marker for marker and text for text.
+    Walls are one SVG path per maze; the solution a round-capped grey polyline.
+  - Under the preview: each maze's size, solution squares, turns and dead ends in a
+    sentence. The SVG's label names the level, size, where Start and Finish are and the
+    solution's length; the page says plainly that a maze has no useful text version.
+  - The heading's difficulty and the file name come from the settings (mazes carry no
+    level); a maze sheet makes in milliseconds, so the T12 Stop case doesn't arise in practice.
+  - Guide tables are built at build time: levels from `mazePresets`, and the three
+    algorithms measured on 24 fixed-seed 20 × 25 mazes each (dead ends 52 / 143 / 174,
+    solution 28 / 15 / 10% of squares for backtracker / Wilson / Prim).
+  - Bundles (gz): /maze-generator page scripts 49.6 KB (no engine code; the shared generator
+    chunk is 16.1 KB), /sudoku-generator 47.9 (was 46.8), /word-search-maker 52.8 (was 51.3):
+    the shared chunk now also holds the sheet layout and maze drawing.

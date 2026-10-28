@@ -23,6 +23,8 @@ import { mostCells, type ThumbnailOptions } from './wordsearch';
 export interface MazeStyle {
   fonts: { heading: PdfFontId; label: PdfFontId };
   heading: { size: number; minSize: number };
+  /** The "Puzzle 3" label over each maze when several share a page. */
+  label: { size: number; minSize: number };
   /** Start/Finish label size; 0 for no markers (thumbnails). */
   labelSize: number;
   /** Markers grow with the minimum cell up to this factor (big kids' cells get big labels); 1 = fixed. */
@@ -39,6 +41,7 @@ export interface MazeStyle {
 const STANDARD: MazeStyle = {
   fonts: { heading: 'geist-semibold', label: 'geist-medium' },
   heading: { size: 18, minSize: 12 },
+  label: { size: 12, minSize: 10 },
   labelSize: 10,
   markerGrowth: 1.5,
   wall: { ratio: 0.075, min: 0.75, max: 2.5 },
@@ -52,6 +55,7 @@ const LARGE_PRINT: MazeStyle = {
   ...STANDARD,
   fonts: { heading: 'atkinson-bold', label: 'atkinson-bold' },
   heading: { size: 24, minSize: 16 },
+  label: { size: 18, minSize: 16 },
   labelSize: 16,
   markerGrowth: 1,
   arrow: { length: 20, headLength: 9, headWidth: 9, shaft: 1.5, clear: 3, gap: 4 },
@@ -97,6 +101,13 @@ export interface MazeDrawOptions {
   largePrint?: boolean;
   title?: string;
   puzzleNumber?: number;
+  /** Shown after the heading: "Maze · Easy". */
+  difficultyLabel?: string;
+  /**
+   * One of several mazes on a page: the heading is a small label ("Puzzle 3", the style's
+   * `label` size) with the maze right under it, not centred in the room below.
+   */
+  compact?: boolean;
 }
 
 export interface MazeMarkers {
@@ -114,6 +125,10 @@ export interface MazeLayout {
   pathWidth: number;
   /** Where the cells go (walls are centred on its edges); null until the exit side is known. */
   maze: Box | null;
+  /** The maze with its walls' edge and the marker bands it uses; null with `maze`. */
+  block: Box | null;
+  /** The box it was laid out in: Start and Finish labels stay inside it. */
+  bounds: Box;
 }
 
 export type MazeFit = ({ ok: true; layout: MazeLayout } | DoesntFit) & { largest: { cols: number; rows: number } | null };
@@ -163,9 +178,9 @@ function layout(
   { cols, rows, endpoints, exitSide }: MazeSpec,
   headingText: string | null,
   minCell: number,
-  thumbnail = false,
+  { thumbnail = false, compact = false }: { thumbnail?: boolean; compact?: boolean } = {},
 ): MazeFit {
-  const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...style.heading });
+  const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...(compact ? style.label : style.heading) });
   if (!head.ok) return { ...head, largest: null };
   const { heading, top } = head;
   const markers = markersFor(style, minCell);
@@ -183,11 +198,13 @@ function layout(
   if (!(cell >= minCell)) {
     const why = `This ${cols} × ${rows} maze doesn’t fit: its cells would be ${Math.floor(ptToIn(Math.max(0, cell)) * 100) / 100} in, under the ${ptToIn(minCell)} in minimum.`;
     if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
-    if (!largest) return { ...doesntFit(`${why} This page is too small for it; choose a larger trim size.`), largest };
+    if (!largest) return { ...doesntFit(`${why} This page is too small for it; choose ${compact ? 'fewer mazes per page or ' : ''}a larger page size.`), largest };
+    if (compact) return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or fewer mazes per page.`), largest };
     return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or choose a larger trim size.`), largest };
   }
 
   let maze: Box | null = null;
+  let block: Box | null = null;
   if (exitSide) {
     const w = cols * cell;
     const h = rows * cell;
@@ -198,13 +215,14 @@ function layout(
     const blockWidth = left + edge + w + edge + right;
     const blockHeight = band.vertical + edge + h + edge + below;
     const x = box.x + (box.width - blockWidth) / 2 + left + edge;
-    // Pages centre the maze in the room below the heading; thumbnails sit under their label.
-    const blockTop = thumbnail ? top : top - (top - box.y - blockHeight) / 2;
+    // Pages centre the maze in the room below the heading; thumbnails and compact mazes sit under their label.
+    const blockTop = thumbnail || compact ? top : top - (top - box.y - blockHeight) / 2;
     maze = { x, y: blockTop - band.vertical - edge - h, width: w, height: h };
+    block = { x: x - edge - left, y: blockTop - blockHeight, width: blockWidth, height: blockHeight };
   }
   return {
     ok: true,
-    layout: { style, heading, markers, cell, wall: clamp(cell, style.wall), pathWidth: clamp(cell, style.path), maze },
+    layout: { style, heading, markers, cell, wall: clamp(cell, style.wall), pathWidth: clamp(cell, style.path), maze, block, bounds: box },
     largest,
   };
 }
@@ -216,20 +234,47 @@ function layout(
  */
 export function fitMaze(box: Box, spec: MazeSpec & MazeDrawOptions): MazeFit {
   const style = spec.largePrint ? MAZE_STYLES.largePrint : MAZE_STYLES.standard;
-  return layout(style, box, spec, puzzleHeading(spec), inToPt(spec.minCellSizeIn));
+  const { title, puzzleNumber, mode, difficultyLabel } = spec;
+  const heading = puzzleHeading({ mode, ...(title !== undefined && { title }), ...(puzzleNumber !== undefined && { puzzleNumber }), ...(difficultyLabel && { label: difficultyLabel }) });
+  return layout(style, box, spec, heading, inToPt(spec.minCellSizeIn), { compact: spec.compact ?? false });
 }
 
 export function fitMazeThumbnail(box: Box, spec: MazeSpec, { label, largePrint = false }: ThumbnailOptions): MazeFit {
   const style = largePrint ? MAZE_STYLES.thumbnailLargePrint : MAZE_STYLES.thumbnail;
-  return layout(style, box, spec, label, inToPt(style.minCellIn), true);
+  return layout(style, box, spec, label, inToPt(style.minCellIn), { thumbnail: true });
 }
 
 const OUTWARD: Record<Side, Point> = { N: { x: 0, y: 1 }, S: { x: 0, y: -1 }, E: { x: 1, y: 0 }, W: { x: -1, y: 0 } };
 
-function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
-  const { style, heading, cell, wall, pathWidth } = fit;
-  const m = fit.maze!;
-  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+export interface MazeMarker {
+  /** The arrow's shaft, from its tail to the base of its head, and its width. */
+  shaft: { from: Point; to: Point; width: number };
+  /** The filled arrowhead: tip, then the two corners of its base. */
+  head: [Point, Point, Point];
+  /** "Start" or "Finish": left end of its baseline. */
+  label: { text: string; x: number; y: number; font: PdfFontId; size: number };
+}
+
+/**
+ * Everything a laid-out maze draws, in PDF points (y up) and drawing order: heading,
+ * the solution path (answer mode), walls, then each marker (entrance first). The PDF
+ * renderer and the web preview both draw from this, so they can't disagree.
+ */
+export interface MazeDrawing {
+  heading: HeadingLayout | null;
+  /** Through the openings and cell centres, turns only; null on the puzzle page. */
+  path: { points: Point[]; width: number } | null;
+  walls: { from: Point; to: Point }[];
+  wallWidth: number;
+  /** Empty for thumbnails. */
+  markers: MazeMarker[];
+}
+
+/** The drawing of a laid-out maze (from fitMaze, fitMazeThumbnail or a sheet, with its exit side known). */
+export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): MazeDrawing {
+  const { style, heading, cell, wall, pathWidth, bounds: box } = fit;
+  const m = fit.maze;
+  if (!m) throw new Error('This maze layout has no position yet: lay it out with the exit side.');
 
   const at = (x: number, y: number): Point => ({ x: m.x + x * cell, y: m.y + m.height - y * cell });
   const centre = (i: number) => at((i % maze.cols) + 0.5, Math.floor(i / maze.cols) + 0.5);
@@ -240,6 +285,7 @@ function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode
     return { x: c.x + (d.x * cell) / 2, y: c.y + (d.y * cell) / 2 };
   };
 
+  let path: MazeDrawing['path'] = null;
   if (mode === 'answer') {
     const [entrance, exit] = maze.openings;
     const points = [opening(entrance.cell, entrance.side), ...maze.solutionPath.map(centre), opening(exit.cell, exit.side)];
@@ -249,11 +295,12 @@ function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode
       const b = points[k + 1];
       return !a || !b || Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) > 1e-9;
     });
-    page.polyline(turns, { width: pathWidth, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
+    path = { points: turns, width: pathWidth };
   }
 
-  for (const s of toWallSegments(maze)) page.line(at(s.x1, s.y1), at(s.x2, s.y2), { width: wall }, { cap: 'square' });
+  const walls = toWallSegments(maze).map((s) => ({ from: at(s.x1, s.y1), to: at(s.x2, s.y2) }));
 
+  const markers: MazeMarker[] = [];
   const { labelSize, arrow } = fit.markers;
   if (labelSize) {
     const edge = edgeOf(style);
@@ -269,18 +316,7 @@ function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode
       const [tail, tip] = k === 0 ? [far, near] : [near, far];
       const u = { x: (tip.x - tail.x) / length, y: (tip.y - tail.y) / length };
       const base = { x: tip.x - u.x * headLength, y: tip.y - u.y * headLength };
-      page.line(tail, base, { width: shaft });
       const n = { x: -u.y * (headWidth / 2), y: u.x * (headWidth / 2) };
-      page.path(
-        [
-          { op: 'M', ...tip },
-          { op: 'L', x: base.x + n.x, y: base.y + n.y },
-          { op: 'L', x: base.x - n.x, y: base.y - n.y },
-          { op: 'Z' },
-        ],
-        { fill: 1 },
-        { join: 'miter' },
-      );
 
       const text = k === 0 ? LABELS.start : LABELS.finish;
       const w = measureText(font, text, labelSize);
@@ -301,8 +337,36 @@ function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode
         y = Math.min(Math.max(baseline, box.y - font.descent * labelSize), box.y + box.height - font.ascent * labelSize);
       }
       labels.push({ x, y: y + font.descent * labelSize, width: w, height: tall });
-      page.text(text, { x, y, font: style.fonts.label, size: labelSize });
+      markers.push({
+        shaft: { from: tail, to: base, width: shaft },
+        head: [tip, { x: base.x + n.x, y: base.y + n.y }, { x: base.x - n.x, y: base.y - n.y }],
+        label: { text, x, y, font: style.fonts.label, size: labelSize },
+      });
     });
+  }
+  return { heading, path, walls, wallWidth: wall, markers };
+}
+
+/** Draws a laid-out maze (from fitMaze, fitMazeThumbnail or a sheet, with its exit side known). */
+export function renderMaze(page: PdfPage, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
+  const { heading, path, walls, wallWidth, markers } = mazeDrawing(fit, maze, mode);
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+  if (path) page.polyline(path.points, { width: path.width, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
+  for (const s of walls) page.line(s.from, s.to, { width: wallWidth }, { cap: 'square' });
+  for (const { shaft, head, label } of markers) {
+    page.line(shaft.from, shaft.to, { width: shaft.width });
+    const [tip, a, b] = head;
+    page.path(
+      [
+        { op: 'M', ...tip },
+        { op: 'L', ...a },
+        { op: 'L', ...b },
+        { op: 'Z' },
+      ],
+      { fill: 1 },
+      { join: 'miter' },
+    );
+    page.text(label.text, { x: label.x, y: label.y, font: label.font, size: label.size });
   }
 }
 
@@ -313,13 +377,13 @@ function render(page: PdfPage, box: Box, fit: MazeLayout, maze: MazeResult, mode
  */
 export function drawMaze(page: PdfPage, box: Box, maze: MazeResult, options: MazeDrawOptions): MazeFit {
   const fit = fitMaze(box, { ...mazeSpec(maze), ...options });
-  if (fit.ok) render(page, box, fit.layout, maze, options.mode);
+  if (fit.ok) renderMaze(page, fit.layout, maze, options.mode);
   return fit;
 }
 
 /** A compact solution: walls, the grey path and a label; no Start/Finish markers. */
 export function drawMazeThumbnail(page: PdfPage, box: Box, maze: MazeResult, options: ThumbnailOptions): MazeFit {
   const fit = fitMazeThumbnail(box, mazeSpec(maze), options);
-  if (fit.ok) render(page, box, fit.layout, maze, 'answer');
+  if (fit.ok) renderMaze(page, fit.layout, maze, 'answer');
   return fit;
 }

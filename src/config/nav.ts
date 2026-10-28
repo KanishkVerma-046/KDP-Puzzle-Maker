@@ -21,7 +21,7 @@ export const isLive = (link: NavLink): boolean => link.status === 'live';
 export const puzzleMakers: NavLink[] = [
   { label: 'Word search', href: '/word-search-maker', status: 'live', description: 'Your words or a theme, easy to hard or large print, as a printable PDF.' },
   { label: 'Sudoku', href: '/sudoku-generator', status: 'live', description: 'Sudoku from easy to expert, rated by the techniques they need, 1 to 6 per page.' },
-  { label: 'Maze', href: '/maze-generator', status: 'planned', description: 'Mazes for kids and adults, with the solution path.' },
+  { label: 'Maze', href: '/maze-generator', status: 'live', description: 'Mazes for kids and adults, easy to hard, 1 to 6 per page, with the solution.' },
 ];
 
 export const bookBuilder: NavLink = {

@@ -2,6 +2,12 @@ import type { MazeAlgorithm, MazeEndpoints } from './types';
 
 export type MazeDifficulty = 'easy' | 'medium' | 'hard';
 
+/** Who a maze is for: sets the smallest printed cell. */
+export type MazeAudience = 'kids' | 'adults';
+
+/** Smallest printed cell per audience, in inches: kids' mazes print large enough to draw a path in. */
+export const MAZE_MIN_CELL_IN: Readonly<Record<MazeAudience, number>> = Object.freeze({ kids: 0.4, adults: 0.15 });
+
 export interface MazePreset {
   /** Cells across; the book builder picks a value in range to suit the trim size. */
   cols: { min: number; max: number };
@@ -28,20 +34,20 @@ export const mazePresets: Readonly<Record<MazeDifficulty, MazePreset>> = {
     rows: { min: 10, max: 20 },
     algorithm: 'backtracker',
     endpoints: 'corners',
-    minCellSizeIn: 0.4,
+    minCellSizeIn: MAZE_MIN_CELL_IN.kids,
   },
   medium: {
     cols: { min: 16, max: 28 },
     rows: { min: 21, max: 36 },
     algorithm: 'wilson',
     endpoints: 'corners',
-    minCellSizeIn: 0.15,
+    minCellSizeIn: MAZE_MIN_CELL_IN.adults,
   },
   hard: {
     cols: { min: 19, max: 45 },
     rows: { min: 29, max: 56 },
     algorithm: 'wilson',
     endpoints: 'farthest',
-    minCellSizeIn: 0.15,
+    minCellSizeIn: MAZE_MIN_CELL_IN.adults,
   },
 };

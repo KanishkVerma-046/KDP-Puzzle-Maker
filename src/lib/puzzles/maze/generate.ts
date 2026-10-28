@@ -1,6 +1,7 @@
 import { createRng } from '../rng';
 import { CARVERS } from './algorithms';
 import { mazeGrid, WALL } from './grid';
+import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from './limits';
 import { bfs, farthestExit, measure, pathTo } from './solve';
 import type {
   MazeAlgorithm,
@@ -17,11 +18,7 @@ import type {
  */
 export const MAZE_OUTPUT_VERSION = 1;
 
-export const MIN_MAZE_SIZE = 2;
-export const MAX_MAZE_SIZE = 100;
-
-export const MAZE_ALGORITHMS: readonly MazeAlgorithm[] = Object.freeze(['backtracker', 'wilson', 'prim']);
-export const MAZE_ENDPOINTS: readonly MazeEndpoints[] = Object.freeze(['corners', 'farthest']);
+export { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from './limits';
 
 /**
  * Generates a perfect rectangular maze (exactly one path between any two cells). Pure

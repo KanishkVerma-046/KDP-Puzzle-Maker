@@ -122,14 +122,12 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11 word search · T12 sudoku
-- [ ] **T13 ← current** maze generator (sizes from `mazePresets` + `fitMaze`), on the
-  generator pattern below. T13–T16: offer only what fit checks allow; guard errors →
-  `toolError` (plain English, seed logged); credit is a visible toggle.
-- [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
-  solutions section, PDF export (T15); UI (T16). T16 notes: removing a section that holds
-  typed content (e.g. a custom word list) needs undo ("Section removed. Undo"); offer only the
-  solutions-per-page values `fitAnswerThumbnail` accepts for the trim, grid and page count.
+  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11–T13 makers
+- [ ] **T14 ← current** T14–T16 Book builder: layout and pagination engine + tests (T14);
+  front matter, solutions section, PDF export (T15); UI (T16). Offer only what fit checks
+  allow; guard errors → `toolError` (seed logged); credit is a visible toggle. T16: removing
+  a section with typed content (a custom word list) needs undo ("Section removed. Undo");
+  offer only the solutions-per-page values `fitAnswerThumbnail` accepts (trim, grid, pages).
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 - [ ] T18 Themed and preset printables (e.g. /large-print-word-search, holiday word searches,
   hard sudoku printable): presets of a maker, each with unique guide content (plan §3, §7);
@@ -162,7 +160,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   after a typing pause or blur; a polite sr-only status. No-JS: `<noscript>` note plus
   build-time content. JSON-LD: WebApplication (price 0); breadcrumbs and FAQ add their own.
 
-## Generators (pattern from T11, T12; copy it for T13)
+## Generators (pattern from T11–T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state
   changes only after all three mount (`createIslandStart`), so hydration matches the HTML.
@@ -171,7 +169,9 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`, `@page`), `syncUrl`,
   `SkipToDownload` (first in the settings island), `loadPreviewFont` (large print on).
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested
-  against the PDF writer's drawing); size ranges from fit checks. Build-time sample via
+  against the PDF writer's drawing; texts carry the PDF `shade`, SVGs use `paperFill` and
+  `PAPER_SVG` from `generator/paper.ts`); size ranges from fit checks. Multi-up sheets use
+  `src/lib/pdf/sheet.ts`: the answer page mirrors the puzzle page; 1 per page is the default. Build-time sample via
   `runJobNow` is the no-JS view and first render. URL: settings + seed, never typed content.
 
 ## Guides (GuideLayout, from T9c)
@@ -185,7 +185,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 ## Pending decisions
 
 - Owner, before AdSense: edits all tool guide copy and FAQs (to review: word search, sudoku,
-  cover, spine) and the hub (reviewed: true), reviews both blocklist tiers
+  maze, cover, spine) and the hub (reviewed: true), reviews both blocklist tiers
   (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 

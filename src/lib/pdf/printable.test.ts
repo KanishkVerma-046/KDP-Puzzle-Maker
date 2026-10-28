@@ -22,7 +22,7 @@ const CREDIT = `Made with ${site.name} · ${new URL(site.url).host}`;
 const inputs: PrintableInput[] = [
   { kind: 'wordsearch', result: sampleWordSearch({ seed: 4, size: 15, count: 15 }) },
   { kind: 'sudoku', results: [generateSudoku({ difficulty: 'medium', seed: 4 })], difficultyLabel: 'Medium' },
-  { kind: 'maze', result: generateMaze({ cols: 20, rows: 26, algorithm: 'wilson', seed: 4 }), minCellSizeIn: 0.15 },
+  { kind: 'maze', results: [generateMaze({ cols: 20, rows: 26, algorithm: 'wilson', seed: 4 })], minCellSizeIn: 0.15 },
 ];
 
 async function render(input: PrintableInput, options: Partial<Parameters<typeof renderPrintable>[1]> = {}) {
@@ -134,7 +134,7 @@ describe('renderPrintable', () => {
   });
 
   it('throws a PdfFitError naming the problem when the puzzle cannot fit', async () => {
-    const huge: PrintableInput = { kind: 'maze', result: generateMaze({ cols: 60, rows: 80, algorithm: 'prim', seed: 1 }), minCellSizeIn: 0.4 };
+    const huge: PrintableInput = { kind: 'maze', results: [generateMaze({ cols: 60, rows: 80, algorithm: 'prim', seed: 1 })], minCellSizeIn: 0.4 };
     await expect(render(huge, { pageSize: '5x8' })).rejects.toThrow(/60 × 80 maze doesn’t fit/);
     await expect(render(huge, { pageSize: '5x8' })).rejects.toBeInstanceOf(PdfFitError);
   });

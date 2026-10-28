@@ -1,0 +1,48 @@
+---
+import { generateMaze, MAZE_ALGORITHMS } from '@lib/puzzles';
+import { ALGORITHM_LABELS } from '@lib/tools/maze';
+
+/*
+ * How the three algorithms differ, measured at build time on mazes of one size from fixed
+ * seeds (no JS): dead ends, the share of squares the solution visits, and how often it
+ * turns. The guide's table, so the copy can't drift from what the maker does.
+ */
+export const SAMPLE = { cols: 20, rows: 25, seeds: 24 } as const;
+const squares = SAMPLE.cols * SAMPLE.rows;
+const rows = MAZE_ALGORITHMS.map((algorithm) => {
+  const mazes = Array.from({ length: SAMPLE.seeds }, (_, seed) => generateMaze({ cols: SAMPLE.cols, rows: SAMPLE.rows, algorithm, seed }));
+  const mean = (f: (m: (typeof mazes)[number]) => number) => mazes.reduce((sum, m) => sum + f(m), 0) / mazes.length;
+  return {
+    algorithm,
+    deadEnds: Math.round(mean((m) => m.metrics.deadEnds)),
+    solution: Math.round((mean((m) => m.metrics.solutionLength) / squares) * 100),
+    turns: Math.round(mean((m) => m.metrics.turns / m.metrics.solutionLength) * 100),
+  };
+});
+---
+
+<div class="table-scroll" role="region" tabindex="0" aria-label="How the three kinds of paths compare">
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Paths</th>
+      <th scope="col">Dead ends</th>
+      <th scope="col">Squares on the solution</th>
+      <th scope="col">Turns per 100 solution squares</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ algorithm, deadEnds, solution, turns }) => (
+        <tr>
+          <th scope="row">{ALGORITHM_LABELS[algorithm].label}</th>
+          <td>{deadEnds}</td>
+          <td>{solution}%</td>
+          <td>{turns}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+</div>
+<p class="text-body-sm text-mute">Averages of {SAMPLE.seeds} mazes of {SAMPLE.cols} × {SAMPLE.rows} squares ({squares} in all) per kind, measured when this page was built.</p>

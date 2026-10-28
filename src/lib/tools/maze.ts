@@ -1,0 +1,261 @@
+import { creditDefault, fitMazeSheet, printableLayout, SHEET_COUNTS, type PrintablePageSize, type SheetCount } from '@lib/pdf/fit';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, MazeOpening, MazeResult } from '@lib/puzzles';
+// Leaf modules, not the @lib/puzzles barrel: the engine stays out of the page bundle.
+import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
+import { MAZE_MIN_CELL_IN, mazePresets } from '@lib/puzzles/maze/presets';
+import type { JobItem } from '@lib/workers';
+import { isPageSize, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
+
+/*
+ * The maze maker (/maze-generator) as pure functions: settings and their URL form, the
+ * sizes and mazes-per-page counts the PDF fit check allows, the worker job, and the words
+ * the page shows (levels, algorithms, where Start and Finish are, each maze's facts). The
+ * island state lives in src/components/tools/maze/state.ts.
+ */
+
+export interface MazeMakerSettings {
+  title: string;
+  /** Sets the smallest printed square (MAZE_MIN_CELL_IN) and so the Start and Finish label sizes. */
+  audience: MazeAudience;
+  difficulty: MazeDifficulty;
+  cols: number;
+  rows: number;
+  algorithm: MazeAlgorithm;
+  endpoints: MazeEndpoints;
+  /** Mazes on the page: 1, 2, 4 or 6 (limited by the page size and audience). */
+  perPage: SheetCount;
+  pageSize: PrintablePageSize;
+  answerPage: boolean;
+  /** The credit line; null follows the page size (on for Letter and A4, off for KDP trims). */
+  credit: boolean | null;
+  /** The job's seed: maze N is seeded `deriveSeed(seed, 'puzzle-N')`, like a book item. */
+  seed: number;
+}
+
+/** Title length, and the smallest maze offered (columns and rows). */
+export const MAZE_LIMITS = { titleMax: 60, minSize: 5 } as const;
+export const MAZE_AUDIENCES = ['kids', 'adults'] as const satisfies readonly MazeAudience[];
+export const MAZE_LEVELS = ['easy', 'medium', 'hard'] as const satisfies readonly MazeDifficulty[];
+export const PER_PAGE_COUNTS = SHEET_COUNTS;
+export { MAZE_ALGORITHMS, MAZE_ENDPOINTS };
+
+export type MazeSize = { cols: number; rows: number };
+
+export const levelLabel = (difficulty: MazeDifficulty): string => difficulty[0]!.toUpperCase() + difficulty.slice(1);
+
+/** One plain line per level. */
+export const LEVEL_DESCRIPTIONS: Record<MazeDifficulty, string> = {
+  easy: 'Small maze with long, winding paths.',
+  medium: 'More squares, with paths that branch evenly.',
+  hard: 'Large and dense. The Finish is as far from the Start as the paths go.',
+};
+
+export const AUDIENCE_LABELS: Record<MazeAudience, { label: string; possessive: string }> = {
+  kids: { label: 'Kids', possessive: 'kids’' },
+  adults: { label: 'Adults', possessive: 'adults’' },
+};
+
+export const ALGORITHM_LABELS: Record<MazeAlgorithm, { label: string; hint: string }> = {
+  backtracker: { label: 'Long winding paths', hint: 'Few dead ends; the path wanders a long way.' },
+  wilson: { label: 'Evenly mixed', hint: 'Long and short branches in even measure.' },
+  prim: { label: 'Many short branches', hint: 'Lots of short dead ends just off the path.' },
+};
+
+export const ENDPOINT_LABELS: Record<MazeEndpoints, { label: string; hint: string }> = {
+  corners: { label: 'Corners', hint: 'Start at the top left, Finish at the bottom right.' },
+  farthest: { label: 'Farthest', hint: 'Start at the top left, Finish at the edge square farthest along the paths.' },
+};
+
+/** The middle of a level's size range, kept within `limit` and the smallest size. */
+export function presetSize(difficulty: MazeDifficulty, limit: MazeSize | null): MazeSize {
+  const { cols, rows } = mazePresets[difficulty];
+  const mid = { cols: Math.round((cols.min + cols.max) / 2), rows: Math.round((rows.min + rows.max) / 2) };
+  return limit ? clampSize(mid, limit) : mid;
+}
+
+/** A size within `limit` and no smaller than MAZE_LIMITS.minSize. */
+export const clampSize = ({ cols, rows }: MazeSize, limit: MazeSize): MazeSize => ({
+  cols: Math.max(MAZE_LIMITS.minSize, Math.min(cols, limit.cols)),
+  rows: Math.max(MAZE_LIMITS.minSize, Math.min(rows, limit.rows)),
+});
+
+const EASY = mazePresets.easy;
+
+export const MAZE_DEFAULTS: MazeMakerSettings = {
+  title: 'Maze',
+  audience: 'kids',
+  difficulty: 'easy',
+  ...presetSize('easy', null),
+  algorithm: EASY.algorithm,
+  endpoints: EASY.endpoints,
+  perPage: 1,
+  pageSize: 'letter',
+  answerPage: true,
+  credit: null,
+  seed: 2026,
+};
+
+const SIZE = /^(\d{1,3})x(\d{1,3})$/;
+
+/** Reads settings from a query string; unknown or invalid values fall back one by one. */
+export function parseMazeSearch(search: string): MazeMakerSettings {
+  const params = new URLSearchParams(search);
+  const d = MAZE_DEFAULTS;
+  const pick = <T extends string>(value: string | null, options: readonly T[]): T | null => (options.includes(value as T) ? (value as T) : null);
+  const difficulty = pick(params.get('level'), MAZE_LEVELS) ?? d.difficulty;
+  const preset = mazePresets[difficulty];
+  const size = SIZE.exec(params.get('size') ?? '');
+  const inRange = (n: number) => n >= MAZE_LIMITS.minSize && n <= MAX_MAZE_SIZE;
+  const parsedSize = size && inRange(Number(size[1])) && inRange(Number(size[2])) ? { cols: Number(size[1]), rows: Number(size[2]) } : presetSize(difficulty, null);
+  const per = params.get('per') ?? '';
+  const title = params.get('title');
+  const page = params.get('page') ?? '';
+  return {
+    title: title === null ? d.title : title.slice(0, MAZE_LIMITS.titleMax),
+    audience: pick(params.get('aud'), MAZE_AUDIENCES) ?? d.audience,
+    difficulty,
+    ...parsedSize,
+    algorithm: pick(params.get('algo'), MAZE_ALGORITHMS) ?? preset.algorithm,
+    endpoints: pick(params.get('ends'), MAZE_ENDPOINTS) ?? preset.endpoints,
+    perPage: /^\d$/.test(per) && (PER_PAGE_COUNTS as readonly number[]).includes(Number(per)) ? (Number(per) as SheetCount) : d.perPage,
+    pageSize: isPageSize(page) ? page : d.pageSize,
+    answerPage: onOff(params.get('answers')) ?? d.answerPage,
+    credit: onOff(params.get('credit')),
+    seed: parseSeed(params.get('seed') ?? '') ?? d.seed,
+  };
+}
+
+/** The query string for the settings: what differs from the defaults (and the level's preset), seed always. */
+export function mazeSearch(s: MazeMakerSettings): string {
+  const d = MAZE_DEFAULTS;
+  const preset = mazePresets[s.difficulty];
+  const size = presetSize(s.difficulty, null);
+  const params = new URLSearchParams();
+  if (s.title !== d.title) params.set('title', s.title);
+  if (s.audience !== d.audience) params.set('aud', s.audience);
+  if (s.difficulty !== d.difficulty) params.set('level', s.difficulty);
+  if (s.cols !== size.cols || s.rows !== size.rows) params.set('size', `${s.cols}x${s.rows}`);
+  if (s.algorithm !== preset.algorithm) params.set('algo', s.algorithm);
+  if (s.endpoints !== preset.endpoints) params.set('ends', s.endpoints);
+  if (s.perPage !== d.perPage) params.set('per', String(s.perPage));
+  if (s.pageSize !== d.pageSize) params.set('page', s.pageSize);
+  if (!s.answerPage) params.set('answers', 'off');
+  if (s.credit !== null) params.set('credit', s.credit ? 'on' : 'off');
+  params.set('seed', String(s.seed));
+  return `?${params}`;
+}
+
+type PageSpec = Pick<MazeMakerSettings, 'pageSize' | 'audience' | 'title' | 'difficulty' | 'endpoints' | 'answerPage' | 'credit'>;
+
+const pages = (spec: PageSpec) => (spec.answerPage ? (['puzzle', 'answer'] as const) : (['puzzle'] as const));
+
+/** The fit check for each page of a sheet of `count` mazes of `size` (any size: only `largest` when it's a probe). */
+function sheetFits(spec: PageSpec, count: SheetCount, size: MazeSize) {
+  const credit = spec.credit ?? creditDefault(spec.pageSize);
+  return pages(spec).map((mode) => {
+    const { box } = printableLayout(spec.pageSize, { page: mode === 'answer' ? 2 : 1, credit, largePrint: false });
+    return fitMazeSheet(box, {
+      count,
+      mode,
+      spec: { ...size, endpoints: spec.endpoints },
+      minCellSizeIn: MAZE_MIN_CELL_IN[spec.audience],
+      difficultyLabel: levelLabel(spec.difficulty),
+      ...(spec.title && { title: spec.title }),
+    });
+  });
+}
+
+/** The largest maze each of `count` mazes can be on both pages, or null when not even the smallest size fits. */
+export function sizeLimit(spec: PageSpec, count: SheetCount): MazeSize | null {
+  let limit: MazeSize = { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE };
+  for (const fit of sheetFits(spec, count, { cols: MAZE_LIMITS.minSize, rows: MAZE_LIMITS.minSize })) {
+    if (!fit.largest) return null;
+    limit = { cols: Math.min(limit.cols, fit.largest.cols), rows: Math.min(limit.rows, fit.largest.rows) };
+  }
+  return limit.cols >= MAZE_LIMITS.minSize && limit.rows >= MAZE_LIMITS.minSize ? limit : null;
+}
+
+/** The mazes-per-page counts both pages can hold at the smallest size or more. */
+export const perPageAllowed = (spec: PageSpec): SheetCount[] => PER_PAGE_COUNTS.filter((n) => sizeLimit(spec, n) !== null);
+
+/** Why the count stops where it does, or null when all fit. */
+export function perPageNote(spec: PageSpec, allowed: readonly SheetCount[]): string | null {
+  const most = allowed.at(-1);
+  if (allowed.length === PER_PAGE_COUNTS.length || most === undefined) return null;
+  const who = AUDIENCE_LABELS[spec.audience];
+  return `${who.label}’ mazes on ${pageSizeLabel(spec.pageSize)} fit up to ${most} per page; more would make the squares smaller than ${MAZE_MIN_CELL_IN[spec.audience]} in.`;
+}
+
+/** The count to use: the one asked for, or the largest allowed below it. */
+export function clampPerPage(perPage: SheetCount, allowed: readonly SheetCount[]): SheetCount {
+  if (allowed.includes(perPage)) return perPage;
+  return [...allowed].reverse().find((n) => n < perPage) ?? allowed[0] ?? 1;
+}
+
+/** The limit under the size controls, with its reason. */
+export function sizeNote(spec: PageSpec & Pick<MazeMakerSettings, 'perPage'>, limit: MazeSize): string {
+  return `Up to ${limit.cols} × ${limit.rows} squares on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} squares at least ${MAZE_MIN_CELL_IN[spec.audience]} in.`;
+}
+
+/** A problem with the title on this page (too long for the heading), or null. */
+export function titleProblem(spec: PageSpec): string | null {
+  if (!spec.title) return null;
+  const tooLong = sheetFits({ ...spec, answerPage: true }, 1, { cols: MAZE_LIMITS.minSize, rows: MAZE_LIMITS.minSize }).some(
+    (fit) => !fit.ok && fit.error.startsWith('The heading'),
+  );
+  return tooLong ? `This title is too long for ${pageSizeLabel(spec.pageSize)}. Shorten it.` : null;
+}
+
+/** A new level: its algorithm and endpoints, and the middle of its size range within what fits. */
+export function applyLevel(s: MazeMakerSettings, difficulty: MazeDifficulty): MazeMakerSettings {
+  const { algorithm, endpoints } = mazePresets[difficulty];
+  const next = { ...s, difficulty, algorithm, endpoints };
+  return { ...next, ...presetSize(difficulty, sizeLimit(next, s.perPage)) };
+}
+
+/** The job label (and seed name) of maze `index` (0-based): 'puzzle-1'. */
+export const puzzleLabel = (index: number): string => `puzzle-${index + 1}`;
+
+/** The worker job's items: one per maze, labelled 'puzzle-1' … so each seeds itself from the job seed. */
+export function mazeJobItems(s: Pick<MazeMakerSettings, 'cols' | 'rows' | 'algorithm' | 'endpoints' | 'perPage'>): Extract<JobItem, { kind: 'maze' }>[] {
+  const options = { cols: s.cols, rows: s.rows, algorithm: s.algorithm, endpoints: s.endpoints };
+  return Array.from({ length: s.perPage }, (_, i) => ({ kind: 'maze' as const, label: puzzleLabel(i), options: { ...options } }));
+}
+
+/** "kids-maze-easy.pdf" from the title and difficulty; "maze" is added when the title doesn't say it. */
+export function pdfFileName(title: string, difficulty: MazeDifficulty): string {
+  const slug = slugify(title);
+  const base = /(^|-)mazes?(-|$)/.test(slug) ? slug : slug ? `${slug}-maze` : 'maze';
+  return `${base}-${difficulty}.pdf`;
+}
+
+/** Where an opening is, in words: "at the top left", "on the right side, halfway down". */
+export function openingPlace({ cols, rows }: Pick<MazeResult, 'cols' | 'rows'>, { cell, side }: MazeOpening): string {
+  const third = (i: number, n: number) => Math.min(2, Math.floor((i * 3) / n));
+  const col = third(cell % cols, cols);
+  const row = third(Math.floor(cell / cols), rows);
+  const across = ['left', 'centre', 'right'][col];
+  const down = ['near the top', 'halfway down', 'near the bottom'][row];
+  if (side === 'N') return `at the top ${across}`;
+  if (side === 'S') return `at the bottom ${across}`;
+  return `on the ${side === 'E' ? 'right' : 'left'} side, ${down}`;
+}
+
+const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
+
+/** A maze's size, solution, turns and dead ends, in plain words. */
+export function mazeFacts({ cols, rows, metrics }: Pick<MazeResult, 'cols' | 'rows' | 'metrics'>): string {
+  const ends = metrics.deadEnds === 0 ? 'No dead ends' : `${metrics.deadEnds} dead ${metrics.deadEnds === 1 ? 'end' : 'ends'}`;
+  return `${cols} × ${rows} squares. The solution passes through ${metrics.solutionLength} squares and turns ${times(metrics.turns)}. ${ends}.`;
+}
+
+const ends = (m: MazeResult) => `Start ${openingPlace(m, m.openings[0])}, Finish ${openingPlace(m, m.openings[1])}`;
+
+/** The preview's accessible name: how many mazes, their size, where Start and Finish are, and each solution's length. */
+export function mazeSummary(results: readonly MazeResult[], difficulty: MazeDifficulty): string {
+  const level = levelLabel(difficulty);
+  const first = results[0]!;
+  if (results.length === 1) return `${level} maze, ${first.cols} by ${first.rows} squares. ${ends(first)}. The solution passes through ${first.metrics.solutionLength} squares.`;
+  const each = results.map((m, i) => `Puzzle ${i + 1}: ${ends(m)}; solution ${m.metrics.solutionLength} squares.`);
+  return `${results.length} ${level.toLowerCase()} mazes, ${first.cols} by ${first.rows} squares each. ${each.join(' ')}`;
+}

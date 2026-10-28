@@ -1,0 +1,190 @@
+import { computed, effect, signal } from '@preact/signals';
+import { toolError, type ToolError } from '@components/generator/errors';
+import { createIslandStart, type Island } from '@components/generator/islands';
+import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
+import { createPuzzleRunner } from '@components/generator/puzzle-runner';
+import { randomSeed } from '@components/generator/random-seed';
+import { syncUrl } from '@components/generator/url-sync';
+import type { SheetCount } from '@lib/pdf/fit';
+import type { MazeAudience, MazeDifficulty, MazeResult } from '@lib/puzzles';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { pageSizeOptions } from '@lib/tools/generator';
+import {
+  applyLevel,
+  clampPerPage,
+  clampSize,
+  levelLabel,
+  MAZE_DEFAULTS,
+  mazeJobItems,
+  mazeSearch,
+  mazeSummary,
+  parseMazeSearch,
+  pdfFileName,
+  perPageAllowed,
+  perPageNote,
+  sizeLimit,
+  sizeNote,
+  titleProblem,
+  type MazeMakerSettings,
+} from '@lib/tools/maze';
+
+/*
+ * State shared by the maze maker's three islands (settings, actions, preview): one module
+ * instance per page. Logic lives in @lib/tools/maze; generation runs in the puzzle worker
+ * through the shared runner (one job item per maze), PDFs in the PDF worker.
+ */
+
+export const settings = signal<MazeMakerSettings>(MAZE_DEFAULTS);
+export const runner = createPuzzleRunner('maze');
+export const downloading = signal(false);
+export const exportError = signal<ToolError | null>(null);
+/** One line for the polite live region, after the visitor's first change. */
+export const announcement = signal('');
+export { pdfStatus };
+
+let touched = false;
+
+const spec = computed(() => {
+  const { pageSize, audience, title, difficulty, endpoints, answerPage, credit } = settings.value;
+  return { pageSize, audience, title, difficulty, endpoints, answerPage, credit };
+});
+/** The mazes-per-page counts both pages can hold. */
+export const allowedPerPage = computed(() => perPageAllowed(spec.value));
+export const perPageHint = computed(() => perPageNote(spec.value, allowedPerPage.value));
+/** The largest maze for the current count, or null when none fits. */
+export const limit = computed(() => sizeLimit(spec.value, settings.value.perPage));
+export const sizeHint = computed(() => (limit.value ? sizeNote({ ...spec.value, perPage: settings.value.perPage }, limit.value) : null));
+export const titleError = computed(() => titleProblem(spec.value));
+/** The smallest printed square for the audience, in inches. */
+export const minCellSizeIn = computed(() => MAZE_MIN_CELL_IN[settings.value.audience]);
+/**
+ * The page size menu: Letter, A4, then the KDP trims, with any size that can't hold even
+ * one maze with these settings disabled (the current one stays selectable).
+ */
+export const pageOptions = computed(() => {
+  const s = spec.value;
+  return pageSizeOptions().map((option) =>
+    'options' in option
+      ? { ...option, options: option.options.map((o) => ({ ...o, disabled: o.value !== s.pageSize && perPageAllowed({ ...s, pageSize: o.value }).length === 0 })) }
+      : option,
+  );
+});
+/** Everything needed to make the mazes is valid. */
+export const ready = computed(() => {
+  const s = settings.value;
+  const lim = limit.value;
+  return !titleError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
+});
+export const generationError = computed(() => {
+  const failure = runner.failure.value;
+  return failure ? toolError(failure, { puzzle: 'maze', seed: settings.value.seed, log: false }) : null;
+});
+
+const request = () => ({ seed: settings.value.seed, items: mazeJobItems(settings.value) });
+
+/** Sets up the state for server rendering and hydration: the page's sample maze for the default settings. */
+export function init({ sample }: { sample?: MazeResult[] }) {
+  if (sample && !runner.results.value) runner.adopt({ seed: MAZE_DEFAULTS.seed, items: mazeJobItems(MAZE_DEFAULTS) }, sample);
+}
+
+/** Reads the URL, then keeps the mazes and the URL in step with every change. Runs once. */
+function run() {
+  const parsed = parseMazeSearch(window.location.search);
+  if (!new URLSearchParams(window.location.search).has('page') && navigator.language !== 'en-US') parsed.pageSize = 'a4';
+  settings.value = parsed;
+
+  let first = true;
+  effect(() => {
+    if (!ready.value) return runner.hold();
+    runner.request(request(), { now: first });
+    first = false;
+  });
+  // Keep the count, then the size, within what the page can hold.
+  effect(() => {
+    const allowed = allowedPerPage.value;
+    const perPage = settings.value.perPage;
+    if (allowed.length > 0 && !allowed.includes(perPage)) settings.value = { ...settings.value, perPage: clampPerPage(perPage, allowed) };
+  });
+  effect(() => {
+    const lim = limit.value;
+    const s = settings.value;
+    if (lim && (s.cols > lim.cols || s.rows > lim.rows)) settings.value = { ...s, ...clampSize(s, lim) };
+  });
+  // Log each failed run once, with its seed (the message above is recomputed on every render).
+  effect(() => {
+    const failure = runner.failure.value;
+    if (failure) toolError(failure, { puzzle: 'maze', seed: settings.peek().seed });
+  });
+  effect(() => {
+    const results = runner.results.value;
+    if (results && touched) announcement.value = `Mazes updated. ${mazeSummary(results, settings.peek().difficulty)}`;
+  });
+  effect(() => {
+    if (runner.stopped.value) announcement.value = 'Stopped. The preview shows the last mazes made.';
+  });
+  syncUrl(settings, mazeSearch, () => touched);
+}
+
+/** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
+export const start: (island: Island) => void = createIslandStart(run);
+
+/** Changes settings (a visitor's change: written to the URL from now on). */
+export function update(patch: Partial<MazeMakerSettings>) {
+  touched = true;
+  settings.value = { ...settings.value, ...patch };
+}
+
+/** A new level sets its algorithm, endpoints and a size from its range that fits. */
+export function setLevel(difficulty: MazeDifficulty) {
+  touched = true;
+  settings.value = applyLevel(settings.value, difficulty);
+}
+
+export const setAudience = (audience: MazeAudience) => update({ audience });
+export const setPerPage = (perPage: SheetCount) => update({ perPage });
+export const newMazes = () => update({ seed: randomSeed() });
+/** Stops a slow run; the preview keeps the last mazes made. */
+export const cancel = () => runner.cancel();
+/** After a stop: make the mazes for the current settings. */
+export const retry = () => {
+  if (ready.value) runner.request(request(), { now: true });
+};
+
+let warmed = false;
+/** The first interaction with the tool: start loading the PDF code in the background. */
+export function warm() {
+  if (warmed) return;
+  warmed = true;
+  prefetchPdf();
+}
+
+export async function download() {
+  const results = runner.results.value;
+  if (!results || downloading.value) return;
+  warm();
+  const s = settings.value;
+  downloading.value = true;
+  exportError.value = null;
+  try {
+    await downloadPrintable(
+      {
+        kind: 'maze',
+        results,
+        minCellSizeIn: MAZE_MIN_CELL_IN[s.audience],
+        difficultyLabel: levelLabel(s.difficulty),
+        pageSize: s.pageSize,
+        includeAnswerPage: s.answerPage,
+        largePrint: false,
+        ...(s.title && { title: s.title }),
+        ...(s.credit !== null && { credit: s.credit }),
+      },
+      pdfFileName(s.title, s.difficulty),
+    );
+  } catch (error) {
+    exportError.value = toolError(error, { puzzle: 'maze', seed: s.seed });
+  } finally {
+    downloading.value = false;
+  }
+}
+
+export const print = () => window.print();

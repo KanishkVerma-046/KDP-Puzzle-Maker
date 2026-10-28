@@ -1,0 +1,185 @@
+import { useEffect } from 'preact/hooks';
+import SeedField from '@components/generator/SeedField';
+import SkipToDownload from '@components/generator/SkipToDownload';
+import { Field, FieldHint, FieldLabel } from '@components/ui/Field';
+import { RadioGroup } from '@components/ui/RadioGroup';
+import { Range } from '@components/ui/Range';
+import { SegmentedControl } from '@components/ui/SegmentedControl';
+import { Select } from '@components/ui/Select';
+import { Switch } from '@components/ui/Switch';
+import { TextInput } from '@components/ui/TextInput';
+import { creditDefault } from '@lib/pdf/fit';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints } from '@lib/puzzles';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { parseSeed } from '@lib/tools/generator';
+import {
+  ALGORITHM_LABELS,
+  AUDIENCE_LABELS,
+  ENDPOINT_LABELS,
+  LEVEL_DESCRIPTIONS,
+  levelLabel,
+  MAZE_ALGORITHMS,
+  MAZE_AUDIENCES,
+  MAZE_ENDPOINTS,
+  MAZE_LEVELS,
+  MAZE_LIMITS,
+  PER_PAGE_COUNTS,
+} from '@lib/tools/maze';
+import {
+  allowedPerPage,
+  limit,
+  newMazes,
+  pageOptions,
+  perPageHint,
+  setAudience,
+  setLevel,
+  setPerPage,
+  settings,
+  sizeHint,
+  start,
+  titleError,
+  update,
+  warm,
+} from './state';
+
+const LEVELS = MAZE_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: LEVEL_DESCRIPTIONS[value] }));
+const AUDIENCES = MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }));
+const ALGORITHMS = MAZE_ALGORITHMS.map((value) => ({ value, ...ALGORITHM_LABELS[value] }));
+const ENDPOINTS = MAZE_ENDPOINTS.map((value) => ({ value, ...ENDPOINT_LABELS[value] }));
+
+const AUDIENCE_HINT: Record<MazeAudience, string> = {
+  kids: `Squares at least ${MAZE_MIN_CELL_IN.kids} in, with large Start and Finish labels: room to draw the path in crayon.`,
+  adults: `Squares from ${MAZE_MIN_CELL_IN.adults} in, for denser mazes solved with a fine pen.`,
+};
+
+/**
+ * Maze settings (island, settings slot): title, audience (sets the smallest square),
+ * difficulty, size limited by the page, an Advanced section (algorithm and endpoints),
+ * mazes per page, page size, answer page, credit and seed. The first interaction starts
+ * loading the PDF code.
+ */
+export default function MazeSettings() {
+  useEffect(() => start('settings'), []);
+  const s = settings.value;
+  const lim = limit.value;
+  const allowed = allowedPerPage.value;
+  const max = (n: number) => Math.max(MAZE_LIMITS.minSize, n);
+
+  return (
+    <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm}>
+      <SkipToDownload id="maze" />
+      <Field id="maze-title" label="Title" error={titleError.value ?? undefined}>
+        <TextInput name="title" autoComplete="off" value={s.title} maxLength={MAZE_LIMITS.titleMax} onInput={(event) => update({ title: event.currentTarget.value })} />
+      </Field>
+
+      <SegmentedControl<MazeAudience>
+        name="maze-audience"
+        legend="For"
+        options={AUDIENCES}
+        value={s.audience}
+        onChange={setAudience}
+        hint={AUDIENCE_HINT[s.audience]}
+        fullWidth
+      />
+
+      <RadioGroup<MazeDifficulty>
+        name="maze-level"
+        legend="Difficulty"
+        hint="Sets the size, the kind of paths and where the Finish is."
+        options={LEVELS}
+        value={s.difficulty}
+        onChange={setLevel}
+      />
+
+      <fieldset class="flex flex-col gap-3" disabled={lim === null}>
+        <legend class="mb-1">
+          <FieldLabel as="span" disabled={lim === null}>
+            Size in squares
+          </FieldLabel>
+        </legend>
+        <Field id="maze-cols" label="Across">
+          <Range
+            name="cols"
+            min={MAZE_LIMITS.minSize}
+            max={max(lim?.cols ?? s.cols)}
+            value={Math.min(s.cols, max(lim?.cols ?? s.cols))}
+            unit="across"
+            aria-describedby="maze-size-hint"
+            onValueChange={(cols) => update({ cols })}
+          />
+        </Field>
+        <Field id="maze-rows" label="Down">
+          <Range
+            name="rows"
+            min={MAZE_LIMITS.minSize}
+            max={max(lim?.rows ?? s.rows)}
+            value={Math.min(s.rows, max(lim?.rows ?? s.rows))}
+            unit="down"
+            aria-describedby="maze-size-hint"
+            onValueChange={(rows) => update({ rows })}
+          />
+        </Field>
+        {sizeHint.value && <FieldHint id="maze-size-hint">{sizeHint.value}</FieldHint>}
+      </fieldset>
+
+      <details class="group rounded-sm border border-border">
+        <summary class="cursor-pointer rounded-sm px-3 py-2 text-label-sm text-ink focus-visible:focus-ring">Advanced: paths and Finish</summary>
+        <div class="flex flex-col gap-5 border-t border-border px-3 py-4">
+          <RadioGroup<MazeAlgorithm>
+            name="maze-algorithm"
+            legend="Paths"
+            options={ALGORITHMS}
+            value={s.algorithm}
+            onChange={(algorithm) => update({ algorithm })}
+          />
+          <RadioGroup<MazeEndpoints>
+            name="maze-endpoints"
+            legend="Start and Finish"
+            options={ENDPOINTS}
+            value={s.endpoints}
+            onChange={(endpoints) => update({ endpoints })}
+          />
+        </div>
+      </details>
+
+      <SegmentedControl<string>
+        name="maze-per-page"
+        legend="Mazes per page"
+        options={PER_PAGE_COUNTS.map((n) => ({ value: String(n), label: String(n), disabled: !allowed.includes(n) }))}
+        value={String(s.perPage)}
+        onChange={(value) => setPerPage(Number(value) as (typeof PER_PAGE_COUNTS)[number])}
+        hint={perPageHint.value ?? 'Several per page make an activity sheet. All share one size; each maze is different.'}
+        fullWidth
+      />
+
+      <Field id="maze-page" label="Page size">
+        <Select name="page" value={s.pageSize} options={pageOptions.value} onChange={(event) => update({ pageSize: event.currentTarget.value })} />
+      </Field>
+
+      <Switch
+        id="maze-answer-page"
+        label="Answer page"
+        hint="A second page with each solution drawn in grey."
+        checked={s.answerPage}
+        onChange={(event) => update({ answerPage: event.currentTarget.checked })}
+      />
+      <Switch
+        id="maze-credit"
+        label="Credit line"
+        hint="A small “Made with” line at the foot of each page. Never required."
+        checked={s.credit ?? creditDefault(s.pageSize)}
+        onChange={(event) => update({ credit: event.currentTarget.checked })}
+      />
+
+      <SeedField
+        id="maze-seed"
+        seed={s.seed}
+        parse={parseSeed}
+        onSeed={(seed) => update({ seed })}
+        onNewPuzzle={newMazes}
+        newLabel="New mazes"
+        hint="The same settings and seed always make the same mazes."
+      />
+    </div>
+  );
+}

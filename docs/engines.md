@@ -194,8 +194,10 @@ generateMaze({
   0…cols, y down 0…rows). Runs of collinear wall edges merge into one segment; openings
   are gaps. Horizontal segments first (by y, then x), then vertical (by x, then y). An
   edge is drawn if either cell has the wall. 30×40: ~600 segments from ~1270 edges.
-- Also: `mazePresets`, `mazeGrid(cols, rows)`, `MAZE_WALL`, `MAZE_OPPOSITE`,
-  `MAZE_ALGORITHMS`, `MAZE_ENDPOINTS`, `MIN_MAZE_SIZE`, `MAX_MAZE_SIZE`.
+- Also: `mazePresets`, `MAZE_MIN_CELL_IN` (kids 0.4 in, adults 0.15 in: the maker's audience
+  setting), `mazeGrid(cols, rows)`, `MAZE_WALL`, `MAZE_OPPOSITE`, `MAZE_ALGORITHMS`,
+  `MAZE_ENDPOINTS`, `MIN_MAZE_SIZE`, `MAX_MAZE_SIZE`. The limits live in the leaf
+  `maze/limits.ts` (re-exported by `generate.ts`), so page code reads them without the engine.
 
 | Preset | cols | rows | algorithm | endpoints | minCellSizeIn |
 |---|---|---|---|---|---|
@@ -349,7 +351,7 @@ const page = addPage(doc, { trim: getTrim('6x9'), bleed: false });   // or addPa
 const box = contentBox({ trim, pageCount, pageNumber, bleed });      // @lib/kdp, in points
 drawWordSearch(page, box, result, { mode?, largePrint?, title?, puzzleNumber?, wordBank? = true, gridLines? });
 drawSudoku(page, box, result, { mode, largePrint?, title?, puzzleNumber?, difficultyLabel? });
-drawMaze(page, box, maze, { mode, minCellSizeIn, largePrint?, title?, puzzleNumber? });
+drawMaze(page, box, maze, { mode, minCellSizeIn, largePrint?, title?, puzzleNumber?, difficultyLabel?, compact? });
 drawAnswerThumbnail(kind, page, box, result, { label, largePrint? });   // solutions pages
 // each → { ok: true, layout } | { ok: false, code: 'doesnt-fit', error }; nothing drawn on error
 const bytes = await doc.save();
@@ -361,7 +363,8 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   `printable-layout.ts`, `fit.ts` (the UI entry), `font-metrics.ts` (generated), `page.ts` (PdfPage),
   `guards.ts` (SHADES, ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, assert*), `text.ts`,
   `layout.ts` (puzzleHeading, layoutHeading, PdfFitError), `shapes.ts` (capsulePath),
-  `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `sheet.ts`, `sudoku-sheet.ts`, `printable.ts`.
+  `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `sheet.ts`, `sudoku-sheet.ts`,
+  `maze-sheet.ts`, `printable.ts`.
 - Fonts (`PDF_FONTS`): `geist-regular`, `geist-medium`, `geist-semibold`,
   `atkinson-regular`, `atkinson-bold`; static TTFs in `src/assets/fonts-pdf/`. Each embeds
   as a Type0/Identity-H subset named `<TAG>+<PostScript name>` with a fixed six-letter
@@ -452,6 +455,13 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
 - Answer mode: the solution as one solid polyline through the cell centres, from opening
   to opening, 60% grey, round caps and joins, width 0.25 × cell clamped to 0.75–6 pt
   (always under half the corridor). Collinear points are dropped.
+- Drawing: `mazeDrawing(layout, maze, mode)` returns everything a laid-out maze draws
+  (heading, solution polyline, wall segments, each marker's shaft, head and label) as plain
+  points; `renderMaze` draws it through `PdfPage` and the web preview (`maze-page.ts`) flips
+  it into SVG, so the two can't disagree. Layouts carry `bounds` (the box they were fitted
+  in; labels stay inside it) and `block` (the maze with its edge and marker bands).
+- Options: `difficultyLabel` ("Maze · Easy") and `compact` (a sheet's "Puzzle N" label at
+  the style's `label` size, 12 pt or 18 pt large print, with the maze right under it).
 - Thumbnails: no markers, cells ≥ 0.05 in, walls ≤ 1.5 pt, path ≤ 3 pt. Nine 20 × 26
   mazes fit a 5 × 8 page; 40 × 52 doesn't.
 
@@ -466,8 +476,8 @@ square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 
 
 - `exportPrintable({ kind, result, pageSize, includeAnswerPage, largePrint, title?, credit?,
   fonts, creationDate? })` → PDF bytes: the puzzle on page 1, its answer on page 2.
-  Maze input adds `minCellSizeIn`; sudoku takes `results` (1, 2, 4 or 6) in place of
-  `result`, and `difficultyLabel?`. Throws `PdfFitError` (code 'doesnt-fit') with the
+  Maze and sudoku take `results` (1, 2, 4 or 6) in place of `result`, and
+  `difficultyLabel?`; maze input adds `minCellSizeIn`. Throws `PdfFitError` (code 'doesnt-fit') with the
   renderer's message.
 - Sheets (`sheet.ts`, shared by sudoku and maze printables): 1, 2, 4 or 6 puzzles per page
   (`SHEET_COUNTS`). One puzzle is the kind's ordinary page with its full-size answer page.
@@ -477,6 +487,15 @@ square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 
   `centreSheet` centres the block below the heading. The answer page mirrors the puzzle
   page: the same cells and layouts (labels included), drawn in answer mode. Answer
   thumbnails stay for the book's solutions section.
+- Maze sheets (`maze-sheet.ts`, `fitMazeSheet` / `drawMazeSheet`): mazes of one size and
+  endpoints, always in two columns (tall cells suit portrait mazes; the square-cell choice
+  would stack two wide cells for 2 per page), each by `fitMaze({ compact: true })` with its
+  Start and Finish inside its cell. `fitMazeSheet(box, { count, mode, spec, exitSides?,
+  minCellSizeIn, … })` also returns `largest` per cell; pass `exitSides` to place real
+  mazes. Largest maze per count on Letter (both pages, default credit; 1 / 2 / 4 / 6 per
+  page): kids corners 18 × 19, 8 × 18, 8 × 6, 8 × 3; adults corners 49 × 55, 23 × 52,
+  23 × 21, 23 × 10 (farthest is 2–4 columns narrower). Tested in `maze-sheet.test.ts`.
+  Maze printable input: `results` (1, 2, 4 or 6), `minCellSizeIn`, `difficultyLabel?`.
 - Sudoku sheets (`sudoku-sheet.ts`, `fitSudokuSheet` / `drawSudokuSheet`): one puzzle is
   the ordinary sudoku page (identical elements, tested). Several use `fitSudoku({ compact:
   true })` per cell: a "Puzzle N" label (12 pt, shrinking to 10; 18/16 large print) with

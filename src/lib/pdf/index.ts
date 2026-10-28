@@ -63,8 +63,10 @@ export { centreSheet, isSheetCount, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPu
 export type { SheetCells, SheetCellsOptions, SheetCount } from './sheet';
 export { drawSudokuSheet, fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
 export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
-export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeSpec } from './maze';
-export type { MazeDrawOptions, MazeFit, MazeLayout, MazeSpec, MazeStyle } from './maze';
+export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeDrawing, mazeSpec, renderMaze } from './maze';
+export type { MazeDrawing, MazeDrawOptions, MazeFit, MazeLayout, MazeMarker, MazeSpec, MazeStyle } from './maze';
+export { drawMazeSheet, fitMazeSheet } from './maze-sheet';
+export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';
 export { drawAnswerThumbnail, fitAnswerThumbnail, THUMBNAIL_GAP, thumbnailBoxes } from './thumbnail';
 export type { PuzzleKind, PuzzleResults, ThumbnailFits, ThumbnailOptionsByKind, ThumbnailSpecs } from './thumbnail';
 export {

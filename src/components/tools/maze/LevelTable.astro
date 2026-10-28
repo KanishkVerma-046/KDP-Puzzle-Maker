@@ -1,0 +1,37 @@
+---
+import { mazePresets } from '@lib/puzzles';
+import { ALGORITHM_LABELS, ENDPOINT_LABELS, levelLabel, MAZE_LEVELS } from '@lib/tools/maze';
+
+/*
+ * What each difficulty level sets, from mazePresets (no JS): the guide's table, so the copy
+ * can't drift from what the maker does.
+ */
+const rows = MAZE_LEVELS.map((difficulty) => ({ difficulty, preset: mazePresets[difficulty] }));
+---
+
+<div class="table-scroll" role="region" tabindex="0" aria-label="What each difficulty level sets">
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Level</th>
+      <th scope="col">Squares across × down</th>
+      <th scope="col">Paths</th>
+      <th scope="col">Finish</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ difficulty, preset }) => (
+        <tr>
+          <th scope="row">{levelLabel(difficulty)}</th>
+          <td>
+            {preset.cols.min}–{preset.cols.max} × {preset.rows.min}–{preset.rows.max}
+          </td>
+          <td>{ALGORITHM_LABELS[preset.algorithm].label}</td>
+          <td>{ENDPOINT_LABELS[preset.endpoints].label}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+</div>

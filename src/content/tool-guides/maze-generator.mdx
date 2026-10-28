@@ -1,0 +1,170 @@
+---
+title: Maze generator
+metaTitle: Free Maze Generator for Kids and Adults, Printable PDF
+description: Free maze generator for commercial use. Make printable mazes for kids or adults, easy to hard, up to 6 per page, with answers. Download a PDF or print.
+intro: Choose who the maze is for, a difficulty and a size, then download a printable PDF with its answer page. Every maze has exactly one solution, and it’s free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: Is this maze generator free for commercial use?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. You can sell the mazes, put
+      them in a KDP book or hand them out in class, and no credit is needed. The small “Made
+      with” line at the foot of the page is a switch you can turn off.</p>
+  - question: Does every maze have exactly one solution?
+    answer: >-
+      <p>Yes. Every maze is a perfect maze: there are no loops and no closed-off areas, so
+      exactly one path joins Start to Finish. Each one is checked before you see it, and the
+      answer page draws that path in grey.</p>
+  - question: What is the difference between the Kids and Adults settings?
+    answer: >-
+      <p>The size of the squares. Kids’ mazes keep every square at least 0.4 in wide, with
+      larger Start and Finish labels, so there is room to draw the path with a crayon. Adults’
+      mazes go down to 0.15 in, so far more squares fit on a page and the maze gets denser.</p>
+  - question: Why can’t I choose a bigger maze or more mazes per page?
+    answer: >-
+      <p>Because the squares would come out smaller than the minimum for the audience you
+      chose. The size sliders stop at the largest maze that fits your page, and the note
+      under them says what the limit is and why. Fewer mazes per page, a larger page or the
+      Adults setting all allow bigger mazes.</p>
+  - question: Can I print several mazes on one page?
+    answer: >-
+      <p>Yes. Choose 1, 2, 4 or 6 under <strong>Mazes per page</strong>. They share one size,
+      each is a different maze, and each gets a number. The answer page has the same layout,
+      with every solution drawn in where its maze was.</p>
+  - question: Can I make the same mazes again later?
+    answer: >-
+      <p>Yes. The mazes come from their settings and the number under
+      <strong>Seed</strong>. The same settings and seed always give the same mazes, and the
+      page address keeps them all, so bookmark it or copy the seed. Press
+      <strong>New mazes</strong> for a fresh set.</p>
+  - question: Can I use these mazes in a book I sell on Amazon KDP?
+    answer: >-
+      <p>Yes. Choose your book’s trim size under <strong>KDP book sizes</strong> and the page
+      is laid out inside KDP’s margins for that size. For a whole book of mazes with a
+      solutions section, the book builder is on its way.</p>
+  - question: Does it work on a phone or offline?
+    answer: >-
+      <p>It works on any modern phone, tablet or computer. Mazes are made on your device, so
+      nothing is sent anywhere. The first PDF download fetches the fonts, so it needs a
+      connection.</p>
+---
+import AlgorithmTable from '@components/tools/maze/AlgorithmTable.astro';
+import LevelTable from '@components/tools/maze/LevelTable.astro';
+import { MAZE_STYLES, SHEET_COUNTS } from '@lib/pdf/fit';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles';
+import { MAZE_DEFAULTS, perPageAllowed, sizeLimit } from '@lib/tools/maze';
+
+export const counts = `${SHEET_COUNTS.slice(0, -1).join(', ')} or ${SHEET_COUNTS.at(-1)}`;
+export const kidsLabel = Math.round(MAZE_STYLES.standard.labelSize * Math.min(MAZE_STYLES.standard.markerGrowth, (MAZE_MIN_CELL_IN.kids * 72) / 20) * 10) / 10;
+export const kidsOnLetter = perPageAllowed(MAZE_DEFAULTS).at(-1);
+export const adultsOnLetter = perPageAllowed({ ...MAZE_DEFAULTS, audience: 'adults' }).at(-1);
+export const kidsLargest = sizeLimit(MAZE_DEFAULTS, 1);
+export const adultsLargest = sizeLimit({ ...MAZE_DEFAULTS, audience: 'adults' }, 1);
+
+## How to make printable mazes \{#how-to}
+
+1. **Choose who it’s for.** Kids or Adults. This sets how small the squares may get, so a
+   kids’ maze always prints big enough to draw in.
+2. **Choose the difficulty.** Easy, medium or hard. Each level sets a size, the kind of
+   paths and where the Finish goes. You can change any of them afterwards.
+3. **Set the size.** The two sliders set the squares across and down. They stop at the
+   largest maze your page can hold, and the note under them says why.
+4. **Choose how many mazes go on a page.** {counts}. One maze fills the page; two or more
+   make an activity sheet.
+5. **Give it a title and pick the page size.** The title heads the page and names the file:
+   an easy sheet called “Kids maze” downloads as `kids-maze-easy.pdf`. Choose Letter or A4
+   for printing at home, or one of KDP’s book sizes.
+6. **Check the preview, then Download PDF or Print.** The preview is the page itself, with
+   the same walls as the PDF. Switch on Show solution to see the answer page.
+
+Mazes appear almost at once, even six to a page. Changing a setting makes them again, and
+New mazes gives a fresh set with the same settings.
+
+## Difficulty and the Kids setting \{#difficulty}
+
+Difficulty in a maze comes mostly from its size: more squares mean more turns to follow
+and more wrong turnings to try. Each level starts from a range of sizes and a kind of path:
+
+<LevelTable />
+
+The maker starts in the middle of that range and keeps the size inside what your page can
+hold. **Hard** mazes also move the Finish: instead of the opposite corner, it goes to the
+edge square that is farthest from the Start along the paths, so the solution is as long as
+the maze allows.
+
+**Kids** keeps every square at least {MAZE_MIN_CELL_IN.kids} in wide, room to draw the path
+with a crayon or a thick pencil without crossing a wall. The Start and Finish labels grow
+with the squares, to {kidsLabel} pt. **Adults** lets squares go down to
+{MAZE_MIN_CELL_IN.adults} in, which fits far more of them: a Letter page holds a maze of
+up to {adultsLargest.cols} × {adultsLargest.rows} squares for adults, against {kidsLargest.cols} × {kidsLargest.rows} for kids. That is also why kids’
+mazes fit up to {kidsOnLetter} on a Letter page, and adults’ up to {adultsOnLetter}.
+
+These are general suggestions, not rules: many young children enjoy an easy kids’ maze,
+older children often like medium or hard at the kids’ size, and confident solvers can take
+the adults’ hard mazes. Print one and see how it goes.
+
+## Three kinds of paths \{#algorithms}
+
+Under **Advanced**, you can choose how the maze is carved. All three make perfect mazes;
+they differ in how the paths branch, which changes how a maze feels to solve.
+
+<AlgorithmTable />
+
+**Long winding paths** (the recursive backtracker) digs one long corridor that keeps going
+until it is boxed in, then backs up and branches. Few dead ends, and the solution wanders
+through a large part of the maze. It is less about choosing the right turn than about
+following one long path without losing your place. Easy mazes use it.
+
+**Evenly mixed** (Wilson’s algorithm) builds the maze from random walks, so every possible
+maze of that size is equally likely. You get long and short branches in even measure, with
+no pattern to exploit. Medium and hard mazes use it.
+
+**Many short branches** (Prim’s algorithm) grows the maze outward from one square. It
+leaves the most dead ends, most of them short and close to the path, so solvers make many
+small choices. Its solutions are short and fairly direct.
+
+Under the preview, each maze lists its size, how many squares the solution passes through,
+how often it turns and how many dead ends it has.
+
+## Exactly one solution \{#one-solution}
+
+Every maze here is a perfect maze: each square can be reached, there are no loops, and
+exactly one path joins any two squares. So there is one way from Start to Finish, and the
+answer page shows it. Before a maze is shown, a check confirms that its walls agree on both
+sides, that every square is connected, and that the solution path really runs from the
+entrance to the exit.
+
+The entrance is always in the top wall, marked with a Start arrow. With **Corners** the
+exit is at the bottom right; with **Farthest** it can be on any side, marked with a Finish
+arrow.
+
+## Mazes for classrooms, activity sheets and travel \{#uses}
+
+- **Warm-ups and early finishers.** A sheet of two or four easy mazes takes a few minutes
+  and needs no explanation.
+- **Different sheets for neighbours.** Press New mazes for another set at the same level, so
+  nobody can copy.
+- **Travel and waiting rooms.** Print a few kids’ mazes on one sheet before a trip; they
+  need only a pencil.
+- **Calm, quiet puzzles for adults.** A large, hard adults’ maze on its own page takes a
+  while and suits a slow evening.
+- **The same sheet again.** The seed and settings are in the page address. Save the link
+  and the same mazes come back, for a rematch or for anyone who missed them.
+
+Keep the answer page for checking, or switch it off before you print.
+
+## Making a maze book for KDP \{#kdp}
+
+Choose your book’s trim size under **KDP book sizes** and the maker lays the page out
+inside KDP’s margins for that size. For a whole book, with many mazes, numbered pages, a
+title page and a solutions section, use the [book builder](/book-builder), which is on its
+way. Until then, the [KDP trim sizes guide](/kdp-trim-sizes) explains margins and the
+gutter, and the [KDP calculators](/kdp-calculators) work out your page count and spine
+width.
+
+## Commercial use \{#commercial-use}
+
+Mazes you make here are free for any use, commercial use included. Sell them on KDP, print
+them for a market stall or put them in a paid newsletter. There is no attribution to add
+and no licence to buy. The “Made with” credit line is optional: on by default for Letter
+and A4, off for book sizes, and you can switch it off whenever you like.

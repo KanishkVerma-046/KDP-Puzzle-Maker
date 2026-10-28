@@ -24,6 +24,16 @@ describe('WordSearchSvg', () => {
     expect(container.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 612 792');
   });
 
+  it('draws every text, the credit line too, in black on a grayscale page, as the PDF does', () => {
+    const model = wordSearchPage(result, { ...options, mode: 'answer' });
+    if (!model.ok) throw new Error(model.error);
+    const { container } = render(<WordSearchSvg page={model.page} />);
+    const texts = [...container.querySelectorAll('text')];
+    expect(texts.at(-1)!.textContent).toMatch(/^Made with /);
+    expect(new Set(texts.map((t) => t.getAttribute('class')))).toEqual(new Set(['fill-paper-ink']));
+    expect(container.querySelector('svg')!.classList).toContain('grayscale');
+  });
+
   it('draws one answer mark per word on the answer page, and none on the puzzle page', () => {
     for (const mode of ['puzzle', 'answer'] as const) {
       const model = wordSearchPage(result, { ...options, mode });

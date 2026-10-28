@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDocument, renderPrintable } from '@lib/pdf';
+import { createDocument, fontMetrics, renderPrintable } from '@lib/pdf';
 import { generateWordSearch } from '@lib/puzzles';
 import { loadFontBytes } from '../pdf/__tests__/harness';
 import { svgPath, wordSearchPage, type WordSearchPageOptions } from './wordsearch-page';
@@ -48,7 +48,10 @@ describe('wordSearchPage', () => {
         expect(t.size).toBeCloseTo(e.size, 6);
         const pdfX = t.anchor === 'middle' ? e.bbox.x + e.bbox.width / 2 : e.bbox.x;
         expect(t.x, t.text).toBeCloseTo(pdfX, 2);
+        expect(t.y, t.text).toBeCloseTo(page.height - (e.bbox.y - fontMetrics(e.font).descent * e.size), 2);
       });
+      // Every text item in the PDF's fill (all black: found letters change weight, not colour).
+      expect(page.texts.map((t) => t.shade)).toEqual(pdfTexts.map((e) => e.kind === 'text' && e.shade));
       // The grid letters, row by row, are the engine's grid.
       const letters = page.texts.filter((t) => t.role === 'letter').map((t) => t.text);
       expect(letters).toEqual(result.grid.flat());

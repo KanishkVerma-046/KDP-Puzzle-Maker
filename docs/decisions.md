@@ -643,3 +643,28 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     48.6: both now share a 15.6 KB generator chunk holding the fit checks, the sheet and
     thumbnail layout, the runner and the worker clients). Puzzle worker 10.6 KB, PDF worker
     507.8 KB (pdf-lib and fontkit; the backlog item after launch).
+- Housekeeping after T12:
+  - Answer pages: a single puzzle keeps its full-size answer page (word search, sudoku,
+    maze). A multi-up sheet's answer page mirrors the puzzle page: same cells, grid sizes
+    and positions, drawn in answer mode (`src/lib/pdf/sheet.ts`, shared by sudoku now and
+    mazes in T13). Replaces T12's answer thumbnails on sheets; thumbnails stay for the book
+    builder's solutions section (T15). The "Puzzle N" labels are now the same font and size
+    on both pages (they were 12 pt semibold over puzzles, 9 pt medium over thumbnails).
+  - One puzzle per page stays every maker's default; T18 presets may choose another.
+  - Preview credit line: its fill was already black; the red and blue were Windows'
+    sub-pixel (ClearType) text smoothing on 8 pt SVG text. Paper SVGs get CSS
+    `grayscale` on screen (off in print, where a filter can rasterize the page), which
+    matches the PDF's DeviceGray; `will-change: transform` also worked but relies on a
+    compositing side effect. Page models now carry each text item's PDF shade
+    (`shade`), the SVGs colour from it (`paperFill`), and tests compare it, and the
+    baseline, with the PDF's recorded drawing.
+  - Skip links: the "Skip to content" pill in the phone screenshots was the site-wide skip
+    link, not focused: it was hidden only by sliding 4 rem above the viewport, and a
+    full-element screenshot (rendered beyond the viewport) drew it over the settings. It
+    is now also transparent and click-through until focused, like "Skip to download".
+    Each shows only while it has focus, so the two never show together (browser-checked).
+  - Impeccable's per-edit hook (PostToolUse on Edit/Write) removed from the gitignored
+    `.claude/settings.local.json`: about 45 words per clean UI edit and about 1.3 KB of
+    triage text per finding (up to 8,000 characters). The detector stays a manual step in
+    UI tasks. Its SessionStart hook (silent) and Stop deep pass stay; the Stop pass only
+    scans files the per-edit hook marked, so it is now normally silent too.

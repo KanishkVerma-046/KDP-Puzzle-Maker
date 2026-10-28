@@ -1,3 +1,4 @@
+import { PAPER_SVG, paperFill } from '@components/generator/paper';
 import { previewFontFamily } from '@components/generator/preview-font';
 import { FONT_WEIGHTS, type WordSearchPage } from '@lib/tools/wordsearch-page';
 import { cx } from '@components/ui/cx';
@@ -21,7 +22,7 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      class={cx('block h-auto w-full', className)}
+      class={cx('block h-auto w-full', PAPER_SVG, className)}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}
       focusable="false"
       {...NO_TRANSLATE}
@@ -37,7 +38,7 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
         )}
       </g>
       <rect x={frame.x} y={frame.y} width={frame.width} height={frame.height} fill="none" class="stroke-paper-ink" stroke-width={frame.strokeWidth} />
-      <g class="fill-paper-ink" style={{ fontKerning: 'none', fontVariantNumeric: 'tabular-nums' }}>
+      <g style={{ fontKerning: 'none', fontVariantNumeric: 'tabular-nums' }}>
         {texts.map((t, i) => (
           <text
             key={i}
@@ -47,6 +48,7 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
             font-weight={FONT_WEIGHTS[t.font]}
             font-family={previewFontFamily(t.font)}
             text-anchor={t.anchor}
+            class={paperFill(t.shade)}
           >
             {t.text}
           </text>

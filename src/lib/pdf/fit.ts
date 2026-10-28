@@ -31,7 +31,9 @@ export {
 export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordSearchLayout, WordSearchSpec } from './wordsearch';
 export { fitSudoku, SUDOKU_STYLES } from './sudoku';
 export type { SudokuFit, SudokuLayout } from './sudoku';
-export { fitSudokuSheet, isSudokuSheetCount, sheetPuzzleLabel, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
+export { isSheetCount, SHEET_COUNTS, sheetPuzzleLabel } from './sheet';
+export type { SheetCount } from './sheet';
+export { fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
 export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
 export { fitMaze, MAZE_STYLES, mazeSpec } from './maze';
 export type { MazeFit, MazeLayout, MazeSpec } from './maze';

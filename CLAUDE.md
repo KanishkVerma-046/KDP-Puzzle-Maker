@@ -96,9 +96,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   clear errors on impossible input; RNG via `createRng`/`fork`. Details: `docs/engines.md`.
 - All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort);
   never call engines from pages or components (build-time samples: `runJobNow`); page code
-  imports engine values from leaf modules, never the barrels (`engine-imports.test.ts`). Items are
-  seeded `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()` (own worker). Islands import
-  `@lib/pdf/fit` (no pdf-lib; tested), never `@lib/pdf`.
+  imports engine values from leaf modules, never barrels (`engine-imports.test.ts`). Items:
+  `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`, not `@lib/pdf`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
   Values freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
@@ -185,8 +184,9 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Pending decisions
 
-- Owner, before AdSense: edits all tool guide copy and the hub (reviewed: true), reviews both
-  blocklist tiers (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
+- Owner, before AdSense: edits all tool guide copy and FAQs (to review: word search, sudoku,
+  cover, spine) and the hub (reviewed: true), reviews both blocklist tiers
+  (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 
 ## Gotchas
@@ -195,6 +195,6 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   are excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
 - `tailwind-4-docs/references/docs-source.txt` is `skip-worktree`; re-sync with its
   `scripts/sync_tailwind_docs.py --accept-docs-license`. `nvm use` (nvm-windows) is global.
-- `astro dev`/`preview` reuse a running server (port varies).
-- Git Bash rewrites `/path` arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
+- `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path`
+  arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
 - Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.

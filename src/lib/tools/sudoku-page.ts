@@ -1,8 +1,10 @@
 import {
+  ANSWER_SHADE,
   centredBaseline,
   creditDefault,
   fitSudokuSheet,
   printableLayout,
+  SHADES,
   type PdfFontId,
   type PrintablePageSize,
   type PuzzleMode,
@@ -26,6 +28,8 @@ export interface SudokuText {
   size: number;
   font: PdfFontId;
   anchor: 'start' | 'middle';
+  /** The PDF's fill: black, or the answer grey for filled-in digits. */
+  shade: number;
   role: 'heading' | 'label' | 'given' | 'answer' | 'credit';
 }
 
@@ -75,11 +79,11 @@ export function sudokuPage(
   const page: SudokuPage = { width: printable.size.width, height, lines: [], frames: [], texts: [] };
 
   const { heading, puzzles } = fit.layout;
-  if (heading) page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', role: 'heading' });
+  if (heading) page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', shade: SHADES.black, role: 'heading' });
   puzzles.forEach((layout, i) => drawPuzzle(page, layout, results[i]!, mode, flip, count === 1));
   if (printable.credit) {
     const cr = printable.credit;
-    page.texts.push({ text: cr.text, x: round(cr.x), y: flip(cr.baseline), size: cr.size, font: cr.font, anchor: 'start', role: 'credit' });
+    page.texts.push({ text: cr.text, x: round(cr.x), y: flip(cr.baseline), size: cr.size, font: cr.font, anchor: 'start', shade: SHADES.black, role: 'credit' });
   }
   return { ok: true, page };
 }
@@ -88,7 +92,7 @@ export function sudokuPage(
 function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuResult, mode: PuzzleMode, flip: (y: number) => number, single: boolean) {
   const { style, heading, grid, cell, digitSize } = layout;
   if (heading) {
-    page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', role: single ? 'heading' : 'label' });
+    page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', shade: SHADES.black, role: single ? 'heading' : 'label' });
   }
   for (let i = 0; i < N * N; i++) {
     const given = result.puzzle[i]!;
@@ -97,7 +101,7 @@ function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuResult
     const font = !given ? style.fonts.answers : mode === 'answer' ? style.fonts.answerGivens : style.fonts.givens;
     const cx = grid.x + ((i % N) + 0.5) * cell;
     const cy = grid.y + grid.height - (Math.floor(i / N) + 0.5) * cell;
-    page.texts.push({ text: String(digit), x: round(cx), y: flip(centredBaseline(font, digitSize, cy)), size: digitSize, font, anchor: 'middle', role: given ? 'given' : 'answer' });
+    page.texts.push({ text: String(digit), x: round(cx), y: flip(centredBaseline(font, digitSize, cy)), size: digitSize, font, anchor: 'middle', shade: given ? SHADES.black : ANSWER_SHADE, role: given ? 'given' : 'answer' });
   }
   const top = grid.y + grid.height;
   for (const thick of [false, true]) {

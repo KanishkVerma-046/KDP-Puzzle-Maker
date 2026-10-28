@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDocument, renderPrintable } from '@lib/pdf';
+import { createDocument, fontMetrics, renderPrintable } from '@lib/pdf';
 import { generateSudoku } from '@lib/puzzles';
 import { loadFontBytes } from '../pdf/__tests__/harness';
 import { levelLabel } from './sudoku';
@@ -48,7 +48,10 @@ describe('sudokuPage', () => {
         expect(t.role === 'answer', t.text).toBe(e.role === 'answer');
         const pdfX = t.anchor === 'middle' ? e.bbox.x + e.bbox.width / 2 : e.bbox.x;
         expect(t.x, t.text).toBeCloseTo(pdfX, 2);
+        expect(t.y, t.text).toBeCloseTo(page.height - (e.bbox.y - fontMetrics(e.font).descent * e.size), 2);
       });
+      // Every text item in the PDF's fill: black, or the answer grey for filled-in digits.
+      expect(page.texts.map((t) => t.shade)).toEqual(pdfTexts.map((e) => e.kind === 'text' && e.shade));
 
       // Lines and frames in the PDF's order and weights.
       const pdfPaths = pdf.elements.filter((e) => e.kind === 'path');

@@ -86,9 +86,10 @@ const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
     }
   </head>
   <body class="flex min-h-dvh flex-col">
+    {/* Shown only while focused: above the viewport and transparent otherwise, so full-page captures miss it too. */}
     <a
       href="#main"
-      class="skip-link fixed top-2 left-2 z-50 -translate-y-16 rounded-sm bg-primary px-3 py-2 text-button-md text-on-primary focus:translate-y-0"
+      class="skip-link pointer-events-none fixed top-2 left-2 z-50 -translate-y-16 rounded-sm bg-primary px-3 py-2 text-button-md text-on-primary opacity-0 focus:pointer-events-auto focus:translate-y-0 focus:opacity-100"
     >
       Skip to content
     </a>

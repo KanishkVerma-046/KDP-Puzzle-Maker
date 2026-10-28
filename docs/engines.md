@@ -361,7 +361,7 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   `printable-layout.ts`, `fit.ts` (the UI entry), `font-metrics.ts` (generated), `page.ts` (PdfPage),
   `guards.ts` (SHADES, ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, assert*), `text.ts`,
   `layout.ts` (puzzleHeading, layoutHeading, PdfFitError), `shapes.ts` (capsulePath),
-  `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `printable.ts`.
+  `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `sheet.ts`, `sudoku-sheet.ts`, `printable.ts`.
 - Fonts (`PDF_FONTS`): `geist-regular`, `geist-medium`, `geist-semibold`,
   `atkinson-regular`, `atkinson-bold`; static TTFs in `src/assets/fonts-pdf/`. Each embeds
   as a Type0/Identity-H subset named `<TAG>+<PostScript name>` with a fixed six-letter
@@ -469,15 +469,20 @@ square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 
   Maze input adds `minCellSizeIn`; sudoku takes `results` (1, 2, 4 or 6) in place of
   `result`, and `difficultyLabel?`. Throws `PdfFitError` (code 'doesnt-fit') with the
   renderer's message.
+- Sheets (`sheet.ts`, shared by sudoku and maze printables): 1, 2, 4 or 6 puzzles per page
+  (`SHEET_COUNTS`). One puzzle is the kind's ordinary page with its full-size answer page.
+  Several: `sheetCells` lays out the page heading (title · difficulty) of both pages and
+  splits the room below the lower one into `thumbnailBoxes` cells (gap 18 pt, 24 large
+  print); each kind lays a puzzle out per cell under a "Puzzle N" label, and
+  `centreSheet` centres the block below the heading. The answer page mirrors the puzzle
+  page: the same cells and layouts (labels included), drawn in answer mode. Answer
+  thumbnails stay for the book's solutions section.
 - Sudoku sheets (`sudoku-sheet.ts`, `fitSudokuSheet` / `drawSudokuSheet`): one puzzle is
-  the ordinary sudoku page (identical elements, tested). Several get a page heading
-  (title · difficulty), then `thumbnailBoxes` cells (gap 18 pt, 24 large print) with each
-  puzzle laid out by `fitSudoku({ compact: true })`: a "Puzzle N" label (12 pt, shrinking
-  to 10; 18/16 large print) with the grid right under it. The answer page holds the same
-  count as answer thumbnails labelled to match. The block of puzzles is centred below the
-  heading. Counts that fit both pages (title, difficulty, default credit): Letter, A4 and
-  8.5 × 11 all four (large print 1, 2, 4); 8 × 10 all four (large print 1, 2); 6 × 9 all
-  four (large print 1); 5 × 8 1, 2, 4 (large print 1). Tested on all six sizes.
+  the ordinary sudoku page (identical elements, tested). Several use `fitSudoku({ compact:
+  true })` per cell: a "Puzzle N" label (12 pt, shrinking to 10; 18/16 large print) with
+  the grid right under it. Counts that fit both pages (title, difficulty, default credit):
+  Letter, A4 and 8.5 × 11 all four (large print 1, 2, 4); 8 × 10 all four (large print 1,
+  2); 6 × 9 all four (large print 1); 5 × 8 1, 2, 4 (large print 1). Tested on all six sizes.
 - `pageSize`: 'letter' (8.5 × 11 in) or 'a4' (210 × 297 mm), home printing with 0.5 in
   margins all round (`HOME_PAGE_SIZES`, `HOME_MARGIN_IN`; not KDP rules), or a KDP trim id
   (its `contentBox` at the trim's minimum page count, page 1 right-hand, page 2 left).

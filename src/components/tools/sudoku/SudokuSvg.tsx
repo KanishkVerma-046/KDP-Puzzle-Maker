@@ -1,3 +1,4 @@
+import { PAPER_SVG, paperFill } from '@components/generator/paper';
 import { previewFontFamily } from '@components/generator/preview-font';
 import { cx } from '@components/ui/cx';
 import { FONT_WEIGHTS } from '@lib/tools/page-fonts';
@@ -23,7 +24,7 @@ export function SudokuSvg({ page, label, class: className }: SudokuSvgProps) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      class={cx('block h-auto w-full', className)}
+      class={cx('block h-auto w-full', PAPER_SVG, className)}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}
       focusable="false"
       {...NO_TRANSLATE}
@@ -47,7 +48,7 @@ export function SudokuSvg({ page, label, class: className }: SudokuSvgProps) {
             font-weight={FONT_WEIGHTS[t.font]}
             font-family={previewFontFamily(t.font)}
             text-anchor={t.anchor}
-            class={t.role === 'answer' ? 'fill-paper-mark' : 'fill-paper-ink'}
+            class={paperFill(t.shade)}
           >
             {t.text}
           </text>

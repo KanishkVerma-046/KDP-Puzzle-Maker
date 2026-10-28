@@ -6,6 +6,7 @@ import {
   DEFAULT_ANSWER_STYLE,
   fitWordSearch,
   printableLayout,
+  SHADES,
   wordSearchSpec,
   type PathCommand,
   type PdfFontId,
@@ -30,6 +31,8 @@ export interface PageText {
   size: number;
   font: PdfFontId;
   anchor: 'start' | 'middle';
+  /** The PDF's fill: every word search text is black (found letters change weight, not colour). */
+  shade: number;
   role: 'heading' | 'letter' | 'word' | 'credit';
 }
 
@@ -84,7 +87,7 @@ export function wordSearchPage(
 
   if (layout.heading) {
     const h = layout.heading;
-    texts.push({ text: h.text, x: round(h.x), y: flip(h.baseline), size: h.size, font: h.font, anchor: 'start', role: 'heading' });
+    texts.push({ text: h.text, x: round(h.x), y: flip(h.baseline), size: h.size, font: h.font, anchor: 'start', shade: SHADES.black, role: 'heading' });
   }
   const found = new Set(mode === 'answer' ? result.placements.flatMap((p) => p.cells.map((c) => `${c.row},${c.col}`)) : []);
   const { fonts } = layout.style;
@@ -92,20 +95,20 @@ export function wordSearchPage(
     row.forEach((letter, c) => {
       const font = found.has(`${r},${c}`) ? fonts.answerLetters : fonts.letters;
       const centre = cellCentre(layout, r, c);
-      texts.push({ text: letter, x: round(centre.x), y: flip(centredBaseline(font, layout.letterSize, centre.y)), size: layout.letterSize, font, anchor: 'middle', role: 'letter' });
+      texts.push({ text: letter, x: round(centre.x), y: flip(centredBaseline(font, layout.letterSize, centre.y)), size: layout.letterSize, font, anchor: 'middle', shade: SHADES.black, role: 'letter' });
     }),
   );
   if (layout.bank) {
     const bank = layout.bank;
     bank.columns.forEach((column, i) =>
       column.forEach((word, k) => {
-        texts.push({ text: word, x: round(bank.columnX[i]!), y: flip(bank.firstBaseline - k * bank.lineHeight), size: bank.size, font: fonts.words, anchor: 'start', role: 'word' });
+        texts.push({ text: word, x: round(bank.columnX[i]!), y: flip(bank.firstBaseline - k * bank.lineHeight), size: bank.size, font: fonts.words, anchor: 'start', shade: SHADES.black, role: 'word' });
       }),
     );
   }
   if (printable.credit) {
     const cr = printable.credit;
-    texts.push({ text: cr.text, x: round(cr.x), y: flip(cr.baseline), size: cr.size, font: cr.font, anchor: 'start', role: 'credit' });
+    texts.push({ text: cr.text, x: round(cr.x), y: flip(cr.baseline), size: cr.size, font: cr.font, anchor: 'start', shade: SHADES.black, role: 'credit' });
   }
 
   const marks: PageMark[] =

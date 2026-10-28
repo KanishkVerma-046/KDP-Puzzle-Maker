@@ -21,6 +21,10 @@ describe('SudokuSvg', () => {
       expect(grey).toHaveLength(mode === 'answer' ? results.reduce((n, r) => n + 81 - r.rating.clueCount, 0) : 0);
       expect(container.querySelectorAll('rect[stroke-width]')).toHaveLength(4);
       expect(container.querySelector('svg')!.getAttribute('role')).toBe('img');
+      const credit = [...container.querySelectorAll('text')].at(-1)!;
+      expect(credit.textContent).toMatch(/^Made with /);
+      expect(credit.getAttribute('class')).toBe('fill-paper-ink');
+      expect(container.querySelector('svg')!.classList).toContain('grayscale');
     }
   });
 });

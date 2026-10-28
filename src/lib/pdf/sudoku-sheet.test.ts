@@ -153,6 +153,40 @@ describe('sudoku sheets', () => {
     }
   });
 
+  it('mirrors the puzzle page on the answer page: same grids in the same places, same labels', async () => {
+    for (const [pageSize, count, largePrint] of [
+      ['letter', 4, false],
+      ['letter', 6, false],
+      ['a4', 4, true],
+      ['6x9', 2, false],
+    ] as const) {
+      const credit = creditDefault(pageSize);
+      const [puzzle, answer] = (['puzzle', 'answer'] as const).map((mode, i) => {
+        const { box } = printableLayout(pageSize, { page: (i + 1) as 1 | 2, credit, largePrint });
+        const fit = fitSudokuSheet(box, { count, mode, largePrint, title: 'Sudoku', difficultyLabel: 'Hard' });
+        if (!fit.ok) throw new Error(fit.error);
+        return fit.layout;
+      });
+      // Home sizes have the same box on both pages; a KDP trim's answer page (an even page) may shift sideways.
+      const dx = answer!.puzzles[0]!.grid.x - puzzle!.puzzles[0]!.grid.x;
+      if (pageSize !== '6x9') expect(dx).toBe(0);
+      puzzle!.puzzles.forEach((p, k) => {
+        const a = answer!.puzzles[k]!;
+        expect({ ...a.grid, x: a.grid.x - dx }).toEqual(p.grid);
+        expect(a.cell).toBe(p.cell);
+        expect(a.digitSize).toBe(p.digitSize);
+        expect({ ...a.heading!, x: a.heading!.x - dx }).toEqual(p.heading);
+      });
+      expect(answer!.heading!.text).toBe('Sudoku: solution · Hard');
+    }
+
+    // In the PDF: each "Puzzle N" label has the same font and size on both pages.
+    const { pages } = await render('letter', 6, false);
+    const labels = pages.map(({ page }) => texts(page.elements).filter((e) => e.text.startsWith('Puzzle ')));
+    expect(labels[1]!.map(({ text, font, size, bbox }) => ({ text, font, size, bbox }))).toEqual(labels[0]!.map(({ text, font, size, bbox }) => ({ text, font, size, bbox })));
+    expect(new Set(labels[0]!.map((e) => `${e.font} ${e.size}`))).toEqual(new Set([`${SUDOKU_STYLES.standard.fonts.heading} ${SUDOKU_STYLES.standard.label.size}`]));
+  });
+
   it('makes byte-identical, valid PDFs for every count', async () => {
     for (const count of SUDOKU_SHEET_COUNTS) {
       const input = {

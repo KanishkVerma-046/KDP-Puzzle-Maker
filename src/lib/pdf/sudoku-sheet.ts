@@ -1,24 +1,20 @@
 import type { SudokuResult } from '@lib/puzzles';
-import { layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
+import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
-import { fitSudoku, fitSudokuThumbnail, renderSudoku, SUDOKU_STYLES, type SudokuLayout } from './sudoku';
-import { thumbnailBoxes } from './thumbnail';
+import { centreSheet, isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
+import { fitSudoku, renderSudoku, SUDOKU_STYLES, type SudokuLayout } from './sudoku';
 
 /*
  * A sudoku sheet: 1, 2, 4 or 6 puzzles on one page (classroom sheets), with its answer
- * page. One puzzle is the ordinary sudoku page. Several get one heading for the page
- * (title · difficulty), then each puzzle laid out by fitSudoku under a small "Puzzle 3"
- * label; the answer page holds the same count as answer thumbnails, labelled to match.
- * The block of puzzles is centred in the room below the heading.
+ * page. One puzzle is the ordinary sudoku page. Several use the shared sheet layout
+ * (sheet.ts): one heading for the page (title · difficulty), then each puzzle laid out
+ * by fitSudoku under a small "Puzzle 3" label; the answer page mirrors it, the same grids
+ * in the same places with the solutions filled in.
  */
 
-export const SUDOKU_SHEET_COUNTS = [1, 2, 4, 6] as const;
-export type SudokuSheetCount = (typeof SUDOKU_SHEET_COUNTS)[number];
-
-export const isSudokuSheetCount = (n: number): n is SudokuSheetCount => (SUDOKU_SHEET_COUNTS as readonly number[]).includes(n);
-
-/** Gap between full-size puzzles on a sheet, in points. */
-export const SHEET_GAP = { standard: 18, largePrint: 24 } as const;
+export const SUDOKU_SHEET_COUNTS = SHEET_COUNTS;
+export type SudokuSheetCount = SheetCount;
+export const isSudokuSheetCount = isSheetCount;
 
 export interface SudokuSheetOptions {
   count: SudokuSheetCount;
@@ -37,9 +33,6 @@ export interface SudokuSheetLayout {
 }
 
 export type SudokuSheetFit = { ok: true; layout: SudokuSheetLayout } | DoesntFit;
-
-/** The label over puzzle `index` (0-based) on a sheet and over its answer thumbnail. */
-export const sheetPuzzleLabel = (index: number): string => `Puzzle ${index + 1}`;
 
 /** Moves a layout down by `dy` points. */
 function lower(layout: SudokuLayout, dy: number): SudokuLayout {
@@ -60,28 +53,24 @@ export function fitSudokuSheet(box: Box, { count, mode, largePrint = false, titl
     return fit.ok ? { ok: true, layout: { heading: null, puzzles: [fit.layout] } } : fit;
   }
   const style = largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard;
-  const head = layoutHeading(puzzleHeading({ mode, ...(title && { title }), ...(difficultyLabel && { label: difficultyLabel }) }), box, {
-    font: style.fonts.heading,
-    ...style.heading,
+  const sheet = sheetCells(box, {
+    count,
+    largePrint,
+    ...(title && { title }),
+    ...(difficultyLabel && { label: difficultyLabel }),
+    heading: { font: style.fonts.heading, ...style.heading },
+    labelRoom: 2 * style.label.size,
   });
-  if (!head.ok) return head;
-  const area = { x: box.x, y: box.y, width: box.width, height: head.top - box.y };
-  const answer = mode === 'answer';
-  const boxes = answer
-    ? thumbnailBoxes(area, count, { largePrint })
-    : thumbnailBoxes(area, count, { largePrint, gap: largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard, labelRoom: 2 * style.label.size });
+  if (!sheet.ok) return sheet;
   const puzzles: SudokuLayout[] = [];
-  for (const [i, cell] of boxes.entries()) {
-    const fit = answer
-      ? fitSudokuThumbnail(cell, { label: sheetPuzzleLabel(i), largePrint })
-      : fitSudoku(cell, { mode, largePrint, puzzleNumber: i + 1, compact: true });
+  for (const [i, cell] of sheet.cells.entries()) {
+    // Laid out as the puzzle page ("Puzzle N" label) on both pages: the answer page mirrors it.
+    const fit = fitSudoku(cell, { mode: 'puzzle', largePrint, puzzleNumber: i + 1, compact: true });
     if (!fit.ok) return fit;
     puzzles.push(fit.layout);
   }
-  // Centre the block of puzzles in the room below the heading.
-  const bottom = Math.min(...puzzles.map((p) => p.grid.y - p.style.thickLine / 2));
-  const dy = (bottom - area.y) / 2;
-  return { ok: true, layout: { heading: head.heading, puzzles: puzzles.map((p) => lower(p, dy)) } };
+  const placed = centreSheet(sheet.area, puzzles, (p) => p.grid.y - p.style.thickLine / 2, lower);
+  return { ok: true, layout: { heading: sheet.headings[mode], puzzles: placed } };
 }
 
 /**

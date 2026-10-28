@@ -34,16 +34,22 @@ export { capsulePath } from './shapes';
 export { centredBaseline, doesntFit, layoutHeading, PdfFitError, puzzleHeading } from './layout';
 export type { DoesntFit, HeadingLayout, HeadingStyle, PuzzleMode } from './layout';
 export {
+  answerMarks,
+  cellCentre,
   drawWordSearch,
   drawWordSearchThumbnail,
   fitWordSearch,
   fitWordSearchThumbnail,
+  WORD_SEARCH_ANSWER_STYLES,
   WORD_SEARCH_STYLES,
   wordSearchSpec,
 } from './wordsearch';
 export type {
+  AnswerMark,
   GridLimit,
   ThumbnailOptions,
+  WordSearchAnswerStyle,
+  WordSearchThumbnailOptions,
   WordSearchDrawOptions,
   WordSearchFit,
   WordSearchLayout,
@@ -55,7 +61,7 @@ export type { SudokuDrawOptions, SudokuFit, SudokuLayout, SudokuStyle } from './
 export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeSpec } from './maze';
 export type { MazeDrawOptions, MazeFit, MazeLayout, MazeSpec, MazeStyle } from './maze';
 export { drawAnswerThumbnail, fitAnswerThumbnail, THUMBNAIL_GAP, thumbnailBoxes } from './thumbnail';
-export type { PuzzleKind, PuzzleResults, ThumbnailFits, ThumbnailSpecs } from './thumbnail';
+export type { PuzzleKind, PuzzleResults, ThumbnailFits, ThumbnailOptionsByKind, ThumbnailSpecs } from './thumbnail';
 export {
   creditText,
   exportPrintable,

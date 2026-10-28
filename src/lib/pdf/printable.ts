@@ -8,7 +8,7 @@ import { drawMaze, MAZE_STYLES } from './maze';
 import type { Box, PdfPage } from './page';
 import { drawSudoku, SUDOKU_STYLES } from './sudoku';
 import { fitTextInBox, measureText } from './text';
-import { drawWordSearch, WORD_SEARCH_STYLES } from './wordsearch';
+import { drawWordSearch, WORD_SEARCH_STYLES, type WordSearchAnswerStyle } from './wordsearch';
 
 /*
  * Single-page printables: one puzzle on a page, optionally its answer on a second page.
@@ -28,7 +28,7 @@ export const HOME_MARGIN_IN = 0.5;
 export type PrintablePageSize = keyof typeof HOME_PAGE_SIZES | (string & {});
 
 export type PrintableInput =
-  | { kind: 'wordsearch'; result: WordSearchResult }
+  | { kind: 'wordsearch'; result: WordSearchResult; answerStyle?: WordSearchAnswerStyle }
   | { kind: 'sudoku'; result: SudokuResult; difficultyLabel?: string }
   | { kind: 'maze'; result: MazeResult; minCellSizeIn: number };
 
@@ -128,7 +128,9 @@ const creditDefault = (pageSize: PrintablePageSize) => isHomeSize(pageSize);
 
 function drawPuzzle(page: PdfPage, box: Box, input: PrintableInput, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
   const common = { mode, largePrint, ...(title !== undefined && { title }) };
-  if (input.kind === 'wordsearch') return drawWordSearch(page, box, input.result, common);
+  if (input.kind === 'wordsearch') {
+    return drawWordSearch(page, box, input.result, { ...common, ...(input.answerStyle !== undefined && { answerStyle: input.answerStyle }) });
+  }
   if (input.kind === 'sudoku') {
     return drawSudoku(page, box, input.result, { ...common, ...(input.difficultyLabel !== undefined && { difficultyLabel: input.difficultyLabel }) });
   }

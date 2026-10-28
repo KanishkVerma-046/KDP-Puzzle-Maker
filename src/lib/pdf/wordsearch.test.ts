@@ -3,6 +3,7 @@ import { contentBox, getTrim, INTERIOR } from '@lib/kdp';
 import {
   addPage,
   ANSWER_SHADE,
+  answerMarks,
   createDocument,
   drawWordSearch,
   fitWordSearch,
@@ -170,6 +171,63 @@ describe('drawWordSearch', () => {
         expect(e.shade).toBe(SHADES.black);
       });
       expect(elementProblems(page.elements, largePrint ? box85x11 : box6x9, { largePrint })).toEqual([]);
+    }
+  });
+
+  it('line style: one round-capped grey line per word through its letter centres, under the letters', async () => {
+    for (const largePrint of [false, true]) {
+      const result = largePrint ? sampleWordSearch({ seed: 3, size: 12, difficulty: 'hard', count: 10 }) : puzzle15;
+      const box = largePrint ? box85x11 : box6x9;
+      const { page, outcome } = await draw(result, { mode: 'answer', answerStyle: 'line', largePrint }, box, largePrint ? '8.5x11' : '6x9');
+      if (!outcome.ok) throw new Error(outcome.error);
+      const style = largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard;
+      const { grid, cell } = outcome.layout;
+      const marks = answerMarks(outcome.layout, result.placements, 'line');
+      expect(marks).toHaveLength(result.placements.length);
+      const width = Math.max(style.answerLine.minWidth, style.answerLine.ratio * cell);
+      const lines = page.elements.filter((e) => e.kind === 'path' && e.role === 'answer');
+      expect(lines).toHaveLength(result.placements.length);
+      for (const l of lines) expect(l.kind === 'path' && l.stroke).toEqual({ width, shade: ANSWER_SHADE });
+      result.placements.forEach((p, i) => {
+        const mark = marks[i]!;
+        if (mark.shape !== 'line') throw new Error('expected a line');
+        const centre = (c: { row: number; col: number }) => ({ x: grid.x + (c.col + 0.5) * cell, y: grid.y + grid.height - (c.row + 0.5) * cell });
+        const first = centre(p.cells[0]!);
+        const last = centre(p.cells.at(-1)!);
+        const length = Math.hypot(last.x - first.x, last.y - first.y);
+        // Past the first and last letters by `extend` cells, on the word's own line.
+        expect(Math.hypot(mark.to.x - mark.from.x, mark.to.y - mark.from.y)).toBeCloseTo(length + 2 * style.answerLine.extend * cell, 6);
+        const cross = (q: { x: number; y: number }) => (last.x - first.x) * (q.y - first.y) - (last.y - first.y) * (q.x - first.x);
+        expect(cross(mark.from) / length).toBeCloseTo(0, 6);
+        expect(cross(mark.to) / length).toBeCloseTo(0, 6);
+        // Inside the grid, round caps included.
+        const b = lines[i]!.bbox;
+        expect(b.x).toBeGreaterThanOrEqual(grid.x);
+        expect(b.y).toBeGreaterThanOrEqual(grid.y);
+        expect(b.x + b.width).toBeLessThanOrEqual(grid.x + grid.width);
+        expect(b.y + b.height).toBeLessThanOrEqual(grid.y + grid.height);
+      });
+      // Every line comes before the first grid letter, so the letters sit on top.
+      const firstLetter = page.elements.findIndex((e) => e.kind === 'text' && e.text.length === 1);
+      const lastLine = page.elements.findLastIndex((e) => e.role === 'answer');
+      expect(lastLine).toBeLessThan(firstLetter);
+      expect(elementProblems(page.elements, box, { largePrint })).toEqual([]);
+    }
+  });
+
+  it('keeps capsules as the default answer style', async () => {
+    const plain = await draw(puzzle15, { mode: 'answer' });
+    const capsule = await draw(puzzle15, { mode: 'answer', answerStyle: 'capsule' });
+    expect(plain.page.elements).toEqual(capsule.page.elements);
+  });
+
+  it('line width scales with the cell, never under 1 pt, and stays thinner than a letter is tall', () => {
+    for (const style of Object.values(WORD_SEARCH_STYLES)) {
+      expect(style.answerLine.minWidth).toBeGreaterThanOrEqual(1);
+      expect(style.answerLine.ratio).toBeGreaterThanOrEqual(0.12);
+      expect(style.answerLine.ratio).toBeLessThanOrEqual(0.18);
+      // Line plus round cap stay inside the end cells.
+      expect(style.answerLine.extend + style.answerLine.ratio / 2).toBeLessThan(0.5);
     }
   });
 

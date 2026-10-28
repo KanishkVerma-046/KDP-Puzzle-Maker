@@ -51,7 +51,8 @@ describe('word search pages across trims, sizes and options', () => {
       const page = addPage(doc, { trim, bleed: false });
       const box = contentBox({ trim, pageCount: PAGE_COUNT, pageNumber: drawn + 1, bleed: false });
       const label = `${c.size}×${c.size} ${c.difficulty} seed ${c.seed}${c.largePrint ? ' large print' : ''}${c.mode === 'answer' ? ' answers' : ''}`;
-      const fit = drawWordSearch(page, box, result, { ...c, puzzleNumber: c.seed, title: 'Animals' });
+      const answerStyle = c.seed % 2 === 0 ? 'line' : 'capsule';
+      const fit = drawWordSearch(page, box, result, { ...c, answerStyle, puzzleNumber: c.seed, title: 'Animals' });
 
       if (!fit.ok) {
         expect(fit.code, label).toBe('doesnt-fit');

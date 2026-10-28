@@ -118,9 +118,11 @@ describe.each(PAGE_SIZES)('every puzzle type on %s', (sizeId) => {
       const seed = seedOf(k);
       const size = 10 + ((seed * 7) % 16);
       const result = sampleWordSearch({ seed, size, difficulty: WS_LEVELS[seed % 3]!, count: Math.min(size, 20) });
-      const options = { mode, largePrint, puzzleNumber: seed, title: 'Animals' };
+      // Answer pages alternate between the two answer styles.
+      const answerStyle = seed % 2 === 0 ? ('line' as const) : ('capsule' as const);
+      const options = { mode, largePrint, puzzleNumber: seed, title: 'Animals', answerStyle };
       const { page, box } = add();
-      const label = `${sizeId} ${size}×${size} seed ${seed} ${mode}${largePrint ? ' LP' : ''}`;
+      const label = `${sizeId} ${size}×${size} seed ${seed} ${mode}${mode === 'answer' ? ` ${answerStyle}` : ''}${largePrint ? ' LP' : ''}`;
       const expected = fitWordSearch(box, wordSearchSpec(result), options);
       const fit = drawWordSearch(page, box, result, options);
       expect(fit, label).toEqual(expected);
@@ -130,7 +132,7 @@ describe.each(PAGE_SIZES)('every puzzle type on %s', (sizeId) => {
       if (mode === 'answer') {
         const thumbs = add();
         const cell = thumbnailBoxes(thumbs.box, 6, { largePrint })[k % 6]!;
-        const options = { label: `Puzzle ${seed}`, largePrint };
+        const options = { label: `Puzzle ${seed}`, largePrint, answerStyle };
         const t = drawAnswerThumbnail('wordsearch', thumbs.page, cell, result, options);
         expect(t, label).toEqual(fitAnswerThumbnail('wordsearch', cell, wordSearchSpec(result), options));
         if (!t.ok) refusedPages.push(pageIndex);

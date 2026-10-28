@@ -2,7 +2,14 @@ import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
 import type { Box, PdfPage } from './page';
 import { drawSudokuThumbnail, fitSudokuThumbnail, type SudokuFit } from './sudoku';
-import { drawWordSearchThumbnail, fitWordSearchThumbnail, type ThumbnailOptions, type WordSearchFit, type WordSearchSpec } from './wordsearch';
+import {
+  drawWordSearchThumbnail,
+  fitWordSearchThumbnail,
+  type ThumbnailOptions,
+  type WordSearchFit,
+  type WordSearchSpec,
+  type WordSearchThumbnailOptions,
+} from './wordsearch';
 
 /*
  * Compact answer keys for the solutions section (T15): the grid with its answer marks and
@@ -26,13 +33,20 @@ export interface ThumbnailSpecs {
   maze: MazeSpec;
 }
 
+/** Options per kind: word search thumbnails also take an answer style. */
+export interface ThumbnailOptionsByKind {
+  wordsearch: WordSearchThumbnailOptions;
+  sudoku: ThumbnailOptions;
+  maze: ThumbnailOptions;
+}
+
 export interface ThumbnailFits {
   wordsearch: WordSearchFit;
   sudoku: SudokuFit;
   maze: MazeFit;
 }
 
-export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptions): ThumbnailFits[K] {
+export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptionsByKind[K]): ThumbnailFits[K] {
   const fits: { [P in PuzzleKind]: (spec: ThumbnailSpecs[P]) => ThumbnailFits[P] } = {
     wordsearch: (s) => fitWordSearchThumbnail(box, s, options),
     sudoku: () => fitSudokuThumbnail(box, options),
@@ -46,7 +60,7 @@ export function drawAnswerThumbnail<K extends PuzzleKind>(
   page: PdfPage,
   box: Box,
   result: PuzzleResults[K],
-  options: ThumbnailOptions,
+  options: ThumbnailOptionsByKind[K],
 ): ThumbnailFits[K] {
   const draws: { [P in PuzzleKind]: (result: PuzzleResults[P]) => ThumbnailFits[P] } = {
     wordsearch: (r) => drawWordSearchThumbnail(page, box, r, options),

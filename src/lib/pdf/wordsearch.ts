@@ -2,7 +2,7 @@ import type { WordSearchResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
-import type { Box, PdfPage } from './page';
+import type { Box, PathCommand, PdfPage, Point } from './page';
 import { capsulePath } from './shapes';
 import { measureText } from './text';
 
@@ -31,7 +31,17 @@ export interface WordSearchStyle {
   answerRadius: number;
   /** Narrower for diagonal words: parallel diagonal neighbours are only √2/2 cells apart. */
   answerRadiusDiagonal: number;
+  /**
+   * The 'line' answer style: width as a share of the cell (never under `minWidth` pt), and
+   * how far past the first and last letter centres it runs, in cells (round caps add half
+   * the width more).
+   */
+  answerLine: { ratio: number; minWidth: number; extend: number };
 }
+
+/** How answer pages mark each word: a capsule outline around it, or a line through it. */
+export type WordSearchAnswerStyle = 'capsule' | 'line';
+export const WORD_SEARCH_ANSWER_STYLES: readonly WordSearchAnswerStyle[] = ['capsule', 'line'];
 
 const STANDARD: WordSearchStyle = {
   fonts: { heading: 'geist-semibold', letters: 'geist-medium', answerLetters: 'geist-semibold', words: 'geist-regular' },
@@ -45,6 +55,7 @@ const STANDARD: WordSearchStyle = {
   answerWidth: 1,
   answerRadius: 0.36,
   answerRadiusDiagonal: 0.3,
+  answerLine: { ratio: 0.15, minWidth: 1, extend: 0.2 },
 };
 
 const LARGE_PRINT: WordSearchStyle = {
@@ -59,6 +70,7 @@ const LARGE_PRINT: WordSearchStyle = {
   answerWidth: 1.5,
   answerRadius: 0.36,
   answerRadiusDiagonal: 0.3,
+  answerLine: { ratio: 0.15, minWidth: 1, extend: 0.2 },
 };
 
 export const WORD_SEARCH_STYLES = {
@@ -84,8 +96,10 @@ export const WORD_SEARCH_STYLES = {
 } as const satisfies Record<string, WordSearchStyle>;
 
 export interface WordSearchDrawOptions {
-  /** 'answer': each placed word outlined with a grey capsule, its letters in semibold. */
+  /** 'answer': each placed word marked in grey (see `answerStyle`), its letters in semibold. */
   mode?: PuzzleMode;
+  /** Answer marks: 'capsule' (default) outlines each word, 'line' runs through its letters. */
+  answerStyle?: WordSearchAnswerStyle;
   /** Atkinson Hyperlegible, every text item ≥ 16 pt. */
   largePrint?: boolean;
   title?: string;
@@ -259,32 +273,75 @@ export interface ThumbnailOptions {
   largePrint?: boolean;
 }
 
-function render(page: PdfPage, fit: WordSearchLayout, result: WordSearchResult, mode: PuzzleMode, gridLines: boolean): void {
+export interface WordSearchThumbnailOptions extends ThumbnailOptions {
+  answerStyle?: WordSearchAnswerStyle;
+}
+
+/** One word's answer mark in page points, in ANSWER_SHADE: a capsule outline or a round-capped line. */
+export type AnswerMark =
+  | { shape: 'capsule'; path: PathCommand[]; width: number }
+  | { shape: 'line'; from: Point; to: Point; width: number };
+
+/** Centre of a grid cell in page points. */
+export function cellCentre({ grid, cell }: Pick<WordSearchLayout, 'grid' | 'cell'>, row: number, col: number): Point {
+  return { x: grid.x + (col + 0.5) * cell, y: grid.y + grid.height - (row + 0.5) * cell };
+}
+
+/**
+ * The answer marks for a laid-out grid, one per placement in order. The PDF renderer draws
+ * these and the web preview draws the same shapes, so the two always agree.
+ */
+export function answerMarks(
+  layout: Pick<WordSearchLayout, 'style' | 'grid' | 'cell'>,
+  placements: readonly Pick<WordSearchResult['placements'][number], 'cells'>[],
+  answerStyle: WordSearchAnswerStyle = 'capsule',
+): AnswerMark[] {
+  const { style, cell } = layout;
+  return placements.map(({ cells }) => {
+    const first = cells[0]!;
+    const last = cells.at(-1)!;
+    const a = cellCentre(layout, first.row, first.col);
+    const b = cellCentre(layout, last.row, last.col);
+    if (answerStyle === 'line') {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const reach = style.answerLine.extend * cell;
+      const u = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+      return {
+        shape: 'line',
+        from: { x: a.x - u.x * reach, y: a.y - u.y * reach },
+        to: { x: b.x + u.x * reach, y: b.y + u.y * reach },
+        width: Math.max(style.answerLine.minWidth, style.answerLine.ratio * cell),
+      };
+    }
+    const diagonal = first.row !== last.row && first.col !== last.col;
+    const radius = cell * (diagonal ? style.answerRadiusDiagonal : style.answerRadius);
+    return { shape: 'capsule', path: capsulePath(a, b, radius), width: style.answerWidth };
+  });
+}
+
+function render(
+  page: PdfPage,
+  fit: WordSearchLayout,
+  result: WordSearchResult,
+  { mode, gridLines, answerStyle }: { mode: PuzzleMode; gridLines: boolean; answerStyle: WordSearchAnswerStyle },
+): void {
   const { style, heading, grid, cell, letterSize, bank } = fit;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
-  const centre = (row: number, col: number) => ({
-    x: grid.x + (col + 0.5) * cell,
-    y: grid.y + grid.height - (row + 0.5) * cell,
-  });
-
+  // Marks first, so the letters sit on top of them.
   const found = new Set<string>();
   if (mode === 'answer') {
-    for (const { cells } of result.placements) {
-      const first = cells[0]!;
-      const last = cells.at(-1)!;
-      const diagonal = first.row !== last.row && first.col !== last.col;
-      const radius = cell * (diagonal ? style.answerRadiusDiagonal : style.answerRadius);
-      page.path(capsulePath(centre(first.row, first.col), centre(last.row, last.col), radius), {
-        stroke: { width: style.answerWidth, shade: ANSWER_SHADE },
-      }, { role: 'answer' });
-      for (const c of cells) found.add(`${c.row},${c.col}`);
+    for (const mark of answerMarks(fit, result.placements, answerStyle)) {
+      const stroke = { width: mark.width, shade: ANSWER_SHADE };
+      if (mark.shape === 'line') page.line(mark.from, mark.to, stroke, { role: 'answer', cap: 'round' });
+      else page.path(mark.path, { stroke }, { role: 'answer' });
     }
+    for (const { cells } of result.placements) for (const c of cells) found.add(`${c.row},${c.col}`);
   }
 
   result.grid.forEach((row, r) => {
     row.forEach((letter, c) => {
-      const { x, y } = centre(r, c);
+      const { x, y } = cellCentre(fit, r, c);
       const font = found.has(`${r},${c}`) ? style.fonts.answerLetters : style.fonts.letters;
       const width = measureText(fontMetrics(font), letter, letterSize);
       page.text(letter, { x: x - width / 2, y: centredBaseline(font, letterSize, y), font, size: letterSize });
@@ -315,18 +372,24 @@ function render(page: PdfPage, fit: WordSearchLayout, result: WordSearchResult, 
 
 /**
  * Draws a word search into `box` (a content box, or part of one): heading, grid, word
- * bank, and in answer mode a grey capsule around each placed word with its letters in
- * semibold. Returns fitWordSearch's answer; draws nothing when it doesn't fit.
+ * bank, and in answer mode a grey mark on each placed word (capsule or line) with its
+ * letters in semibold. Returns fitWordSearch's answer; draws nothing when it doesn't fit.
  */
 export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
   const fit = fitWordSearch(box, wordSearchSpec(result), options);
-  if (fit.ok) render(page, fit.layout, result, options.mode ?? 'puzzle', options.gridLines ?? false);
+  if (fit.ok) {
+    render(page, fit.layout, result, {
+      mode: options.mode ?? 'puzzle',
+      gridLines: options.gridLines ?? false,
+      answerStyle: options.answerStyle ?? 'capsule',
+    });
+  }
   return fit;
 }
 
-/** A compact solution: grid with grey capsules and a label, no word bank. */
-export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: ThumbnailOptions): WordSearchFit {
+/** A compact solution: grid with grey answer marks and a label, no word bank. */
+export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
   const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
-  if (fit.ok) render(page, fit.layout, result, 'answer', false);
+  if (fit.ok) render(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? 'capsule' });
   return fit;
 }

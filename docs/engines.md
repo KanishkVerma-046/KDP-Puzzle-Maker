@@ -382,9 +382,15 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: letters 0.6 × cell,
   ≥ 16 pt, cell ≤ 54 pt, bank 18 → 16 pt (never smaller: else "doesn't fit"), bold 24 pt
   heading. Frame 1 pt (1.25 large print); optional grid lines 0.75 pt.
-- Answer mode: a capsule outline (1 pt, 1.5 large print, 60% grey) around each word from
-  its first to its last cell centre, under the letters; found letters in Geist SemiBold
-  (Atkinson Bold) black. Radius 0.36 × cell, 0.30 for diagonals (see decisions).
+- Answer mode: `answerStyle` 'capsule' (default) or 'line', on pages, thumbnails
+  (`answerStyle` in the word search thumbnail options) and printables. Capsule: an outline
+  (1 pt, 1.5 large print, 60% grey) around each word from its first to its last cell
+  centre; radius 0.36 × cell, 0.30 for diagonals (see decisions). Line: one round-capped
+  60% grey line through the letter centres, 0.15 × cell wide (≥ 1 pt), running 0.2 cell
+  past the first and last centres; crossing words form an X. Either way the marks are
+  drawn first, then found letters in Geist SemiBold (Atkinson Bold) black on top.
+  `answerMarks(layout, placements, answerStyle)` gives the shapes in page points; the
+  renderer and the web preview both draw them.
 - Thumbnails: label 9 pt, letters 0.62 × cell ≥ 7 pt (16 large print), frame 0.75 pt, no
   bank. 15 × 15 fits 4 per 6 × 9 page (2 × 2, also at 151–300 pages: 7.04 pt) and 6 per
   8.5 × 11; 5 × 8 fits 12 × 12 four up, 15 × 15 two up; 9 per page never fits on 5 × 8.

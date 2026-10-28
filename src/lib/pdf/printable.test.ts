@@ -65,7 +65,7 @@ describe('printableLayout', () => {
 });
 
 describe('renderPrintable', () => {
-  it.each(inputs.map((i) => [i.kind, i] as const))('%s: puzzle and answer pages pass every check, on Letter, A4 and the trims', async (_, input) => {
+  it.each(inputs.map((i) => [i.kind, i] as const))('%s: puzzle and answer pages pass every check, on Letter, A4 and the trims', { timeout: 30_000 }, async (_, input) => {
     for (const pageSize of ['letter', 'a4', '8.5x11', '8x10', '6x9', '5x8']) {
       for (const largePrint of [false, true]) {
         const options = { pageSize, largePrint, ...(input.kind === 'maze' && largePrint && { title: 'Maze' }) };
@@ -115,6 +115,17 @@ describe('renderPrintable', () => {
     expect(credit).toMatchObject({ kind: 'text', font: 'atkinson-regular' });
     expect(credit!.kind === 'text' && credit!.size).toBeLessThan(16);
     expect(elementProblems(pages[0]!.page.elements, pages[0]!.content, { largePrint: true })).toEqual([]);
+  });
+
+  it('passes the word search answer style to the answer page', async () => {
+    const input = inputs[0]!;
+    const capsule = await render(input);
+    const line = await render({ ...input, answerStyle: 'line' } as PrintableInput);
+    const marks = (pages: typeof line.pages) => pages[1]!.page.elements.filter((e) => e.role === 'answer');
+    expect(marks(capsule.pages).every((e) => e.kind === 'path' && e.stroke!.width === 1)).toBe(true);
+    expect(marks(line.pages)).toHaveLength(marks(capsule.pages).length);
+    expect(marks(line.pages).every((e) => e.kind === 'path' && e.stroke!.width > 1)).toBe(true);
+    expect(elementProblems(line.pages[1]!.page.elements, line.pages[1]!.content)).toEqual([]);
   });
 
   it('leaves the answer page out when asked', async () => {

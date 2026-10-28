@@ -1,0 +1,59 @@
+---
+import { wordSearchPresets, type Direction, type WordSearchDifficulty } from '@lib/puzzles';
+
+/*
+ * What each difficulty level sets, from the engine's presets (build time, no JS): the
+ * guide's table, so the copy can't drift from what the maker does.
+ */
+const NAMES: Record<Direction, string> = {
+  E: 'left to right',
+  W: 'right to left',
+  S: 'top to bottom',
+  N: 'bottom to top',
+  SE: 'down-right',
+  NW: 'up-left',
+  NE: 'up-right',
+  SW: 'down-left',
+};
+const LEVELS: { id: WordSearchDifficulty; label: string }[] = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+const directions = (dirs: readonly Direction[]) =>
+  dirs.length === 8 ? 'All eight, backwards and diagonals included' : dirs.map((d) => NAMES[d]).join(', ').replace(/^./, (c) => c.toUpperCase());
+---
+
+<div class="table-scroll" role="region" tabindex="0" aria-label="What each difficulty level sets">
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Level</th>
+      <th scope="col">Words run</th>
+      <th scope="col">Grid sizes</th>
+      <th scope="col">Suggested words</th>
+      <th scope="col">Filler letters</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      LEVELS.map(({ id, label }) => {
+        const preset = wordSearchPresets[id];
+        return (
+          <tr>
+            <th scope="row">{label}</th>
+            <td>{directions(preset.directions)}</td>
+            <td>
+              {preset.size.min} × {preset.size.min} to {preset.size.max} × {preset.size.max}
+            </td>
+            <td>
+              {preset.wordCount.min}–{preset.wordCount.max}
+            </td>
+            <td>{preset.filler === 'wordLetters' ? 'Half from the words' : 'Everyday letters'}</td>
+          </tr>
+        );
+      })
+    }
+  </tbody>
+</table>
+</div>

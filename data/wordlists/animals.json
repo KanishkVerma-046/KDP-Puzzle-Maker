@@ -1,0 +1,33 @@
+{
+  "id": "animals",
+  "title": "Animals",
+  "audience": "kids",
+  "reviewed": false,
+  "words": [
+    "Elephant",
+    "Giraffe",
+    "Zebra",
+    "Lion",
+    "Tiger",
+    "Monkey",
+    "Kangaroo",
+    "Penguin",
+    "Dolphin",
+    "Rabbit",
+    "Turtle",
+    "Squirrel",
+    "Hedgehog",
+    "Owl",
+    "Fox",
+    "Bear",
+    "Deer",
+    "Camel",
+    "Koala",
+    "Panda",
+    "Otter",
+    "Beaver",
+    "Goat",
+    "Horse",
+    "Sheep"
+  ]
+}

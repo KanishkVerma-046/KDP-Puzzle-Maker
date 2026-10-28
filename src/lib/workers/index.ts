@@ -13,3 +13,7 @@ export type {
   PuzzleOptionsByKind,
   PuzzleResultByKind,
 } from './protocol';
+// PDF export for the app: one PDF worker per page, prefetched on first interaction.
+export { createPdfClient, PdfExportError } from './pdf-client';
+export type { PdfClient, PdfClientOptions, PdfStatus, PdfWorkerLike } from './pdf-client';
+export type { PdfErrorCode, PrintableRequest } from './pdf-protocol';

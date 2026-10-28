@@ -1,20 +1,5 @@
-import * as fontkitModule from '@pdf-lib/fontkit';
 import type { PDFFont } from 'pdf-lib';
 import { FONT_METRICS_DATA, METRIC_CHARS, type FontMetricsData } from './font-metrics';
-
-type Fontkit = typeof fontkitModule;
-
-/**
- * fontkit's ESM build (what Vite bundles for browsers and workers) exports it only as
- * `default`; its typings and Node's CJS interop give the named exports. Take `default`
- * when it's there, so `create` exists in both (a namespace import broke the worker).
- */
-export function unwrapFontkit(module: unknown): Fontkit {
-  const { default: inner } = module as { default?: Fontkit };
-  return inner && typeof inner.create === 'function' ? inner : (module as Fontkit);
-}
-
-const fontkit = unwrapFontkit(fontkitModule);
 
 /**
  * Fonts the PDF writer embeds: static TTFs in `src/assets/fonts-pdf/` (OFL, licence beside
@@ -114,4 +99,3 @@ export interface PdfFont extends FontMetrics {
   readonly pdfFont: PDFFont;
 }
 
-export { fontkit };

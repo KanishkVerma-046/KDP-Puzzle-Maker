@@ -1,8 +1,11 @@
 import { PDFDocument } from 'pdf-lib';
 import { site } from '@config/site';
-import { inToPt, interiorPageSize, type TrimSize } from '@lib/kdp';
-import { fontkit, fontMetrics, PDF_FONT_FEATURES, PDF_FONTS, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
+import { fontkit } from './fontkit';
+import { fontMetrics, PDF_FONT_FEATURES, PDF_FONTS, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
 import { PdfPage } from './page';
+import { pageSizePt, type PageSize } from './page-size';
+
+export { pageSizePt, type PageSize } from './page-size';
 
 export interface DocumentOptions {
   title: string;
@@ -22,18 +25,6 @@ export interface PdfDocument {
   /** An embedded font; throws if its bytes weren't passed to createDocument. */
   font(id: PdfFontId): PdfFont;
   save(): Promise<Uint8Array>;
-}
-
-/** A PDF page size: a KDP trim, exactly, or with bleed on the top, bottom and outside edge. */
-export interface PageSize {
-  trim: TrimSize;
-  bleed: boolean;
-}
-
-/** Page width and height in points. */
-export function pageSizePt({ trim, bleed }: PageSize): { width: number; height: number } {
-  const size = interiorPageSize(trim, { bleed });
-  return { width: inToPt(size.width), height: inToPt(size.height) };
 }
 
 export async function createDocument({

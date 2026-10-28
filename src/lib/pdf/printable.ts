@@ -1,14 +1,24 @@
 import { site } from '@config/site';
-import { contentBox, getTrim, inToPt, mmToIn, pageRangeFor } from '@lib/kdp';
 import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
-import { addPageOfSize, createDocument, pageSizePt, type PdfDocument } from './document';
-import { fontMetrics, type FontBytes, type PdfFontId } from './fonts';
+import { addPageOfSize, createDocument, type PdfDocument } from './document';
+import type { FontBytes } from './fonts';
 import { PdfFitError, type PuzzleMode } from './layout';
-import { drawMaze, MAZE_STYLES } from './maze';
+import { drawMaze } from './maze';
 import type { Box, PdfPage } from './page';
-import { drawSudoku, SUDOKU_STYLES } from './sudoku';
-import { fitTextInBox, measureText } from './text';
-import { drawWordSearch, WORD_SEARCH_STYLES, type WordSearchAnswerStyle } from './wordsearch';
+import { creditDefault, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
+import { drawSudoku } from './sudoku';
+import { drawWordSearch, type WordSearchAnswerStyle } from './wordsearch';
+
+export {
+  creditDefault,
+  creditText,
+  HOME_MARGIN_IN,
+  HOME_PAGE_SIZES,
+  isHomeSize,
+  printableFonts,
+  printableLayout,
+} from './printable-layout';
+export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printable-layout';
 
 /*
  * Single-page printables: one puzzle on a page, optionally its answer on a second page.
@@ -16,16 +26,6 @@ import { drawWordSearch, WORD_SEARCH_STYLES, type WordSearchAnswerStyle } from '
  * so they live here); a KDP trim id uses that trim and its content box, as in a book.
  * An optional credit line sits at the bottom; generated puzzles never need attribution.
  */
-
-/** Home-printing page sizes in inches, and their margin. */
-export const HOME_PAGE_SIZES = {
-  letter: { width: 8.5, height: 11 },
-  a4: { width: mmToIn(210), height: mmToIn(297) },
-} as const;
-export const HOME_MARGIN_IN = 0.5;
-
-/** 'letter', 'a4', or a KDP trim id such as '6x9'. */
-export type PrintablePageSize = keyof typeof HOME_PAGE_SIZES | (string & {});
 
 export type PrintableInput =
   | { kind: 'wordsearch'; result: WordSearchResult; answerStyle?: WordSearchAnswerStyle }
@@ -41,90 +41,6 @@ export interface PrintableOptions {
   credit?: boolean;
 }
 
-/** The credit line: small in every print size (the one text item large print exempts). */
-const CREDIT_SIZE = 8;
-const CREDIT_GAP = 8;
-
-const isHomeSize = (size: PrintablePageSize): size is keyof typeof HOME_PAGE_SIZES => Object.hasOwn(HOME_PAGE_SIZES, size);
-
-export const creditText = (): string => `Made with ${site.name} · ${new URL(site.url).host}`;
-
-const creditFont = (largePrint: boolean): PdfFontId => (largePrint ? 'atkinson-regular' : 'geist-regular');
-
-export interface PrintableLayout {
-  /** Page size in points. */
-  size: { width: number; height: number };
-  /** The printable area: 0.5 in in from each edge, or the KDP content box. */
-  content: Box;
-  /** Where the puzzle goes (the content box less the credit band). */
-  box: Box;
-  credit: { text: string; font: PdfFontId; size: number; x: number; baseline: number } | null;
-}
-
-/**
- * Page size, puzzle box and credit line for page 1 (puzzle) or 2 (answer). The UI can
- * pass `box` to fitWordSearch / fitSudoku / fitMaze to check a printable before making it.
- */
-export function printableLayout(
-  pageSize: PrintablePageSize,
-  { page, credit, largePrint }: { page: 1 | 2; credit: boolean; largePrint: boolean },
-): PrintableLayout {
-  let size: { width: number; height: number };
-  let content: Box;
-  if (isHomeSize(pageSize)) {
-    const home = HOME_PAGE_SIZES[pageSize];
-    size = { width: inToPt(home.width), height: inToPt(home.height) };
-    const margin = inToPt(HOME_MARGIN_IN);
-    content = { x: margin, y: margin, width: size.width - 2 * margin, height: size.height - 2 * margin };
-  } else {
-    const trim = getTrim(pageSize);
-    size = pageSizePt({ trim, bleed: false });
-    const { x, y, width, height } = contentBox({ trim, pageCount: pageRangeFor(trim).min, pageNumber: page, bleed: false });
-    content = { x, y, width, height };
-  }
-  if (!credit) return { size, content, box: content, credit: null };
-
-  const font = creditFont(largePrint);
-  const metrics = fontMetrics(font);
-  const text = creditText();
-  const fit = fitTextInBox(metrics, text, { width: content.width, size: CREDIT_SIZE });
-  if (!fit.ok) throw new PdfFitError(`The credit line doesn’t fit this page; turn it off.`);
-  const band = (metrics.ascent - metrics.descent) * fit.size + CREDIT_GAP;
-  return {
-    size,
-    content,
-    box: { x: content.x, y: content.y + band, width: content.width, height: content.height - band },
-    credit: {
-      text,
-      font,
-      size: fit.size,
-      x: content.x + (content.width - measureText(metrics, text, fit.size)) / 2,
-      baseline: content.y - metrics.descent * fit.size,
-    },
-  };
-}
-
-/** The fonts a printable uses, so the caller fetches (and the PDF embeds) only those. */
-export function printableFonts(
-  kind: PrintableInput['kind'],
-  { largePrint, includeAnswerPage, credit }: { largePrint: boolean; includeAnswerPage: boolean; credit: boolean },
-): PdfFontId[] {
-  const ids = new Set<PdfFontId>();
-  if (kind === 'wordsearch') {
-    const { heading, letters, words, answerLetters } = (largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard).fonts;
-    [heading, letters, words, ...(includeAnswerPage ? [answerLetters] : [])].forEach((id) => ids.add(id));
-  } else if (kind === 'sudoku') {
-    const { heading, givens, answerGivens, answers } = (largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard).fonts;
-    [heading, givens, ...(includeAnswerPage ? [answerGivens, answers] : [])].forEach((id) => ids.add(id));
-  } else {
-    const { heading, label } = (largePrint ? MAZE_STYLES.largePrint : MAZE_STYLES.standard).fonts;
-    [heading, label].forEach((id) => ids.add(id));
-  }
-  if (credit) ids.add(creditFont(largePrint));
-  return [...ids].sort();
-}
-
-const creditDefault = (pageSize: PrintablePageSize) => isHomeSize(pageSize);
 
 function drawPuzzle(page: PdfPage, box: Box, input: PrintableInput, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
   const common = { mode, largePrint, ...(title !== undefined && { title }) };

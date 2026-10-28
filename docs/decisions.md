@@ -488,3 +488,73 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   Printables default `creationDate` to now like `createDocument`; pass a fixed date for
   byte-identical files. Letter and A4 sizes and the 0.5 in home margin live in
   `printable.ts` (not KDP rules).
+- Owner decisions after T10b:
+  - 7 pt thumbnail minimum accepted (solutions pages; puzzle pages keep 8 pt). The book
+    builder (T16) offers only the solutions-per-page values `fitAnswerThumbnail` accepts
+    for the chosen trim, grid size and page count.
+  - 16 pt large print is our own standard, kept in `src/lib/pdf` (`LARGE_PRINT_MIN_FONT_PT`),
+    not `src/lib/kdp`. Site copy calls it "our large-print standard", never a KDP rule.
+  - Renderer API rename (`mode: 'puzzle' | 'answer'`, `puzzleHeading`) accepted.
+  - Backlog, after launch: shrink the PDF chunk, mainly fontkit (~341 KB gzipped). Not now.
+- Word search answer style (Part 1 before T11): `answerStyle: 'capsule' | 'line'` on pages,
+  thumbnails and printables, for the owner to compare. 'line' is one round-capped 60% grey
+  line through the letter centres, 0.15 × cell (≥ 1 pt), 0.2 cell past each end, under
+  the semibold letters. Widths 0.12, 0.15 and 0.18 were rendered: 0.12 looked faint in
+  thumbnails, 0.18 started to hide letters on full pages. Capsule stays the default
+  until the owner chooses.
+- Word search maker (T11):
+  - Slug `/word-search-maker` (keyword map: "word search maker", over 10,000 searches,
+    rated Hard; long tail "with answer key", "printable", "for kids", "for teachers").
+    "word search generator" is not in the map; the copy uses "maker" and "generator" as
+    synonyms. Large-print keywords belong to the planned `/large-print-word-search` page; this
+    page explains the large-print option and our 16 pt standard.
+  - Three islands (settings, actions, preview), all `client:load`, sharing signals in
+    `src/components/tools/wordsearch/state.ts`. State changes only after all three have
+    mounted (fallback 3 s): an island hydrating after a change kept the server-rendered DOM
+    (a radio's `checked` stayed on "medium" with `level=hard` in the URL), found by the
+    browser QA.
+  - The preview is the printed page as SVG, from the same layout as the PDF
+    (`wordSearchPage` in `src/lib/tools/wordsearch-page.ts`: printableLayout + fitWordSearch +
+    answerMarks, y flipped). A test compares it with the PDF writer's recorded drawing text
+    for text, font, size and x position. On screen every font is Geist: Atkinson would mean
+    fetching a TTF on page view, which the TTF rule forbids; letters and positions are
+    still the PDF's. Paper colours are tokens (`paper`, `paper-ink`, `paper-mark` = 60% ink)
+    that stay white in dark mode, like printed paper.
+  - The page's first puzzle is made at build time for the default settings with
+    `runJobNow` (same `runJob` as the worker), rendered by the preview island's SSR: the
+    no-JS sample and the first view, so no worker starts on page load. Default seed 2026.
+  - The visible seed is the job seed; the puzzle is seeded `deriveSeed(seed, 'puzzle')`
+    like a book item, so a puzzle can later move into a book with its seed.
+  - Regeneration: debounced 300 ms, only when the job changes (words, size, directions,
+    filler, seed); layout settings (title, page size, large print, credit, answer page)
+    re-lay the existing puzzle instantly. A new request aborts the running one.
+  - Grid size range: `gridLimit` (largest square both pages fit with this title and word
+    bank, capped at 25) from the PDF fit check; the size is clamped when the limit drops,
+    and page sizes that can't hold 10 × 10 with the current words are disabled. Changing the
+    level moves the size into the preset's range.
+  - Words: one per line; errors (characters, too short, duplicates, strict blocklist, too
+    long for the grid) wait for a 600 ms typing pause or blur. Grid-only blocklist words
+    (ASS, …) are allowed in a visitor's list (the engine allows them inside one placement),
+    but not in our word lists. Words that don't fit are listed with "larger grid, fewer
+    words, or New puzzle". Typing makes the words the visitor's own (theme cleared); picking
+    a theme over typed words asks inline first ("Replace words" / "Keep my words"), not
+    with `confirm()`.
+  - URL: `title`, `theme`, `level`, `dirs` and `filler` (only when they differ from the
+    level's preset), `size`, `lp=on`, `page`, `answers=off`, `credit=on|off`, `seed`. Words
+    never go in the URL; custom words and title are a localStorage draft, restored for
+    `theme=` or a bare URL. Without a `page` parameter, `navigator.language` en-US gets
+    Letter, everything else A4.
+  - PDF: its own worker (docs/engines.md), prefetched on the first focus, pointer or input
+    in the settings or actions; Download shows an indeterminate bar ("Loading the PDF
+    maker") only if it hasn't loaded. File name from the title (`animals-word-search.pdf`).
+    Answer style `MAKER_ANSWER_STYLE` (capsule until the owner chooses).
+  - Print: the pages are rendered once more in `body > .print-pages` (PrintPages portal);
+    print CSS hides every other body child and sets `@page` to the page size with no
+    margin (each SVG page already holds its margins). Browsers that ignore `@page size`
+    (Firefox) print on the visitor's paper; the UI says Download PDF is the exact file.
+  - Errors: `toolError` (shared) maps worker and PDF errors to a title and a fix; seed logged
+    once per failure (console.warn for settings problems, console.error for bugs).
+  - Word lists: `data/wordlists/<id>.json`, validated at build time
+    (`src/lib/wordlists/catalog.ts`, imported only by pages), loaded one list at a time in
+    islands (lazy glob in `load.ts`, `WORD_LIST_IDS` from the glob keys). Six starter lists,
+    `reviewed: false`; "Sunflower" became "Sprinkler" in Garden (it contains Flower).

@@ -1,0 +1,33 @@
+{
+  "id": "kitchen",
+  "title": "Kitchen",
+  "audience": "all",
+  "reviewed": false,
+  "words": [
+    "Spoon",
+    "Fork",
+    "Knife",
+    "Ladle",
+    "Whisk",
+    "Kettle",
+    "Toaster",
+    "Oven",
+    "Stove",
+    "Fridge",
+    "Freezer",
+    "Sink",
+    "Plate",
+    "Bowl",
+    "Mug",
+    "Teapot",
+    "Colander",
+    "Grater",
+    "Spatula",
+    "Apron",
+    "Blender",
+    "Napkin",
+    "Saucepan",
+    "Pantry",
+    "Rolling Pin"
+  ]
+}

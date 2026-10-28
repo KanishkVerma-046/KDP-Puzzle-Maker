@@ -1,0 +1,150 @@
+---
+title: Word search maker
+metaTitle: Free Word Search Maker with Answer Key, Printable PDF
+description: Free word search maker and generator. Type your words or pick a theme, choose easy to hard or large print, and download a printable PDF with an answer key.
+intro: Type your own words or start from a theme, choose the difficulty and page size, and download a printable PDF with its answer key. Free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: Is this word search maker really free?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. Everything runs in your
+      browser, and the puzzles you make are yours to use however you like.</p>
+  - question: Can I sell the word searches I make here?
+    answer: >-
+      <p>Yes. You can print them, sell them, put them in a KDP puzzle book or hand them out in
+      class. No credit is needed. The small “Made with” line at the foot of the page is a
+      switch, and you can turn it off.</p>
+  - question: Does it make an answer key?
+    answer: >-
+      <p>Yes. With <strong>Answer page</strong> on, the PDF has a second page with every word
+      marked in grey and its letters in bold. Turn on <strong>Show answers</strong> to see it in
+      the preview first.</p>
+  - question: How many words can I put in one puzzle?
+    answer: >-
+      <p>There is no fixed limit, but every word needs room in the grid and in the word list
+      under it. If some words don’t fit, the maker names them, so you can enlarge the grid,
+      remove a few, or press New puzzle for another layout. About one word per grid row is
+      comfortable, for example 15 words in a 15 × 15 grid.</p>
+  - question: Can I make the same puzzle again later?
+    answer: >-
+      <p>Yes. Each puzzle comes from its settings and its seed, the number under
+      <strong>Seed</strong>. The same words, settings and seed always give the same puzzle, and
+      the page address keeps every setting except your own words, so bookmark it or copy the
+      seed.</p>
+  - question: What does large print change?
+    answer: >-
+      <p>It switches to Atkinson Hyperlegible, a typeface designed for low vision, and sets
+      every letter and word at 16 pt or larger. That is our own large-print standard; KDP
+      itself only asks for text of at least 7 pt. Large letters need more room, so the largest
+      grid you can choose gets smaller.</p>
+  - question: Why can’t I choose a bigger grid?
+    answer: >-
+      <p>The grid size stops at the largest grid that fits your page with letters big enough to
+      read: 8 pt, or 16 pt in large print. The note under the slider says what fits. Choose a
+      larger page size, turn off large print or shorten the word list to make room.</p>
+  - question: Does it work offline or on a phone?
+    answer: >-
+      <p>It works on any modern phone, tablet or computer. Once the page has loaded, puzzles are
+      made on your device, so nothing you type is sent anywhere. The first PDF download fetches
+      the fonts, so it needs a connection.</p>
+---
+import LevelTable from '@components/tools/wordsearch/LevelTable.astro';
+import { LARGE_PRINT_MIN_FONT_PT, WORD_SEARCH_STYLES } from '@lib/pdf/fit';
+import { KDP_VALUES } from '@lib/kdp';
+import { MIN_GRID_SIZE, MAX_GRID_SIZE } from '@lib/puzzles';
+
+## How to make a word search \{#how-to}
+
+1. **Pick a theme or type your words.** Choose a theme to fill in a ready-made list, or type
+   your own: one word or phrase per line. Phrases are fine (“ice cream” is hidden as
+   ICECREAM), and so are accents and hyphens.
+2. **Give it a title.** It goes at the top of the page and names the PDF file, so “Ocean
+   animals” downloads as `ocean-animals-word-search.pdf`.
+3. **Choose the difficulty and grid size.** Easy suits young children; hard hides words
+   backwards and on every diagonal. Grids run from {MIN_GRID_SIZE} × {MIN_GRID_SIZE} to
+   {MAX_GRID_SIZE} × {MAX_GRID_SIZE}.
+4. **Pick the page size.** Letter or A4 for printing at home, or one of KDP’s book sizes.
+5. **Check the preview.** It is the page itself: the same letters in the same places as
+   the PDF. Switch on Show answers to check the answer key.
+6. **Download PDF or Print.** Download PDF gives the exact print file, with the answer page
+   if you asked for it. Print sends the preview straight to your printer.
+
+Every change makes a fresh puzzle within a moment. If you like a layout, keep its seed;
+press New puzzle for a different one with the same words.
+
+## What the difficulty levels change \{#difficulty}
+
+Each level sets three things: the directions words can run in, a sensible range of grid
+sizes, and the letters that fill the empty cells.
+
+<LevelTable />
+
+Directions matter most. On easy, every word reads the way children read, so they can scan
+row by row. Medium adds diagonals that run forwards. Hard allows all eight directions,
+backwards too, which roughly doubles the places a word could hide.
+
+The filler is the quiet part. Everyday letters follow how often each letter appears in
+English, so the grid looks like ordinary text. On hard, half the filler comes from the
+letters of your own words, which leaves near misses everywhere: an “ELEPHAN” that stops
+one letter short, a “TIGE” running the wrong way. Solvers have to check each find.
+
+To mix and match, open **Advanced** and pick the directions and filler yourself. The
+difficulty buttons put the preset back.
+
+## Large print \{#large-print}
+
+Large print sets every letter in the grid and every word in the list at
+{LARGE_PRINT_MIN_FONT_PT} pt or larger, in Atkinson Hyperlegible, a typeface made for
+readers with low vision: letters that are easy to confuse, such as I and l, or O and 0, are
+drawn to look different. This is our own large-print standard. KDP only asks for text of at
+least {KDP_VALUES.interiorMinFontSizePt} pt, and regular puzzles here never go below
+{WORD_SEARCH_STYLES.standard.minLetterSize} pt.
+
+Large print is for older solvers, anyone with tired eyes, and children who are still
+learning to read. Bigger letters need more room, so the grid size slider stops sooner: the
+note under it tells you the largest grid your page holds. On a small trim, a 12 × 12 or
+13 × 13 grid with a short word list usually works best.
+
+## Using it in a classroom \{#classroom}
+
+Type this week’s spelling or vocabulary words and print one copy per student. A few
+things help:
+
+- **Match the level to the reader.** Easy for early readers, medium from about age eight,
+  hard for confident readers and adults.
+- **Keep the list short for young children.** Eight to twelve words in a 10 × 10 or
+  12 × 12 grid is plenty.
+- **Make different versions.** Press New puzzle to get another layout of the same words, so
+  neighbours can’t copy each other’s circles.
+- **Print the answer page once** for yourself, or leave it out with the Answer page switch.
+
+Nothing you type leaves your device, and there is no account to set up.
+
+## Making a puzzle book for KDP \{#kdp}
+
+Choose your book’s trim size under **KDP book sizes** and the maker lays the page out
+inside KDP’s margins for that size, at a page count where the gutter is smallest. For a
+whole book, with many puzzles, numbered pages, a title page and a solutions section, use
+the [book builder](/book-builder), which is on its way. Until then, the
+[KDP trim sizes guide](/kdp-trim-sizes) explains margins and the gutter, and the
+[KDP calculators](/kdp-calculators) work out your page count and spine width.
+
+## Commercial use \{#commercial-use}
+
+Puzzles you make here are free for any use, commercial use included. Sell them on KDP,
+print them for a market stall, or add them to a paid newsletter. There is no attribution
+to add and no licence to buy. The “Made with” credit line is optional, on by default for
+Letter and A4 and off for book sizes; switch it off whenever you like.
+
+## Tips for good word lists \{#tips}
+
+- **Stick to one theme.** A list about the sea feels like a puzzle; a random list feels
+  like homework.
+- **Vary the lengths.** Long words are easier to spot, so mix in some short ones. Words need
+  at least three letters.
+- **Watch for words inside words.** CAT inside CATERPILLAR means solvers find CAT twice. The
+  maker warns you about these, and about words that read the same backwards.
+- **Keep the longest word shorter than the grid.** A 15-letter word needs at least a
+  15 × 15 grid; the maker says so if one won’t fit.
+- **Mind the count.** About one word per row of the grid leaves room for good filler
+  between them. Twenty words in a 12 × 12 grid will feel crowded.

@@ -1,0 +1,34 @@
+// The PDF writer's layout half, for the UI: fit checks, page geometry, answer marks and
+// styles, with no pdf-lib or fontkit (a test walks the imports). Islands import this
+// (`@lib/pdf/fit`); only the PDF worker imports `@lib/pdf`.
+export { fontMetrics, PDF_FONTS } from './fonts';
+export type { FontMetrics, PdfFontId } from './fonts';
+export { ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, SHADES } from './guards';
+export { centredBaseline, PdfFitError, puzzleHeading } from './layout';
+export type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
+export type { Box, PathCommand, Point } from './page';
+export { pageSizePt } from './page-size';
+export {
+  creditDefault,
+  creditText,
+  HOME_MARGIN_IN,
+  HOME_PAGE_SIZES,
+  isHomeSize,
+  printableFonts,
+  printableLayout,
+} from './printable-layout';
+export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printable-layout';
+export { measureText } from './text';
+export {
+  answerMarks,
+  cellCentre,
+  fitWordSearch,
+  WORD_SEARCH_ANSWER_STYLES,
+  WORD_SEARCH_STYLES,
+  wordSearchSpec,
+} from './wordsearch';
+export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordSearchLayout, WordSearchSpec } from './wordsearch';
+export { fitSudoku, SUDOKU_STYLES } from './sudoku';
+export type { SudokuFit, SudokuLayout } from './sudoku';
+export { fitMaze, MAZE_STYLES, mazeSpec } from './maze';
+export type { MazeFit, MazeLayout, MazeSpec } from './maze';

@@ -1,0 +1,142 @@
+import {
+  answerMarks,
+  cellCentre,
+  centredBaseline,
+  creditDefault,
+  fitWordSearch,
+  printableLayout,
+  wordSearchSpec,
+  type PathCommand,
+  type PdfFontId,
+  type PrintablePageSize,
+  type PuzzleMode,
+  type WordSearchAnswerStyle,
+} from '@lib/pdf/fit';
+import type { WordSearchResult } from '@lib/puzzles';
+
+/*
+ * A word search printable page as plain drawing data for the web preview: the same layout
+ * the PDF writer draws (printableLayout + fitWordSearch + answerMarks), in SVG coordinates
+ * (points, y down). The preview SVG renders this, so it shows the PDF's page: same letters,
+ * same placements, same marks.
+ */
+
+export interface PageText {
+  text: string;
+  /** Left end of the baseline, or its centre when `anchor` is 'middle'. */
+  x: number;
+  y: number;
+  size: number;
+  font: PdfFontId;
+  anchor: 'start' | 'middle';
+  role: 'heading' | 'letter' | 'word' | 'credit';
+}
+
+export type PageMark = { shape: 'path'; d: string; width: number } | { shape: 'line'; x1: number; y1: number; x2: number; y2: number; width: number };
+
+export interface WordSearchPage {
+  width: number;
+  height: number;
+  /** The grid's frame, centred on the cells' edge. */
+  frame: { x: number; y: number; width: number; height: number; strokeWidth: number };
+  /** Drawn under the letters, in the answer grey. */
+  marks: PageMark[];
+  texts: PageText[];
+}
+
+export interface WordSearchPageOptions {
+  pageSize: PrintablePageSize;
+  largePrint: boolean;
+  title: string;
+  credit: boolean | null;
+  mode: PuzzleMode;
+  answerStyle?: WordSearchAnswerStyle;
+}
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** PDF path commands (y up) as an SVG path (y down on a page `height` tall). */
+export function svgPath(commands: readonly PathCommand[], height: number): string {
+  const y = (v: number) => round(height - v);
+  return commands
+    .map((c) => {
+      if (c.op === 'M' || c.op === 'L') return `${c.op}${round(c.x)} ${y(c.y)}`;
+      if (c.op === 'C') return `C${round(c.x1)} ${y(c.y1)} ${round(c.x2)} ${y(c.y2)} ${round(c.x)} ${y(c.y)}`;
+      return 'Z';
+    })
+    .join('');
+}
+
+/** The page the PDF draws for this puzzle (page 1 puzzle, page 2 answer), or why it doesn't fit. */
+export function wordSearchPage(
+  result: WordSearchResult,
+  { pageSize, largePrint, title, credit, mode, answerStyle = 'capsule' }: WordSearchPageOptions,
+): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
+  const page = mode === 'answer' ? 2 : 1;
+  const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });
+  const fit = fitWordSearch(printable.box, wordSearchSpec(result), { largePrint, mode, ...(title && { title }) });
+  if (!fit.ok) return { ok: false, error: fit.error };
+  const { layout } = fit;
+  const { height } = printable.size;
+  const flip = (y: number) => round(height - y);
+  const texts: PageText[] = [];
+
+  if (layout.heading) {
+    const h = layout.heading;
+    texts.push({ text: h.text, x: round(h.x), y: flip(h.baseline), size: h.size, font: h.font, anchor: 'start', role: 'heading' });
+  }
+  const found = new Set(mode === 'answer' ? result.placements.flatMap((p) => p.cells.map((c) => `${c.row},${c.col}`)) : []);
+  const { fonts } = layout.style;
+  result.grid.forEach((row, r) =>
+    row.forEach((letter, c) => {
+      const font = found.has(`${r},${c}`) ? fonts.answerLetters : fonts.letters;
+      const centre = cellCentre(layout, r, c);
+      texts.push({ text: letter, x: round(centre.x), y: flip(centredBaseline(font, layout.letterSize, centre.y)), size: layout.letterSize, font, anchor: 'middle', role: 'letter' });
+    }),
+  );
+  if (layout.bank) {
+    const bank = layout.bank;
+    bank.columns.forEach((column, i) =>
+      column.forEach((word, k) => {
+        texts.push({ text: word, x: round(bank.columnX[i]!), y: flip(bank.firstBaseline - k * bank.lineHeight), size: bank.size, font: fonts.words, anchor: 'start', role: 'word' });
+      }),
+    );
+  }
+  if (printable.credit) {
+    const cr = printable.credit;
+    texts.push({ text: cr.text, x: round(cr.x), y: flip(cr.baseline), size: cr.size, font: cr.font, anchor: 'start', role: 'credit' });
+  }
+
+  const marks: PageMark[] =
+    mode === 'answer'
+      ? answerMarks(layout, result.placements, answerStyle).map((m) =>
+          m.shape === 'line'
+            ? { shape: 'line', x1: round(m.from.x), y1: flip(m.from.y), x2: round(m.to.x), y2: flip(m.to.y), width: m.width }
+            : { shape: 'path', d: svgPath(m.path, height), width: m.width },
+        )
+      : [];
+
+  const { grid } = layout;
+  return {
+    ok: true,
+    page: {
+      width: printable.size.width,
+      height,
+      frame: { x: round(grid.x), y: flip(grid.y + grid.height), width: round(grid.width), height: round(grid.height), strokeWidth: layout.style.frameWidth },
+      marks,
+      texts,
+    },
+  };
+}
+
+/** CSS font weight for each PDF font (the preview sets every font in Geist or Atkinson). */
+export const FONT_WEIGHTS: Record<PdfFontId, number> = {
+  'geist-regular': 400,
+  'geist-medium': 500,
+  'geist-semibold': 600,
+  'atkinson-regular': 400,
+  'atkinson-bold': 700,
+};
+
+export const isLargePrintFont = (font: PdfFontId) => font.startsWith('atkinson');
+

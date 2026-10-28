@@ -1,0 +1,33 @@
+{
+  "id": "ocean",
+  "title": "Ocean",
+  "audience": "all",
+  "reviewed": false,
+  "words": [
+    "Whale",
+    "Shark",
+    "Octopus",
+    "Jellyfish",
+    "Starfish",
+    "Seahorse",
+    "Coral",
+    "Reef",
+    "Wave",
+    "Tide",
+    "Crab",
+    "Lobster",
+    "Seaweed",
+    "Dolphin",
+    "Turtle",
+    "Squid",
+    "Clam",
+    "Oyster",
+    "Shell",
+    "Current",
+    "Island",
+    "Anchor",
+    "Sailboat",
+    "Lighthouse",
+    "Plankton"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "weather",
+  "title": "Weather",
+  "audience": "kids",
+  "reviewed": false,
+  "words": [
+    "Sunny",
+    "Cloudy",
+    "Snow",
+    "Wind",
+    "Storm",
+    "Thunder",
+    "Lightning",
+    "Rainbow",
+    "Fog",
+    "Hail",
+    "Sleet",
+    "Drizzle",
+    "Breeze",
+    "Frost",
+    "Puddle",
+    "Umbrella",
+    "Forecast",
+    "Temperature",
+    "Humid",
+    "Tornado",
+    "Blizzard",
+    "Mist",
+    "Gust",
+    "Icicle",
+    "Drought"
+  ]
+}

@@ -63,12 +63,14 @@ export type { MazeDrawOptions, MazeFit, MazeLayout, MazeSpec, MazeStyle } from '
 export { drawAnswerThumbnail, fitAnswerThumbnail, THUMBNAIL_GAP, thumbnailBoxes } from './thumbnail';
 export type { PuzzleKind, PuzzleResults, ThumbnailFits, ThumbnailOptionsByKind, ThumbnailSpecs } from './thumbnail';
 export {
+  creditDefault,
   creditText,
   exportPrintable,
   HOME_MARGIN_IN,
   HOME_PAGE_SIZES,
+  isHomeSize,
   printableFonts,
   printableLayout,
   renderPrintable,
 } from './printable';
-export type { PrintableInput, PrintableLayout, PrintableOptions, PrintablePageSize } from './printable';
+export type { PrintableInput, PrintableKind, PrintableLayout, PrintableOptions, PrintablePageSize } from './printable';

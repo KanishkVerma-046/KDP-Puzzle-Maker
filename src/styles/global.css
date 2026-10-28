@@ -73,6 +73,11 @@
   --color-gradient-violet-end: #ff0080;
   --color-gradient-warm-start: #ff4d4d;
   --color-gradient-warm-end: #f9cb28;
+  /* Printed paper in previews (generators): the same in both themes, as it prints.
+     Mark = ANSWER_SHADE (60% ink) as the PDF draws it, grey 0.4. */
+  --color-paper: #ffffff;
+  --color-paper-ink: #000000;
+  --color-paper-mark: #666666;
 
   /* Fonts: the variables come from <Font /> (astro.config.mjs). */
   --font-sans: var(--font-geist), Arial, sans-serif;
@@ -331,6 +336,11 @@
   background-size: 1rem 1rem;
 }
 
+/* A generator's printed pages (PrintPages); shown only when printing. */
+.print-pages {
+  display: none;
+}
+
 /* Print-only content; hidden on screen. */
 @utility print-only {
   display: none;
@@ -367,6 +377,20 @@
   }
   .print-only {
     display: block !important;
+  }
+  /* Generators (T11–T13) put their pages in body > .print-pages: only those print. */
+  body:has(> .print-pages) > :not(.print-pages) {
+    display: none !important;
+  }
+  .print-pages {
+    display: block !important;
+  }
+  .print-page {
+    break-after: page;
+    overflow: hidden;
+  }
+  .print-page:last-child {
+    break-after: auto;
   }
   a {
     text-decoration: none;

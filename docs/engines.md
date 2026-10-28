@@ -298,6 +298,36 @@ client.dispose();
 - Bundling: Vite's `new Worker(new URL('./puzzle.worker.ts', import.meta.url),
   { type: 'module' })`, written inline (Vite only detects it there). Output:
   `dist/_astro/puzzle.worker-*.js` (~28 KB, Vite's default `iife` worker format).
+- Build time: `runJobNow(job)` (`@lib/workers/run-now`, not in the index so islands never
+  bundle the engines) runs a job in the current thread through the same `runJob`, for
+  pages that render a sample puzzle as static HTML.
+
+### PDF worker (`pdf.worker.ts`)
+
+A second worker, apart from the puzzle worker (cancelling a puzzle run terminates that
+one, and the PDF code is over 500 KB gzipped). `createPdfClient()` (`@lib/workers`):
+
+```ts
+const pdf = createPdfClient();          // nothing loads yet
+pdf.prefetch();                         // starts the worker: downloads pdf-lib, fontkit, renderers
+pdf.status;                             // 'idle' | 'loading' | 'ready' (the worker posted `ready`)
+pdf.subscribe((status) => …);
+const bytes = await pdf.exportPrintable(printableRequest, { signal });   // exportPrintable's input without fonts
+```
+
+- Files: `pdf-protocol.ts` (`PDF_PROTOCOL_VERSION`, `export` request; `ready`, `done`
+  with a transferred ArrayBuffer, `error` events), `pdf-host.ts` (checks the request,
+  fetches the fonts `printableFonts` lists, calls `exportPrintable`), `pdf-fonts.ts`
+  (`?url` imports of the TTFs; fetched once per worker, never on page load),
+  `pdf.worker.ts`, `pdf-client.ts`.
+- Errors reject with `PdfExportError { code }`: `doesnt-fit` (PdfFitError, the
+  renderer's message), `guard` (PdfGuardError: a bug), `fonts` (fetch failed), `protocol`,
+  `internal`, `crashed` (worker error event; the next export starts a fresh worker).
+- Without Worker (or if creating it throws) the same host runs on the main thread,
+  loaded with a dynamic import (`pdf-host-*.js`, never fetched when the worker works).
+- Measured (T11, headless Chrome): the worker bundle is 1.18 MB, 525 KB gzipped; a Letter
+  word search with its answer page downloads ~0.4 s after the click once prefetched.
+
 - Measured: 120-item mixed job (50 word searches 15×15/15 words, 50 sudoku across all
   difficulties, 20 mazes 25×32) in ~1.7 s in Node alone (~3.3 s while the full suite
   runs in parallel).
@@ -325,7 +355,8 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
 ```
 
 - Files: `document.ts`, `fonts.ts` (PDF_FONTS, PDF_CHARSET, PDF_FONT_FEATURES,
-  fontMetrics, unwrapFontkit), `font-metrics.ts` (generated), `page.ts` (PdfPage),
+  fontMetrics), `fontkit.ts` (fontkit, unwrapFontkit), `page-size.ts` (pageSizePt),
+  `printable-layout.ts`, `fit.ts` (the UI entry), `font-metrics.ts` (generated), `page.ts` (PdfPage),
   `guards.ts` (SHADES, ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, assert*), `text.ts`,
   `layout.ts` (puzzleHeading, layoutHeading, PdfFitError), `shapes.ts` (capsulePath),
   `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `printable.ts`.
@@ -445,6 +476,15 @@ square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 
   box, puzzle box and credit line (the UI fit-checks with `box`); `printableFonts(kind,
   options)` lists the fonts to fetch; only those are embedded. Same input and
   `creationDate`, same bytes (tested per kind).
+
+### Two entries: `@lib/pdf` and `@lib/pdf/fit`
+
+`@lib/pdf/fit` is the layout half for islands: fit checks, `printableLayout`,
+`printableFonts`, `answerMarks`, `cellCentre`, styles and font metrics, with no pdf-lib or
+fontkit (`fit.test.ts` walks its imports and fails if it reaches either). Only the PDF
+worker imports `@lib/pdf`. fontkit lives in `fontkit.ts` (only `document.ts` imports it),
+`pageSizePt` in `page-size.ts`, and the printable geometry in `printable-layout.ts`
+(`printable.ts` re-exports all three groups, so `@lib/pdf` keeps its API).
 
 ### Verification harness (`src/lib/pdf/__tests__/harness.ts`)
 

@@ -1,0 +1,106 @@
+import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import PrintPages from '@components/generator/PrintPages';
+import { Callout } from '@components/ui/Callout';
+import { Switch } from '@components/ui/Switch';
+import type { WordSearchResult } from '@lib/puzzles';
+import { gridAsText, MAKER_ANSWER_STYLE, wordSearchSummary } from '@lib/tools/wordsearch';
+import { wordSearchPage } from '@lib/tools/wordsearch-page';
+import WordSearchSvg, { NO_TRANSLATE } from './WordSearchSvg';
+import { announcement, generationError, init, ready, runner, settings, start } from './state';
+
+export interface WordSearchPreviewProps {
+  /** The page’s build-time puzzle for the default settings: rendered before (and without) JS. */
+  sample: WordSearchResult;
+  defaultWords: string[];
+}
+
+/**
+ * Word search preview (island, preview slot): the printable page as SVG, from the same
+ * layout as the PDF, with a Show answers switch for the answer page, the grid as text
+ * for screen readers, and the pages Print uses.
+ */
+export default function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
+  init({ sample, defaultWords });
+  useEffect(() => start('preview'), []);
+  const showAnswers = useSignal(false);
+  const result = runner.result.value ?? sample;
+  const s = settings.value;
+  const common = { pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, credit: s.credit, answerStyle: MAKER_ANSWER_STYLE };
+  const puzzle = wordSearchPage(result, { ...common, mode: 'puzzle' });
+  const answer = wordSearchPage(result, { ...common, mode: 'answer' });
+  const shown = showAnswers.value ? answer : puzzle;
+  const error = generationError.value;
+  const summary = wordSearchSummary(result);
+
+  return (
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <Switch
+          id="wordsearch-show-answers"
+          label="Show answers"
+          checked={showAnswers.value}
+          onChange={(event) => (showAnswers.value = event.currentTarget.checked)}
+        />
+        <p class="text-body-sm text-mute" aria-hidden="true">
+          {runner.busy.value ? 'Updating…' : showAnswers.value ? 'Answer page' : 'Puzzle page'}
+        </p>
+      </div>
+
+      {error && (
+        <Callout tone="error" title={error.title} live>
+          {error.message}
+          {error.items && error.items.length > 0 && (
+            <ul class="mt-1 list-disc pl-5">
+              {error.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+        </Callout>
+      )}
+      {!error && !ready.value && (
+        <p class="text-body-sm text-mute">This is the last puzzle that could be made. Fix the settings to update it.</p>
+      )}
+
+      <div class="rounded-sm bg-canvas p-3 sm:p-6">
+        {shown.ok ? (
+          <WordSearchSvg
+            page={shown.page}
+            label={`${showAnswers.value ? 'Answer page. ' : ''}${summary}`}
+            class="mx-auto max-w-[34rem] border border-border"
+          />
+        ) : (
+          <Callout tone="warning" title="This puzzle doesn’t fit the page">
+            {shown.error}
+          </Callout>
+        )}
+      </div>
+
+      <details class="text-body-md">
+        <summary class="cursor-pointer text-ink focus-visible:focus-ring rounded-sm">Grid as text</summary>
+        <div class="mt-3 flex flex-col gap-3">
+          <ol class="font-mono text-body-md tracking-wider text-ink" {...NO_TRANSLATE}>
+            {gridAsText(result.grid).map((row, i) => (
+              <li key={i} aria-label={`Row ${i + 1}: ${row}`}>
+                {row}
+              </li>
+            ))}
+          </ol>
+          <p class="text-body">Words: {result.placements.map((p) => p.display).join(', ')}.</p>
+        </div>
+      </details>
+
+      <p role="status" class="sr-only">
+        {announcement.value}
+      </p>
+
+      {puzzle.ok && (
+        <PrintPages width={puzzle.page.width} height={puzzle.page.height}>
+          <WordSearchSvg page={puzzle.page} />
+          {s.answerPage && answer.ok && <WordSearchSvg page={answer.page} />}
+        </PrintPages>
+      )}
+    </div>
+  );
+}

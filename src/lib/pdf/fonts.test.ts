@@ -3,8 +3,10 @@ import { dirname, join } from 'node:path';
 import * as fontkit from '@pdf-lib/fontkit';
 import { describe, expect, it } from 'vitest';
 import { getTrim } from '@lib/kdp';
-import { addPage, createDocument, PDF_CHARSET, type PdfFontId } from '@lib/pdf';
-import { PDF_FONTS } from './fonts';
+import { addPage, createDocument, fontMetrics, measureText, PDF_CHARSET, PDF_FONT_FEATURES, type PdfFontId } from '@lib/pdf';
+import { PDF_FONTS, unwrapFontkit } from './fonts';
+import { METRIC_CHARS } from './font-metrics';
+import { WORD_POOL } from './__tests__/wordsearch-fixtures';
 import { glyphShape, inspectPdf, loadFontBytes } from './__tests__/harness';
 
 const FONT_IDS = Object.keys(PDF_FONTS) as PdfFontId[];
@@ -49,8 +51,46 @@ describe('PDF fonts', () => {
       if (ch === ' ') continue;
       const cid = cidFor.get(ch);
       expect(cid, `"${ch}" is missing from the ToUnicode map`).toBeDefined();
-      const want = glyphShape(original, original.glyphForCodePoint(ch.codePointAt(0)!).id);
+      // The glyph the layout features pick (tabular figures for digits).
+      const want = glyphShape(original, original.layout(ch, PDF_FONT_FEATURES).glyphs[0]!.id);
       expect(glyphShape(subset, cid!), `"${ch}" changed in the subset`).toEqual(want);
+    }
+  });
+
+  it.each(FONT_IDS)('%s metrics table matches the TTF (regenerate: node scripts/gen-font-metrics.mjs)', (id) => {
+    const font = fontkit.create(loadFontBytes([id])[id]!);
+    const em = font.unitsPerEm;
+    const m = fontMetrics(id);
+    expect([m.ascent, m.descent, m.capHeight]).toEqual([font.ascent / em, font.descent / em, font.capHeight / em]);
+    for (const ch of METRIC_CHARS) {
+      const has = font.hasGlyphForCodePoint(ch.codePointAt(0)!);
+      expect(m.has(ch), `has "${ch}"`).toBe(has);
+      if (has) expect(measureText(m, ch, em), `width of "${ch}"`).toBe(font.layout(ch, PDF_FONT_FEATURES).glyphs[0]!.advanceWidth);
+    }
+    for (const ch of PDF_CHARSET) expect(METRIC_CHARS, `"${ch}" in the table`).toContain(ch);
+  });
+
+  it.each(FONT_IDS)('%s: measureText equals what pdf-lib draws, for whole strings', async (id) => {
+    const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts: loadFontBytes([id]) });
+    const samples = [...WORD_POOL, 'office waffle fluffy', 'Puzzle 1234567890: Solution', 'AV To Wa', PDF_CHARSET];
+    for (const text of samples) {
+      expect(measureText(fontMetrics(id), text, 11.5), text).toBe(doc.font(id).pdfFont.widthOfTextAtSize(text, 11.5));
+    }
+  });
+
+  it('finds fontkit in its ESM build too, which exports it only as default (what browsers and workers get)', async () => {
+    const file = '@pdf-lib/fontkit/dist/fontkit.es.js'; // untyped, so not a literal import
+    const esm: unknown = await import(/* @vite-ignore */ file);
+    expect((esm as { create?: unknown }).create).toBeUndefined();
+    expect(typeof unwrapFontkit(esm).create).toBe('function');
+    expect(typeof unwrapFontkit(fontkit).create).toBe('function');
+  });
+
+  it('uses tabular figures and no ligatures, so every digit has one width and text measures per character', () => {
+    expect(PDF_FONT_FEATURES).toMatchObject({ tnum: true, liga: false });
+    for (const id of FONT_IDS) {
+      const widths = new Set([...'0123456789'].map((d) => measureText(fontMetrics(id), d, 10)));
+      expect(widths.size, id).toBe(1);
     }
   });
 });

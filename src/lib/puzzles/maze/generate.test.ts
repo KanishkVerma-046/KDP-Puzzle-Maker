@@ -276,10 +276,20 @@ describe('mazePresets', () => {
     expect(easy.endpoints).toBe('corners');
     expect(['wilson', 'prim']).toContain(hard.algorithm);
     expect(hard.endpoints).toBe('farthest');
+    // Ranges climb at both ends. Medium and hard overlap: small trims can't fit a denser
+    // hard maze at 0.15 in (a side exit needs room for its marker), so there hard differs
+    // by its farthest exit; on larger trims it is also denser.
+    for (const [a, b] of [
+      [easy, medium],
+      [medium, hard],
+    ] as const) {
+      expect(a.cols.min).toBeLessThan(b.cols.min);
+      expect(a.cols.max).toBeLessThan(b.cols.max);
+      expect(a.rows.min).toBeLessThan(b.rows.min);
+      expect(a.rows.max).toBeLessThan(b.rows.max);
+    }
     expect(easy.cols.max).toBeLessThan(medium.cols.min + 1);
-    expect(medium.cols.max).toBeLessThan(hard.cols.min + 1);
-    expect(easy.rows.max).toBeLessThan(medium.rows.min + 1);
-    expect(medium.rows.max).toBeLessThan(hard.rows.min + 1);
+    expect(easy.minCellSizeIn).toBeGreaterThan(hard.minCellSizeIn);
     for (const level of LEVELS) {
       const p = mazePresets[level];
       expect(p.cols.min).toBeGreaterThanOrEqual(MIN_MAZE_SIZE);

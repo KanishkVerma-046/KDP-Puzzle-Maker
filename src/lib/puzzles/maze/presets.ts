@@ -9,6 +9,8 @@ export interface MazePreset {
   rows: { min: number; max: number };
   algorithm: MazeAlgorithm;
   endpoints: MazeEndpoints;
+  /** Smallest printed cell, in inches: 0.4 for kids, 0.15 for adults (the PDF fit check refuses smaller). */
+  minCellSizeIn: number;
 }
 
 /**
@@ -16,6 +18,9 @@ export interface MazePreset {
  * Easy: small backtracker mazes with long, wide-open corridors, for kids. Medium: a
  * mid-size uniform (Wilson) maze. Hard: a large, dense Wilson maze whose exit is the
  * boundary cell farthest from the entrance. Ranges keep rows ≥ cols for portrait pages.
+ * Sizes are checked against the PDF layout (T10b): each range's smallest maze fits all
+ * four common trims (8.5×11, 8×10, 6×9, 5×8) at its minimum cell, in large print too,
+ * and its largest fits 8.5 × 11; the builder takes the largest size that fits the trim.
  */
 export const mazePresets: Readonly<Record<MazeDifficulty, MazePreset>> = {
   easy: {
@@ -23,17 +28,20 @@ export const mazePresets: Readonly<Record<MazeDifficulty, MazePreset>> = {
     rows: { min: 10, max: 20 },
     algorithm: 'backtracker',
     endpoints: 'corners',
+    minCellSizeIn: 0.4,
   },
   medium: {
     cols: { min: 16, max: 28 },
     rows: { min: 21, max: 36 },
     algorithm: 'wilson',
     endpoints: 'corners',
+    minCellSizeIn: 0.15,
   },
   hard: {
-    cols: { min: 29, max: 50 },
-    rows: { min: 37, max: 65 },
+    cols: { min: 19, max: 45 },
+    rows: { min: 29, max: 56 },
     algorithm: 'wilson',
     endpoints: 'farthest',
+    minCellSizeIn: 0.15,
   },
 };

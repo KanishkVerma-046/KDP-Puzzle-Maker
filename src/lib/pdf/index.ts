@@ -1,15 +1,68 @@
 // PDF writer: pure TypeScript over pdf-lib, no DOM, so it runs in the worker. Font bytes
 // are passed in; nothing here fetches. API and decisions: docs/engines.md ("PDF writer").
-export { addPage, createDocument, pageSizePt } from './document';
+export { addPage, addPageOfSize, createDocument, pageSizePt } from './document';
 export type { DocumentOptions, PageSize, PdfDocument } from './document';
-export { PDF_CHARSET, PDF_FONTS } from './fonts';
-export type { FontBytes, PdfFont, PdfFontId } from './fonts';
-export { assertFontSize, assertLineWidth, assertShade, isAllowedShade, PdfGuardError, SHADES } from './guards';
+export { fontMetrics, PDF_CHARSET, PDF_FONT_FEATURES, PDF_FONTS } from './fonts';
+export type { FontBytes, FontMetrics, PdfFont, PdfFontId } from './fonts';
+export {
+  ANSWER_SHADE,
+  assertFontSize,
+  assertLineWidth,
+  assertShade,
+  isAllowedShade,
+  LARGE_PRINT_MIN_FONT_PT,
+  PdfGuardError,
+  SHADES,
+} from './guards';
 export type { Shade } from './guards';
 export { PdfPage } from './page';
-export type { Box, DrawnElement, PathCommand, PathStyle, Point, Stroke, TextOptions } from './page';
+export type {
+  Box,
+  DrawnElement,
+  ElementRole,
+  LineCap,
+  PathCommand,
+  PathOptions,
+  PathStyle,
+  Point,
+  Stroke,
+  TextOptions,
+} from './page';
 export { fitTextInBox, measureText, wrapText } from './text';
 export type { TextResult } from './text';
 export { capsulePath } from './shapes';
-export { drawWordSearch, layoutWordSearch, WORD_SEARCH_STYLES, wordSearchHeading } from './wordsearch';
-export type { WordSearchDrawOptions, WordSearchFit, WordSearchLayout, WordSearchStyle } from './wordsearch';
+export { centredBaseline, doesntFit, layoutHeading, PdfFitError, puzzleHeading } from './layout';
+export type { DoesntFit, HeadingLayout, HeadingStyle, PuzzleMode } from './layout';
+export {
+  drawWordSearch,
+  drawWordSearchThumbnail,
+  fitWordSearch,
+  fitWordSearchThumbnail,
+  WORD_SEARCH_STYLES,
+  wordSearchSpec,
+} from './wordsearch';
+export type {
+  GridLimit,
+  ThumbnailOptions,
+  WordSearchDrawOptions,
+  WordSearchFit,
+  WordSearchLayout,
+  WordSearchSpec,
+  WordSearchStyle,
+} from './wordsearch';
+export { drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, SUDOKU_STYLES } from './sudoku';
+export type { SudokuDrawOptions, SudokuFit, SudokuLayout, SudokuStyle } from './sudoku';
+export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeSpec } from './maze';
+export type { MazeDrawOptions, MazeFit, MazeLayout, MazeSpec, MazeStyle } from './maze';
+export { drawAnswerThumbnail, fitAnswerThumbnail, THUMBNAIL_GAP, thumbnailBoxes } from './thumbnail';
+export type { PuzzleKind, PuzzleResults, ThumbnailFits, ThumbnailSpecs } from './thumbnail';
+export {
+  creditText,
+  exportPrintable,
+  HOME_MARGIN_IN,
+  HOME_PAGE_SIZES,
+  printableFonts,
+  printableLayout,
+  renderPrintable,
+} from './printable';
+export type { PrintableInput, PrintableLayout, PrintableOptions, PrintablePageSize } from './printable';

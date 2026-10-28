@@ -22,8 +22,8 @@ puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read; this
   any work in `src/lib/puzzles`, `src/lib/workers` or `src/lib/pdf`. Output changes: `CHANGELOG.md`.
 - Book page plan: `docs/book.md` (read before T14–T16). `planBook()` is the single source of
   book page counts: T14's PDF must match it, with a test proving pages and positions equal.
-- Project decisions: `docs/decisions.md` (append new ones). Before T10 and T16 read its
-  "T7 follow-ups" and "PDF fonts" entries (trims per tool, 0.75 pt lines, TTFs, page limits).
+- Project decisions: `docs/decisions.md` (append new ones). Before T11–T16 read its
+  "T7 follow-ups", "PDF fonts" and T10b entries (trims per tool, TTFs, guards, thumbnails).
 
 ## Constraints (non-negotiable)
 
@@ -62,8 +62,7 @@ check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-mak
 ## Folder map
 
 ```
-src/config/             site.ts (name, URL, adsensePublisherId: null = ads off), nav.ts (all
-                        nav links), routes.ts (routePath: Astro.url.pathname → public URL)
+src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
@@ -76,10 +75,9 @@ src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; g
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
 src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
-src/assets/fonts/       Geist + Geist Mono woff2 for the web, with OFL.txt
-src/assets/fonts-pdf/   static TTFs for PDF embedding (Geist, Atkinson Hyperlegible), OFL beside each
+src/assets/fonts(-pdf)/ web woff2 (Geist, Geist Mono); PDF TTFs (Geist, Atkinson); OFL beside each
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
-scripts/                check-links.mjs (internal link checker over dist/)
+scripts/                check-links.mjs (links in dist/), gen-font-metrics.mjs (PDF metrics table)
 docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
@@ -92,7 +90,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   `web-design-guidelines` review of changed UI files; fix findings.
 - Engine/library work: `superpowers:test-driven-development`. Bugs: `systematic-debugging`;
   before claiming done: `verification-before-completion`. Reviews: `code-review`, `simplify`.
-  PDF checks (T10b, T15): `anthropic-skills:pdf`.
+  PDF checks (T15): `anthropic-skills:pdf`; PNGs via PyMuPDF from the scratchpad.
 - Browser checks: `claude-in-chrome`; if not connected, puppeteer-core + axe-core +
   lighthouse installed in the scratchpad (never the project) against `astro preview`.
 
@@ -117,10 +115,12 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
 - Units for print layout: inches in the KDP module (`contentBox()` also returns points);
   convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
-- PDF: draw only through `PdfPage` (guards always throw: lines ≥ 0.75 pt, `SHADES` fills ≥ 10%,
-  text ≥ 7 pt, DeviceGray). Renderers lay out first; `doesnt-fit` draws nothing. PDF tests use
-  `src/lib/pdf/__tests__/harness.ts` (`inspectPdf`, `pdfProblems`, `elementProblems`). TTFs are
-  fetched only when a PDF is being made, passed to `createDocument`; never on page load.
+- PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`,
+  text ≥ 7 pt, DeviceGray). Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`,
+  `fitAnswerThumbnail`; no fonts needed) is the layout it draws. Tests: `__tests__/harness.ts`.
+  TTFs are fetched only when a PDF is being made, never on page load; fontkit via `fonts.ts`.
+- Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black.
+  Large print: Atkinson only, all text ≥ 16 pt but the credit line. The harness enforces both.
 - URLs are locked once published; changing one needs a 301 redirect. No trailing slash
   (`trailingSlash: 'never'`, `build.format: 'file'`): links are `/word-search-maker`, never
   `/word-search-maker/`. Use `routePath()` for the current path (at build time
@@ -131,11 +131,10 @@ Google Drive. No PRODUCT.md: design skills read CLAUDE.md, DESIGN.md, `docs/prod
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-  · T10 PDF core (fonts, KDP guards, text helpers, harness) and word search renderer
-- [ ] **T10b ← current**: sudoku and maze renderers, answer key variants, single-page
-  printable export (Letter / A4 / KDP trims), full-book benchmark
-- [ ] T11–T13 Single-page generator pages: word search (T11), sudoku (T12), maze (T13; check
-  presets against a minimum printed cell per trim: ~0.4" kids' mazes, ≥ 0.15" adults)
+  · T10–T10b PDF writer: guards, harness, word search, sudoku, maze, thumbnails, printables
+- [ ] **T11 ← current**, T12, T13 single-page generators (`exportPrintable`; maze sizes from
+  `mazePresets` + `fitMaze`). T11–T16: offer only what fit checks allow; any guard error → a
+  plain-English message naming the puzzle and the fix, seed logged; credit is a visible toggle.
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
   solutions section, PDF export (T15); UI (T16). T16 note: removing a section that holds
   typed content (e.g. a custom word list) needs undo (a short "Section removed. Undo" message).
@@ -188,6 +187,7 @@ theme. Print: `.no-print`, `.print-only`. Utilities: `page-gutter`, `touch-targe
 - Owner edits all tool guide copy and the hub before applying for AdSense (reviewed: true),
   and reviews both blocklist tiers (`wordsearch/blocklist.ts`).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
+- Confirm 7 pt letters/digits on solutions thumbnails (puzzle pages keep 8; decisions T10b).
 
 ## Gotchas
 

@@ -12,7 +12,15 @@ import {
   PDFStream,
 } from 'pdf-lib';
 import { INTERIOR } from '@lib/kdp';
-import { isAllowedShade, type Box, type DrawnElement, type PdfFontId } from '@lib/pdf';
+import {
+  ANSWER_SHADE,
+  isAllowedShade,
+  LARGE_PRINT_MIN_FONT_PT,
+  SHADES,
+  type Box,
+  type DrawnElement,
+  type PdfFontId,
+} from '@lib/pdf';
 import { PDF_FONTS } from '@lib/pdf/fonts';
 
 /*
@@ -156,13 +164,30 @@ const EPSILON = 1e-6;
 
 /**
  * Problems with what a page drew, from its recorded elements: anything outside `box`, a
- * line under KDP's minimum weight, text under the minimum size, a fill at a shade that
- * isn't allowed. Empty when it passes.
+ * line under KDP's minimum weight, text under the minimum size (16 pt on a large-print
+ * page, the credit line excepted), a fill at a shade that isn't allowed, an answer mark
+ * in any shade but ANSWER_SHADE, puzzle text that isn't black. Empty when it passes.
  */
-export function elementProblems(elements: readonly DrawnElement[], box: Box): string[] {
+export function elementProblems(
+  elements: readonly DrawnElement[],
+  box: Box,
+  { largePrint = false }: { largePrint?: boolean } = {},
+): string[] {
   const problems: string[] = [];
   elements.forEach((element, i) => {
     const what = element.kind === 'text' ? `text "${element.text}"` : `${element.kind} #${i}`;
+    const shades =
+      element.kind === 'text' ? [element.shade] : [element.stroke?.shade, element.fill].filter((s) => s !== undefined);
+    if (element.role === 'answer') {
+      for (const shade of shades) {
+        if (shade !== ANSWER_SHADE) problems.push(`answer mark ${what} is at shade ${shade}, not ${ANSWER_SHADE}`);
+      }
+    } else if (element.kind === 'text' && element.shade !== SHADES.black) {
+      problems.push(`${what} is at shade ${element.shade}, not black`);
+    }
+    if (largePrint && element.kind === 'text' && element.role !== 'credit' && element.size < LARGE_PRINT_MIN_FONT_PT) {
+      problems.push(`${what} is ${element.size} pt, under ${LARGE_PRINT_MIN_FONT_PT} pt for large print`);
+    }
     const b = element.bbox;
     if (
       b.x < box.x - EPSILON ||

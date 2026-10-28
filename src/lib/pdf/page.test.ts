@@ -1,7 +1,7 @@
 import { decodePDFRawStream, PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { getTrim } from '@lib/kdp';
-import { addPage, createDocument, PdfGuardError, SHADES, type Shade } from '@lib/pdf';
+import { addPage, createDocument, LARGE_PRINT_MIN_FONT_PT, PdfGuardError, SHADES, type DrawnElement, type Shade } from '@lib/pdf';
 import { elementProblems, loadFontBytes } from './__tests__/harness';
 
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
@@ -90,13 +90,72 @@ describe('recording', () => {
     const forged = [
       { kind: 'path' as const, bbox: { x: 20, y: 20, width: 5, height: 5 }, stroke: { width: 0.5, shade: SHADES.black } },
       { kind: 'path' as const, bbox: { x: 20, y: 20, width: 5, height: 5 }, fill: 0.05 as Shade },
-      { kind: 'text' as const, bbox: { x: 20, y: 20, width: 5, height: 5 }, text: 'a', font: 'geist-regular' as const, size: 6 },
+      { kind: 'text' as const, bbox: { x: 20, y: 20, width: 5, height: 5 }, text: 'a', font: 'geist-regular' as const, size: 6, shade: SHADES.black },
     ];
     expect(elementProblems(forged, box)).toEqual([
       expect.stringMatching(/0\.5 pt line/),
       expect.stringMatching(/fills at shade 0\.05/),
       expect.stringMatching(/6 pt/),
     ]);
+  });
+});
+
+describe('answer marks, credits and caps', () => {
+  const box = { x: 0, y: 0, width: 400, height: 600 };
+
+  it('draws text in a grey shade and records the shade and role', async () => {
+    const page = await newPage();
+    page.text('5', { x: 50, y: 100, font: 'geist-regular', size: 10, shade: SHADES.dark, role: 'answer' });
+    page.text('A', { x: 70, y: 100, font: 'geist-regular', size: 10 });
+    expect(page.elements[0]).toMatchObject({ kind: 'text', shade: SHADES.dark, role: 'answer' });
+    expect(page.elements[1]).toMatchObject({ kind: 'text', shade: SHADES.black });
+    expect(page.elements[1]).not.toHaveProperty('role');
+    expect(() => page.text('A', { x: 1, y: 1, font: 'geist-regular', size: 10, shade: 0.05 as Shade })).toThrow(PdfGuardError);
+  });
+
+  it('records a path role', async () => {
+    const page = await newPage();
+    page.line({ x: 10, y: 20 }, { x: 110, y: 20 }, { width: 1, shade: SHADES.dark }, { role: 'answer' });
+    expect(page.elements[0]).toMatchObject({ role: 'answer', stroke: { shade: SHADES.dark } });
+  });
+
+  it('draws square and round caps when asked (butt by default), recording half the width past each end', async () => {
+    const page = await newPage();
+    page.line({ x: 10, y: 20 }, { x: 110, y: 20 }, { width: 2 }, { cap: 'square' });
+    page.line({ x: 10, y: 30 }, { x: 110, y: 30 }, { width: 2 }, { cap: 'round' });
+    page.line({ x: 10, y: 40 }, { x: 110, y: 40 }, { width: 2 });
+    expect(page.elements[0]!.bbox).toEqual({ x: 9, y: 19, width: 102, height: 2 });
+    const pdf = await PDFDocument.load(await page.doc.save());
+    const contents = pdf.getPages()[0]!.node.Contents()!;
+    const streams = 'asArray' in contents ? contents.asArray().map((ref) => pdf.context.lookup(ref)) : [contents];
+    const ops = streams
+      .map((s) => new TextDecoder().decode(s instanceof PDFRawStream ? decodePDFRawStream(s).decode() : new Uint8Array()))
+      .join('\n');
+    expect([...ops.matchAll(/\b([0-2]) J\b/g)].map((m) => m[1])).toEqual(['2', '1', '0']);
+  });
+
+  it('lets the harness require the 60% shade for answer marks and black for everything else', () => {
+    const at = { x: 20, y: 20, width: 5, height: 5 };
+    const elements: DrawnElement[] = [
+      { kind: 'path', bbox: at, stroke: { width: 1, shade: SHADES.mid }, role: 'answer' },
+      { kind: 'text', bbox: at, text: '4', font: 'geist-regular', size: 9, shade: SHADES.black, role: 'answer' },
+      { kind: 'text', bbox: at, text: 'B', font: 'geist-regular', size: 9, shade: SHADES.dark },
+      { kind: 'path', bbox: at, stroke: { width: 1, shade: SHADES.dark }, role: 'answer' },
+    ];
+    expect(elementProblems(elements, box)).toEqual([
+      expect.stringMatching(/answer mark.*0\.3/),
+      expect.stringMatching(/answer mark.*1/),
+      expect.stringMatching(/text "B".*not black/),
+    ]);
+  });
+
+  it('lets the harness require large-print sizes for every text item but the credit line', () => {
+    const at = { x: 20, y: 20, width: 5, height: 5 };
+    const text = (size: number, role?: 'credit') => ({ kind: 'text' as const, bbox: at, text: 'x', font: 'atkinson-regular' as const, size, shade: SHADES.black, ...(role && { role }) });
+    expect(LARGE_PRINT_MIN_FONT_PT).toBe(16);
+    expect(elementProblems([text(16), text(8, 'credit')], box, { largePrint: true })).toEqual([]);
+    expect(elementProblems([text(15.9)], box, { largePrint: true })).toEqual([expect.stringMatching(/15\.9 pt.*large print/)]);
+    expect(elementProblems([text(15.9)], box)).toEqual([]);
   });
 });
 

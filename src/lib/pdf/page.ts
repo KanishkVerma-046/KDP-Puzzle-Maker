@@ -58,10 +58,26 @@ export interface PathStyle {
   fill?: Shade;
 }
 
+/**
+ * What an element is, for the checks: 'answer' marks the answer layer of a solution
+ * (drawn in the 60% shade), 'credit' the optional footer line (exempt from large print).
+ */
+export type ElementRole = 'answer' | 'credit';
+
+/** Line ends: butt (the default), square (reaching half the width past the end), round. */
+export type LineCap = 'butt' | 'square' | 'round';
+
+export interface PathOptions {
+  role?: ElementRole;
+  cap?: LineCap;
+  /** Default round; rectangles use miter. */
+  join?: 'round' | 'miter';
+}
+
 /** What a page recorded about one drawing call (when the document records). */
 export type DrawnElement =
-  | { kind: 'path'; bbox: Box; stroke?: { width: number; shade: Shade }; fill?: Shade }
-  | { kind: 'text'; bbox: Box; text: string; font: PdfFontId; size: number };
+  | { kind: 'path'; bbox: Box; stroke?: { width: number; shade: Shade }; fill?: Shade; role?: ElementRole }
+  | { kind: 'text'; bbox: Box; text: string; font: PdfFontId; size: number; shade: Shade; role?: ElementRole };
 
 export interface TextOptions {
   /** Left end of the baseline. */
@@ -69,14 +85,20 @@ export interface TextOptions {
   y: number;
   font: PdfFontId;
   size: number;
+  /** Default black. */
+  shade?: Shade;
+  role?: ElementRole;
 }
+
+const CAPS = { butt: LineCapStyle.Butt, square: LineCapStyle.Projecting, round: LineCapStyle.Round } as const;
 
 /**
  * One PDF page. Every drawing goes through these methods, which apply the KDP guards
  * (line ≥ 0.75 pt, shades from SHADES, text ≥ 7 pt), draw in DeviceGray, and record each
  * element's bounding box when the document records. Strokes use round joins and butt
- * caps (rectangles: miter joins at their right angles), so a stroke reaches at most half
- * its width past the path: that's the recorded box.
+ * caps unless asked otherwise (rectangles: miter joins at their right angles; maze walls:
+ * square caps, so corners close), so a stroke reaches at most half its width past the
+ * path, or past a square cap's extended end: that's the recorded box.
  */
 export class PdfPage {
   readonly elements: DrawnElement[] = [];
@@ -97,7 +119,7 @@ export class PdfPage {
   }
 
   /** Any path: outlined, filled, or both. */
-  path(commands: readonly PathCommand[], style: PathStyle, join: LineJoinStyle = LineJoinStyle.Round): void {
+  path(commands: readonly PathCommand[], style: PathStyle, { role, cap = 'butt', join = 'round' }: PathOptions = {}): void {
     const { stroke, fill } = style;
     if (!stroke && fill === undefined) throw new PdfGuardError('A path needs a stroke, a fill or both.');
     if (stroke) {
@@ -112,28 +134,50 @@ export class PdfPage {
       ops.push(
         setLineWidth(stroke.width),
         setStrokingGrayscaleColor(1 - (stroke.shade ?? SHADES.black)),
-        setLineJoin(join),
-        setLineCap(LineCapStyle.Butt),
+        setLineJoin(join === 'miter' ? LineJoinStyle.Miter : LineJoinStyle.Round),
+        setLineCap(CAPS[cap]),
       );
     }
     if (fill !== undefined) ops.push(setFillingGrayscaleColor(1 - fill));
     const xs: number[] = [];
     const ys: number[] = [];
+    // Square-cap corners, already exact (not padded again).
+    const capXs: number[] = [];
+    const capYs: number[] = [];
+    let last: Point | null = null;
     for (const c of commands) {
       if (c.op === 'M' || c.op === 'L') {
         ops.push(c.op === 'M' ? moveTo(c.x, c.y) : lineTo(c.x, c.y));
         xs.push(c.x);
         ys.push(c.y);
+        if (c.op === 'L' && last && stroke && cap === 'square') {
+          // A square cap extends a segment by half the width at an open end: the corners of
+          // each segment's extended rectangle bound it (every segment, a safe superset).
+          const length = Math.hypot(c.x - last.x, c.y - last.y);
+          if (length > 0) {
+            const ux = ((c.x - last.x) / length) * (stroke.width / 2);
+            const uy = ((c.y - last.y) / length) * (stroke.width / 2);
+            for (const [px, py] of [
+              [c.x + ux, c.y + uy],
+              [last.x - ux, last.y - uy],
+            ] as const) {
+              capXs.push(px - uy, px + uy);
+              capYs.push(py + ux, py - ux);
+            }
+          }
+        }
+        last = c;
       } else if (c.op === 'C') {
         ops.push(appendBezierCurve(c.x1, c.y1, c.x2, c.y2, c.x, c.y));
         // A Bézier lies inside its control points' hull: their box is a safe bound.
         xs.push(c.x1, c.x2, c.x);
         ys.push(c.y1, c.y2, c.y);
+        last = c;
       } else {
         ops.push(closePath());
       }
     }
-    for (const n of [...xs, ...ys]) {
+    for (const n of [...xs, ...ys, ...capXs, ...capYs]) {
       if (!Number.isFinite(n)) throw new PdfGuardError(`Path coordinate ${n} is not a finite number.`);
     }
     ops.push(stroke && fill !== undefined ? fillAndStroke() : stroke ? strokePath() : fillPath(), popGraphicsState());
@@ -141,37 +185,41 @@ export class PdfPage {
 
     if (this.doc.record) {
       const pad = stroke ? stroke.width / 2 : 0;
-      const x = Math.min(...xs) - pad;
-      const y = Math.min(...ys) - pad;
+      const x = Math.min(Math.min(...xs) - pad, ...capXs);
+      const y = Math.min(Math.min(...ys) - pad, ...capYs);
+      const right = Math.max(Math.max(...xs) + pad, ...capXs);
+      const top = Math.max(Math.max(...ys) + pad, ...capYs);
       this.elements.push({
         kind: 'path',
-        bbox: { x, y, width: Math.max(...xs) + pad - x, height: Math.max(...ys) + pad - y },
+        bbox: { x, y, width: right - x, height: top - y },
         ...(stroke && { stroke: { width: stroke.width, shade: stroke.shade ?? SHADES.black } }),
         ...(fill !== undefined && { fill }),
+        ...(role && { role }),
       });
     }
   }
 
-  line(from: Point, to: Point, stroke: Stroke): void {
+  line(from: Point, to: Point, stroke: Stroke, options?: PathOptions): void {
     this.path(
       [
         { op: 'M', ...from },
         { op: 'L', ...to },
       ],
       { stroke },
+      options,
     );
   }
 
-  polyline(points: readonly Point[], stroke: Stroke, { closed = false }: { closed?: boolean } = {}): void {
+  polyline(points: readonly Point[], stroke: Stroke, { closed = false, ...options }: PathOptions & { closed?: boolean } = {}): void {
     if (points.length < 2) throw new PdfGuardError('A polyline needs at least 2 points.');
     const [first, ...rest] = points;
     const commands: PathCommand[] = [{ op: 'M', ...first! }, ...rest.map((p) => ({ op: 'L' as const, ...p }))];
     if (closed) commands.push({ op: 'Z' });
-    this.path(commands, { stroke });
+    this.path(commands, { stroke }, options);
   }
 
   /** A rectangle, outlined and/or filled. The outline is centred on the edges. */
-  rect(box: Box, style: PathStyle): void {
+  rect(box: Box, style: PathStyle, { role }: { role?: ElementRole } = {}): void {
     const { x, y, width, height } = box;
     this.path(
       [
@@ -182,7 +230,7 @@ export class PdfPage {
         { op: 'Z' },
       ],
       style,
-      LineJoinStyle.Miter,
+      { role, join: 'miter' },
     );
   }
 
@@ -191,9 +239,10 @@ export class PdfPage {
     this.rect(box, { fill: shade });
   }
 
-  /** One line of black text, left end of its baseline at (x, y). */
-  text(text: string, { x, y, font: id, size }: TextOptions): void {
+  /** One line of text (black unless a shade is given), left end of its baseline at (x, y). */
+  text(text: string, { x, y, font: id, size, shade = SHADES.black, role }: TextOptions): void {
     assertFontSize(size);
+    assertShade(shade);
     const font = this.doc.font(id);
     for (const ch of text) {
       if (ch !== ' ' && !font.has(ch)) throw new PdfGuardError(`The font ${id} has no glyph for "${ch}".`);
@@ -206,7 +255,16 @@ export class PdfPage {
     }
     const zero = degrees(0);
     this.page.pushOperators(
-      ...drawText(font.pdfFont.encodeText(text), { x, y, size, font: key, color: grayscale(0), rotate: zero, xSkew: zero, ySkew: zero }),
+      ...drawText(font.pdfFont.encodeText(text), {
+        x,
+        y,
+        size,
+        font: key,
+        color: grayscale(1 - shade),
+        rotate: zero,
+        xSkew: zero,
+        ySkew: zero,
+      }),
     );
     if (this.doc.record) {
       const width = font.pdfFont.widthOfTextAtSize(text, size);
@@ -216,6 +274,8 @@ export class PdfPage {
         text,
         font: id,
         size,
+        shade,
+        ...(role && { role }),
       });
     }
   }

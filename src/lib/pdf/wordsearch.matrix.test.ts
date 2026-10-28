@@ -23,16 +23,16 @@ interface Case {
   size: number;
   difficulty: WordSearchDifficulty;
   largePrint: boolean;
-  showAnswers: boolean;
+  mode: 'puzzle' | 'answer';
 }
 
 function casesFor(trimIndex: number): Case[] {
   const cases: Case[] = [];
   for (const largePrint of [false, true]) {
-    for (const showAnswers of [false, true]) {
+    for (const mode of ['puzzle', 'answer'] as const) {
       for (let k = 0; k < 3; k++) {
         const i = trimIndex * 12 + cases.length;
-        cases.push({ seed: i + 1, size: 10 + ((i * 5) % 16), difficulty: DIFFICULTIES[i % 3]!, largePrint, showAnswers });
+        cases.push({ seed: i + 1, size: 10 + ((i * 5) % 16), difficulty: DIFFICULTIES[i % 3]!, largePrint, mode });
       }
     }
   }
@@ -50,7 +50,7 @@ describe('word search pages across trims, sizes and options', () => {
       const result = sampleWordSearch({ seed: c.seed, size: c.size, difficulty: c.difficulty, count: c.size });
       const page = addPage(doc, { trim, bleed: false });
       const box = contentBox({ trim, pageCount: PAGE_COUNT, pageNumber: drawn + 1, bleed: false });
-      const label = `${c.size}×${c.size} ${c.difficulty} seed ${c.seed}${c.largePrint ? ' large print' : ''}${c.showAnswers ? ' answers' : ''}`;
+      const label = `${c.size}×${c.size} ${c.difficulty} seed ${c.seed}${c.largePrint ? ' large print' : ''}${c.mode === 'answer' ? ' answers' : ''}`;
       const fit = drawWordSearch(page, box, result, { ...c, puzzleNumber: c.seed, title: 'Animals' });
 
       if (!fit.ok) {
@@ -62,10 +62,11 @@ describe('word search pages across trims, sizes and options', () => {
         continue;
       }
       drawn++;
-      expect(elementProblems(page.elements, box), label).toEqual([]);
+      expect(elementProblems(page.elements, box, { largePrint: c.largePrint }), label).toEqual([]);
       const style = c.largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard;
       expect(fit.layout.letterSize, label).toBeGreaterThanOrEqual(style.minLetterSize);
-      const letters = page.elements.filter((e) => e.kind === 'text' && e.font === style.fonts.letters && e.text.length === 1);
+      const gridFonts = new Set<string>([style.fonts.letters, style.fonts.answerLetters]);
+      const letters = page.elements.filter((e) => e.kind === 'text' && gridFonts.has(e.font) && e.text.length === 1 && e.bbox.y >= fit.layout.grid.y - 1);
       expect(letters, label).toHaveLength(c.size * c.size);
     }
 

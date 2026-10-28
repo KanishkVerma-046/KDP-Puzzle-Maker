@@ -20,6 +20,15 @@ export const SHADES = {
 
 export type Shade = (typeof SHADES)[keyof typeof SHADES];
 
+/**
+ * Smallest text on a large-print page (the optional credit line excepted). Our rule, not
+ * KDP's: KDP's only size rule is the 7 pt minimum; 16 pt is the usual large-print floor.
+ */
+export const LARGE_PRINT_MIN_FONT_PT = 16;
+
+/** The shade of every answer mark (capsules, filled-in digits, maze paths); puzzle content is black. */
+export const ANSWER_SHADE = SHADES.dark;
+
 const ALLOWED_SHADES = new Set<number>(Object.values(SHADES));
 
 export const isAllowedShade = (ink: number): ink is Shade => ALLOWED_SHADES.has(ink);

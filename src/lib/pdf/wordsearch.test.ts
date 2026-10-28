@@ -2,11 +2,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { contentBox, getTrim, INTERIOR } from '@lib/kdp';
 import {
   addPage,
+  ANSWER_SHADE,
   createDocument,
   drawWordSearch,
-  layoutWordSearch,
+  fitWordSearch,
+  LARGE_PRINT_MIN_FONT_PT,
+  puzzleHeading,
+  SHADES,
   WORD_SEARCH_STYLES,
-  wordSearchHeading,
+  wordSearchSpec,
   type Box,
   type DrawnElement,
   type FontBytes,
@@ -35,15 +39,21 @@ async function draw(result: WordSearchResult, options: WordSearchDrawOptions, bo
 
 const texts = (elements: DrawnElement[]) => elements.filter((e) => e.kind === 'text');
 
-describe('wordSearchHeading', () => {
+describe('puzzleHeading', () => {
   it('names the puzzle, or its solution', () => {
-    expect(wordSearchHeading({ puzzleNumber: 12, title: 'Animals' })).toBe('Puzzle 12: Animals');
-    expect(wordSearchHeading({ puzzleNumber: 12, title: 'Animals', showAnswers: true })).toBe('Solution 12: Animals');
-    expect(wordSearchHeading({ puzzleNumber: 3 })).toBe('Puzzle 3');
-    expect(wordSearchHeading({ title: 'Animals' })).toBe('Animals');
-    expect(wordSearchHeading({ title: 'Animals', showAnswers: true })).toBe('Animals: solution');
-    expect(wordSearchHeading({})).toBeNull();
-    expect(wordSearchHeading({ showAnswers: true })).toBe('Solution');
+    expect(puzzleHeading({ puzzleNumber: 12, title: 'Animals' })).toBe('Puzzle 12: Animals');
+    expect(puzzleHeading({ puzzleNumber: 12, title: 'Animals', mode: 'answer' })).toBe('Solution 12: Animals');
+    expect(puzzleHeading({ puzzleNumber: 3 })).toBe('Puzzle 3');
+    expect(puzzleHeading({ title: 'Animals' })).toBe('Animals');
+    expect(puzzleHeading({ title: 'Animals', mode: 'answer' })).toBe('Animals: solution');
+    expect(puzzleHeading({})).toBeNull();
+    expect(puzzleHeading({ mode: 'answer' })).toBe('Solution');
+  });
+
+  it('adds a difficulty label after a middle dot', () => {
+    expect(puzzleHeading({ puzzleNumber: 4, label: 'Hard' })).toBe('Puzzle 4 · Hard');
+    expect(puzzleHeading({ puzzleNumber: 4, title: 'Classic', label: 'Hard', mode: 'answer' })).toBe('Solution 4: Classic · Hard');
+    expect(puzzleHeading({ label: 'Hard' })).toBe('Hard');
   });
 });
 
@@ -98,8 +108,7 @@ describe('drawWordSearch', () => {
     const { standard } = WORD_SEARCH_STYLES;
     const sizes: number[] = [];
     for (let height = 240; height <= 400; height += 2) {
-      const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts });
-      const fit = layoutWordSearch(doc, { ...box6x9, height }, puzzle15, {});
+      const fit = fitWordSearch({ ...box6x9, height }, wordSearchSpec(puzzle15), {});
       if (fit.ok) sizes.push(fit.layout.bank!.size);
     }
     expect(sizes.some((s) => s < standard.bank.size)).toBe(true);
@@ -118,10 +127,10 @@ describe('drawWordSearch', () => {
   });
 
   it('marks each placed word with a capsule around its first and last cells', async () => {
-    const { page, outcome } = await draw(puzzle15, { showAnswers: true, wordBank: false });
+    const { page, outcome } = await draw(puzzle15, { mode: 'answer', wordBank: false });
     if (!outcome.ok) throw new Error(outcome.error);
     const { grid, cell } = outcome.layout;
-    const capsules = page.elements.filter((e) => e.kind === 'path' && e.stroke && e.bbox.width < grid.width - 1);
+    const capsules = page.elements.filter((e) => e.kind === 'path' && e.role === 'answer');
     expect(capsules).toHaveLength(puzzle15.placements.length);
     puzzle15.placements.forEach((p, i) => {
       const b = capsules[i]!.bbox;
@@ -139,6 +148,46 @@ describe('drawWordSearch', () => {
     expect(elementProblems(page.elements, box6x9)).toEqual([]);
   });
 
+  it('draws the capsules in the 60% shade, at least 1 pt, and found letters in semibold black', async () => {
+    for (const largePrint of [false, true]) {
+      const result = largePrint ? sampleWordSearch({ seed: 3, size: 12, difficulty: 'hard', count: 10 }) : puzzle15;
+      const { page, outcome } = largePrint
+        ? await draw(result, { mode: 'answer', largePrint }, box85x11, '8.5x11')
+        : await draw(result, { mode: 'answer' });
+      if (!outcome.ok) throw new Error(outcome.error);
+      const style = largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard;
+      const capsules = page.elements.filter((e) => e.kind === 'path' && e.role === 'answer');
+      expect(capsules).toHaveLength(result.placements.length);
+      expect(style.answerWidth).toBeGreaterThanOrEqual(1);
+      for (const c of capsules) expect(c.kind === 'path' && c.stroke).toEqual({ width: style.answerWidth, shade: ANSWER_SHADE });
+      const found = new Set(result.placements.flatMap((p) => p.cells.map((c) => `${c.row},${c.col}`)));
+      const size = result.grid.length;
+      const letters = texts(page.elements).filter((e) => e.text.length === 1 && e.bbox.y >= outcome.layout.grid.y - 1);
+      expect(letters).toHaveLength(size * size);
+      letters.forEach((e, i) => {
+        const key = `${Math.floor(i / size)},${i % size}`;
+        expect(e.font, key).toBe(found.has(key) ? style.fonts.answerLetters : style.fonts.letters);
+        expect(e.shade).toBe(SHADES.black);
+      });
+      expect(elementProblems(page.elements, largePrint ? box85x11 : box6x9, { largePrint })).toEqual([]);
+    }
+  });
+
+  it('keeps every letter in the regular grid font in puzzle mode', async () => {
+    const { page } = await draw(puzzle15, { wordBank: false });
+    expect(new Set(texts(page.elements).map((e) => e.font))).toEqual(new Set([WORD_SEARCH_STYLES.standard.fonts.letters]));
+  });
+
+  it('narrows diagonal capsules so parallel diagonal neighbours stay apart, even at the smallest cell', () => {
+    for (const style of Object.values(WORD_SEARCH_STYLES)) {
+      expect(style.answerRadiusDiagonal).toBeLessThan(style.answerRadius);
+      const smallestCell = style.minLetterSize / style.letterRatio;
+      // Neighbouring parallel diagonals' centre lines are √2/2 cells apart; their outlines must not touch.
+      const outerEdges = 2 * style.answerRadiusDiagonal * smallestCell + style.answerWidth;
+      expect(outerEdges).toBeLessThan((Math.SQRT2 / 2) * smallestCell);
+    }
+  });
+
   it('uses Atkinson Hyperlegible with letters of at least 16 pt in large print', async () => {
     const small = sampleWordSearch({ seed: 3, size: 12, difficulty: 'easy', count: 10 });
     const { page, outcome } = await draw(small, { largePrint: true, puzzleNumber: 4 }, box85x11, '8.5x11');
@@ -148,7 +197,25 @@ describe('drawWordSearch', () => {
     const fontsUsed = new Set(texts(page.elements).map((e) => e.font));
     expect([...fontsUsed].every((f) => f.startsWith('atkinson'))).toBe(true);
     expect(fontsUsed.has(largePrint.fonts.letters)).toBe(true);
-    expect(elementProblems(page.elements, box85x11)).toEqual([]);
+    expect(texts(page.elements)[0]).toMatchObject({ text: 'Puzzle 4', font: 'atkinson-bold' });
+    expect(elementProblems(page.elements, box85x11, { largePrint: true })).toEqual([]);
+  });
+
+  it('sets the large-print word bank at 16 pt or more, never smaller', async () => {
+    expect(WORD_SEARCH_STYLES.largePrint.bank.minSize).toBeGreaterThanOrEqual(LARGE_PRINT_MIN_FONT_PT);
+    const small = sampleWordSearch({ seed: 3, size: 12, difficulty: 'easy', count: 12 });
+    const { page, outcome } = await draw(small, { largePrint: true, puzzleNumber: 4 }, box85x11, '8.5x11');
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.layout.bank!.size).toBeGreaterThanOrEqual(LARGE_PRINT_MIN_FONT_PT);
+    expect(elementProblems(page.elements, box85x11, { largePrint: true })).toEqual([]);
+  });
+
+  it('refuses a large-print page whose word bank cannot fit at 16 pt, and draws nothing', async () => {
+    const result = sampleWordSearch({ seed: 9, size: 12, difficulty: 'easy', count: 12 });
+    const narrow = { ...box6x9, width: 40 };
+    const { page, outcome } = await draw(result, { largePrint: true }, narrow);
+    expect(outcome).toEqual({ ok: false, code: 'doesnt-fit', error: expect.stringMatching(/16 pt/), largest: null });
+    expect(page.elements).toEqual([]);
   });
 
   it('refuses a large-print grid that cannot reach 16 pt, suggesting a size, and draws nothing', async () => {
@@ -158,12 +225,13 @@ describe('drawWordSearch', () => {
       ok: false,
       code: 'doesnt-fit',
       error: expect.stringMatching(/25 × 25.*large print.*16 pt.*\d+ × \d+ or smaller/),
+      largest: { rows: expect.any(Number), cols: expect.any(Number) },
     });
     expect(page.elements).toEqual([]);
   });
 
   it('gives the same drawing and the same bytes for the same input', async () => {
-    const options = { showAnswers: true, puzzleNumber: 9, title: 'Animals', gridLines: true };
+    const options = { mode: 'answer' as const, puzzleNumber: 9, title: 'Animals', gridLines: true };
     const a = await draw(puzzle15, options);
     const b = await draw(puzzle15, options);
     expect(a.page.elements).toEqual(b.page.elements);
@@ -181,5 +249,46 @@ describe('drawWordSearch', () => {
     const pdf = await inspectPdf(await doc.save());
     expect(pdf.fonts.map((f) => f.baseFont).sort()).toEqual(['GEISTM+Geist-Medium', 'GEISTR+Geist-Regular', 'GEISTS+Geist-SemiBold']);
     expect(pdf.fonts.every((f) => f.subset && f.fontFile)).toBe(true);
+  });
+});
+
+describe('fitWordSearch', () => {
+  const words = puzzle15.placements.map((p) => p.display);
+
+  it('gives the letter size a grid would get, in the same layout the renderer draws', async () => {
+    for (const options of [{ puzzleNumber: 1 }, { largePrint: true, puzzleNumber: 2 }, { mode: 'answer' as const, title: 'Animals' }]) {
+      const fit = fitWordSearch(box85x11, wordSearchSpec(puzzle15), options);
+      const { outcome } = await draw(puzzle15, options, box85x11, '8.5x11');
+      expect(fit).toEqual(outcome);
+      expect(fit.ok && fit.layout.letterSize).toBeGreaterThan(0);
+    }
+  });
+
+  it('names the largest grid that fits: one row or column more does not', () => {
+    for (const [box, largePrint] of [
+      [box6x9, false],
+      [box6x9, true],
+      [box85x11, true],
+    ] as const) {
+      const { largest } = fitWordSearch(box, { rows: 10, cols: 10, words }, { largePrint, puzzleNumber: 1 });
+      expect(largest).not.toBeNull();
+      const { rows, cols } = largest!;
+      expect(fitWordSearch(box, { rows, cols, words }, { largePrint, puzzleNumber: 1 }).ok).toBe(true);
+      expect(fitWordSearch(box, { rows: rows + 1, cols, words }, { largePrint, puzzleNumber: 1 }).ok).toBe(false);
+      expect(fitWordSearch(box, { rows, cols: cols + 1, words }, { largePrint, puzzleNumber: 1 }).ok).toBe(false);
+    }
+  });
+
+  it('agrees with the renderer for grid sizes 10–25 on 5 × 8, standard and large print', async () => {
+    const box5x8 = contentBox({ trim: getTrim('5x8'), pageCount: 120, pageNumber: 1, bleed: false });
+    for (const largePrint of [false, true]) {
+      for (let size = 10; size <= 25; size += 3) {
+        const result = sampleWordSearch({ seed: size, size, count: 12 });
+        const fit = fitWordSearch(box5x8, wordSearchSpec(result), { largePrint, puzzleNumber: size });
+        const { outcome, page } = await draw(result, { largePrint, puzzleNumber: size }, box5x8, '5x8');
+        expect(fit, `${size} ${largePrint}`).toEqual(outcome);
+        if (outcome.ok) expect(elementProblems(page.elements, box5x8, { largePrint })).toEqual([]);
+      }
+    }
   });
 });

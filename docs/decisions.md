@@ -439,3 +439,52 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   docs/engines.md).
 - PDF determinism (T10): fixed subset tags (`GEISTR+Geist-Regular`) instead of pdf-lib's
   random name suffix; creation and modification dates injectable.
+- T10 review (owner, confirmed): answer keys use outlines, not grey fills (overlapping
+  fills merge into one blob where words cross; outlines stay separate, and a tint depends
+  on press variation). 8 pt minimum grid letters (16 pt large print), 15% lightest grey,
+  Atkinson Hyperlegible 1.006, heading on top with content centred below.
+- Guards throw in production too, with two rules: (a) every renderer has a fit check
+  (`fitWordSearch`, `fitSudoku`, `fitMaze`, `fitAnswerThumbnail`) that the UI calls before
+  generating, so combinations that can't fit are never offered; (b) the UI (T11–T16)
+  turns any guard error into a plain-English message naming the puzzle and what to
+  change, and logs the seed so the bug can be reproduced.
+- Grey-marks rule (T10b): every answer mark (word search capsules, filled-in sudoku
+  digits, maze paths) is drawn in the 60% shade (`ANSWER_SHADE`); puzzle content is black.
+  Letters and digits read first, marks second. Found word search letters are semibold
+  black; sudoku givens bold black. The harness fails anything else.
+- Diagonal capsules (T10b): radius 0.30 × cell (orthogonal 0.36). Parallel diagonal
+  neighbours' centre lines are only √2/2 cell apart, so any two outlines leave a pair of
+  grey edges in the gap; 0.30 keeps them apart (gap 0.107 cell less the stroke) and
+  clear of the letters. Tried 0.27 and 0.25: the doubled edges stay and the outlines start
+  clipping letter corners (E, A, B), so they were rejected. At 0.36 they overlapped.
+- Maze solution path (T10b): solid, not dashed. At full size a dash pattern breaks at
+  every turn and its gaps read like openings; in a thumbnail (cells ~4 pt) dashes shrink
+  to specks that blend with wall stubs. A solid 60% grey line, round caps and joins,
+  0.25 × cell wide (0.75–6 pt), stays continuous and distinct from the black walls.
+- Maze presets settled (T10b): `minCellSizeIn` per preset (easy 0.4 in, medium and hard
+  0.15 in); hard resized from 29–50 × 37–65 to 19–45 × 29–56, since its old minimum fit
+  neither 6 × 9 nor 5 × 8 and its maximum fit no common trim. Easy and medium already fit.
+  Table and rule in docs/engines.md; the builder takes the largest size `fitMaze` allows.
+- Large print 16 pt (T10b) is our rule, not KDP's: KDP's help pages only set the 7 pt
+  minimum (searched 2026-10-28). So it lives in `src/lib/pdf` (`LARGE_PRINT_MIN_FONT_PT`),
+  not `src/lib/kdp`. Large-print word bank 18 pt, shrinking to 16, never smaller.
+- Font metrics table (T10b): fit checks must run in the UI before any font is fetched,
+  so layout measures with a generated table (`scripts/gen-font-metrics.mjs`) instead of
+  the embedded fonts. Text is laid out with `tnum` on (sudoku digits and numbers share one
+  width) and `liga` off (character-by-character measuring matches the drawing exactly).
+- fontkit import (T10b bug, found by the worker check): `import * as fontkit` works in
+  Node (CJS interop) but not in the browser, where fontkit's ESM build exports only
+  `default`: `createDocument` threw "(void 0) is not a function" in the worker.
+  `unwrapFontkit` takes `default` when present; a test loads the ESM build.
+- Thumbnails (T10b, owner to confirm): letters and digits may go down to KDP's 7 pt
+  floor on solutions pages (puzzle pages keep 8 pt); 9 pt gaps between cells. That lets
+  15 × 15 word search solutions fit 4 per 6 × 9 page even at 151–300 pages (7.04 pt), and
+  9 sudoku fit a 5 × 8 page. Word search never fits 9 per page on 5 × 8.
+- Maze markers grow with the minimum cell (T10b): 10 pt labels and 14 pt arrows looked
+  tiny beside 0.5 in kids' cells, so markers scale by minCell / 20 pt up to 1.5× (kids:
+  14.4 pt). They depend only on the options, so fit checks still match the drawing.
+- Renderer API (T10b): one shape for all three types: `mode: 'puzzle' | 'answer'`
+  (word search's `showAnswers` is gone), `puzzleHeading` (was `wordSearchHeading`).
+  Printables default `creationDate` to now like `createDocument`; pass a fixed date for
+  byte-identical files. Letter and A4 sizes and the 0.5 in home margin live in
+  `printable.ts` (not KDP rules).

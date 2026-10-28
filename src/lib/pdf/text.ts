@@ -1,12 +1,12 @@
 import { INTERIOR } from '@lib/kdp';
-import type { PdfFont } from './fonts';
+import type { FontMetrics } from './fonts';
 
 /** A result that is either the value or a message saying why it can't be had. */
 export type TextResult<T> = ({ ok: true } & T) | { ok: false; error: string };
 
-/** Advance width of one line of text, in points (kerning included). */
-export function measureText(font: PdfFont, text: string, size: number): number {
-  return text ? font.pdfFont.widthOfTextAtSize(text, size) : 0;
+/** Advance width of one line of text, in points; exactly what pdf-lib draws (no kerning). */
+export function measureText(font: FontMetrics, text: string, size: number): number {
+  return text ? font.units(text) * (size / font.unitsPerEm) : 0;
 }
 
 /** Sizes are rounded down to this step, so a fitted size always fits. */
@@ -18,7 +18,7 @@ const SIZE_STEP = 0.01;
  * a size that overflows.
  */
 export function fitTextInBox(
-  font: PdfFont,
+  font: FontMetrics,
   text: string,
   { width, height = Infinity, size, minSize = INTERIOR.minFontSizePt }: { width: number; height?: number; size: number; minSize?: number },
 ): TextResult<{ size: number }> {
@@ -39,7 +39,7 @@ export function fitTextInBox(
  * spaces. A single word wider than the line is an error (no hyphenation).
  */
 export function wrapText(
-  font: PdfFont,
+  font: FontMetrics,
   text: string,
   { size, width }: { size: number; width: number },
 ): TextResult<{ lines: string[] }> {

@@ -1,17 +1,19 @@
 import type { WordSearchResult } from '@lib/puzzles';
-import type { PdfDocument } from './document';
-import type { PdfFontId } from './fonts';
+import { fontMetrics, type PdfFontId } from './fonts';
+import { ANSWER_SHADE } from './guards';
+import { centredBaseline, doesntFit, layoutHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
 import { capsulePath } from './shapes';
-import { fitTextInBox, measureText } from './text';
+import { measureText } from './text';
 
 /*
  * Word search page: heading, letter grid, word bank. Layout is computed first and only
- * drawn if everything fits, so a "doesn't fit" answer leaves the page untouched.
+ * drawn if everything fits, so a "doesn't fit" answer leaves the page untouched. The
+ * fit check (fitWordSearch) is that same layout, run before the puzzle exists.
  */
 
 export interface WordSearchStyle {
-  fonts: { heading: PdfFontId; letters: PdfFontId; words: PdfFontId };
+  fonts: { heading: PdfFontId; letters: PdfFontId; answerLetters: PdfFontId; words: PdfFontId };
   heading: { size: number; minSize: number };
   /** Letter size as a share of the cell size. */
   letterRatio: number;
@@ -23,43 +25,68 @@ export interface WordSearchStyle {
   bank: { size: number; minSize: number };
   frameWidth: number;
   gridLineWidth: number;
-  /** Answer capsule outline. */
+  /** Answer capsule outline (in ANSWER_SHADE). */
   answerWidth: number;
   /** Capsule radius as a share of the cell size: clears the letter, stays inside its cells. */
   answerRadius: number;
+  /** Narrower for diagonal words: parallel diagonal neighbours are only √2/2 cells apart. */
+  answerRadiusDiagonal: number;
 }
 
+const STANDARD: WordSearchStyle = {
+  fonts: { heading: 'geist-semibold', letters: 'geist-medium', answerLetters: 'geist-semibold', words: 'geist-regular' },
+  heading: { size: 18, minSize: 12 },
+  letterRatio: 0.58,
+  minLetterSize: 8,
+  maxCell: 40,
+  bank: { size: 11, minSize: 9 },
+  frameWidth: 1,
+  gridLineWidth: 0.75,
+  answerWidth: 1,
+  answerRadius: 0.36,
+  answerRadiusDiagonal: 0.3,
+};
+
+const LARGE_PRINT: WordSearchStyle = {
+  fonts: { heading: 'atkinson-bold', letters: 'atkinson-regular', answerLetters: 'atkinson-bold', words: 'atkinson-regular' },
+  heading: { size: 24, minSize: 16 },
+  letterRatio: 0.6,
+  minLetterSize: 16,
+  maxCell: 54,
+  bank: { size: 18, minSize: 16 },
+  frameWidth: 1.25,
+  gridLineWidth: 0.75,
+  answerWidth: 1.5,
+  answerRadius: 0.36,
+  answerRadiusDiagonal: 0.3,
+};
+
 export const WORD_SEARCH_STYLES = {
-  standard: {
-    fonts: { heading: 'geist-semibold', letters: 'geist-medium', words: 'geist-regular' },
-    heading: { size: 18, minSize: 12 },
-    letterRatio: 0.58,
-    minLetterSize: 8,
-    maxCell: 40,
-    bank: { size: 11, minSize: 9 },
-    frameWidth: 1,
-    gridLineWidth: 0.75,
-    answerWidth: 1,
-    answerRadius: 0.36,
+  standard: STANDARD,
+  largePrint: LARGE_PRINT,
+  /** Answer thumbnails (solutions pages): label instead of heading, no word bank, 7 pt letters. */
+  thumbnail: {
+    ...STANDARD,
+    fonts: { ...STANDARD.fonts, heading: 'geist-medium' },
+    heading: { size: 9, minSize: 7 },
+    letterRatio: 0.62,
+    minLetterSize: 7,
+    maxCell: 24,
+    frameWidth: 0.75,
   },
-  largePrint: {
-    fonts: { heading: 'atkinson-bold', letters: 'atkinson-regular', words: 'atkinson-regular' },
-    heading: { size: 24, minSize: 16 },
-    letterRatio: 0.6,
-    minLetterSize: 16,
-    maxCell: 54,
-    bank: { size: 16, minSize: 14 },
-    frameWidth: 1.25,
-    gridLineWidth: 0.75,
-    answerWidth: 1.5,
-    answerRadius: 0.36,
+  thumbnailLargePrint: {
+    ...LARGE_PRINT,
+    heading: { size: 16, minSize: 16 },
+    maxCell: 40,
+    frameWidth: 1,
+    answerWidth: 1.25,
   },
 } as const satisfies Record<string, WordSearchStyle>;
 
 export interface WordSearchDrawOptions {
-  /** Answer key: each placed word outlined with a capsule. */
-  showAnswers?: boolean;
-  /** Atkinson Hyperlegible, grid letters ≥ 16 pt. */
+  /** 'answer': each placed word outlined with a grey capsule, its letters in semibold. */
+  mode?: PuzzleMode;
+  /** Atkinson Hyperlegible, every text item ≥ 16 pt. */
   largePrint?: boolean;
   title?: string;
   puzzleNumber?: number;
@@ -69,9 +96,17 @@ export interface WordSearchDrawOptions {
   gridLines?: boolean;
 }
 
+/** What a word search page needs to be laid out, known before the puzzle is generated. */
+export interface WordSearchSpec {
+  rows: number;
+  cols: number;
+  /** Word bank entries (display forms), in any order. */
+  words: readonly string[];
+}
+
 export interface WordSearchLayout {
   style: WordSearchStyle;
-  heading: { text: string; size: number; x: number; baseline: number } | null;
+  heading: HeadingLayout | null;
   /** The cells (the frame is centred on this rectangle's edge). */
   grid: Box;
   cell: number;
@@ -79,20 +114,16 @@ export interface WordSearchLayout {
   bank: { size: number; columns: string[][]; columnX: number[]; firstBaseline: number; lineHeight: number } | null;
 }
 
-export type WordSearchFit = { ok: true; layout: WordSearchLayout } | { ok: false; code: 'doesnt-fit'; error: string };
+/** The largest grid that fits at the minimum letter size (word bank at its minimum); null if nothing can. */
+export type GridLimit = { rows: number; cols: number } | null;
 
-/** "Puzzle 12: Animals", "Solution 12: Animals", "Animals: solution"; null for no heading. */
-export function wordSearchHeading({
-  puzzleNumber,
-  title,
-  showAnswers = false,
-}: Pick<WordSearchDrawOptions, 'puzzleNumber' | 'title' | 'showAnswers'>): string | null {
-  const name = puzzleNumber === undefined ? null : `${showAnswers ? 'Solution' : 'Puzzle'} ${puzzleNumber}`;
-  if (name && title) return `${name}: ${title}`;
-  if (name) return name;
-  if (title) return showAnswers ? `${title}: solution` : title;
-  return showAnswers ? 'Solution' : null;
-}
+export type WordSearchFit = ({ ok: true; layout: WordSearchLayout } | DoesntFit) & { largest: GridLimit };
+
+export const wordSearchSpec = (result: WordSearchResult): WordSearchSpec => ({
+  rows: result.grid.length,
+  cols: result.grid[0]!.length,
+  words: result.placements.map((p) => p.display),
+});
 
 /** Word bank text sizes to try, largest first, in half points. */
 function bankSizes({ size, minSize }: { size: number; minSize: number }): number[] {
@@ -119,40 +150,32 @@ function bankColumns(widths: number[], words: string[], size: number, width: num
   return { columns, rows: columns[0]!.length, widest, gap };
 }
 
-const doesntFit = (error: string): WordSearchFit => ({ ok: false, code: 'doesnt-fit', error });
-const oneDecimal = (n: number) => Math.floor(n * 10) / 10;
+/** Most cells of at least `min` that fit `length` (the same test the layout applies). */
+export function mostCells(length: number, min: number): number {
+  let n = Math.max(0, Math.floor(length / min));
+  while (n > 0 && length / n < min) n--;
+  while (length / (n + 1) >= min) n++;
+  return n;
+}
 
-/** Where everything goes, or why it doesn't fit. Draws nothing. */
-export function layoutWordSearch(
-  doc: PdfDocument,
+function layout(
+  style: WordSearchStyle,
   box: Box,
-  result: WordSearchResult,
-  options: WordSearchDrawOptions,
+  { rows, cols, words: unsorted }: WordSearchSpec,
+  { headingText, wordBank, largePrint, thumbnail = false }: { headingText: string | null; wordBank: boolean; largePrint: boolean; thumbnail?: boolean },
 ): WordSearchFit {
-  const style: WordSearchStyle = options.largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard;
-  const rows = result.grid.length;
-  const cols = result.grid[0]!.length;
   const frame = style.frameWidth;
+  const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...style.heading });
+  if (!head.ok) return { ...head, largest: null };
+  const { heading, top } = head;
 
-  let top = box.y + box.height;
-  let heading: WordSearchLayout['heading'] = null;
-  const headingText = wordSearchHeading(options);
-  if (headingText) {
-    const font = doc.font(style.fonts.heading);
-    const fit = fitTextInBox(font, headingText, { width: box.width, ...style.heading });
-    if (!fit.ok) return doesntFit(`The heading “${headingText}” is too long for this page, even at ${style.heading.minSize} pt.`);
-    const baseline = top - font.ascent * fit.size;
-    heading = { text: headingText, size: fit.size, x: box.x + (box.width - measureText(font, headingText, fit.size)) / 2, baseline };
-    top = baseline + font.descent * fit.size - style.heading.size * 0.75;
-  }
-
-  const wordsFont = doc.font(style.fonts.words);
-  const words =
-    options.wordBank === false ? null : result.placements.map((p) => p.display).sort((a, b) => a.localeCompare(b, 'en'));
+  const wordsFont = fontMetrics(style.fonts.words);
+  const words = wordBank ? [...unsorted].sort((a, b) => a.localeCompare(b, 'en')) : null;
   const minCell = style.minLetterSize / style.letterRatio;
   const gridWidth = box.width - frame;
   let gridHeight = 0;
   let cell = 0;
+  let found: WordSearchLayout | null = null;
 
   for (const size of words ? bankSizes(style.bank) : [0]) {
     let bank: ReturnType<typeof bankColumns> = null;
@@ -169,11 +192,12 @@ export function layoutWordSearch(
     }
     gridHeight = top - box.y - frame - bankHeight;
     cell = Math.min(gridWidth / cols, gridHeight / rows, style.maxCell);
-    if (cell < minCell) continue;
+    if (found || cell < minCell) continue;
 
     const grid = { width: cols * cell, height: rows * cell, x: 0, y: 0 };
     const block = grid.height + frame + bankHeight;
-    const blockTop = top - (top - box.y - block) / 2;
+    // Pages centre the grid and bank in the room below the heading; thumbnails sit under their label.
+    const blockTop = thumbnail ? top : top - (top - box.y - block) / 2;
     grid.x = box.x + (box.width - grid.width) / 2;
     grid.y = blockTop - frame / 2 - grid.height;
     let bankLayout: WordSearchLayout['bank'] = null;
@@ -188,57 +212,86 @@ export function layoutWordSearch(
         lineHeight: size * 1.45,
       };
     }
-    return { ok: true, layout: { style, heading, grid, cell, letterSize: cell * style.letterRatio, bank: bankLayout } };
+    found = { style, heading, grid, cell, letterSize: cell * style.letterRatio, bank: bankLayout };
   }
 
-  if (cell === 0) return doesntFit(`The word list is too wide for this page, even at ${style.bank.minSize} pt.`);
-  const maxCols = Math.floor(gridWidth / minCell);
-  const maxRows = Math.floor(gridHeight / minCell);
-  const print = options.largePrint ? ' in large print' : '';
-  const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${oneDecimal(Math.max(0, cell * style.letterRatio))} pt, under the ${style.minLetterSize} pt minimum.`;
+  // The loop ends at the smallest bank size, which leaves the grid the most room.
+  if (cell === 0) {
+    return { ...doesntFit(`The word list is too wide for this page, even at ${style.bank.minSize} pt.`), largest: null };
+  }
+  const maxCols = mostCells(gridWidth, minCell);
+  const maxRows = mostCells(gridHeight, minCell);
+  const largest = maxRows > 0 && maxCols > 0 ? { rows: maxRows, cols: maxCols } : null;
+  if (found) return { ok: true, layout: found, largest };
+
+  const print = largePrint ? ' in large print' : '';
+  const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${oneDecimal(cell * style.letterRatio)} pt, under the ${style.minLetterSize} pt minimum.`;
+  if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
   const most = Math.min(maxRows, maxCols);
-  if (most < 10) return doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`);
-  if (rows === cols) return doesntFit(`${why} Use a grid of ${most} × ${most} or smaller.`);
-  return doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.`);
+  if (most < 10) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`), largest };
+  if (rows === cols) return { ...doesntFit(`${why} Use a grid of ${most} × ${most} or smaller.`), largest };
+  return { ...doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.`), largest };
 }
 
 /**
- * Draws a word search into `box` (a content box, or part of one): heading, grid, word
- * bank, and with `showAnswers` a capsule around each placed word. Returns the layout, or
- * the "doesn't fit" error without drawing anything. Same input, same drawing.
+ * Fit check for a word search page: the layout the renderer will use for this grid and
+ * word list (its letter size), or why it doesn't fit; either way the largest grid that
+ * fits. Needs no fonts and no puzzle, so the UI can call it before generating.
  */
-export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
-  const fit = layoutWordSearch(page.doc, box, result, options);
-  if (!fit.ok) return fit;
-  const { style, heading, grid, cell, letterSize, bank } = fit.layout;
+export function fitWordSearch(box: Box, spec: WordSearchSpec, options: WordSearchDrawOptions): WordSearchFit {
+  const largePrint = options.largePrint ?? false;
+  return layout(largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard, box, spec, {
+    headingText: puzzleHeading(options),
+    wordBank: options.wordBank !== false,
+    largePrint,
+  });
+}
 
-  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: style.fonts.heading, size: heading.size });
+/** Fit check for an answer thumbnail: grid and label only. */
+export function fitWordSearchThumbnail(box: Box, spec: WordSearchSpec, { label, largePrint = false }: ThumbnailOptions): WordSearchFit {
+  const style = largePrint ? WORD_SEARCH_STYLES.thumbnailLargePrint : WORD_SEARCH_STYLES.thumbnail;
+  return layout(style, box, spec, { headingText: label, wordBank: false, largePrint, thumbnail: true });
+}
+
+export interface ThumbnailOptions {
+  /** "Puzzle 12". */
+  label: string;
+  largePrint?: boolean;
+}
+
+function render(page: PdfPage, fit: WordSearchLayout, result: WordSearchResult, mode: PuzzleMode, gridLines: boolean): void {
+  const { style, heading, grid, cell, letterSize, bank } = fit;
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
   const centre = (row: number, col: number) => ({
     x: grid.x + (col + 0.5) * cell,
     y: grid.y + grid.height - (row + 0.5) * cell,
   });
 
-  if (options.showAnswers) {
+  const found = new Set<string>();
+  if (mode === 'answer') {
     for (const { cells } of result.placements) {
       const first = cells[0]!;
       const last = cells.at(-1)!;
-      page.path(capsulePath(centre(first.row, first.col), centre(last.row, last.col), cell * style.answerRadius), {
-        stroke: { width: style.answerWidth },
-      });
+      const diagonal = first.row !== last.row && first.col !== last.col;
+      const radius = cell * (diagonal ? style.answerRadiusDiagonal : style.answerRadius);
+      page.path(capsulePath(centre(first.row, first.col), centre(last.row, last.col), radius), {
+        stroke: { width: style.answerWidth, shade: ANSWER_SHADE },
+      }, { role: 'answer' });
+      for (const c of cells) found.add(`${c.row},${c.col}`);
     }
   }
 
-  const letters = page.doc.font(style.fonts.letters);
-  const lift = (letters.capHeight * letterSize) / 2;
   result.grid.forEach((row, r) => {
     row.forEach((letter, c) => {
       const { x, y } = centre(r, c);
-      page.text(letter, { x: x - measureText(letters, letter, letterSize) / 2, y: y - lift, font: style.fonts.letters, size: letterSize });
+      const font = found.has(`${r},${c}`) ? style.fonts.answerLetters : style.fonts.letters;
+      const width = measureText(fontMetrics(font), letter, letterSize);
+      page.text(letter, { x: x - width / 2, y: centredBaseline(font, letterSize, y), font, size: letterSize });
     });
   });
 
-  if (options.gridLines) {
+  if (gridLines) {
     const line = { width: style.gridLineWidth };
     for (let c = 1; c < result.grid[0]!.length; c++) {
       const x = grid.x + c * cell;
@@ -258,5 +311,22 @@ export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult
       });
     });
   }
+}
+
+/**
+ * Draws a word search into `box` (a content box, or part of one): heading, grid, word
+ * bank, and in answer mode a grey capsule around each placed word with its letters in
+ * semibold. Returns fitWordSearch's answer; draws nothing when it doesn't fit.
+ */
+export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
+  const fit = fitWordSearch(box, wordSearchSpec(result), options);
+  if (fit.ok) render(page, fit.layout, result, options.mode ?? 'puzzle', options.gridLines ?? false);
+  return fit;
+}
+
+/** A compact solution: grid with grey capsules and a label, no word bank. */
+export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: ThumbnailOptions): WordSearchFit {
+  const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
+  if (fit.ok) render(page, fit.layout, result, 'answer', false);
   return fit;
 }

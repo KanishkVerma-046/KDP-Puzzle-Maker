@@ -1,7 +1,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { site } from '@config/site';
 import { inToPt, interiorPageSize, type TrimSize } from '@lib/kdp';
-import { fontkit, fontMetrics, PDF_FONTS, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
+import { fontkit, fontMetrics, PDF_FONT_FEATURES, PDF_FONTS, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
 import { PdfPage } from './page';
 
 export interface DocumentOptions {
@@ -60,8 +60,12 @@ export async function createDocument({
     if (!source) continue;
     const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
     const { tag } = PDF_FONTS[id];
-    const pdfFont = await pdf.embedFont(bytes, { subset: true, customName: `${tag}+${fontkit.create(bytes).postscriptName}` });
-    embedded.set(id, { id, pdfFont, ...fontMetrics(bytes) });
+    const pdfFont = await pdf.embedFont(bytes, {
+      subset: true,
+      customName: `${tag}+${fontkit.create(bytes).postscriptName}`,
+      features: PDF_FONT_FEATURES,
+    });
+    embedded.set(id, { ...fontMetrics(id), pdfFont });
   }
 
   return {
@@ -78,6 +82,10 @@ export async function createDocument({
 
 /** Adds one page (never a spread) of the given size. */
 export function addPage(doc: PdfDocument, size: PageSize): PdfPage {
-  const { width, height } = pageSizePt(size);
+  return addPageOfSize(doc, pageSizePt(size));
+}
+
+/** Adds one page of any size in points (home printing: Letter, A4). */
+export function addPageOfSize(doc: PdfDocument, { width, height }: { width: number; height: number }): PdfPage {
   return new PdfPage(doc, doc.pdf.addPage([width, height]));
 }

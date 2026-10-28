@@ -195,14 +195,29 @@ generateMaze({
 - Also: `mazePresets`, `mazeGrid(cols, rows)`, `MAZE_WALL`, `MAZE_OPPOSITE`,
   `MAZE_ALGORITHMS`, `MAZE_ENDPOINTS`, `MIN_MAZE_SIZE`, `MAX_MAZE_SIZE`.
 
-| Preset | cols | rows | algorithm | endpoints |
-|---|---|---|---|---|
-| easy | 8–15 | 10–20 | backtracker | corners |
-| medium | 16–28 | 21–36 | wilson | corners |
-| hard | 29–50 | 37–65 | wilson | farthest |
+| Preset | cols | rows | algorithm | endpoints | minCellSizeIn |
+|---|---|---|---|---|---|
+| easy | 8–15 | 10–20 | backtracker | corners | 0.4 (kids) |
+| medium | 16–28 | 21–36 | wilson | corners | 0.15 |
+| hard | 19–45 | 29–56 | wilson | farthest | 0.15 |
 
-The book builder picks cols/rows within the range to suit the trim size (rows ≥ cols for
-portrait pages). Difficulty comes mostly from grid density.
+The book builder picks the largest cols/rows within the range that `fitMaze` allows for
+the trim at the preset's `minCellSizeIn` (rows ≥ cols for portrait pages). Difficulty
+comes mostly from grid density. Each range's smallest maze fits all four common trims
+(standard and large print) and its largest fits 8.5 × 11 in (tested in
+`src/lib/pdf/maze.test.ts`). Largest maze per trim (standard print, with a heading;
+large print in brackets, its 16 pt labels take more room):
+
+| Trim | 0.4 in, corners | 0.4 in, farthest | 0.15 in, corners | 0.15 in, farthest |
+|---|---|---|---|---|
+| 8.5 × 11 | 18 × 20 (18 × 19) | 16 × 20 (16 × 19) | 49 × 56 (49 × 53) | 45 × 56 (42 × 53) |
+| 8 × 10 | 17 × 17 (17 × 17) | 14 × 17 (14 × 17) | 46 × 50 (46 × 46) | 41 × 50 (39 × 46) |
+| 6 × 9 | 12 × 15 (12 × 14) | 9 × 15 (9 × 14) | 32 × 43 (32 × 39) | 28 × 43 (26 × 39) |
+| 5 × 8 | 9 × 12 (9 × 12) | 7 × 12 (7 × 12) | 26 × 36 (26 × 33) | 21 × 36 (19 × 33) |
+
+A 'farthest' exit can be on any side, so its marker band is reserved beside the maze as
+well: hard mazes are narrower than medium ones on the same trim. On 5 × 8 and 6 × 9 the
+hard range therefore overlaps medium's; there hard differs by its farthest exit.
 
 Metrics: `solutionLength` = cells on the path (ends included); `deadEnds` = cells with
 one open passage, start and end excluded; `turns` = direction changes on the path;
@@ -298,62 +313,153 @@ const doc = await createDocument({
   fonts: { 'geist-regular': bytes, … },           // each one passed is embedded, subset
   record? = false,                                // record bounding boxes (tests)
 });
-const page = addPage(doc, { trim: getTrim('6x9'), bleed: false });   // one page, never spreads
+const page = addPage(doc, { trim: getTrim('6x9'), bleed: false });   // or addPageOfSize(doc, { width, height })
 const box = contentBox({ trim, pageCount, pageNumber, bleed });      // @lib/kdp, in points
-const fit = drawWordSearch(page, box, result, {
-  showAnswers?, largePrint?, title?, puzzleNumber?, wordBank? = true, gridLines? = false,
-});  // → { ok: true, layout } | { ok: false, code: 'doesnt-fit', error }; nothing drawn on error
+drawWordSearch(page, box, result, { mode?, largePrint?, title?, puzzleNumber?, wordBank? = true, gridLines? });
+drawSudoku(page, box, result, { mode, largePrint?, title?, puzzleNumber?, difficultyLabel? });
+drawMaze(page, box, maze, { mode, minCellSizeIn, largePrint?, title?, puzzleNumber? });
+drawAnswerThumbnail(kind, page, box, result, { label, largePrint? });   // solutions pages
+// each → { ok: true, layout } | { ok: false, code: 'doesnt-fit', error }; nothing drawn on error
 const bytes = await doc.save();
+const printable = await exportPrintable({ kind, result, pageSize, includeAnswerPage, largePrint, title?, credit?, fonts, creationDate? });
 ```
 
-- Files: `document.ts` (createDocument, addPage, pageSizePt), `fonts.ts` (PDF_FONTS,
-  PDF_CHARSET), `page.ts` (PdfPage), `guards.ts` (SHADES, assert*), `text.ts`,
-  `shapes.ts` (capsulePath), `wordsearch.ts` (layoutWordSearch, drawWordSearch,
-  WORD_SEARCH_STYLES, wordSearchHeading).
+- Files: `document.ts`, `fonts.ts` (PDF_FONTS, PDF_CHARSET, PDF_FONT_FEATURES,
+  fontMetrics, unwrapFontkit), `font-metrics.ts` (generated), `page.ts` (PdfPage),
+  `guards.ts` (SHADES, ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, assert*), `text.ts`,
+  `layout.ts` (puzzleHeading, layoutHeading, PdfFitError), `shapes.ts` (capsulePath),
+  `wordsearch.ts`, `sudoku.ts`, `maze.ts`, `thumbnail.ts`, `printable.ts`.
 - Fonts (`PDF_FONTS`): `geist-regular`, `geist-medium`, `geist-semibold`,
   `atkinson-regular`, `atkinson-bold`; static TTFs in `src/assets/fonts-pdf/`. Each embeds
   as a Type0/Identity-H subset named `<TAG>+<PostScript name>` with a fixed six-letter
-  tag (pdf-lib would add a random suffix). `PDF_CHARSET` (A–Z, a–z, 0–9, Latin-1 letters,
-  punctuation, curly quotes, dashes, ×) is tested to survive subsetting glyph for glyph.
-- `PdfPage` draws only through `path(commands, { stroke?, fill? })`, `line`, `polyline`,
-  `rect`, `fill` and `text` (one black line of text, left end of the baseline at x, y).
-  Guards (always on, they throw `PdfGuardError`): stroke ≥ 0.75 pt, fills and stroke
-  shades from `SHADES` (ink coverage: black 1, dark 0.6, mid 0.3, light 0.15; under 10%
-  names KDP's minimum), text ≥ 7 pt, glyph present in the font, finite coordinates.
-  Colour is DeviceGray only. Strokes use round joins and butt caps (rect: miter at right
-  angles), so the recorded box is the path's points (Bézier control points included)
-  plus half the stroke width. Each font gets one resource name per page (pdf-lib's own
-  `drawText({ font })` adds one per call: 60 entries for 60 letters, 75% larger files).
-- Text: `measureText(font, text, size)`, `fitTextInBox(font, text, { width, height?, size,
-  minSize? })` (largest size ≤ size that fits, in 0.01 pt steps; error under minSize or
-  7 pt), `wrapText(font, text, { size, width })` (greedy at spaces; a word wider than the
-  line is an error). Results are `{ ok: true, … } | { ok: false, error }`.
-- Word search layout: heading at the top of the box (semibold 18 pt, may shrink to 12),
-  then the grid and word bank centred in the rest. Cells are square and fill the width or
-  the height left over (max 40 pt); letters are 0.58 × the cell (Geist Medium, ≥ 8 pt),
-  centred on the cap height. Word bank: display forms sorted with `localeCompare(…, 'en')`,
-  balanced columns (lengths differ by ≤ 1, longer first) of equal width, as many as fit;
-  11 pt, shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: Atkinson
-  Hyperlegible (bold heading 24 pt, letters 0.6 × cell, ≥ 16 pt, cell ≤ 54 pt, bank 16 →
-  14 pt). Frame 1 pt (1.25 large print); optional grid lines 0.75 pt. Headings: "Puzzle 12:
-  Animals", "Solution 12: Animals", "Animals: solution".
-- "Doesn't fit" names the letter size it would need and the largest grid that fits
-  ("Use a grid of 13 × 13 or smaller", or rows and columns for a non-square grid, or "choose
-  a larger trim size" below 10). 8.5 × 11 in fits every standard grid up to 25 × 25; 5 × 8
-  in refuses the largest.
-- Answer key: a capsule outline (1 pt, 1.5 large print, black) around each placed word,
-  from its first to its last cell centre, radius 0.36 × cell, drawn under the letters.
-  Chosen over a grey fill: overlapping fills merge into one blob where words cross, while
-  outlines stay separate, and a 15% tint depends on press variation (outlines don't). At
-  0.36 the outline clears the letter and parallel diagonal neighbours (0.354 × cell apart
-  from the centre line) barely touch; 0.4 overlapped them.
-- Determinism: same input and `creationDate` → byte-identical PDF (tested).
-- Verification harness (`src/lib/pdf/__tests__/harness.ts`, for T10b and T15):
-  `loadFontBytes(ids?)` reads the TTFs; `inspectPdf(bytes)` parses a PDF back (pages and
-  MediaBox, metadata, every font's FontFile2, subset tag and ToUnicode map);
-  `pdfProblems(pdf, pageSizes)` (page count, exact MediaBox, embedded and subset fonts);
-  `elementProblems(page.elements, box)` (outside the box, line < 0.75 pt, text < 7 pt,
-  shade not allowed); `glyphShape(font, glyphId)`. `wordsearch.matrix.test.ts` runs 48
-  pages (four trims × large print × answers × 3, sizes 10–25, all presets).
-- Measured (Node): 50 pages of 15 × 15 (25 puzzles, 25 solutions) at 6 × 9 in: ~210 KB,
-  ~0.9 s including font embedding.
+  tag (pdf-lib would add a random suffix), laid out with `PDF_FONT_FEATURES` (`tnum` on:
+  one width per digit; `liga` off: Geist would turn "ffl" into one glyph). `PDF_CHARSET`
+  is tested to survive subsetting glyph for glyph. Import fontkit through `fonts.ts`:
+  its ESM build (browsers, workers) exports it only as `default`, which a namespace
+  import misses (Node's CJS interop hides that; only the browser check caught it).
+- Font metrics without fonts: `scripts/gen-font-metrics.mjs` writes `font-metrics.ts`
+  (ascent, descent, cap height, advance width of every Basic Latin, Latin-1 and Latin
+  Extended-A character, per font, with the features applied). All layout measures with
+  `fontMetrics(id)`, so fit checks run before any font is fetched. pdf-lib draws glyph
+  advances only (no kerning), so `measureText` equals pdf-lib's width exactly (tested);
+  fonts.test.ts fails while the table and the TTFs disagree: rerun the script.
+- `PdfPage` draws only through `path(commands, style, { role?, cap?, join? })`, `line`,
+  `polyline`, `rect`, `fill` and `text(text, { x, y, font, size, shade?, role? })`. Guards
+  (always on, they throw `PdfGuardError`): stroke ≥ 0.75 pt, every shade from `SHADES`
+  (black 1, dark 0.6, mid 0.3, light 0.15), text ≥ 7 pt, glyph present, finite
+  coordinates. DeviceGray only. Caps: butt (default), square (maze walls, so corners and
+  T-junctions close), round (maze path). The recorded box is the points ± half the
+  stroke (square caps: each segment's extended corners). One font resource per page.
+- Roles: `answer` marks the answer layer, `credit` the printable's footer line.
+- Text: `measureText(font, text, size)`, `fitTextInBox`, `wrapText`.
+
+### Shared rules
+
+- Heading on top (`puzzleHeading`: "Puzzle 12: Animals", "Solution 12: Animals",
+  "Animals: solution", optional " · Hard"), content centred below; thumbnails sit right
+  under their label instead.
+- Grey marks: every answer mark is drawn in `ANSWER_SHADE` (60%) with role `answer`;
+  puzzle content (letters, digits, walls, lines) is black. The harness enforces both.
+- Large print: Atkinson Hyperlegible only (bold headings and labels), every text item
+  ≥ `LARGE_PRINT_MIN_FONT_PT` (16) except the credit line. 16 pt is our rule, not KDP's
+  (KDP only sets 7 pt).
+- Fit checks: `fitWordSearch(box, spec, options)`, `fitSudoku(box, options)`,
+  `fitMaze(box, spec & options)`, `fitAnswerThumbnail(kind, box, spec, options)`. Each
+  needs no fonts and no puzzle (`wordSearchSpec(result)` / `mazeSpec(result)` build the
+  spec from a result; before generating, pass rows, cols and the word list, or cols, rows
+  and endpoints). The renderers call the same function and draw its layout, so they can't
+  disagree (tested over the matrix). Word search and maze answers also carry `largest`:
+  the biggest grid that fits at the minimum size.
+- Refusals name the size it would get and what to change ("Use a grid of 13 × 13 or
+  smaller", "Use at most 24 columns and 33 rows", "Choose a larger trim size or fewer
+  puzzles per page", thumbnails: "Put fewer solutions on each page").
+
+### Word search
+
+- Cells are square and fill the width or the height left (max 40 pt); letters 0.58 ×
+  cell (Geist Medium, ≥ 8 pt), centred on the cap height. Word bank: display forms sorted
+  with `localeCompare(…, 'en')`, balanced columns of equal width, as many as fit; 11 pt,
+  shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: letters 0.6 × cell,
+  ≥ 16 pt, cell ≤ 54 pt, bank 18 → 16 pt (never smaller: else "doesn't fit"), bold 24 pt
+  heading. Frame 1 pt (1.25 large print); optional grid lines 0.75 pt.
+- Answer mode: a capsule outline (1 pt, 1.5 large print, 60% grey) around each word from
+  its first to its last cell centre, under the letters; found letters in Geist SemiBold
+  (Atkinson Bold) black. Radius 0.36 × cell, 0.30 for diagonals (see decisions).
+- Thumbnails: label 9 pt, letters 0.62 × cell ≥ 7 pt (16 large print), frame 0.75 pt, no
+  bank. 15 × 15 fits 4 per 6 × 9 page (2 × 2, also at 151–300 pages: 7.04 pt) and 6 per
+  8.5 × 11; 5 × 8 fits 12 × 12 four up, 15 × 15 two up; 9 per page never fits on 5 × 8.
+
+### Sudoku
+
+- 9 × 9 square grid, cell ≤ 48 pt (60 large print). Thin lines 0.75 pt (1 large print),
+  box lines and frame 2 pt (2.5): thin lines, then box lines, run frame centre to frame
+  centre with butt caps, and the frame (miter) is drawn last over their ends, so every
+  joint closes with no gap or overhang.
+- Digits 0.55 × cell (≥ 8 pt; large print 0.6, ≥ 16), tabular, centred on the cap
+  height. Puzzle mode: givens in Geist Medium. Answer mode: givens Geist SemiBold black,
+  filled-in digits Geist Regular in 60% grey (Atkinson Bold / Regular in large print).
+- Thumbnails: digits 0.75 × cell ≥ 7 pt, box lines 1.25 pt. Nine fit a 5 × 8 page.
+
+### Maze
+
+- Walls from `toWallSegments()`, black, square caps, width 0.075 × cell clamped to
+  0.75–2.5 pt. Cells ≤ 72 pt; a cell under `minCellSizeIn` doesn't fit.
+- Start and Finish: an arrow (shaft plus filled head) outside each opening, pointing in at
+  the entrance and out at the exit, with a label beyond it; never over a wall (tested).
+  Labels 10 pt Geist Medium (16 pt Atkinson Bold in large print); markers grow with the
+  minimum cell up to 1.5× (0.4 in kids' cells: 14.4 pt labels). Bands for them are
+  reserved before the maze exists (above; below; beside for 'farthest'), so the cell
+  size never depends on where the exit turns out to be.
+- Answer mode: the solution as one solid polyline through the cell centres, from opening
+  to opening, 60% grey, round caps and joins, width 0.25 × cell clamped to 0.75–6 pt
+  (always under half the corridor). Collinear points are dropped.
+- Thumbnails: no markers, cells ≥ 0.05 in, walls ≤ 1.5 pt, path ≤ 3 pt. Nine 20 × 26
+  mazes fit a 5 × 8 page; 40 × 52 doesn't.
+
+### Answer thumbnails (`thumbnail.ts`)
+
+`drawAnswerThumbnail(kind, page, box, result, { label, largePrint? })` for T15's solutions
+pages; `thumbnailBoxes(box, count, { largePrint? })` splits a content box into equal cells
+in reading order (9 pt gaps, 18 large print), choosing up to 3 columns for the largest
+square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 × 3).
+
+### Printables (`printable.ts`)
+
+- `exportPrintable({ kind, result, pageSize, includeAnswerPage, largePrint, title?, credit?,
+  fonts, creationDate? })` → PDF bytes: the puzzle on page 1, its answer on page 2.
+  Maze input adds `minCellSizeIn`, sudoku `difficultyLabel?`. Throws `PdfFitError` (code
+  'doesnt-fit') with the renderer's message.
+- `pageSize`: 'letter' (8.5 × 11 in) or 'a4' (210 × 297 mm), home printing with 0.5 in
+  margins all round (`HOME_PAGE_SIZES`, `HOME_MARGIN_IN`; not KDP rules), or a KDP trim id
+  (its `contentBox` at the trim's minimum page count, page 1 right-hand, page 2 left).
+- Credit: "Made with <site.name> · <site host>", 8 pt Geist Regular (Atkinson Regular in
+  large print), centred at the foot; default on for Letter and A4, off for trims. Never
+  required: generated puzzles are free for any use.
+- `printableLayout(pageSize, { page, credit, largePrint })` gives the page size, content
+  box, puzzle box and credit line (the UI fit-checks with `box`); `printableFonts(kind,
+  options)` lists the fonts to fetch; only those are embedded. Same input and
+  `creationDate`, same bytes (tested per kind).
+
+### Verification harness (`src/lib/pdf/__tests__/harness.ts`)
+
+`loadFontBytes(ids?)`; `inspectPdf(bytes)` (pages and MediaBox, metadata, fonts with
+FontFile2, subset tag, ToUnicode); `pdfProblems(pdf, pageSizes)`; `elementProblems(elements,
+box, { largePrint? })`: outside the box, line < 0.75 pt, text < 7 pt (16 pt in large print,
+credit excepted), shade not allowed, an answer mark not in ANSWER_SHADE, non-answer text
+not black. Matrices: `wordsearch.matrix.test.ts` (48 pages) and `puzzles.matrix.test.ts`
+(54 seeds per type on 8.5 × 11, 8 × 10, 6 × 9, 5 × 8, Letter, A4: all difficulties and
+maze algorithms, both modes, large print on and off, a thumbnail each, fit = draw).
+
+### Measured
+
+- Node: 50 pages of 15 × 15 word search (25 puzzles, 25 solutions) at 6 × 9: ~210 KB,
+  ~0.9 s with font embedding.
+- `book.benchmark.test.ts`, 200 pages on 6 × 9 (80 word searches 1 per page, 80 sudoku 2
+  per page, 40 medium mazes 1 per page, solutions 4 or 6 per page): 995 KB; puzzles
+  generated in ~1.4–1.9 s, PDF built and saved in ~3.1–3.7 s; heap peak ~175 MB (from
+  ~34 MB), RSS ~400 MB (from ~123 MB) in the Vitest worker.
+- Headless Chrome, Web Worker (T10b check): the same 50-page export in ~0.65–0.73 s (fonts
+  fetched in ~10 ms from cache), returned as a transferred ArrayBuffer and turned into a
+  blob download. The worker bundle with pdf-lib and fontkit is 1.18 MB, 523 KB gzipped
+  (pdf-lib ~207 KB and fontkit ~341 KB gzipped on their own); the TTFs add ~59–61 KB
+  gzipped each (Geist), ~30 KB (Atkinson). No other page loads any of it.

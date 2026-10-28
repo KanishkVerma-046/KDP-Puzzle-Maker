@@ -3,6 +3,25 @@ import { deriveSeed, generateSudoku } from '@lib/puzzles';
 import { sudokuJobItems } from '@lib/tools/sudoku';
 import { createPuzzleRunner } from './puzzle-runner';
 
+/** While true, jobs never finish on their own: they wait for their abort signal (a run caught mid-way). */
+let stall = false;
+vi.mock('@lib/workers', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@lib/workers')>();
+  return {
+    ...real,
+    createPuzzleClient: () => {
+      const client = real.createPuzzleClient();
+      return {
+        ...client,
+        run: (job: Parameters<typeof client.run>[0], callbacks: Parameters<typeof client.run>[1] = {}) =>
+          stall
+            ? new Promise<never>((_, reject) => callbacks.signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError'))))
+            : client.run(job, callbacks),
+      };
+    },
+  };
+});
+
 const items = (perPage: 1 | 2 | 4 | 6, difficulty: 'easy' | 'medium' = 'easy') => sudokuJobItems({ difficulty, perPage });
 const expected = (seed: number, n: number, difficulty = 'easy' as const) =>
   Array.from({ length: n }, (_, i) => generateSudoku({ difficulty, seed: deriveSeed(seed, `puzzle-${i + 1}`) }));
@@ -27,12 +46,17 @@ describe('createPuzzleRunner', () => {
     expect(runner.results.value).toEqual(expected(9, 2));
   });
 
-  it('keeps the last puzzles when a run is stopped, and says so until the next request', async () => {
+  it('shows progress once a run is slow; Stop keeps the last puzzles and says so until the next request', async () => {
     const runner = createPuzzleRunner('sudoku', { debounceMs: 0 });
     runner.adopt({ seed: 1, items: items(1) }, expected(1, 1));
+    stall = true;
     runner.request({ seed: 2, items: items(6, 'medium') });
     await vi.waitFor(() => expect(runner.busy.value).toBe(true));
+    expect(runner.slow.value).toBe(false);
+    await vi.waitFor(() => expect(runner.slow.value).toBe(true), { timeout: 2000 });
+    expect(runner.progress.value).toEqual({ done: 0, total: 6 });
     runner.cancel();
+    stall = false;
     expect(runner.stopped.value).toBe(true);
     expect(runner.busy.value).toBe(false);
     expect(runner.results.value).toEqual(expected(1, 1));

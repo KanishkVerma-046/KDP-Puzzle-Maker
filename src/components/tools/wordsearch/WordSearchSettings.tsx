@@ -91,6 +91,7 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
       <Field id="wordsearch-title" label="Title" error={titleError.value ?? undefined}>
         <TextInput
           name="title"
+          autoComplete="off"
           value={s.title}
           maxLength={WORD_SEARCH_LIMITS.titleMax}
           onInput={(event) => update({ title: event.currentTarget.value })}

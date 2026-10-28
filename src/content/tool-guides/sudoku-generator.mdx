@@ -1,0 +1,157 @@
+---
+title: Sudoku generator
+metaTitle: Free Sudoku Generator, Printable PDF with Answers
+description: Free sudoku generator for commercial use. Make printable sudoku from easy to expert, up to 6 per page, with an answer page. Download a PDF or print.
+intro: Choose a difficulty from easy to expert and how many puzzles go on a page, then download a printable PDF with its answer page. Free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: Is this sudoku generator free for commercial use?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. You can sell the puzzles,
+      put them in a KDP book or hand them out in class, and no credit is needed. The small
+      “Made with” line at the foot of the page is a switch you can turn off.</p>
+  - question: Does every puzzle have exactly one solution?
+    answer: >-
+      <p>Yes. Each puzzle is checked twice before you see it: a solver that works like a person
+      finishes it from the clues alone, which proves the answer is unique, and a separate
+      search confirms there is no second solution. No puzzle ever needs guessing.</p>
+  - question: How do you decide whether a puzzle is easy or hard?
+    answer: >-
+      <p>By the hardest technique a solver needs to finish it. Easy puzzles fall to singles
+      alone. Medium needs pairs or pointing, hard needs techniques such as X-wing, and expert
+      needs swordfish or the wing patterns. Under the preview you can see every technique
+      each puzzle uses.</p>
+  - question: Can I print 4 sudoku on one page?
+    answer: >-
+      <p>Yes. Choose 1, 2, 4 or 6 under <strong>Puzzles per page</strong>. Each puzzle gets a
+      number, and the answer page shows every solution with the same numbers. Sizes that would
+      make the digits too small to read are greyed out, with a note saying why.</p>
+  - question: Does the PDF include the answers?
+    answer: >-
+      <p>Yes, with <strong>Answer page</strong> on. The given digits are in bold black and
+      the ones you fill in are grey, so the answers are easy to check. Turn on
+      <strong>Show solution</strong> to see that page in the preview first.</p>
+  - question: Can I make the same puzzles again later?
+    answer: >-
+      <p>Yes. The puzzles come from their settings and the number under
+      <strong>Seed</strong>. The same settings and seed always give the same puzzles, and the
+      page address keeps them all, so bookmark it or copy the seed. Press
+      <strong>New puzzles</strong> for a fresh set.</p>
+  - question: What does large print change?
+    answer: >-
+      <p>It switches to Atkinson Hyperlegible, a typeface designed for low vision, and sets
+      every digit and heading at 16 pt or larger. That is our own large-print standard; KDP
+      only asks for text of at least 7 pt. Bigger digits need more room, so fewer puzzles fit
+      on a page.</p>
+  - question: Does it work on a phone or offline?
+    answer: >-
+      <p>It works on any modern phone, tablet or computer. Puzzles are made on your device, so
+      nothing is sent anywhere. The first PDF download fetches the fonts, so it needs a
+      connection.</p>
+---
+import LevelTable from '@components/tools/sudoku/LevelTable.astro';
+import { KDP_VALUES } from '@lib/kdp';
+import { LARGE_PRINT_MIN_FONT_PT, SUDOKU_SHEET_COUNTS, SUDOKU_STYLES } from '@lib/pdf/fit';
+import { MIN_CLUES } from '@lib/puzzles';
+
+export const counts = `${SUDOKU_SHEET_COUNTS.slice(0, -1).join(', ')} or ${SUDOKU_SHEET_COUNTS.at(-1)}`;
+
+## How to make printable sudoku \{#how-to}
+
+1. **Choose the difficulty.** Easy, medium, hard or expert. Each level names the techniques
+   it needs, so you know what solvers are in for.
+2. **Choose how many puzzles go on a page.** {counts}. One puzzle fills the page with
+   big squares; four or six make a practice sheet.
+3. **Give it a title.** It heads the page and names the file: a hard sheet called “Sudoku”
+   downloads as `hard-sudoku.pdf`, and one called “Class 4B” as `class-4b-hard-sudoku.pdf`.
+4. **Pick the page size.** Letter or A4 for printing at home, or one of KDP’s book sizes.
+5. **Check the preview.** It is the page itself, with the same digits in the same squares
+   as the PDF. Switch on Show solution to check the answer page.
+6. **Download PDF or Print.** Download PDF gives the exact print file, with the answer page
+   if you asked for it. Print sends the preview straight to your printer.
+
+Most sheets appear within a moment. A sheet of six hard or expert puzzles can take a second
+or so; a progress bar shows how many are done, and Stop leaves the last finished sheet in place.
+Changing a setting while puzzles are being made cancels that run and starts the new one.
+
+## What the difficulty levels mean \{#difficulty}
+
+Every puzzle is rated by solving it the way a person would. At each step the solver uses
+the easiest technique that makes progress, and the puzzle’s level is the band of the
+hardest technique it needed. These are the bands the generator uses:
+
+<LevelTable />
+
+**Easy** puzzles need only singles: a square where just one digit can go, or a digit that
+has just one place left in a row, column or box. Beginners and children can finish them
+by scanning.
+
+**Medium** puzzles need at least one step that works with pencil marks: a pair of squares
+that share the same two candidates, or a digit confined to one line of a box (a pointing
+pair) so it can be crossed off the rest of that line.
+
+**Hard** puzzles need a pattern that spans several units, such as an X-wing: a digit with
+exactly two places in each of two rows, lined up in the same two columns, which rules it
+out of the rest of those columns. Naked and hidden triples, the skyscraper and the 2-string
+kite are in this band too.
+
+**Expert** puzzles need at least one of the largest patterns: swordfish, XY-wing or
+XYZ-wing. They suit regular solvers who keep full pencil marks.
+
+Fewer clues do not by themselves make a puzzle harder. Easy puzzles keep
+{MIN_CLUES.easy} clues or more so there is always a single to find, but a hard puzzle and
+an expert one can have the same number of givens. Under the preview, each puzzle lists the
+techniques its solve used, easiest first, and the hardest step it needed.
+
+## One solution, no guessing \{#one-solution}
+
+A good sudoku has exactly one answer, and you can reach it by logic alone. The generator
+makes sure of both. It fills a complete grid, then removes clues one at a time (in mirrored
+pairs, so the givens look balanced, as in printed books). It keeps a removal only if the
+puzzle can still be solved with techniques no harder than the level you chose. A puzzle
+that a person can finish step by step from its clues has only one solution, and a second,
+independent search checks that there is no other. Puzzles that come out easier than the
+level you asked for are thrown away and another is made.
+
+So no puzzle here needs trial and error, and the answer page is always the only answer.
+
+## Large print \{#large-print}
+
+Large print sets every digit and heading at {LARGE_PRINT_MIN_FONT_PT} pt or larger, in
+Atkinson Hyperlegible, a typeface made for readers with low vision. This is our own
+large-print standard. KDP only asks for text of at least
+{KDP_VALUES.interiorMinFontSizePt} pt, and regular puzzles here never go below
+{SUDOKU_STYLES.standard.minDigitSize} pt. Bigger digits need bigger squares, so fewer
+puzzles fit on a page: on Letter, large print fits up to four, and a small book size fits
+one. The note under Puzzles per page says what your page holds.
+
+## Sudoku for classrooms and puzzle clubs \{#classroom}
+
+A sheet of four or six puzzles at one level makes a practice page that fits a lesson or a
+club meeting. Some ideas:
+
+- **Start with easy.** Easy puzzles teach scanning for singles, which every harder
+  technique builds on. Move a group up a level once most of them finish comfortably.
+- **Give different sheets to neighbours.** Press New puzzles for another set at the same
+  level, so nobody can copy.
+- **Keep the answers to yourself.** Print the answer page once for checking, or switch
+  it off.
+- **Run the same sheet again.** The seed and settings are in the page address. Save the
+  link and the same sheet comes back next week, for a timed rematch or for a pupil who
+  missed it.
+
+## Making a sudoku book for KDP \{#kdp}
+
+Choose your book’s trim size under **KDP book sizes** and the generator lays the page out
+inside KDP’s margins for that size. For a whole book, with many puzzles, numbered pages, a
+title page and a solutions section, use the [book builder](/book-builder), which is on its
+way. Until then, the [KDP trim sizes guide](/kdp-trim-sizes) explains margins and the
+gutter, and the [KDP calculators](/kdp-calculators) work out your page count and spine
+width.
+
+## Commercial use \{#commercial-use}
+
+Puzzles you make here are free for any use, commercial use included. Sell them on KDP,
+print them for a market stall or put them in a paid newsletter. There is no attribution to
+add and no licence to buy. The “Made with” credit line is optional: on by default for
+Letter and A4, off for book sizes, and you can switch it off whenever you like.

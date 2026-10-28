@@ -1,5 +1,7 @@
 import regularUrl from '../../assets/fonts/atkinson-hyperlegible/atkinson-hyperlegible-latin-400-normal.woff2?url';
 import boldUrl from '../../assets/fonts/atkinson-hyperlegible/atkinson-hyperlegible-latin-700-normal.woff2?url';
+import type { PdfFontId } from '@lib/pdf/fit';
+import { isLargePrintFont } from '@lib/tools/page-fonts';
 
 /*
  * Atkinson Hyperlegible for large-print previews: two small latin woff2 files (converted
@@ -34,3 +36,7 @@ export function loadPreviewFont(): Promise<void> {
   );
   return loading;
 }
+
+/** The CSS font-family for a PDF font in a preview: Atkinson (once loaded) for large print, else Geist. */
+export const previewFontFamily = (font: PdfFontId): string =>
+  isLargePrintFont(font) ? `"${PREVIEW_ATKINSON_FAMILY}", var(--font-sans)` : 'var(--font-sans)';

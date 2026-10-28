@@ -11,7 +11,8 @@ export type { Geometry, SudokuSize } from './geometry';
 export { sudokuFromString, sudokuToString } from './grid';
 export { DIFFICULTIES as SUDOKU_DIFFICULTIES, ratePuzzle } from './rate';
 export { countSolutions, solveSudoku } from './solver';
-export { SUDOKU_TECHNIQUES } from './techniques';
+export { SUDOKU_TECHNIQUES } from './bands';
+export type { TechniqueBand } from './bands';
 export type {
   SudokuDifficulty,
   SudokuOptions,

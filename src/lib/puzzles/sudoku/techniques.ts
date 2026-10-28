@@ -1,6 +1,7 @@
+import { SUDOKU_TECHNIQUES, type TechniqueBand } from './bands';
 import type { Geometry } from './geometry';
 import { digitOf, popcount } from './solver';
-import type { SudokuDifficulty, Technique } from './types';
+import type { Technique } from './types';
 
 /**
  * Pencil-mark state for the human-style rater: placed values plus a candidate bitmask
@@ -381,33 +382,28 @@ export function xyzWing(state: CandidateState): boolean {
   return false;
 }
 
-export interface TechniqueInfo {
-  name: Technique;
-  band: SudokuDifficulty;
-  /** Score per step. */
-  weight: number;
+export interface TechniqueInfo extends TechniqueBand {
   apply: (state: CandidateState) => boolean;
 }
 
-/** In the order the rater tries them: the easiest available step is always taken. */
-export const TECHNIQUES: readonly TechniqueInfo[] = Object.freeze([
-  { name: 'hiddenSingle', band: 'easy', weight: 1, apply: hiddenSingle },
-  { name: 'nakedSingle', band: 'easy', weight: 2, apply: nakedSingle },
-  { name: 'pointing', band: 'medium', weight: 6, apply: pointing },
-  { name: 'boxLineReduction', band: 'medium', weight: 6, apply: boxLineReduction },
-  { name: 'nakedPair', band: 'medium', weight: 8, apply: nakedPair },
-  { name: 'hiddenPair', band: 'medium', weight: 10, apply: hiddenPair },
-  { name: 'nakedTriple', band: 'hard', weight: 15, apply: nakedTriple },
-  { name: 'hiddenTriple', band: 'hard', weight: 18, apply: hiddenTriple },
-  { name: 'xWing', band: 'hard', weight: 20, apply: xWing },
-  { name: 'skyscraper', band: 'hard', weight: 22, apply: skyscraper },
-  { name: 'twoStringKite', band: 'hard', weight: 22, apply: twoStringKite },
-  { name: 'swordfish', band: 'expert', weight: 30, apply: swordfish },
-  { name: 'xyWing', band: 'expert', weight: 30, apply: xyWing },
-  { name: 'xyzWing', band: 'expert', weight: 35, apply: xyzWing },
-]);
+const APPLY: Record<Technique, TechniqueInfo['apply']> = {
+  hiddenSingle,
+  nakedSingle,
+  pointing,
+  boxLineReduction,
+  nakedPair,
+  hiddenPair,
+  nakedTriple,
+  hiddenTriple,
+  xWing,
+  skyscraper,
+  twoStringKite,
+  swordfish,
+  xyWing,
+  xyzWing,
+};
 
-/** The public technique table: name, difficulty band and score weight, easiest first. */
-export const SUDOKU_TECHNIQUES: readonly Omit<TechniqueInfo, 'apply'>[] = Object.freeze(
-  TECHNIQUES.map(({ name, band, weight }) => Object.freeze({ name, band, weight })),
-);
+/** In the order the rater tries them (bands.ts): the easiest available step is always taken. */
+export const TECHNIQUES: readonly TechniqueInfo[] = Object.freeze(SUDOKU_TECHNIQUES.map((t) => ({ ...t, apply: APPLY[t.name] })));
+
+export { SUDOKU_TECHNIQUES };

@@ -19,6 +19,8 @@ const BOX = 3;
 export interface SudokuStyle {
   fonts: { heading: PdfFontId; givens: PdfFontId; answerGivens: PdfFontId; answers: PdfFontId };
   heading: { size: number; minSize: number };
+  /** The "Puzzle 3" label over each puzzle when several share a page. */
+  label: { size: number; minSize: number };
   /** Digit size as a share of the cell. */
   digitRatio: number;
   minDigitSize: number;
@@ -31,6 +33,7 @@ export interface SudokuStyle {
 const STANDARD: SudokuStyle = {
   fonts: { heading: 'geist-semibold', givens: 'geist-medium', answerGivens: 'geist-semibold', answers: 'geist-regular' },
   heading: { size: 18, minSize: 12 },
+  label: { size: 12, minSize: 10 },
   digitRatio: 0.55,
   minDigitSize: 8,
   maxCell: 48,
@@ -41,6 +44,7 @@ const STANDARD: SudokuStyle = {
 const LARGE_PRINT: SudokuStyle = {
   fonts: { heading: 'atkinson-bold', givens: 'atkinson-regular', answerGivens: 'atkinson-bold', answers: 'atkinson-regular' },
   heading: { size: 24, minSize: 16 },
+  label: { size: 18, minSize: 16 },
   digitRatio: 0.6,
   minDigitSize: 16,
   maxCell: 60,
@@ -77,6 +81,11 @@ export interface SudokuDrawOptions {
   puzzleNumber?: number;
   /** Shown after the heading: "Puzzle 12 · Hard". */
   difficultyLabel?: string;
+  /**
+   * One of several puzzles on a page: the heading is a small label ("Puzzle 3", the
+   * style's `label` size) with the grid right under it, not centred in the room below.
+   */
+  compact?: boolean;
 }
 
 export interface SudokuLayout {
@@ -90,8 +99,13 @@ export interface SudokuLayout {
 
 export type SudokuFit = { ok: true; layout: SudokuLayout } | DoesntFit;
 
-function layout(style: SudokuStyle, box: Box, headingText: string | null, { largePrint, thumbnail }: { largePrint: boolean; thumbnail: boolean }): SudokuFit {
-  const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...style.heading });
+function layout(
+  style: SudokuStyle,
+  box: Box,
+  headingText: string | null,
+  { largePrint, thumbnail, compact = false }: { largePrint: boolean; thumbnail: boolean; compact?: boolean },
+): SudokuFit {
+  const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...(compact ? style.label : style.heading) });
   if (!head.ok) return head;
   const { heading, top } = head;
   const frame = style.thickLine;
@@ -100,14 +114,18 @@ function layout(style: SudokuStyle, box: Box, headingText: string | null, { larg
   const digitSize = cell * style.digitRatio;
   if (!(digitSize >= style.minDigitSize)) {
     const print = largePrint ? ' in large print' : '';
-    const fix = thumbnail ? 'Put fewer solutions on each page or choose a larger trim size.' : 'Choose a larger trim size or fewer puzzles per page.';
+    const fix = thumbnail
+      ? 'Put fewer solutions on each page or choose a larger trim size.'
+      : compact
+        ? 'Choose fewer puzzles per page or a larger page size.'
+        : 'Choose a larger trim size or fewer puzzles per page.';
     return doesntFit(
       `This sudoku doesn’t fit${print}: its digits would be ${oneDecimal(digitSize)} pt, under the ${style.minDigitSize} pt minimum. ${fix}`,
     );
   }
   const side = N * cell;
-  // Pages centre the grid in the room below the heading; thumbnails sit under their label.
-  const y = thumbnail ? top - frame / 2 - side : top - (room - side) / 2 - side;
+  // Pages centre the grid in the room below the heading; thumbnails and compact puzzles sit under their label.
+  const y = thumbnail || compact ? top - frame / 2 - side : top - (room - side) / 2 - side;
   const grid = { x: box.x + (box.width - side) / 2, y, width: side, height: side };
   return { ok: true, layout: { style, heading, grid, cell, digitSize } };
 }
@@ -119,7 +137,7 @@ function layout(style: SudokuStyle, box: Box, headingText: string | null, { larg
 export function fitSudoku(box: Box, options: SudokuDrawOptions): SudokuFit {
   const largePrint = options.largePrint ?? false;
   const heading = puzzleHeading({ ...options, label: options.difficultyLabel });
-  return layout(largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard, box, heading, { largePrint, thumbnail: false });
+  return layout(largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard, box, heading, { largePrint, thumbnail: false, compact: options.compact ?? false });
 }
 
 export function fitSudokuThumbnail(box: Box, { label, largePrint = false }: ThumbnailOptions): SudokuFit {
@@ -127,7 +145,8 @@ export function fitSudokuThumbnail(box: Box, { label, largePrint = false }: Thum
   return layout(style, box, label, { largePrint, thumbnail: true });
 }
 
-function render(page: PdfPage, fit: SudokuLayout, result: SudokuResult, mode: PuzzleMode): void {
+/** Draws a laid-out sudoku (from fitSudoku, fitSudokuThumbnail or a sheet). */
+export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuResult, mode: PuzzleMode): void {
   const { style, heading, grid, cell, digitSize } = fit;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
@@ -170,12 +189,12 @@ function render(page: PdfPage, fit: SudokuLayout, result: SudokuResult, mode: Pu
  */
 export function drawSudoku(page: PdfPage, box: Box, result: SudokuResult, options: SudokuDrawOptions): SudokuFit {
   const fit = fitSudoku(box, options);
-  if (fit.ok) render(page, fit.layout, result, options.mode);
+  if (fit.ok) renderSudoku(page, fit.layout, result, options.mode);
   return fit;
 }
 
 export function drawSudokuThumbnail(page: PdfPage, box: Box, result: SudokuResult, options: ThumbnailOptions): SudokuFit {
   const fit = fitSudokuThumbnail(box, options);
-  if (fit.ok) render(page, fit.layout, result, 'answer');
+  if (fit.ok) renderSudoku(page, fit.layout, result, 'answer');
   return fit;
 }

@@ -597,3 +597,49 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     `.claude/settings.local.json`.
   - Backlog: T18, themed and preset printables (large print, holiday word searches, hard
     sudoku), with the keyword map's large-print keywords.
+- Sudoku maker (T12):
+  - Slug `/sudoku-generator` (keyword map: "sudoku generator", rated Easy; lead "free sudoku
+    generator for commercial use"; long tail "printable", "pdf", "with answers"). "sudoku
+    printable" (12,200/month) belongs to the planned `/printable-sudoku` page, so this page
+    uses "printable sudoku" in copy without targeting it. "How difficulty ratings work in
+    sudoku" isn't in nav.ts, so the guide doesn't link it.
+  - Multiple puzzles per page (`sudoku-sheet.ts`): 1, 2, 4 or 6. The PrintableInput for
+    sudoku takes `results` (was `result`). One puzzle is unchanged. Several: page heading,
+    then each puzzle by `fitSudoku({ compact: true })` (a "Puzzle N" label, grid right under
+    it) in `thumbnailBoxes` cells with a wider gap; the answer page uses the answer
+    thumbnails for any count above 1 ("labelled to match": "Puzzle N" on both pages). A
+    single puzzle keeps its full-size answer page, as before (a lone thumbnail would waste
+    the page). The block is centred vertically below the heading.
+  - Seeds: puzzle N is job item `puzzle-N`, seeded `deriveSeed(seed, 'puzzle-N')`, so the
+    first puzzles of a 6-sheet are the puzzles of the 2-sheet with the same seed.
+  - The shared runner now takes `items` (word search passes one) and caches finished
+    puzzles by seed and item (120 kept): fewer per page or an earlier seed shows at once,
+    more per page makes only the missing ones. `slow` turns on after 300 ms of a run, and the
+    preview then shows the ProgressBar ("n of 6 puzzles") with Stop; Stop keeps the last
+    finished sheet and offers "Make the puzzles". Real runs measured 0.1–0.4 s for six
+    expert puzzles, so the bar rarely shows; the browser QA forces it with a worker that
+    waits 400 ms per item. A settings change cancels the run in progress (as in T11).
+  - Island start-up (`createIslandStart`, generator/islands.ts) and the Atkinson
+    `previewFontFamily` are shared; FONT_WEIGHTS moved to `src/lib/tools/page-fonts.ts`;
+    seed parsing, page sizes and `slugify` to `src/lib/tools/generator.ts`.
+  - Technique table: `SUDOKU_TECHNIQUES` and `DIFFICULTIES` moved to the leaf module
+    `sudoku/bands.ts` (techniques.ts joins them with the solving functions), so the page
+    can name techniques without the solver. No output change (golden tests pass).
+  - Settings: title (default "Sudoku"), difficulty (radio list; each level's line is built
+    from the bands: "Needs at least one naked triple, hidden triple, X-wing, skyscraper or
+    2-string kite."), puzzles per page (segmented control; counts the fit check refuses
+    for both pages are disabled, with a note naming the page and large print), page size
+    (sizes that can't hold even one puzzle disabled), large print, answer page, credit,
+    seed with "New puzzles". Default 1 per page, medium, seed 2026, Letter (A4 outside
+    en-US). URL: `title`, `level`, `per`, `lp=on`, `page`, `answers=off`, `credit`, `seed`.
+  - Difficulty label and file name come from the puzzles shown (not the settings), so a
+    download after Stop matches its preview: `hard-sudoku.pdf`, `class-4b-hard-sudoku.pdf`.
+  - Under the preview: each puzzle's level, clues, hardest step and techniques used,
+    easiest first, in plain names (`TECHNIQUE_NAMES`); a `<details>` for several puzzles.
+    "Puzzle as text": 9 spaced rows per grid, dots for blanks, rows read as "blank".
+  - Guide table (`LevelTable.astro`): techniques per band from the rater, and clue
+    ranges measured at build time from 24 fixed seeds per level (adds ~2 s to the build).
+  - Bundles (gz): /sudoku-generator page scripts 46.8 KB; /word-search-maker 51.3 KB (was
+    48.6: both now share a 15.6 KB generator chunk holding the fit checks, the sheet and
+    thumbnail layout, the runner and the worker clients). Puzzle worker 10.6 KB, PDF worker
+    507.8 KB (pdf-lib and fontkit; the backlog item after launch).

@@ -1,5 +1,4 @@
-import { PAPERBACK_TRIMS, getTrim } from '@lib/kdp';
-import { creditDefault, fitWordSearch, isHomeSize, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import { creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
 import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
@@ -8,6 +7,9 @@ import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
+import { isPageSize, MAX_SEED, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
+
+export { pageSizeLabel, pageSizeOptions, parseSeed, type PageSizeOption } from './generator';
 
 /*
  * The word search maker (/word-search-maker) as pure functions: settings and their URL
@@ -35,7 +37,7 @@ export interface WordSearchMakerSettings {
   seed: number;
 }
 
-export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, maxSeed: 0xffffffff } as const;
+export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, maxSeed: MAX_SEED } as const;
 
 /** How the maker's answer page marks words (preview and PDF alike): lines, the owner's pick. */
 export const MAKER_ANSWER_STYLE: WordSearchAnswerStyle = 'line';
@@ -63,9 +65,6 @@ export const WORD_SEARCH_DEFAULTS: WordSearchMakerSettings = {
   seed: 2026,
 };
 
-const TRIM_IDS = new Set(PAPERBACK_TRIMS.trims.map((t) => t.id));
-const isPageSize = (value: string): boolean => isHomeSize(value) || TRIM_IDS.has(value);
-
 /** Directions in canonical order, or null if any is unknown, repeated, or none given. */
 function parseDirections(param: string): Direction[] | null {
   const parts = param.split('.');
@@ -77,16 +76,6 @@ function parseDirections(param: string): Direction[] | null {
 const sameDirections = (a: readonly Direction[], b: readonly Direction[]) => a.length === b.length && a.every((d) => b.includes(d));
 
 const WHOLE = /^\d+$/;
-
-/** A seed from text: a whole number 0–4294967295, else null. */
-export function parseSeed(text: string): number | null {
-  const t = text.trim();
-  if (!WHOLE.test(t) || t.length > 10) return null;
-  const n = Number(t);
-  return n <= WORD_SEARCH_LIMITS.maxSeed ? n : null;
-}
-
-const onOff = (value: string | null): boolean | null => (value === 'on' ? true : value === 'off' ? false : null);
 
 /** Reads settings from a query string; unknown or invalid values fall back one by one. */
 export function parseWordSearchSearch(search: string, themeIds: readonly string[]): WordSearchMakerSettings {
@@ -256,12 +245,6 @@ export function titleProblem({ pageSize, largePrint, title, credit }: Pick<PageS
   return !fit.ok && fit.error.startsWith('The heading') ? `This title is too long for ${pageSizeLabel(pageSize)}${largePrint ? ' in large print' : ''}. Shorten it.` : null;
 }
 
-export function pageSizeLabel(pageSize: PrintablePageSize): string {
-  if (pageSize === 'letter') return 'Letter';
-  if (pageSize === 'a4') return 'A4';
-  return getTrim(pageSize).label;
-}
-
 /** Why the grid size stops where it does, or null when every size fits. */
 export function gridLimitNote({ pageSize, largePrint, limit }: { pageSize: PrintablePageSize; largePrint: boolean; limit: number | null }): string | null {
   if (limit === WORD_SEARCH_LIMITS.maxSize) return null;
@@ -270,26 +253,9 @@ export function gridLimitNote({ pageSize, largePrint, limit }: { pageSize: Print
   return `${page} fits up to ${limit} × ${limit} with this word list.`;
 }
 
-export type PageSizeOption = { value: string; label: string } | { label: string; options: { value: string; label: string }[] };
-
-/** Letter, A4, then every KDP trim under "KDP book sizes". */
-export function pageSizeOptions(): PageSizeOption[] {
-  return [
-    { value: 'letter', label: 'Letter (8.5 × 11 in)' },
-    { value: 'a4', label: 'A4 (210 × 297 mm)' },
-    { label: 'KDP book sizes', options: PAPERBACK_TRIMS.trims.map((t) => ({ value: t.id, label: t.label })) },
-  ];
-}
-
 /** "animals-word-search.pdf" from the title; "word-search.pdf" without one. */
 export function pdfFileName(title: string): string {
-  const slug = title
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-?word-search$/, '');
+  const slug = slugify(title).replace(/-?word-search$/, '');
   return slug ? `${slug}-word-search.pdf` : 'word-search.pdf';
 }
 

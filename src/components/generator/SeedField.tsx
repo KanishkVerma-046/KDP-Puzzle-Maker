@@ -11,14 +11,25 @@ export interface SeedFieldProps {
   parse: (text: string) => number | null;
   onSeed: (seed: number) => void;
   onNewPuzzle: () => void;
+  /** The new-seed button: "New puzzle" (default) or "New puzzles". */
+  newLabel?: string;
+  hint?: string;
 }
 
 /**
  * The seed: the number a puzzle is made from (same settings and seed, same puzzle). Shown
- * in Geist Mono and editable; "New puzzle" picks a fresh one; "Copy seed" copies it.
+ * in Geist Mono and editable; "New puzzle" (or `newLabel`) picks a fresh one; "Copy seed" copies it.
  * Text that isn’t a seed is kept while typing and flagged after a pause or on leaving.
  */
-export function SeedField({ id, seed, parse, onSeed, onNewPuzzle }: SeedFieldProps) {
+export function SeedField({
+  id,
+  seed,
+  parse,
+  onSeed,
+  onNewPuzzle,
+  newLabel = 'New puzzle',
+  hint = 'The same settings and seed always make the same puzzle.',
+}: SeedFieldProps) {
   const [text, setText] = useState(String(seed));
   const [showError, setShowError] = useState(false);
 
@@ -41,7 +52,7 @@ export function SeedField({ id, seed, parse, onSeed, onNewPuzzle }: SeedFieldPro
       <Field
         id={id}
         label="Seed"
-        hint="The same settings and seed always make the same puzzle."
+        hint={hint}
         error={invalid && showError ? 'Use a whole number from 0 to 4294967295.' : undefined}
       >
         <TextInput
@@ -61,7 +72,7 @@ export function SeedField({ id, seed, parse, onSeed, onNewPuzzle }: SeedFieldPro
       </Field>
       <div class="flex flex-wrap items-start gap-3">
         <Button variant="secondary" size="sm" leadingIcon="refresh" onClick={onNewPuzzle}>
-          New puzzle
+          {newLabel}
         </Button>
         <CopyButton text={() => String(seed)} label="Copy seed" copiedText="Seed copied" />
       </div>

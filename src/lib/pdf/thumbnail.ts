@@ -77,11 +77,16 @@ const LABEL_ROOM = { standard: 18, largePrint: 32 } as const;
 /**
  * Splits `box` into `count` equal cells in reading order, with gaps between them: as many
  * columns (up to 3) as give the largest square below each cell's label, so square grids
- * get the most room (on a portrait page: 6 in 2 columns × 3 rows, 9 in 3 × 3).
+ * get the most room (on a portrait page: 6 in 2 columns × 3 rows, 9 in 3 × 3). Sudoku
+ * sheets pass their own gap and label room for full-size puzzles.
  */
-export function thumbnailBoxes(box: Box, count: number, { largePrint = false }: { largePrint?: boolean } = {}): Box[] {
-  const gap = largePrint ? THUMBNAIL_GAP.largePrint : THUMBNAIL_GAP.standard;
-  const label = largePrint ? LABEL_ROOM.largePrint : LABEL_ROOM.standard;
+export function thumbnailBoxes(
+  box: Box,
+  count: number,
+  { largePrint = false, gap: gapOption, labelRoom }: { largePrint?: boolean; gap?: number; labelRoom?: number } = {},
+): Box[] {
+  const gap = gapOption ?? (largePrint ? THUMBNAIL_GAP.largePrint : THUMBNAIL_GAP.standard);
+  const label = labelRoom ?? (largePrint ? LABEL_ROOM.largePrint : LABEL_ROOM.standard);
   let best = { columns: 1, rows: count, side: -Infinity };
   for (let columns = 1; columns <= Math.min(3, count); columns++) {
     const rows = Math.ceil(count / columns);

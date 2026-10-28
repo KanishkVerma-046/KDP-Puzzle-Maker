@@ -1,3 +1,4 @@
+import { DIFFICULTIES } from './bands';
 import { geometry, SUDOKU_9X9, type Geometry, type SudokuSize } from './geometry';
 import { assertGrid } from './grid';
 import {
@@ -9,12 +10,7 @@ import {
 } from './techniques';
 import type { SudokuDifficulty, SudokuRating, Technique } from './types';
 
-export const DIFFICULTIES: readonly SudokuDifficulty[] = Object.freeze([
-  'easy',
-  'medium',
-  'hard',
-  'expert',
-]);
+export { DIFFICULTIES };
 
 /**
  * Score added to a step when few single moves were open: 3 with none (a harder

@@ -1,0 +1,41 @@
+---
+import { generateSudoku, SUDOKU_DIFFICULTIES } from '@lib/puzzles';
+import { bandTechniques, levelLabel } from '@lib/tools/sudoku';
+
+/*
+ * What each difficulty level needs, from the rater's technique bands, and the clue counts
+ * of puzzles the generator makes at that level (fixed seeds, measured at build time; no
+ * JS): the guide's table, so the copy can't drift from what the maker does.
+ */
+const SAMPLE_SEEDS = 24;
+const clues = (difficulty: (typeof SUDOKU_DIFFICULTIES)[number]) => {
+  const counts = Array.from({ length: SAMPLE_SEEDS }, (_, seed) => generateSudoku({ difficulty, seed }).rating.clueCount);
+  return { min: Math.min(...counts), max: Math.max(...counts) };
+};
+const rows = SUDOKU_DIFFICULTIES.map((difficulty) => ({ difficulty, techniques: bandTechniques(difficulty), clues: clues(difficulty) }));
+---
+
+<div class="table-scroll" role="region" tabindex="0" aria-label="What each difficulty level needs">
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Level</th>
+      <th scope="col">Hardest techniques it allows</th>
+      <th scope="col">Clues (in {SAMPLE_SEEDS} sample puzzles)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ difficulty, techniques, clues }) => (
+        <tr>
+          <th scope="row">{levelLabel(difficulty)}</th>
+          <td>{techniques.join(', ')}</td>
+          <td>
+            {clues.min}–{clues.max}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+</div>

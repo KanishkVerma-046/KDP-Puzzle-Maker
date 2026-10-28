@@ -6,7 +6,7 @@ import { PdfFitError, type PuzzleMode } from './layout';
 import { drawMaze } from './maze';
 import type { Box, PdfPage } from './page';
 import { creditDefault, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
-import { drawSudoku } from './sudoku';
+import { drawSudokuSheet } from './sudoku-sheet';
 import { drawWordSearch, type WordSearchAnswerStyle } from './wordsearch';
 
 export {
@@ -21,7 +21,8 @@ export {
 export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printable-layout';
 
 /*
- * Single-page printables: one puzzle on a page, optionally its answer on a second page.
+ * Single-page printables: one puzzle on a page (or a sudoku sheet of up to 6), optionally
+ * its answer on a second page.
  * Letter and A4 are home-printing sizes with 0.5 in margins all round (not KDP rules,
  * so they live here); a KDP trim id uses that trim and its content box, as in a book.
  * An optional credit line sits at the bottom; generated puzzles never need attribution.
@@ -29,7 +30,8 @@ export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printa
 
 export type PrintableInput =
   | { kind: 'wordsearch'; result: WordSearchResult; answerStyle?: WordSearchAnswerStyle }
-  | { kind: 'sudoku'; result: SudokuResult; difficultyLabel?: string }
+  /** 1, 2, 4 or 6 puzzles on the page (a classroom sheet); the answer page shows them all. */
+  | { kind: 'sudoku'; results: readonly SudokuResult[]; difficultyLabel?: string }
   | { kind: 'maze'; result: MazeResult; minCellSizeIn: number };
 
 export interface PrintableOptions {
@@ -48,7 +50,7 @@ function drawPuzzle(page: PdfPage, box: Box, input: PrintableInput, mode: Puzzle
     return drawWordSearch(page, box, input.result, { ...common, ...(input.answerStyle !== undefined && { answerStyle: input.answerStyle }) });
   }
   if (input.kind === 'sudoku') {
-    return drawSudoku(page, box, input.result, { ...common, ...(input.difficultyLabel !== undefined && { difficultyLabel: input.difficultyLabel }) });
+    return drawSudokuSheet(page, box, input.results, { ...common, ...(input.difficultyLabel !== undefined && { difficultyLabel: input.difficultyLabel }) });
   }
   return drawMaze(page, box, input.result, { ...common, minCellSizeIn: input.minCellSizeIn });
 }

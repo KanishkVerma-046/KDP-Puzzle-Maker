@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addPageOfSize,
+  createDocument,
+  creditDefault,
+  drawSudoku,
+  drawSudokuSheet,
+  exportPrintable,
+  fitSudokuSheet,
+  PdfFitError,
+  printableLayout,
+  renderPrintable,
+  SUDOKU_SHEET_COUNTS,
+  SUDOKU_STYLES,
+  type Box,
+  type DrawnElement,
+  type SudokuSheetCount,
+} from '@lib/pdf';
+import { generateSudoku } from '@lib/puzzles';
+import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from './__tests__/harness';
+
+const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
+const fonts = loadFontBytes();
+/** Letter and A4 for home printing, and the four common KDP trims. */
+const PAGE_SIZES = ['letter', 'a4', '8.5x11', '8x10', '6x9', '5x8'] as const;
+const results = [1, 2, 3, 4, 5, 6].map((seed) => generateSudoku({ difficulty: 'medium', seed }));
+
+const texts = (elements: readonly DrawnElement[]) => elements.filter((e) => e.kind === 'text');
+const digits = (elements: readonly DrawnElement[]) => texts(elements).filter((e) => /^[1-9]$/.test(e.text));
+
+/** Whether both pages of a sheet fit, as the maker checks before offering a count. */
+function fits(pageSize: string, count: SudokuSheetCount, largePrint: boolean): boolean {
+  const credit = creditDefault(pageSize);
+  return (['puzzle', 'answer'] as const).every((mode, i) => {
+    const { box } = printableLayout(pageSize, { page: (i + 1) as 1 | 2, credit, largePrint });
+    return fitSudokuSheet(box, { count, mode, largePrint, title: 'Sudoku', difficultyLabel: 'Medium' }).ok;
+  });
+}
+
+async function render(pageSize: string, count: SudokuSheetCount, largePrint: boolean) {
+  const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+  const pages = renderPrintable(doc, {
+    kind: 'sudoku',
+    results: results.slice(0, count),
+    difficultyLabel: 'Medium',
+    pageSize,
+    includeAnswerPage: true,
+    largePrint,
+    title: 'Sudoku',
+  });
+  return { doc, pages };
+}
+
+const disjoint = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+describe('sudoku sheets', () => {
+  it('draws one puzzle exactly as the single sudoku page', async () => {
+    const box = printableLayout('letter', { page: 1, credit: true, largePrint: false }).box;
+    for (const mode of ['puzzle', 'answer'] as const) {
+      const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+      const sheet = addPageOfSize(doc, { width: 612, height: 792 });
+      const single = addPageOfSize(doc, { width: 612, height: 792 });
+      drawSudokuSheet(sheet, box, results.slice(0, 1), { mode, title: 'Sudoku', difficultyLabel: 'Hard' });
+      drawSudoku(single, box, results[0]!, { mode, title: 'Sudoku', difficultyLabel: 'Hard' });
+      expect(sheet.elements).toEqual(single.elements);
+    }
+  });
+
+  it('refuses counts other than 1, 2, 4 and 6', async () => {
+    const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+    const page = addPageOfSize(doc, { width: 612, height: 792 });
+    expect(() => drawSudokuSheet(page, { x: 36, y: 36, width: 540, height: 720 }, results.slice(0, 3), { mode: 'puzzle' })).toThrow(/1, 2, 4, 6/);
+  });
+
+  it('fits these counts per page size (both pages, title and difficulty, default credit line)', () => {
+    const table = Object.fromEntries(
+      PAGE_SIZES.map((size) => [
+        size,
+        {
+          standard: SUDOKU_SHEET_COUNTS.filter((n) => fits(size, n, false)),
+          largePrint: SUDOKU_SHEET_COUNTS.filter((n) => fits(size, n, true)),
+        },
+      ]),
+    );
+    expect(table).toEqual({
+      letter: { standard: [1, 2, 4, 6], largePrint: [1, 2, 4] },
+      a4: { standard: [1, 2, 4, 6], largePrint: [1, 2, 4] },
+      '8.5x11': { standard: [1, 2, 4, 6], largePrint: [1, 2, 4] },
+      '8x10': { standard: [1, 2, 4, 6], largePrint: [1, 2] },
+      '6x9': { standard: [1, 2, 4, 6], largePrint: [1] },
+      '5x8': { standard: [1, 2, 4], largePrint: [1] },
+    });
+  });
+
+  describe.each(PAGE_SIZES)('%s', (pageSize) => {
+    it.each(SUDOKU_SHEET_COUNTS.flatMap((count) => [false, true].map((largePrint) => ({ count, largePrint }))))(
+      '$count per page, large print $largePrint: passes the harness, or refuses with a reason',
+      async ({ count, largePrint }) => {
+        if (!fits(pageSize, count, largePrint)) {
+          await expect(render(pageSize, count, largePrint)).rejects.toBeInstanceOf(PdfFitError);
+          return;
+        }
+        const { pages } = await render(pageSize, count, largePrint);
+        expect(pages).toHaveLength(2);
+        for (const { page, content } of pages) expect(elementProblems(page.elements, content, { largePrint })).toEqual([]);
+
+        const [puzzle, answer] = pages.map((p) => p.page.elements);
+        const givens = results.slice(0, count).reduce((n, r) => n + r.puzzle.filter(Boolean).length, 0);
+        expect(digits(puzzle!)).toHaveLength(givens);
+        expect(digits(answer!)).toHaveLength(81 * count);
+        expect(digits(answer!).filter((e) => e.role === 'answer')).toHaveLength(81 * count - givens);
+
+        const heading = texts(puzzle!)[0]!;
+        expect(heading.text).toBe('Sudoku · Medium');
+        expect(texts(answer!)[0]!.text).toBe('Sudoku: solution · Medium');
+        if (count > 1) {
+          const labels = (els: readonly DrawnElement[]) => texts(els).filter((e) => e.text.startsWith('Puzzle ')).map((e) => e.text);
+          const expected = Array.from({ length: count }, (_, i) => `Puzzle ${i + 1}`);
+          expect(labels(puzzle!)).toEqual(expected);
+          expect(labels(answer!)).toEqual(expected);
+        }
+      },
+    );
+  });
+
+  it('lays several puzzles out at one size, apart, each under its label, centred below the heading', () => {
+    for (const [pageSize, count, largePrint] of [
+      ['letter', 6, false],
+      ['a4', 4, true],
+      ['6x9', 2, false],
+    ] as const) {
+      const { box } = printableLayout(pageSize, { page: 1, credit: true, largePrint });
+      const fit = fitSudokuSheet(box, { count, mode: 'puzzle', largePrint, title: 'Sudoku', difficultyLabel: 'Hard' });
+      if (!fit.ok) throw new Error(fit.error);
+      const { heading, puzzles } = fit.layout;
+      const style = largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard;
+      expect(heading!.size).toBe(style.heading.size);
+      const cells = puzzles.map((p) => p.cell);
+      expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(1e-9);
+      const outer = puzzles.map((p) => {
+        const half = p.style.thickLine / 2;
+        return { x: p.grid.x - half, y: p.grid.y - half, width: p.grid.width + 2 * half, height: p.grid.height + 2 * half };
+      });
+      outer.forEach((a, i) => outer.slice(i + 1).forEach((b) => expect(disjoint(a, b)).toBe(true)));
+      for (const p of puzzles) {
+        expect(p.heading!.size).toBe(style.label.size);
+        expect(p.heading!.baseline).toBeGreaterThan(p.grid.y + p.grid.height);
+        expect(p.digitSize).toBeGreaterThanOrEqual(style.minDigitSize);
+      }
+      // Below the heading, inside the box.
+      expect(Math.max(...puzzles.map((p) => p.heading!.baseline))).toBeLessThan(heading!.baseline - style.heading.size * 0.75);
+      expect(Math.min(...outer.map((o) => o.y))).toBeGreaterThanOrEqual(box.y - 1e-9);
+    }
+  });
+
+  it('makes byte-identical, valid PDFs for every count', async () => {
+    for (const count of SUDOKU_SHEET_COUNTS) {
+      const input = {
+        kind: 'sudoku' as const,
+        results: results.slice(0, count),
+        difficultyLabel: 'Medium',
+        pageSize: 'letter',
+        includeAnswerPage: true,
+        largePrint: false,
+        title: 'Sudoku',
+        fonts,
+        creationDate: FIXED_DATE,
+      };
+      const a = await exportPrintable(input);
+      const b = await exportPrintable(input);
+      expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+      expect(pdfProblems(await inspectPdf(a), [{ width: 612, height: 792 }, { width: 612, height: 792 }])).toEqual([]);
+    }
+  });
+});

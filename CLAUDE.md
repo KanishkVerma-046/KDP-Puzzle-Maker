@@ -59,7 +59,7 @@ src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
-src/lib/tools/          pure tool logic (book.ts shared) · src/lib/markdown/: Sätteri plugins
+src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, clients; run-now.ts (build time)
@@ -123,10 +123,10 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11 word search
-- [ ] **T12 ← current** sudoku, T13 maze single-page generators (maze sizes from `mazePresets`
-  + `fitMaze`), on the generator pattern below. T12–T16: offer only what fit checks allow;
-  guard errors → `toolError` (plain English, seed logged); credit is a visible toggle.
+  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11 word search · T12 sudoku
+- [ ] **T13 ← current** maze generator (sizes from `mazePresets` + `fitMaze`), on the
+  generator pattern below. T13–T16: offer only what fit checks allow; guard errors →
+  `toolError` (plain English, seed logged); credit is a visible toggle.
 - [ ] T14–T16 Book builder: layout and pagination engine + tests (T14); front matter,
   solutions section, PDF export (T15); UI (T16). T16 notes: removing a section that holds
   typed content (e.g. a custom word list) needs undo ("Section removed. Undo"); offer only the
@@ -163,12 +163,12 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   after a typing pause or blur; a polite sr-only status. No-JS: `<noscript>` note plus
   build-time content. JSON-LD: WebApplication (price 0); breadcrumbs and FAQ add their own.
 
-## Generators (pattern from T11; copy it for T12, T13)
+## Generators (pattern from T11, T12; copy it for T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state
-  changes only after all three mount (`start(island)`), so hydration matches the HTML.
-- `src/components/generator/`: `createPuzzleRunner` (300 ms debounce, aborts, reruns only on a
-  new job), `pdf-download` (PDF worker prefetched on first interaction), `toolError`,
+  changes only after all three mount (`createIslandStart`), so hydration matches the HTML.
+- `src/components/generator/`: `createPuzzleRunner` (job `items`, cached per seed + item, 300 ms
+  debounce, aborts, `slow` → ProgressBar with Stop), `pdf-download` (PDF worker prefetched on first interaction), `toolError`,
   `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`, `@page`), `syncUrl`,
   `SkipToDownload` (first in the settings island), `loadPreviewFont` (large print on).
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested

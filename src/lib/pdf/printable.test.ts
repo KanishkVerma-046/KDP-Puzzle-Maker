@@ -21,7 +21,7 @@ const CREDIT = `Made with ${site.name} · ${new URL(site.url).host}`;
 
 const inputs: PrintableInput[] = [
   { kind: 'wordsearch', result: sampleWordSearch({ seed: 4, size: 15, count: 15 }) },
-  { kind: 'sudoku', result: generateSudoku({ difficulty: 'medium', seed: 4 }), difficultyLabel: 'Medium' },
+  { kind: 'sudoku', results: [generateSudoku({ difficulty: 'medium', seed: 4 })], difficultyLabel: 'Medium' },
   { kind: 'maze', result: generateMaze({ cols: 20, rows: 26, algorithm: 'wilson', seed: 4 }), minCellSizeIn: 0.15 },
 ];
 

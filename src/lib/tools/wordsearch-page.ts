@@ -130,14 +130,4 @@ export function wordSearchPage(
   };
 }
 
-/** CSS font weight for each PDF font (the preview sets every font in Geist or Atkinson). */
-export const FONT_WEIGHTS: Record<PdfFontId, number> = {
-  'geist-regular': 400,
-  'geist-medium': 500,
-  'geist-semibold': 600,
-  'atkinson-regular': 400,
-  'atkinson-bold': 700,
-};
-
-export const isLargePrintFont = (font: PdfFontId) => font.startsWith('atkinson');
-
+export { FONT_WEIGHTS, isLargePrintFont } from './page-fonts';

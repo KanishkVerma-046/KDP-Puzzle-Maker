@@ -2,6 +2,7 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { toolError, type ToolError } from '@components/generator/errors';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { loadPreviewFont } from '@components/generator/preview-font';
+import { createIslandStart, type Island } from '@components/generator/islands';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
@@ -52,7 +53,6 @@ export const announcement = signal('');
 export { pdfStatus };
 
 let touched = false;
-let started = false;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const words = computed(() => parseWordList(wordsText.value));
@@ -99,13 +99,13 @@ export const generationError = computed(() => {
   return toolError(failure, { puzzle: 'word search', seed: s.seed, describeEngine, log: false });
 });
 
-const request = () => ({ seed: settings.value.seed, item: wordSearchJobItem(settings.value, words.value) });
+const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(settings.value, words.value)] });
 
 /** Sets up the state for server rendering and hydration: the theme list and the page’s sample puzzle. */
 export function init({ themeList, defaultWords, sample }: { themeList?: WordListInfo[]; defaultWords?: string[]; sample?: WordSearchResult }) {
   if (themeList && themes.value.length === 0) themes.value = themeList;
   if (defaultWords && wordsText.value === '') wordsText.value = defaultWords.join('\n');
-  if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, item: wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words) }, sample);
+  if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, items: [wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words)] }, [sample]);
 }
 
 function readDraft(): { words: string; title: string } | null {
@@ -126,37 +126,12 @@ function saveDraft() {
   }
 }
 
-/** The islands that share this state; each calls start() with its name once mounted. */
-export type Island = 'settings' | 'actions' | 'preview';
-const ISLANDS: readonly Island[] = ['settings', 'actions', 'preview'];
-const mounted = new Set<Island>();
-/** If an island never mounts (a script failed), start anyway after this long. */
-const START_FALLBACK_MS = 3000;
-let fallback: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Called by each island once mounted. State changes only after all three have hydrated:
- * an island hydrating after a change would keep the server-rendered DOM (Preact doesn't
- * patch a radio’s `checked` while hydrating), so every first render must match the HTML.
- */
-export function start(island: Island) {
-  mounted.add(island);
-  if (ISLANDS.every((name) => mounted.has(name))) {
-    clearTimeout(fallback);
-    run();
-  } else {
-    fallback ??= setTimeout(run, START_FALLBACK_MS);
-  }
-}
-
 /**
  * Reads the URL (settings, seed, theme), the visitor’s draft words and the default page
  * size for their language, then keeps the puzzle, the URL and the draft in step with
  * every change. Runs once.
  */
 function run() {
-  if (started) return;
-  started = true;
   const params = new URLSearchParams(window.location.search);
   const parsed = parseWordSearchSearch(window.location.search, WORD_LIST_IDS);
   if (!params.has('page') && navigator.language !== 'en-US') parsed.pageSize = 'a4';
@@ -203,6 +178,9 @@ function run() {
   });
   syncUrl(settings, wordSearchSearch, () => touched);
 }
+
+/** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
+export const start: (island: Island) => void = createIslandStart(run);
 
 /** Changes settings (a visitor’s change: written to the URL from now on). */
 export function update(patch: Partial<WordSearchMakerSettings>) {

@@ -110,7 +110,9 @@ generateSudoku({
   exactly one solution, re-rating equals the stored rating, band = requested
   difficulty, clue count ≥ `MIN_CLUES`, givens symmetric if requested.
 - `sudokuToString(grid)` / `sudokuFromString(s)`: 81 characters, '.' (or '0' when
-  reading) for empty, whitespace ignored. Also `SUDOKU_TECHNIQUES` (name, band, weight),
+  reading) for empty, whitespace ignored. Also `SUDOKU_TECHNIQUES` (name, band, weight;
+  in the leaf module `bands.ts` with `DIFFICULTIES`, so pages can show them without the
+  solver),
   `SUDOKU_DIFFICULTIES`, `MIN_CLUES`, `geometry(size)`, `SUDOKU_9X9`.
 - Size: every function takes the layout from one `SudokuSize { boxRows, boxCols }`
   (`geometry.ts`, digits = boxRows × boxCols, ≤ 16, bitmask candidates). Only 9×9 is
@@ -464,8 +466,18 @@ square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 
 
 - `exportPrintable({ kind, result, pageSize, includeAnswerPage, largePrint, title?, credit?,
   fonts, creationDate? })` → PDF bytes: the puzzle on page 1, its answer on page 2.
-  Maze input adds `minCellSizeIn`, sudoku `difficultyLabel?`. Throws `PdfFitError` (code
-  'doesnt-fit') with the renderer's message.
+  Maze input adds `minCellSizeIn`; sudoku takes `results` (1, 2, 4 or 6) in place of
+  `result`, and `difficultyLabel?`. Throws `PdfFitError` (code 'doesnt-fit') with the
+  renderer's message.
+- Sudoku sheets (`sudoku-sheet.ts`, `fitSudokuSheet` / `drawSudokuSheet`): one puzzle is
+  the ordinary sudoku page (identical elements, tested). Several get a page heading
+  (title · difficulty), then `thumbnailBoxes` cells (gap 18 pt, 24 large print) with each
+  puzzle laid out by `fitSudoku({ compact: true })`: a "Puzzle N" label (12 pt, shrinking
+  to 10; 18/16 large print) with the grid right under it. The answer page holds the same
+  count as answer thumbnails labelled to match. The block of puzzles is centred below the
+  heading. Counts that fit both pages (title, difficulty, default credit): Letter, A4 and
+  8.5 × 11 all four (large print 1, 2, 4); 8 × 10 all four (large print 1, 2); 6 × 9 all
+  four (large print 1); 5 × 8 1, 2, 4 (large print 1). Tested on all six sizes.
 - `pageSize`: 'letter' (8.5 × 11 in) or 'a4' (210 × 297 mm), home printing with 0.5 in
   margins all round (`HOME_PAGE_SIZES`, `HOME_MARGIN_IN`; not KDP rules), or a KDP trim id
   (its `contentBox` at the trim's minimum page count, page 1 right-hand, page 2 left).

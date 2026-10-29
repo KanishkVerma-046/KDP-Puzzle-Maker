@@ -1,11 +1,17 @@
 /**
  * The page side of the PDF worker. `prefetch()` starts the worker (downloading the PDF
- * code) without waiting for it; `exportPrintable()` makes a PDF there, starting it if
- * needed. `status` says whether the code has loaded, so the UI can show progress when a
- * visitor clicks before it has. Without Worker, the same host runs on the main thread.
+ * code) without waiting for it; `exportPrintable()` and `exportBook()` make a PDF there,
+ * starting it if needed. `status` says whether the code has loaded, so the UI can show
+ * progress when a visitor clicks before it has. Without Worker, the same host runs on the
+ * main thread.
  */
+import type { BookExportProgress } from '@lib/book/export';
+import type { BookIssue } from '@lib/book/layout';
+import type { PreflightReport } from '@lib/book/preflight';
+import type { BookPuzzleRef } from '@lib/book/render';
+import type { BookWordList, WordLists } from '@lib/book/sections';
 import type { PdfHost } from './pdf-host';
-import { PDF_PROTOCOL_VERSION, type PdfErrorCode, type PdfEvent, type PrintableRequest } from './pdf-protocol';
+import { PDF_PROTOCOL_VERSION, type PdfErrorCode, type PdfEvent, type PdfRequest, type PrintableRequest } from './pdf-protocol';
 
 /** The part of `Worker` the client uses (a fake in tests). */
 export interface PdfWorkerLike {
@@ -19,12 +25,34 @@ export type PdfStatus = 'idle' | 'loading' | 'ready';
 
 export class PdfExportError extends Error {
   readonly code: PdfErrorCode | 'crashed';
+  /** A blocked book: the issues that stop it, in plain English. */
+  readonly issues?: BookIssue[];
+  /** A book puzzle that failed: its item label, seed and where it sits. */
+  readonly puzzle?: BookPuzzleRef;
 
-  constructor(code: PdfErrorCode | 'crashed', message: string) {
+  constructor(code: PdfErrorCode | 'crashed', message: string, { issues, puzzle }: { issues?: BookIssue[]; puzzle?: BookPuzzleRef } = {}) {
     super(message);
     this.name = 'PdfExportError';
     this.code = code;
+    if (issues) this.issues = issues;
+    if (puzzle) this.puzzle = puzzle;
   }
+}
+
+export interface BookExport {
+  blob: Blob;
+  /** "big-book-of-word-search-6x9.pdf". */
+  fileName: string;
+  report: PreflightReport;
+}
+
+export interface BookExportOptions {
+  /** Throttled; `fraction` runs from 0 to 1 over both phases. */
+  onProgress?: (progress: BookExportProgress) => void;
+  /** Aborting stops the export at once: the worker is terminated and the next export starts a fresh one. */
+  signal?: AbortSignal;
+  /** ISO creation date (and copyright year), for byte-identical files; default now. */
+  creationDate?: string;
 }
 
 export interface PdfClient {
@@ -35,6 +63,13 @@ export interface PdfClient {
   prefetch(): void;
   /** The PDF's bytes; rejects with PdfExportError, or the signal's reason when aborted. */
   exportPrintable(printable: PrintableRequest, options?: { signal?: AbortSignal }): Promise<Uint8Array>;
+  /**
+   * A whole book's interior PDF from its spec: the word lists it uses are loaded here and
+   * sent along; generation and drawing run in the worker. Rejects with PdfExportError
+   * (`blocked` with `issues`; `engine`, `guard` or `doesnt-fit` with `puzzle`), or the
+   * signal's reason when aborted.
+   */
+  exportBook(spec: unknown, options?: BookExportOptions): Promise<BookExport>;
   dispose(): void;
 }
 
@@ -43,6 +78,8 @@ export interface PdfClientOptions {
   createWorker?: (() => PdfWorkerLike) | null;
   /** The main-thread host (tests pass one with local fonts). Default: pdf-host with fetched fonts. */
   createHost?: (post: (event: PdfEvent) => void) => Promise<PdfHost>;
+  /** Loads one theme list; null when there's no such list. Default: the site's lists (`@lib/wordlists/load`), one small chunk each. */
+  loadWordList?: (id: string) => Promise<BookWordList | null>;
 }
 
 function defaultWorker(): PdfWorkerLike {
@@ -55,14 +92,23 @@ async function defaultHost(post: (event: PdfEvent) => void): Promise<PdfHost> {
   return createPdfHost(post, fetchFonts);
 }
 
+async function defaultWordList(id: string): Promise<BookWordList | null> {
+  const { loadWordList, WORD_LIST_IDS } = await import('@lib/wordlists/load');
+  return WORD_LIST_IDS.includes(id) ? loadWordList(id) : null;
+}
+
+type Finished = Extract<PdfEvent, { type: 'done' | 'book-done' }>;
+
 interface Pending {
-  resolve: (bytes: Uint8Array) => void;
+  resolve: (event: Finished) => void;
   reject: (error: unknown) => void;
+  onProgress?: (progress: BookExportProgress) => void;
 }
 
 export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
   const factory = options.createWorker !== undefined ? options.createWorker : typeof Worker === 'function' ? defaultWorker : null;
   const createHost = options.createHost ?? defaultHost;
+  const loadWordList = options.loadWordList ?? defaultWordList;
   let status: PdfStatus = 'idle';
   const listeners = new Set<(s: PdfStatus) => void>();
   const pending = new Map<string, Pending>();
@@ -84,12 +130,54 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       return;
     }
     if (e.type === 'ready') return setStatus('ready');
-    const job = pending.get((e as { id: string }).id);
+    const id = (e as { id: string }).id;
+    const job = pending.get(id);
     if (!job) return;
-    pending.delete((e as { id: string }).id);
-    if (e.type === 'done') job.resolve(new Uint8Array(e.bytes!));
-    else if (e.type === 'error') job.reject(new PdfExportError(e.code!, e.message!));
+    if (e.type === 'progress') return job.onProgress?.(e.progress!);
+    pending.delete(id);
+    if (e.type === 'done' || e.type === 'book-done') job.resolve(e as Finished);
+    else if (e.type === 'error') job.reject(new PdfExportError(e.code!, e.message!, { ...(e.issues && { issues: e.issues }), ...(e.puzzle && { puzzle: e.puzzle }) }));
   };
+
+  /** Stops a book export: terminates the worker (the next export starts a fresh one), or tells the main-thread host. */
+  function stopBook(id: string) {
+    if (worker) {
+      crash('The PDF maker was restarted.');
+      return;
+    }
+    const cancel: PdfRequest = { type: 'cancel', protocolVersion: PDF_PROTOCOL_VERSION, id };
+    void host?.then((h) => h.handle(cancel));
+  }
+
+  /** Sends an export to the worker or the main-thread host; resolves with its done event. */
+  function send(request: Extract<PdfRequest, { type: 'export' | 'export-book' }>, signal?: AbortSignal, onProgress?: Pending['onProgress']): Promise<Finished> {
+    const { id } = request;
+    return new Promise<Finished>((resolve, reject) => {
+      const onAbort = () => {
+        pending.delete(id);
+        reject(signal!.reason);
+        if (request.type === 'export-book') stopBook(id);
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      const done = <T,>(settle: (value: T) => void) => (value: T) => {
+        signal?.removeEventListener('abort', onAbort);
+        settle(value);
+      };
+      pending.set(id, { resolve: done(resolve), reject: done(reject), ...(onProgress && { onProgress }) });
+      const failed = (error: unknown) => {
+        if (pending.delete(id)) done(reject)(error);
+      };
+      if (worker) {
+        try {
+          worker.postMessage(request);
+        } catch (error) {
+          failed(error);
+        }
+      } else {
+        host!.then((h) => h.handle(request)).catch((error: unknown) => failed(new PdfExportError('internal', error instanceof Error ? error.message : String(error))));
+      }
+    });
+  }
 
   function crash(message: string, code: PdfErrorCode | 'crashed' = 'crashed') {
     worker?.terminate();
@@ -145,36 +233,33 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       return () => listeners.delete(listener);
     },
     prefetch: start,
-    exportPrintable(printable, { signal } = {}) {
-      if (signal?.aborted) return Promise.reject(signal.reason);
+    async exportPrintable(printable, { signal } = {}) {
+      signal?.throwIfAborted();
       start();
-      const id = `pdf-${++next}`;
-      return new Promise<Uint8Array>((resolve, reject) => {
-        const onAbort = () => {
-          pending.delete(id);
-          reject(signal!.reason);
-        };
-        signal?.addEventListener('abort', onAbort, { once: true });
-        const done = <T,>(settle: (value: T) => void) => (value: T) => {
-          signal?.removeEventListener('abort', onAbort);
-          settle(value);
-        };
-        pending.set(id, { resolve: done(resolve), reject: done(reject) });
-        const request = { type: 'export', protocolVersion: PDF_PROTOCOL_VERSION, id, printable };
-        if (worker) {
-          try {
-            worker.postMessage(request);
-          } catch (error) {
-            pending.delete(id);
-            reject(error);
-          }
-        } else {
-          host!.then((h) => h.handle(request)).catch((error: unknown) => {
-            pending.delete(id);
-            reject(new PdfExportError('internal', error instanceof Error ? error.message : String(error)));
+      const event = await send({ type: 'export', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, printable }, signal);
+      return new Uint8Array(event.bytes);
+    },
+    async exportBook(spec, { onProgress, signal, creationDate } = {}) {
+      signal?.throwIfAborted();
+      start();
+      // Only the theme lists the book uses, loaded here: the worker fetches nothing but fonts.
+      const { bookThemeIds } = await import('@lib/book/export');
+      const lists = await Promise.all(
+        bookThemeIds(spec).map(async (id) => {
+          const list = await loadWordList(id).catch((error: unknown) => {
+            throw new PdfExportError('internal', `The “${id}” word list couldn’t be loaded: ${error instanceof Error ? error.message : String(error)}`);
           });
-        }
-      });
+          return [id, list] as const;
+        }),
+      );
+      signal?.throwIfAborted();
+      // A missing list stays out: the layout reports it as a blocking issue.
+      const wordLists: WordLists = Object.fromEntries(lists.filter((entry): entry is readonly [string, BookWordList] => entry[1] !== null));
+      start();
+      const book = { spec, wordLists, ...(creationDate && { creationDate }) };
+      const event = await send({ type: 'export-book', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, book }, signal, onProgress);
+      const { bytes, fileName, report } = event as Extract<Finished, { type: 'book-done' }>;
+      return { blob: new Blob([bytes], { type: 'application/pdf' }), fileName, report };
     },
     dispose() {
       crash('The PDF client was disposed.');

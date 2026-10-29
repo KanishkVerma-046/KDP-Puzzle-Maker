@@ -14,7 +14,7 @@ export interface ToolError {
 }
 
 export interface ErrorContext {
-  /** "word search", "sudoku", "maze". */
+  /** "word search", "sudoku", "maze", "book". */
   puzzle: string;
   seed: number;
   /** Turns an engine message into page copy (e.g. which words didn’t fit). */
@@ -39,6 +39,25 @@ export function toolError(error: unknown, { puzzle, seed, describeEngine, log = 
     return describeEngine ? describeEngine(message) : { title: `This ${puzzle} can’t be made`, message: curly(message) };
   }
   if (error instanceof PdfExportError) {
+    if (error.code === 'cancelled') return null;
+    if (error.code === 'blocked') {
+      const issues = error.issues?.map((i) => i.message) ?? [];
+      console.warn(`[${puzzle}] seed ${seed}: blocked: ${issues.join(' ') || error.message}`);
+      return { title: 'This book can’t be made yet', message: 'Fix these first:', items: issues.length > 0 ? issues : [curly(error.message)] };
+    }
+    // A book puzzle that failed: name it and log its own seed, so it can be made again alone.
+    const where = error.puzzle;
+    if (where) {
+      const log = `[${puzzle}] ${where.shown} (${where.label}), seed ${where.seed}:`;
+      const which = `${where.shown} (seed ${where.seed})`;
+      if (error.code === 'engine') {
+        console.warn(log, error.message);
+        return { title: 'A puzzle couldn’t be made', message: `${which}: ${curly(error.message)} Change the book’s seed or that section’s settings.` };
+      }
+      console.error(log, error);
+      if (error.code === 'doesnt-fit') return { title: 'A puzzle doesn’t fit its page', message: `${which}: ${curly(error.message)}` };
+      return { title: 'Something went wrong drawing this book', message: `It’s a bug on our side, in ${which}. Try another book seed. Report it with seed ${where.seed} (book seed ${seed}) if it keeps happening.` };
+    }
     if (error.code === 'doesnt-fit') {
       console.warn(`[${puzzle}] seed ${seed}: ${error.message}`);
       return { title: `The ${puzzle} doesn’t fit the page`, message: curly(error.message) };

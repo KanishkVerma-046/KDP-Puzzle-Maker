@@ -324,20 +324,30 @@ pdf.prefetch();                         // starts the worker: downloads pdf-lib,
 pdf.status;                             // 'idle' | 'loading' | 'ready' (the worker posted `ready`)
 pdf.subscribe((status) => …);
 const bytes = await pdf.exportPrintable(printableRequest, { signal });   // exportPrintable's input without fonts
+const { blob, fileName, report } = await pdf.exportBook(spec, { onProgress, signal });   // docs/book.md, "Export"
 ```
 
-- Files: `pdf-protocol.ts` (`PDF_PROTOCOL_VERSION`, `export` request; `ready`, `done`
-  with a transferred ArrayBuffer, `error` events), `pdf-host.ts` (checks the request,
-  fetches the fonts `printableFonts` lists, calls `exportPrintable`), `pdf-fonts.ts`
+- Files: `pdf-protocol.ts` (`PDF_PROTOCOL_VERSION` 2; `export`, `export-book` and
+  `cancel` requests; `ready`, `done` with a transferred ArrayBuffer, `progress`,
+  `book-done` with the file name and preflight report, `error` with `issues` or `puzzle`),
+  `pdf-host.ts` (checks the request, fetches the fonts it needs, calls `exportPrintable`
+  or `exportBookBytes`), `book-export.ts` (the book pipeline), `pdf-fonts.ts`
   (`?url` imports of the TTFs; fetched once per worker, never on page load),
   `pdf.worker.ts`, `pdf-client.ts`.
 - Errors reject with `PdfExportError { code }`: `doesnt-fit` (PdfFitError, the
-  renderer's message), `guard` (PdfGuardError: a bug), `fonts` (fetch failed), `protocol`,
-  `internal`, `crashed` (worker error event; the next export starts a fresh worker).
+  renderer's message), `guard` (PdfGuardError: a bug), `fonts` (fetch failed), `blocked`
+  and `engine` (books), `protocol`, `internal`, `crashed` (worker error event; the next
+  export starts a fresh worker). Aborting a book export terminates the worker too.
+- `pdf-chunk.test.ts` walks every island's static imports: none reaches pdf-lib, the
+  host, the book export, `run-job` or an engine; the client loads them only with
+  `new Worker(new URL(…))` or `import()`. Checked in Chrome too (T15b): no page requests
+  the PDF chunk or a font until a PDF is asked for.
 - Without Worker (or if creating it throws) the same host runs on the main thread,
   loaded with a dynamic import (`pdf-host-*.js`, never fetched when the worker works).
 - Measured (T11, headless Chrome): the worker bundle is 1.18 MB, 525 KB gzipped; a Letter
   word search with its answer page downloads ~0.4 s after the click once prefetched.
+  T15b added the engines and the book pipeline: 1,179,540 → 1,259,447 bytes (+80 KB),
+  523 → 551 KB gzipped (+28 KB).
 
 - Measured: 120-item mixed job (50 word searches 15×15/15 words, 50 sudoku across all
   difficulties, 20 mazes 25×32) in ~1.7 s in Node alone (~3.3 s while the full suite

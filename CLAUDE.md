@@ -57,11 +57,11 @@ check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-mak
 src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           BookSpec, planBook, layoutBook, planJobs, front matter, renderBook (docs/book.md)
+src/lib/book/           BookSpec, planBook, layoutBook, planJobs, front matter, renderBook, preflight
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
-src/lib/workers/        puzzle + PDF workers, protocols, runJob, clients; run-now.ts (build time)
+src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/
                         (EmbeddedTool, TableOfContents); tools/<tool>/ (islands, state.ts; shared/:
                         book state, fields); ui/ (Preact kit, Icon; /styleguide); shell/
@@ -102,8 +102,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   paths) is its URL, state and presets. Section ids are stable; seeds use them (`<id>-p17`),
   shown numbers use position. `layoutBook` (pages, slots, labels, issues; never throws)
   follows `planBook`'s pages; `renderBook` draws each slot from `fitPuzzleSlot`/`fitSolutionSlot`.
-- Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
-  Values freeze at the first public launch; before that, golden tests may be updated.
+  Export: `createPdfClient().exportBook(spec, { onProgress, signal })` runs it all in the PDF
+  worker (abort terminates it) → blob, file name, `preflightBook(layout)` report (docs/book.md).
+- Output versioning (`outputVersion`, `_V1`, `CHANGELOG.md`): `docs/engines.md`; frozen at launch (goldens may change before).
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
@@ -128,9 +129,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides ·
-  T10–T10b PDF writer · T11–T13 makers · T14 book builder engine · T15 book renderer
-- [ ] **T15b ← current** Book export in the workers (generation → PDF, progress, cancel), full-book browser
-  test, preflight report. T16 UI: offer only what fit checks allow; guard errors → `toolError`
+  T10–T10b PDF writer · T11–T13 makers · T14 book engine · T15 renderer · T15b export, preflight
+- [ ] **T16 ← current** Book builder UI: offer only what fit checks allow; errors → `toolError`
   (seed logged); copyright credit a visible toggle; undo removing a section with typed words.
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 - [ ] T18 Themed and preset printables (/large-print-word-search, holiday word searches, hard

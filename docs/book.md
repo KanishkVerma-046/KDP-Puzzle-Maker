@@ -13,6 +13,10 @@
   how-to-play with worked examples, notes, the solutions heading), laid out from font
   metrics alone.
 - `render.ts`: `renderBook(layout, results)`, the interior PDF (runs in the PDF worker).
+- `preflight.ts`: `preflightBook(layout)`, the report for the UI (pages, margins, spine,
+  cover, issues, the KDP upload checklist).
+- `export.ts`: what the page needs around an export (file name, theme ids, progress).
+  The export itself is `src/lib/workers/book-export.ts`, in the PDF worker (see "Export").
 
 **The page counts a plan gives are the page counts the builder's PDF has.** A property
 test lays out 150 random specs and checks that `layoutBook`'s page count and every page's
@@ -321,3 +325,64 @@ Measured (Node, `render.benchmark.test.ts`): the 228-page, 300-puzzle mixed book
 is 761 KB; layout and puzzles take ~2.8–3.3 s, the PDF ~3.1–3.4 s (drawing ~2.6–2.9 s,
 saving ~0.5 s); peak heap ~160 MB (from ~28 MB), RSS ~340–380 MB (from ~120 MB) in the
 Vitest worker.
+
+`renderBook` takes `onPage(done, total)`, awaited after each page: the export reports
+progress and checks for a cancel there.
+
+## Export (`exportBook`, T15b)
+
+```ts
+const pdf = createPdfClient();
+const { blob, fileName, report } = await pdf.exportBook(spec, { onProgress, signal, creationDate? });
+```
+
+- Main thread: validates the spec only to find the theme lists it uses (`bookThemeIds`),
+  loads those (`loadWordList`, one small chunk each) and sends their words with the spec.
+  The worker never fetches anything but the fonts.
+- PDF worker, all of it (`exportBookBytes`): `layoutBook` → `preflightBook` (blocking
+  issues refuse the export with their messages, code `blocked`; notes such as blank pages
+  don't) → `planJobs` → `runJob` for the puzzles (fonts download meanwhile) →
+  `renderBook` (puts easiest-first sections in order) → bytes, transferred back. One worker,
+  so no results cross between workers and one flag stops everything. The engines now join
+  the PDF worker chunk.
+- Progress: one bar, two phases: "Making puzzles 37 of 300", then "Building pages 112 of
+  228", throttled to 50 ms (each phase's first and last always sent), ending at 100% once
+  saved. The phases' shares come from per-step costs measured in Chrome (`EXPORT_COSTS`:
+  sudoku by level, word search, maze, drawing and saving per page), so a sudoku-heavy book
+  gives the puzzles more of the bar.
+- Cancel: aborting the signal rejects at once (AbortError) and terminates the worker; the
+  next export starts a fresh one. On the main-thread fallback the host gets `cancel` and
+  stops at its next pause between puzzles or pages.
+- Errors (`PdfExportError`): `blocked` (`issues`), `engine` (`puzzle`: item label, seed and
+  "Section 2 (Sudoku), puzzle 17"), `guard` and `doesnt-fit` (`puzzle` when drawing one),
+  `fonts`, `internal`. `toolError` turns each into page copy and logs the puzzle's seed.
+- File name: `bookFileName`, the title as a slug then the trim (`big-book-of-word-search-6x9.pdf`;
+  no title: `puzzle-book-…`).
+- Same spec and `creationDate`: the same bytes in the browser as in Node (checked).
+
+### Preflight report (`preflightBook`)
+
+Every number comes from the layout or `src/lib/kdp`: trim, paper and bleed; the PDF page
+size; pages (final, before rounding, added by rounding, blank, KDP's limits); margins used
+with the profile named ("KDP minimum" or "Recommended…") next to KDP's minimums; spine
+width and whether spine text is allowed; the full cover size, and the cover calculator's
+link with trim, pages and paper filled in; `validateInterior`'s result; every layout issue,
+grouped as blocking (errors) or warnings (notes); and a KDP upload checklist (upload as it
+is with the matching bleed option, same trim and paper, the cover size shown, KDP's
+previewer, a printed proof). Spine, cover and the calculator link are null while the page
+count can't be printed. Tested against layoutBook and the KDP functions over five specs.
+
+### Measured (T15b, headless Chrome, 8.5 × 11, real worker, fixed date)
+
+| Book | Pages | Puzzles | Pages and saving | Total | Peak worker JS heap |
+|---|---|---|---|---|---|
+| 300 mixed (100 word search, 120 sudoku, 80 mazes) | 228 | 2.5 s | 2.5 s | 5.0 s | 81–137 MB |
+| 500 sudoku, 25% each level, easiest first | 214 | 6.7 s | 1.9 s | 8.6 s | 82–137 MB |
+
+Node: 2.8 + 3.4 s and 7.6 + 3.1 s. Both PDFs are byte-identical to Node's (SHA-256). The
+heap was sampled every 50 ms over CDP (`Runtime.getHeapUsage`); the range is two runs, and
+the peak depends on when V8 collects. `performance.measureUserAgentSpecificMemory` needs a
+cross-origin isolated page, which the site isn't. The page's own heap stays under 6 MB.
+CDP CPU throttling doesn't apply to workers, so no phone timing was measured. Cancelling
+rejects in under 1 ms, mid-generation or mid-render, and the next export works on a fresh
+worker.

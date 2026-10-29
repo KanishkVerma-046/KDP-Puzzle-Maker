@@ -135,6 +135,28 @@ function must(result: PageDrawingResult): PageDrawing {
   return result;
 }
 
+/** The puzzle a drawing error came from: its item label ("s2-p17"), seed and shown label. */
+export interface BookPuzzleRef {
+  label: string;
+  seed: number;
+  shown: string;
+}
+
+/** Errors thrown while drawing a puzzle or solution carry its `puzzle` (bug reports need the seed). */
+export const puzzleOfError = (error: unknown): BookPuzzleRef | undefined =>
+  typeof error === 'object' && error !== null && 'puzzle' in error ? (error as { puzzle: BookPuzzleRef }).puzzle : undefined;
+
+/** Draws a slot's puzzle; an error keeps its class and gains the puzzle it came from. */
+function withPuzzle(slot: BookSlot, puzzles: PuzzleItem[][], draw: (item: PuzzleItem) => void): void {
+  const item = puzzles[slot.section]![slot.index]!;
+  try {
+    draw(item);
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && !('puzzle' in error)) Object.assign(error, { puzzle: { label: item.label, seed: item.seed, shown: slot.label } });
+    throw error;
+  }
+}
+
 /** One page of the book: whatever its kind draws, then its page number. */
 function drawPage(page: PdfPage, layout: BookLayout, p: BookPage, puzzles: PuzzleItem[][], year: number): void {
   const { spec } = layout;
@@ -155,11 +177,11 @@ function drawPage(page: PdfPage, layout: BookLayout, p: BookPage, puzzles: Puzzl
       break;
     }
     case 'puzzles':
-      for (const slot of p.slots) drawPuzzle(page, spec, slot, puzzles[slot.section]![slot.index]!);
+      for (const slot of p.slots) withPuzzle(slot, puzzles, (item) => drawPuzzle(page, spec, slot, item));
       break;
     case 'solutions':
       if (p.heading) page.text(p.heading.text, { x: p.heading.x, y: p.heading.baseline, font: p.heading.font, size: p.heading.size });
-      for (const slot of p.slots) drawSolution(page, spec, slot, puzzles[slot.section]![slot.index]!);
+      for (const slot of p.slots) withPuzzle(slot, puzzles, (item) => drawSolution(page, spec, slot, item));
       break;
     case 'blank':
       if (spec.blankPageStyle === 'notes') drawPageDrawing(page, layoutNotesPage(p.body, spec.largePrint));
@@ -170,21 +192,24 @@ function drawPage(page: PdfPage, layout: BookLayout, p: BookPage, puzzles: Puzzl
 }
 
 /**
- * Draws every page of the book into `doc`, in order, and returns them. Refuses a layout
- * with errors (they stop the PDF); throws if a puzzle is missing or doesn't fit.
+ * Draws the book's pages into `doc` one at a time, in order, yielding each. Refuses a
+ * layout with errors (they stop the PDF); throws if a puzzle is missing or doesn't fit.
  * `year` fills the copyright page's {year}.
  */
-export function drawBook(doc: PdfDocument, layout: BookLayout, results: BookResults, { year }: { year: number }): PdfPage[] {
+function* drawPages(doc: PdfDocument, layout: BookLayout, results: BookResults, { year }: { year: number }): Generator<PdfPage> {
   const error = layout.issues.find((i) => i.severity === 'error');
   if (error) throw new Error(`This book can’t be made yet: ${error.message}`);
   const puzzles = placePuzzles(layout.spec, results);
   const size = { trim: getTrim(layout.spec.trim), bleed: layout.spec.bleed };
-  return layout.pages.map((p) => {
+  for (const p of layout.pages) {
     const page = addPage(doc, size);
     drawPage(page, layout, p, puzzles, year);
-    return page;
-  });
+    yield page;
+  }
 }
+
+/** Draws every page of the book into `doc`, in order, and returns them (see drawPages). */
+export const drawBook = (doc: PdfDocument, layout: BookLayout, results: BookResults, options: { year: number }): PdfPage[] => [...drawPages(doc, layout, results, options)];
 
 export interface RenderBookOptions {
   /** The PDF fonts' bytes; at least bookFonts(spec). */
@@ -193,6 +218,11 @@ export interface RenderBookOptions {
   creationDate?: Date;
   /** Record each page's drawn elements (tests). */
   record?: boolean;
+  /**
+   * Called after each page is drawn, with the pages done and the total; awaited, so it can
+   * yield to the event loop, and a throw (a cancel) stops the book there.
+   */
+  onPage?: (done: number, total: number) => void | Promise<void>;
 }
 
 /** Makes the document: title and author metadata, the book's fonts embedded (subset) once. */
@@ -211,6 +241,8 @@ export async function createBookDocument(layout: BookLayout, { fonts, creationDa
 export async function renderBook(layout: BookLayout, results: BookResults, options: RenderBookOptions): Promise<Uint8Array> {
   const creationDate = options.creationDate ?? new Date();
   const doc = await createBookDocument(layout, { ...options, creationDate });
-  drawBook(doc, layout, results, { year: creationDate.getUTCFullYear() });
+  const total = layout.pages.length;
+  let done = 0;
+  for (const _ of drawPages(doc, layout, results, { year: creationDate.getUTCFullYear() })) await options.onPage?.(++done, total);
   return doc.save();
 }

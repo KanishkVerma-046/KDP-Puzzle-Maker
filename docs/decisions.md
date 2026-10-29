@@ -860,3 +860,27 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     fixed maze size with the largest fitting size named, and `planJobs(layout)`; T15's
     "Solutions" heading on the first page only, the credit with the host (no https://) and
     the worked example left out on small large-print trims.
+- Book export (T15b), docs/book.md "Export":
+  - The whole export runs in the PDF worker (`src/lib/workers/book-export.ts`): layout,
+    preflight, plan, puzzles (runJob), drawing, saving. No results cross between workers
+    and one place cancels. It lives in `src/lib/workers`, not `src/lib/book`, because
+    `src/lib/book` is page code and may not reach the engines. The engines join the PDF
+    worker chunk: +80 KB raw, +28 KB gzipped (551 KB). The puzzle worker stays for the makers.
+  - Word lists: the page loads only the theme lists the spec uses and sends their words
+    (`loadWordList` gives title and words; same chunks as `loadWordListWords`). A theme
+    that doesn't exist is left out and the layout's `word-list-missing` blocks the export.
+  - Progress: one bar, phases weighted by costs measured in Chrome (sudoku by level, word
+    search, maze, drawing and saving per page), so the bar moves at a steady pace for a
+    mixed or sudoku-only book. Saving is the end of the pages phase (no third message).
+  - Cancel: abort terminates the worker, and the next export starts a fresh one (status
+    back to idle). The host's own `cancel` (checked between puzzles and pages) covers the
+    main-thread fallback. Printables keep their old abort (no terminate; they're fast).
+  - Errors carry the failing puzzle: `puzzle { label, seed, shown }`; drawing errors keep
+    their class and gain it in `renderBook`. `toolError` names it and logs its own seed.
+  - File name: title slug plus trim id (`8.5x11` keeps its dot).
+  - PDF protocol version 2 (new requests and events); the page and worker ship together.
+  - Memory: peak worker JS heap 81–137 MB for both the 300-puzzle and the 500-sudoku book
+    (two runs each, CDP sampling); the page stays under 6 MB. The 500-puzzle book is no
+    worse than the 300 one, so no new limit or warning is proposed from these numbers.
+    Not measured: a real phone (CDP throttling skips workers); worth a device check in T16.
+

@@ -253,6 +253,12 @@ function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): PuzzleCon
   return [{}];
 }
 
+/** The page count margins are worked out for: the book's, or the nearest KDP gutter band's end outside KDP's range. */
+export function marginPageCount(pageCount: number): number {
+  const { bands } = GUTTER_BANDS;
+  return Math.min(Math.max(pageCount, bands[0].minPages), bands.at(-1)!.maxPages);
+}
+
 /** Ink and paper, page count and gutter, without the plan's own KDP issues repeated. */
 const PLAN_CODES = new Set<string>(['page-count-too-low', 'page-count-too-high', 'ink-paper-unavailable']);
 
@@ -277,8 +283,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
 
   // 2. Margins for that count. Outside KDP's range (an issue already) the nearest gutter band
   // stands in, so the book still lays out.
-  const { bands } = GUTTER_BANDS;
-  const marginCount = Math.min(Math.max(pageCount, bands[0].minPages), bands.at(-1)!.maxPages);
+  const marginCount = marginPageCount(pageCount);
   const margins = marginsFor({ pageCount: marginCount, bleed: spec.bleed, profile: spec.margins });
   const pageSize = interiorPageSize(trim, { bleed: spec.bleed });
   for (const issue of validateInterior({ trim, pageCount, paper: spec.paper, bleed: spec.bleed, pageSize, margins }).issues) {

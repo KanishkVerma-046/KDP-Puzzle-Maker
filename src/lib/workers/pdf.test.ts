@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generateWordSearch } from '@lib/puzzles';
 import { inspectPdf, loadFontBytes } from '../pdf/__tests__/harness';
-import { createPdfClient, PdfExportError, type PdfWorkerLike } from './pdf-client';
+import { FakePdfWorker } from './__tests__/fake-pdf-worker';
+import { createPdfClient, PdfExportError } from './pdf-client';
 import { PDF_FONT_URLS } from './pdf-fonts';
 import { createPdfHost, type FontLoader } from './pdf-host';
 import { PDF_PROTOCOL_VERSION, type PdfEvent, type PrintableRequest } from './pdf-protocol';
@@ -9,33 +10,6 @@ import { PDF_PROTOCOL_VERSION, type PdfEvent, type PrintableRequest } from './pd
 const localFonts: FontLoader = async (ids) => loadFontBytes(ids);
 const result = generateWordSearch({ words: ['Cat', 'Dog', 'Horse', 'Rabbit'], size: 12, directions: ['E', 'S'], seed: 3 });
 const printable: PrintableRequest = { kind: 'wordsearch', result, pageSize: 'letter', includeAnswerPage: true, largePrint: false, title: 'Pets' };
-
-/** Runs the real host, cloning messages both ways and delivering them asynchronously. */
-class FakePdfWorker implements PdfWorkerLike {
-  terminated = false;
-  private listeners = new Map<string, ((e: { data?: unknown; message?: string }) => void)[]>();
-  private host = createPdfHost((e) => this.emit(structuredClone(e)), localFonts);
-
-  constructor() {
-    setTimeout(() => this.emit({ type: 'ready', protocolVersion: PDF_PROTOCOL_VERSION }), 0);
-  }
-  postMessage(message: unknown) {
-    const data = structuredClone(message);
-    setTimeout(() => void this.host.handle(data), 0);
-  }
-  terminate() {
-    this.terminated = true;
-  }
-  addEventListener(type: string, listener: (e: { data?: unknown; message?: string }) => void) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-  dispatch(type: string, event: { data?: unknown; message?: string }) {
-    if (!this.terminated) for (const l of this.listeners.get(type) ?? []) l(event);
-  }
-  emit(data: unknown) {
-    this.dispatch('message', { data });
-  }
-}
 
 describe('createPdfHost', () => {
   const run = async (message: unknown, loadFonts = localFonts) => {

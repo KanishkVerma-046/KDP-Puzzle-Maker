@@ -957,3 +957,38 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     files without the field; auto-fit lowers it to the largest count that fits. The
     228-page render benchmark pins 6 to keep measuring the same book. The page count
     planner's word search and sudoku rows still estimate with 6 (a separate calculator).
+
+- Roadmap (owner, 29 October 2026, from the keyword map): T16b builder and home SEO; T17
+  on-page SEO pass; T18 launch readiness (legal, About, Contact, consent hook, domain,
+  noindex switch); T19 Thanksgiving and Christmas word search; T20 printable sudoku; T21
+  large print word search; T22 printable mazes for kids; T23 KDP cover template; T24 the
+  builder's page-by-page preview (moved out of T16b). Details: `docs/backlog.md`.
+- Builder and home page SEO (T16b):
+  - `docs/seo-map.md`: one lead keyword per page, on-page rules on top. Where our slugs differ
+    from the keyword map: the builder has its own page (`/book-builder`, lead "kdp puzzle book
+    maker") and the home page keeps "create low content books for free"; the spine calculator
+    is its own page; margins are a section of `/kdp-trim-sizes`. "kdp calculator" goes to the
+    hub (`/kdp-calculators`), not the cover calculator (for the owner to confirm).
+  - `/book-builder` is live: copy in `tool-guides/book-builder.mdx` (guide 986 words, 8 FAQs,
+    reviewed: false), WebApplication, BreadcrumbList and FAQPage JSON-LD. The guide stays
+    about using the tool and leaves "how to make a puzzle book for KDP" to a planned guide.
+    The three maker guides now link to it as "KDP puzzle book maker".
+  - Home page: copy in `content/pages/home.mdx` (title, intro, 5 FAQs; a new `pages`
+    collection with the tool-guide schema) and section copy in `pages/index.astro` (660 words
+    with the FAQ). WebSite and Organization JSON-LD (no logo until the brand is chosen). The
+    builder section shows the sample book's contents page, laid out at build time, so the
+    page numbers are real. No heading uses a term the builder page leads with.
+  - Footer line on every page and a README section: "Not affiliated with or endorsed by
+    Amazon…" (`AMAZON_DISCLAIMER`, site.ts). No Amazon logo, colours or partnership wording.
+  - `npm run check:seo` (CI): one H1, title under 60 characters, description 120–160, canonical,
+    no shared titles or descriptions, the lead keyword in the title and H1 of live rows, the
+    disclaimer on every page. The seven pages T17 rewrites are in its `PENDING` list (their
+    problems are warnings); a pending page that passes fails the check, so the list shrinks.
+  - Fixed: a text line ending before an `<a>` on the next line lost its space in `.astro`
+    ("TheKDP puzzle book maker"); `{' '}` on the home page, the builder and the three makers'
+    no-JS notes.
+  - Measured (preview build): axe 0 violations on `/` and `/book-builder` at 375 and 1280px,
+    light and dark, and while exporting (one Cancel). Lighthouse: home 100/100/100 at both
+    widths; builder desktop 100/100/100; builder mobile performance 93–99 over seven runs
+    (median 95; the low ones are cold first runs, LCP the intro paragraph), accessibility and
+    best practices 100. SEO 66 everywhere, only for the pre-launch noindex.

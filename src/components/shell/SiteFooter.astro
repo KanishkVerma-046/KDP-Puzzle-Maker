@@ -1,7 +1,7 @@
 ---
 import GridMark from '@components/shell/GridMark.astro';
 import { footerNav, isLive, mainNav, puzzleMakers } from '@config/nav';
-import { site } from '@config/site';
+import { AMAZON_DISCLAIMER, site } from '@config/site';
 
 // Only built pages; a group with none left is dropped.
 const groups = [
@@ -44,10 +44,13 @@ const year = new Date().getFullYear();
     }
   </div>
   <div class="border-t border-border">
-    <p class="page-gutter py-6 text-body-sm text-mute">
-      © {year} {site.name}. The app is{' '}
-      <a href={`${site.repoUrl}/blob/master/LICENSE`} class="underline hover:text-ink">AGPL-3.0</a>,
-      the puzzle engines are MIT, and the guides and word lists are CC BY 4.0.
-    </p>
+    <div class="page-gutter flex flex-col gap-2 py-6 text-body-sm text-mute">
+      <p>
+        © {year} {site.name}. The app is{' '}
+        <a href={`${site.repoUrl}/blob/master/LICENSE`} class="underline hover:text-ink">AGPL-3.0</a>,
+        the puzzle engines are MIT, and the guides and word lists are CC BY 4.0.
+      </p>
+      <p>{AMAZON_DISCLAIMER}</p>
+    </div>
   </div>
 </footer>

@@ -4,7 +4,8 @@ A free, open-source website that builds print-ready puzzle book interiors (word 
 sudoku, mazes) for Amazon KDP. No accounts, no paywall, no AI: every puzzle comes from a
 seeded algorithm and is generated in your browser.
 
-> **Status:** early development. Nothing is usable yet.
+> **Status:** pre-launch. The puzzle makers, the book builder and the KDP calculators work;
+> the site stays out of search results until launch.
 
 ## The puzzles you generate are yours
 
@@ -63,3 +64,8 @@ Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublish
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Trademarks
+
+Not affiliated with or endorsed by Amazon. Kindle Direct Publishing and KDP are trademarks of
+Amazon.com, Inc. or its affiliates.

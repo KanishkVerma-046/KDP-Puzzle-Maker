@@ -36,3 +36,7 @@ export const site: SiteConfig = {
   // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
   author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://kdp-puzzle-maker.pages.dev' },
 };
+
+/** In the footer of every page and in the README: the site has no tie to Amazon. */
+export const AMAZON_DISCLAIMER =
+  'Not affiliated with or endorsed by Amazon. Kindle Direct Publishing and KDP are trademarks of Amazon.com, Inc. or its affiliates.';

@@ -1,8 +1,23 @@
 ---
+import { getEntry } from 'astro:content';
+import FAQ from '@components/FAQ.astro';
+import RelatedTools from '@components/RelatedTools.astro';
 import Button from '@components/ui/Button';
-import BaseLayout from '@layouts/BaseLayout.astro';
-import { puzzleMakers } from '@config/nav';
+import { bookBuilder, kdpCalculators, kdpCalculatorsHub, puzzleMakers, trimSizesGuide } from '@config/nav';
 import { site } from '@config/site';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { layoutBook } from '@lib/book/layout';
+import { SAMPLE_THEMES, sampleBook } from '@lib/tools/builder';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/*
+ * The home page (T16b): lead keyword "create low content books for free" (docs/seo-map.md).
+ * Static HTML only. Title, intro and FAQ from src/content/pages/home.mdx; section copy here.
+ * Headings never use a keyword the book builder page leads with.
+ */
+const copy = await getEntry('pages', 'home');
+if (!copy) throw new Error('Missing page copy: src/content/pages/home.mdx');
+const { title, metaTitle, description, intro, faq } = copy.data;
 
 // Hero illustration: a hand-placed word search page (static, not engine output).
 const grid = [
@@ -24,56 +39,53 @@ const gridX = 30;
 const gridY = 76;
 const centre = (index: number, origin: number) => origin + index * cell + cell / 2;
 
-const facts = [
-  {
-    title: 'No cost, no account',
-    text: 'Every tool and every PDF is free. There is nothing to sign up for.',
-  },
-  {
-    title: 'Runs in your browser',
-    text: 'Puzzles and PDFs are made on your device. Nothing is uploaded.',
-  },
-  {
-    title: 'Commercial use allowed',
-    text: 'Puzzles you generate are yours, including in books you sell on Amazon.',
-  },
-  {
-    title: 'Open source',
-    text: 'The app is AGPL-3.0 and the puzzle engines are MIT. Read or fork the code.',
-  },
+// The sample book's contents, laid out at build time: the page numbers are the real ones.
+const lists = loadWordLists();
+const sample = sampleBook();
+const sampleLayout = layoutBook(sample, {
+  wordLists: Object.fromEntries(lists.filter((l) => (SAMPLE_THEMES as readonly string[]).includes(l.id)).map((l) => [l.id, l])),
+});
+const FRONT_NAMES: Partial<Record<string, string>> = {
+  title: 'Title page',
+  copyright: 'Copyright',
+  'belongs-to': 'This book belongs to',
+  'how-to-play': 'How to play',
+  solutions: 'Solutions',
+};
+const contents: { name: string; page: number }[] = [];
+for (const page of sampleLayout.pages) {
+  const name = page.kind === 'puzzles' ? sample.sections[page.section!]!.title : FRONT_NAMES[page.kind];
+  if (name && !contents.some((entry) => entry.name === name)) contents.push({ name, page: page.number });
+}
+
+const makers = [
+  { link: puzzleMakers[0]!, name: 'Word search maker' },
+  { link: puzzleMakers[1]!, name: 'Sudoku generator' },
+  { link: puzzleMakers[2]!, name: 'Maze generator' },
 ];
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: site.name,
-  url: new URL('/', Astro.site ?? Astro.url).href,
-  description: site.description,
-};
+const home = new URL('/', Astro.site ?? Astro.url).href;
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: home, description },
+  // No logo until the brand is chosen (CLAUDE.md, pending decisions).
+  { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: home, sameAs: [site.repoUrl] },
+];
 
 const textLink =
   'inline-flex min-h-touch items-center text-label-sm text-ink underline decoration-border underline-offset-4 transition-colors duration-(--duration-fast) ease-out hover:decoration-ink';
+const proseLink = 'text-link underline underline-offset-2';
 ---
 
-<BaseLayout
-  title="Free puzzle book maker for KDP"
-  description={site.description}
-  jsonLd={jsonLd}
->
+<BaseLayout title={metaTitle} description={description} jsonLd={jsonLd}>
   <section class="overflow-hidden border-b border-border" aria-labelledby="hero-title">
     <div
       class="page-gutter grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:py-32"
     >
       <div class="max-w-xl">
-        <h1 id="hero-title" class="text-display-xl text-ink">
-          Free, open-source puzzle book maker for KDP
-        </h1>
-        <p class="mt-6 max-w-lg text-body-lg text-body">
-          Make print-ready word search, sudoku and maze interiors, laid out to Amazon KDP’s
-          trim, margin and bleed rules. It all runs in your browser.
-        </p>
+        <h1 id="hero-title" class="text-display-xl text-ink">{title}</h1>
+        <p class="mt-6 max-w-lg text-body-lg text-body">{intro}</p>
         <div class="mt-10 flex flex-col gap-3 sm:flex-row">
-          <Button href="/book-builder" size="lg">Build a puzzle book</Button>
+          <Button href={bookBuilder.href} size="lg">Build a puzzle book</Button>
           <Button href={puzzleMakers[0]!.href} variant="secondary" size="lg">Make a single puzzle</Button>
         </div>
       </div>
@@ -150,102 +162,132 @@ const textLink =
     </div>
   </section>
 
-  <section class="page-gutter py-20 sm:py-24" aria-labelledby="tools-title">
-    <h2 id="tools-title" class="max-w-2xl text-heading-lg text-ink">
-      Start with one puzzle or a whole book
-    </h2>
-    <ul class="mt-10 grid gap-4 md:grid-cols-3">
-      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
-        <svg viewBox="0 0 216 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="1.25">
-            <rect x="0.5" y="0.5" width="64" height="64" rx="3"></rect>
-            <rect x="76.5" y="0.5" width="64" height="64" rx="3"></rect>
-            <path d="M77 22h64M77 43h64M98 1v64M119 1v64" class="opacity-40"></path>
-            <path
-              d="M168.5 0.5h48v64M200.5 64.5h-48v-64M168.5 0.5v32h16M184.5 16.5h32M184.5 16.5v32M152.5 48.5h32M200.5 32.5v32"
-              stroke-linecap="square"></path>
-          </g>
-          <g class="fill-current font-mono text-[11px]" text-anchor="middle">
-            <text x="13" y="20">W</text><text x="33" y="20">O</text><text x="53" y="20">R</text>
-            <text x="13" y="38">A</text><text x="33" y="38">D</text><text x="53" y="38">S</text>
-            <text x="13" y="56">E</text><text x="33" y="56">K</text><text x="53" y="56">T</text>
-            <text x="87.5" y="16">5</text><text x="129.5" y="16">3</text>
-            <text x="108.5" y="37">7</text><text x="87.5" y="58">1</text>
-            <text x="129.5" y="58">9</text>
-          </g>
-        </svg>
-        <h3 class="mt-6 text-heading-md">Puzzle makers</h3>
-        <p class="mt-2 text-body-md text-body">
-          Make one word search, sudoku or maze, then print it or save it as a PDF.
+  <section class="page-gutter py-20 sm:py-24" aria-labelledby="builder-title">
+    <div class="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+      <div class="max-w-reading">
+        <h2 id="builder-title" class="text-heading-lg text-ink">A whole book, ready to upload</h2>
+        <p class="mt-4 text-body-lg text-body">
+          Low content books are mostly a repeated layout for the reader to fill in, and puzzle
+          books are among the easiest to make well. The{' '}
+          <a href={bookBuilder.href} class={proseLink}>KDP puzzle book maker</a> turns a few
+          choices into the complete interior: front matter, sections of word searches, sudoku
+          and mazes, and the solutions at the back, as one print-ready PDF.
         </p>
-        <ul class="mt-auto flex flex-wrap gap-x-5 pt-4">
+        <p class="mt-4 text-body-lg text-body">
+          It checks the page count, margins and spine width against KDP’s rules for your trim
+          size and paper as you go, and gives you the cover size to design to. Large print is
+          one switch.
+        </p>
+        <p class="mt-6">
+          <Button href={bookBuilder.href} variant="secondary">Open the book builder</Button>
+        </p>
+      </div>
+
+      <figure class="rounded-lg border border-border bg-surface p-6 sm:p-8">
+        <figcaption class="text-body-md text-mute">
+          Contents of the sample book: {sample.title}, {sample.sections.reduce((n, s) => n + s.count, 0)} puzzles
+        </figcaption>
+        <ol class="mt-5 flex flex-col">
           {
-            puzzleMakers.map((link) => (
-              <li>
-                <a href={link.href} class={textLink}>
-                  {link.label}
-                </a>
+            contents.map((entry) => (
+              <li class="flex items-baseline gap-3 border-t border-border-soft py-2.5 text-body-lg text-ink first:border-t-0">
+                <span>{entry.name}</span>
+                <span class="min-w-6 flex-1 -translate-y-1 border-b-2 border-dotted border-mute opacity-40" aria-hidden="true" />
+                <span class="text-body tabular-nums">
+                  <span class="sr-only">page </span>
+                  {entry.page}
+                </span>
               </li>
             ))
           }
-        </ul>
-      </li>
-
-      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
-        <svg viewBox="0 0 160 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="1.25">
-            <path d="M80 6c-16-6-48-6-76 0v62c28-6 60-6 76 0 16-6 48-6 76 0V6c-28-6-60-6-76 0Zm0 0v62"
-            ></path>
-            <path d="M18 18h48v36H18zM94 18h48v36H94z" class="opacity-40"></path>
-            <path d="M34 18v36M50 18v36M18 30h48M18 42h48M110 18v36M126 18v36M94 30h48M94 42h48"
-              class="opacity-25"></path>
-          </g>
-        </svg>
-        <h3 class="mt-6 text-heading-md">Book builder</h3>
-        <p class="mt-2 text-body-md text-body">
-          Pick a trim size, puzzle type, difficulty and count. Get one KDP-ready interior PDF,
-          solutions included.
-        </p>
-        <p class="mt-auto pt-4">
-          <a href="/book-builder" class={textLink}>Open the book builder</a>
-        </p>
-      </li>
-
-      <li class="flex flex-col rounded-md border border-border bg-surface p-6">
-        <svg viewBox="0 0 176 72" class="h-[72px] w-auto self-start text-ink" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="1.25">
-            <path d="M0.5 4.5h175v52H0.5zM80 4.5v52M96 4.5v52"></path>
-            <path d="M80 66h16M80 62v8M96 62v8" class="opacity-60"></path>
-          </g>
-          <g class="font-sans text-[10px]" text-anchor="middle">
-            <text x="40" y="34" class="fill-mute">Back</text>
-            <text x="136" y="34" class="fill-mute">Front</text>
-          </g>
-        </svg>
-        <h3 class="mt-6 text-heading-md">KDP calculators</h3>
-        <p class="mt-2 text-body-md text-body">
-          Spine width, full cover size and interior margins for every KDP paperback trim size.
-        </p>
-        <p class="mt-auto pt-4">
-          <a href="/kdp-calculators" class={textLink}>Open the calculators</a>
-        </p>
-      </li>
-    </ul>
+        </ol>
+      </figure>
+    </div>
   </section>
 
-  <section class="border-t border-border bg-surface" aria-labelledby="facts-title">
-    <div class="page-gutter py-16">
-      <h2 id="facts-title" class="text-heading-md">Free to use, and free to sell</h2>
-      <ul class="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+  <section class="border-t border-border" aria-labelledby="makers-title">
+    <div class="page-gutter py-20 sm:py-24">
+      <h2 id="makers-title" class="max-w-2xl text-heading-lg text-ink">Make one puzzle at a time</h2>
+      <p class="mt-4 max-w-reading text-body-lg text-body">
+        For a worksheet, a classroom handout or a quick test of a puzzle style, each maker
+        gives you one page with its answer key, sized for home printers or any KDP trim.
+      </p>
+      <ul class="mt-10 grid gap-4 md:grid-cols-3">
         {
-          facts.map((fact) => (
-            <li>
-              <p class="text-label-sm text-ink">{fact.title}</p>
-              <p class="mt-1 text-body-md text-mute">{fact.text}</p>
+          makers.map(({ link, name }, i) => (
+            <li class="flex flex-col rounded-md border border-border bg-surface p-6">
+              <svg viewBox="0 0 64 64" class="h-16 w-16 text-ink" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="1.25">
+                  <rect x="0.5" y="0.5" width="63" height="63" rx="3" />
+                  {i === 1 && <path d="M1 21.5h62M1 42.5h62M21.5 1v62M42.5 1v62" class="opacity-40" />}
+                  {i === 2 && <path d="M16.5 0.5v32h16M32.5 16.5h31M32.5 16.5v32M0.5 48.5h32M48.5 32.5v31" stroke-linecap="square" />}
+                </g>
+                {i === 0 && (
+                  <g class="fill-current font-mono text-[11px]" text-anchor="middle">
+                    <text x="13" y="20">W</text><text x="32" y="20">O</text><text x="51" y="20">R</text>
+                    <text x="13" y="38">A</text><text x="32" y="38">D</text><text x="51" y="38">S</text>
+                    <text x="13" y="56">E</text><text x="32" y="56">K</text><text x="51" y="56">T</text>
+                  </g>
+                )}
+                {i === 1 && (
+                  <g class="fill-current font-mono text-[11px]" text-anchor="middle">
+                    <text x="11" y="15">5</text><text x="53" y="15">3</text>
+                    <text x="32" y="36">7</text><text x="11" y="57">1</text><text x="53" y="57">9</text>
+                  </g>
+                )}
+              </svg>
+              <h3 class="mt-6 text-heading-md">{name}</h3>
+              <p class="mt-2 text-body-md text-body">{link.description}</p>
+              <p class="mt-auto pt-4">
+                <a href={link.href} class={textLink}>
+                  Open the {name.toLowerCase()}
+                </a>
+              </p>
             </li>
           ))
         }
       </ul>
     </div>
   </section>
+
+  <section class="border-t border-border" aria-labelledby="kdp-title">
+    <div class="page-gutter py-20 sm:py-24">
+      <h2 id="kdp-title" class="max-w-2xl text-heading-lg text-ink">Get the KDP numbers right</h2>
+      <p class="mt-4 max-w-reading text-body-lg text-body">
+        Before you upload, check the spine width, the full cover size and the interior margins
+        for your trim size and page count. The <a href={trimSizesGuide.href} class={proseLink}>KDP
+        trim sizes guide</a> compares every paperback size, and the{' '}
+        <a href={kdpCalculatorsHub.href} class={proseLink}>KDP calculators</a> page has them all in one place.
+      </p>
+      <div class="mt-10">
+        <RelatedTools links={[...kdpCalculators.slice(0, 3), trimSizesGuide]} columns={2} />
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-border bg-surface" aria-label="Free to use, and free to sell">
+    <div class="page-gutter grid gap-12 py-20 md:grid-cols-2">
+      <div class="max-w-reading">
+        <h2 class="text-heading-md text-ink">Free and open source</h2>
+        <p class="mt-3 text-body-lg text-body">
+          There is no account to make and nothing to pay. Puzzles and PDFs are made in your
+          browser, so nothing you type is uploaded. The code is on{' '}
+          <a href={site.repoUrl} class={proseLink}>GitHub</a>: the app is AGPL-3.0, the puzzle
+          engines are MIT, and the guides and word lists are CC BY 4.0.
+        </p>
+      </div>
+      <div class="max-w-reading">
+        <h2 class="text-heading-md text-ink">Puzzles you make are yours</h2>
+        <p class="mt-3 text-body-lg text-body">
+          Sell them in books on Amazon KDP or anywhere else, print them for a class, or give
+          them away. Commercial use is allowed and no attribution is required. Every puzzle
+          comes from an algorithm and a seed number, not an AI model.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-gutter py-20 sm:py-24">
+    <FAQ items={faq} />
+  </div>
 </BaseLayout>

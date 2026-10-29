@@ -44,8 +44,8 @@ any use. Full plan: `docs/product-plan.md` (don't re-read).
 ## Commands
 
 `npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`,
-`npm run build`, `npm run check:links` (after a build; warns on planned routes). CI runs `npm ci`,
-check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
+`npm run build`, `npm run check:links` (after a build; warns on planned routes), `npm run check:seo`
+(after a build; `PENDING` list only shrinks). CI runs `npm ci`, check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
 
 ## Folder map
 
@@ -61,12 +61,12 @@ src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, cl
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/; shell/;
                         tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
-src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0; src/content.config.ts); book/ (JSON)
+src/content/            tool-guides/, guides/, hubs/, pages/ (MDX, CC BY 4.0; content.config.ts); book/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
-scripts/                check-links.mjs (links in dist/), gen-font-metrics.mjs (PDF metrics table)
-docs/                   product plan, kdp-rules.md, engines.md, keyword-map.html (not shipped)
+scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs (PDF metrics)
+docs/                   product plan, kdp-rules.md, engines.md, seo-map.md, backlog.md, keyword-map.html
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
 Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.
@@ -79,7 +79,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - Engines/libraries: `superpowers:test-driven-development`; bugs `systematic-debugging`; done:
   `verification-before-completion`; reviews `code-review`, `simplify`; PDFs via PyMuPDF.
 - Browser checks: puppeteer-core + axe-core + lighthouse in the scratchpad (never the project)
-  against `astro preview`, or `claude-in-chrome`. MCP: `astro-docs`. `docs/backlog.md` after launch.
+  against `astro preview`, or `claude-in-chrome`. MCP: `astro-docs`. Copy: `docs/seo-map.md`.
 
 ## Conventions
 
@@ -121,14 +121,13 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides ·
-  T10–T10b PDF writer · T11–T13 makers · T14 book engine · T15 renderer · T15b export,
-  preflight · T16 book builder editor
-- [ ] **T16b ← current** Page-by-page preview, the /book-builder guide, FAQ and SEO, every
-  "Coming soon" book builder link to live (`nav.ts` status), home page update.
-- [ ] T17 Legal pages, About, Contact, consent banner integration point
-- [ ] T18 Themed and preset printables (/large-print-word-search, holiday word searches, hard
-  sudoku printable): maker presets with unique guide content (plan §3, §7).
+- [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13
+  PDF writer, makers · T14–T15b book engine, renderer, export · T16–T16b builder, home, SEO map
+- [ ] **T17 ← current** On-page SEO pass on every other live page (`docs/seo-map.md`)
+- [ ] T18 Launch readiness: legal, About, Contact, consent hook, domain, noindex switch (owner)
+- [ ] T19 Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
+- [ ] T21 Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
+- [ ] T23 KDP cover template generator · T24 builder page preview · then `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -164,7 +163,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   fit checks. Multi-up sheets (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page.
   Build-time sample (`runJobNow`) is the no-JS view and first render. URL: settings + seed, never typed words.
 
-## Book builder (T16, `/book-builder`)
+## Book builder (T16, `/book-builder`; copy `tool-guides/book-builder.mdx`)
 
 - One island (`components/tools/builder`) in a static shell; first render = `sampleBook()` with
   its lists as props. Each change: `layoutBook` after 200 ms, then `autoFit` to `bookLimits`
@@ -182,18 +181,20 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Pending decisions
 
-- Owner, before AdSense: edits all tool guide copy and FAQs (word search, sudoku, maze, cover,
-  spine), the hub and `src/content/book/how-to-play.json` (reviewed: true), reviews both
-  blocklist tiers (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
+- Owner, before AdSense: edits every tool guide and FAQ (book builder too), the hub, the home page
+  (`content/pages/home.mdx`, sections in `pages/index.astro`), `content/book/how-to-play.json`
+  (reviewed: true); reviews both `wordsearch/blocklist.ts` tiers; writes 50–100 word lists (plan §9).
+- Owner: should the page count planner use 4 solutions a page too (it uses 6)? Is it OK for the
+  hub, not the cover calculator, to lead with "kdp calculator" (`docs/seo-map.md`)?
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
-- Owner, after T16b, on the deployed preview: the 500-puzzle book on a real phone. Note device,
-  browser, seconds for "Making puzzles" and "Building pages", finished or crashed (tab reload).
+- Owner, on the deployed preview: the 500-puzzle book on a real phone (device, browser, seconds
+  for "Making puzzles" and "Building pages", finished or crashed). Needs a deploy of T16b.
 
 ## Gotchas
 
 - Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are
   excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
-- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (re-sync: its script with
-  `--accept-docs-license`). `nvm use` (nvm-windows) is global.
+- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (re-sync: `--accept-docs-license`).
+  `nvm use` (nvm-windows) is global. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.

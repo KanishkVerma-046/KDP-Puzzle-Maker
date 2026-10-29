@@ -14,22 +14,24 @@ import { fillKdpValues, nbspUnits } from '@lib/kdp';
  */
 const text = z.string().min(1).transform((value) => nbspUnits(fillKdpValues(value)));
 
+const toolGuideSchema = z.object({
+  /** The H1. */
+  title: text,
+  /** The <title>, before the site name. */
+  metaTitle: text,
+  /** Meta description: aim for 150–160 characters. */
+  description: text.pipe(z.string().max(160)),
+  /** One or two sentences under the H1 (plain text). */
+  intro: text,
+  /** Answers are trusted HTML (links, lists); also used for FAQPage JSON-LD. */
+  faq: z.array(z.object({ question: text, answer: text })).min(1),
+  /** True once the owner has edited the copy (needed before applying for AdSense). */
+  reviewed: z.boolean(),
+});
+
 const toolGuides = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/tool-guides' }),
-  schema: z.object({
-    /** The H1. */
-    title: text,
-    /** The <title>, before the site name. */
-    metaTitle: text,
-    /** Meta description: aim for 150–160 characters. */
-    description: text.pipe(z.string().max(160)),
-    /** One or two sentences under the H1 (plain text). */
-    intro: text,
-    /** Answers are trusted HTML (links, lists); also used for FAQPage JSON-LD. */
-    faq: z.array(z.object({ question: text, answer: text })).min(1),
-    /** True once the owner has edited the copy (needed before applying for AdSense). */
-    reviewed: z.boolean(),
-  }),
+  schema: toolGuideSchema,
 });
 
 /*
@@ -81,4 +83,13 @@ const hubs = defineCollection({
   schema: guideSchema,
 });
 
-export const collections = { toolGuides, guides, hubs };
+/*
+ * Copy for pages that are neither tools nor guides (the home page, T16b): the same
+ * frontmatter as a tool guide; the page lays the body sections out itself.
+ */
+const pages = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/pages' }),
+  schema: toolGuideSchema,
+});
+
+export const collections = { toolGuides, guides, hubs, pages };

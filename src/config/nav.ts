@@ -27,7 +27,7 @@ export const puzzleMakers: NavLink[] = [
 export const bookBuilder: NavLink = {
   label: 'Book builder',
   href: '/book-builder',
-  status: 'planned',
+  status: 'live',
   description: 'A full puzzle book interior as one print-ready PDF.',
 };
 

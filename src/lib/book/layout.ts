@@ -180,8 +180,9 @@ export interface PuzzleContent {
 
 /**
  * The fit check of a puzzle in its slot, as T15 draws it: the label (and a word search's
- * theme, a sudoku's or maze's level) heads it; several to a page are compact. Before the
- * puzzles exist, a word search is checked with the longest words it could get.
+ * theme, a sudoku's or maze's level) heads it; several to a page are compact, each centred
+ * in its slot with its label. Before the puzzles exist, a word search is checked with the
+ * longest words it could get.
  */
 export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleContent = {}) {
   const section = spec.sections[slot.section]!;
@@ -192,7 +193,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
       return fitWordSearch(
         slot.box,
         { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [] },
-        { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle },
+        { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle, compact },
       );
     case 'sudoku':
       return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
@@ -214,7 +215,12 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
 /** A solution thumbnail's options in its slot: the fit check's, and the renderer's. */
 export function solutionSlotOptions(spec: BookSpec, slot: BookSlot) {
   const section = spec.sections[slot.section]!;
-  return { label: slot.label, largePrint: spec.largePrint, ...(section.type === 'wordsearch' && { answerStyle: section.answerStyle }) };
+  return {
+    label: slot.label,
+    largePrint: spec.largePrint,
+    largePrintAnswers: spec.largePrintAnswers,
+    ...(section.type === 'wordsearch' && { answerStyle: section.answerStyle }),
+  };
 }
 
 /** The fit check of a solution thumbnail in its slot. */
@@ -329,7 +335,13 @@ function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'l
         area = solutions.area;
       }
       const cells = block.kind === 'puzzles' ? puzzleCells(block.type, area, block.perPage, spec.largePrint) : thumbnailBoxes(area, block.perPage, { largePrint: spec.largePrint });
-      page.slots = cells.slice(0, items).map((box, k) => slot(spec, block.section, i * block.perPage + k, box, lists));
+      let used = cells.slice(0, items);
+      if (block.kind === 'puzzles' && items < block.perPage) {
+        // A section's last page with rows left empty: the rows it uses are centred on the page.
+        const dy = (Math.min(...used.map((c) => c.y)) - area.y) / 2;
+        used = used.map((c) => ({ ...c, y: c.y - dy }));
+      }
+      page.slots = used.map((box, k) => slot(spec, block.section, i * block.perPage + k, box, lists));
     }
     return page;
   });

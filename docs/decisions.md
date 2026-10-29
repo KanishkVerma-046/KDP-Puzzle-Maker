@@ -833,3 +833,30 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - Found, for the owner: large-print word search solutions never fit at 4 or more a page
     (16 pt letters make a 12 × 12 thumbnail ~4.4 in wide; 8.5 × 11 gives each of 4 cells
     ~3.4 in). A large-print book with word searches must turn solutions off today.
+- Fixes after T15 (before T15b):
+  - Vertical centring: a compact puzzle (several to a page: maker sheets and the book's 2-
+    and 4-up pages) centres its label and puzzle together in its cell. Word search gained
+    `compact` for this (heading kept at full size). Mazes centre the room both marker bands
+    reserve, not their ink, so the exit side never moves a maze and a row lines up. A
+    section's last puzzle page with empty rows centres the rows it uses. One-a-page puzzles
+    keep the heading at the top with the puzzle centred below (T10 review). Solutions stay
+    top-aligned. `centreSheet` is gone: on a full sheet, centring each puzzle in its cell
+    gives the same positions (sudoku identical; maze sheets now centre the reserved room,
+    not the ink). Previews follow, since they draw the same fit layouts.
+  - The two-column maze grid stays: a maze's square is min(width ÷ cols, height ÷ rows). On
+    large-print 8.5 × 11 at 2 a page a 6 × 8 kids' maze gets a 258 × 692 pt cell and is
+    width-bound (42 pt squares, 3.5 × 4.67 in); one column of two rows (540 × 334 pt cells)
+    can't hold it at 0.4 in (0.34 in squares). So centring is the fix, not a new grid.
+  - Large-print answers (T15): `largePrintAnswers: 'compact' | 'full'` (default 'compact').
+    Compact lets answer thumbnails' grid letters and digits go down to 12 pt
+    (`LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT`), a documented exception to our 16 pt rule;
+    labels, headings and puzzle pages stay at 16 pt and up. Full keeps 16 pt and offers only
+    what fits (8.5 × 11: a 12 × 12 word search 1 a page, 10 × 10 two). Solutions per page
+    now run 1 to 9 (was 4 to 9) for every book; T16 offers only what the fit check allows.
+    Large-print word search books can have solutions again (13 × 13 fits 4 a page on
+    8.5 × 11). The harness takes the thumbnails' grids (`compactAnswers`) and allows 12 pt
+    only inside them. Answers the T15 owner question.
+  - Already logged above, as asked to check: T14's no page heading on 2- and 4-up pages,
+    fixed maze size with the largest fitting size named, and `planJobs(layout)`; T15's
+    "Solutions" heading on the first page only, the credit with the host (no https://) and
+    the worked example left out on small large-print trims.

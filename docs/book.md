@@ -25,7 +25,7 @@ against the layout (see "Rendering").
 
 - `sections`: puzzle sections in book order. Each has a puzzle type (`wordsearch`, `sudoku`,
   `maze`), a puzzle count (whole, ≥ 1), puzzles per page (1, 2 or 4) and solutions per page
-  (4–9). Mixed books are normal: 50 word searches, 50 sudoku and 20 mazes.
+  (1–9). Mixed books are normal: 50 word searches, 50 sudoku and 20 mazes.
 - `frontMatter`: `title`, `copyright`, `belongsTo` ("This book belongs to") and `howToPlay`
   (one page per puzzle type used).
 - `startOnRight`: each puzzle section, and the solutions section, starts on a right-hand page.
@@ -84,10 +84,11 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `bleed` | false | |
 | `margins` | `recommended` | `minimum`, `recommended` (docs/kdp-rules.md) |
 | `largePrint` | false | Atkinson, every text item at 16 pt or more |
+| `largePrintAnswers` | `compact` | large print only: `compact` answer thumbnails may set letters and digits down to 12 pt; `full` keeps 16 pt, so fewer fit a page |
 | `pageNumbers` | `{ show: true, position: 'outside' }` | position `outside` or `centre` |
 | `frontMatter` | all on | `title`, `copyright`, `belongsTo`, `howToPlay` |
 | `numbering` | `global` | `global` ("Puzzle 37") or `per-section` ("Sudoku 12") |
-| `solutions` | `{ include: true, perPage: 6 }` | 4 to 9 per page |
+| `solutions` | `{ include: true, perPage: 6 }` | 1 to 9 per page |
 | `startOnRight` | true | |
 | `frontMatterNumbers` | false | copyright, belongs-to and how-to-play pages show their numbers |
 | `copyrightCredit` | false | "Puzzles created with <site> (<host>)" on the copyright page |
@@ -165,6 +166,12 @@ page count:
 7. Every puzzle and solution is fit-checked in its real slot with `fitPuzzleSlot` and
    `fitSolutionSlot`, the layouts the renderer draws. Before generation a word search is checked
    with the longest words it could get, and an easiest-first sudoku with each level of its mix.
+
+Puzzle placement: a one-a-page puzzle keeps its heading at the top of the body with the
+puzzle centred below it. On 2- and 4-up pages each puzzle is compact: its label and
+puzzle are centred together in its slot (a maze with the room its Start and Finish bands
+reserve, so mazes in a row line up whatever their exits). A section's last page with
+empty rows centres the rows it uses in the body. Solutions stay top-aligned under their labels.
 
 Each page has `number`, `side`, `kind` (title, copyright, belongs-to, how-to-play with its
 `type`, puzzles, solutions, blank), `type` and `section` where they apply, `content`,
@@ -264,8 +271,8 @@ everything drawn inside its content box through PdfPage's guards.
   puzzle's words, level or exit side), by `renderWordSearch`, `renderSudoku` or
   `renderMaze`. The heading is the puzzle's label, so a one-a-page puzzle has the makers'
   heading ("Puzzle 1: Animals").
-- **Solutions**: `drawAnswerThumbnail` with `solutionSlotOptions` (the fit check's options),
-  under the "Solutions" heading on the first solutions page.
+- **Solutions**: `drawAnswerThumbnail` with `solutionSlotOptions` (the fit check's options,
+  `largePrintAnswers` included), under the "Solutions" heading on the first solutions page.
 - **Page numbers**: the layout's `pageNumber`, in the footer band.
 - **Title page**: title (Geist SemiBold 36 pt, down to 20 pt, up to 5 lines), subtitle
   (Regular 18 to 12 pt, 5 lines) and author (Medium 16 to 11 pt, 3 lines), centred; the
@@ -296,15 +303,17 @@ everything drawn inside its content box through PdfPage's guards.
 
 ### Tests
 
-`render.test.ts` renders six books (one type; three mixed sections with 2 and 4 per page;
+`render.test.ts` renders seven books (one type; three mixed sections with 2 and 4 per page;
 start-on-right off with per-section numbering, numbered front matter and centred numbers;
-large print with notes pages and the credit; a large-print word search; no page numbers)
+large print with notes pages and the credit; a large-print word search with compact answers
+4 a page; large print with full-size answers 2 a page; no page numbers)
 across 8.5 × 11, 8 × 10, 6 × 9 and 5 × 8, and checks: the page count and every MediaBox;
 every element inside its content box, with the gutter on the inside edge; page numbers on
 exactly the right pages, with their own number, in the footer band; every label on its
 puzzle and the same label on its solution; each slot's letters, digits or walls equal its
 label's puzzle; only the book's fonts, embedded and subset; line weights, text sizes and
-shades (16 pt in large print); `validateInterior`; byte-identical output.
+shades (16 pt in large print, 12 pt in compact answer grids); multi-up puzzles centred in
+their slots, mazes in a row aligned; `validateInterior`; byte-identical output.
 `front-matter.test.ts` covers the front matter layouts on every trim.
 
 Measured (Node, `render.benchmark.test.ts`): the 228-page, 300-puzzle mixed book on

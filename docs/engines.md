@@ -408,7 +408,13 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   puzzle content (letters, digits, walls, lines) is black. The harness enforces both.
 - Large print: Atkinson Hyperlegible only (bold headings and labels), every text item
   ≥ `LARGE_PRINT_MIN_FONT_PT` (16) except the credit line. 16 pt is our rule, not KDP's
-  (KDP only sets 7 pt).
+  (KDP only sets 7 pt). One exception: answer thumbnails with `largePrintAnswers:
+  'compact'` may set grid letters and digits down to `LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT`
+  (12); their labels stay at 16.
+- Compact (`compact: true` on `fitSudoku`, `fitMaze`, `fitWordSearch`): one of several
+  puzzles on a page. Sudoku and maze take a small "Puzzle N" label; word search keeps its
+  heading size. Label and puzzle are centred together in the box (mazes centre the room
+  both marker bands reserve, so the exit side never moves a maze and a row lines up).
 - Fit checks: `fitWordSearch(box, spec, options)`, `fitSudoku(box, options)`,
   `fitMaze(box, spec & options)`, `fitAnswerThumbnail(kind, box, spec, options)`. Each
   needs no fonts and no puzzle (`wordSearchSpec(result)` / `mazeSpec(result)` build the
@@ -471,14 +477,16 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   it into SVG, so the two can't disagree. Layouts carry `bounds` (the box they were fitted
   in; labels stay inside it) and `block` (the maze with its edge and marker bands).
 - Options: `difficultyLabel` ("Maze · Easy") and `compact` (a sheet's "Puzzle N" label at
-  the style's `label` size, 12 pt or 18 pt large print, with the maze right under it).
+  the style's `label` size, 12 pt or 18 pt large print, with the maze right under it, the
+  two centred in the box).
 - Thumbnails: no markers, cells ≥ 0.05 in, walls ≤ 1.5 pt, path ≤ 3 pt. Nine 20 × 26
   mazes fit a 5 × 8 page; 40 × 52 doesn't.
 
 ### Answer thumbnails (`thumbnail.ts`)
 
-`drawAnswerThumbnail(kind, page, box, result, { label, largePrint? })` for T15's solutions
-pages; `thumbnailBoxes(box, count, { largePrint? })` splits a content box into equal cells
+`drawAnswerThumbnail(kind, page, box, result, { label, largePrint?, largePrintAnswers? })`
+for T15's solutions pages (`largePrintAnswers`: 'full' by default, 16 pt letters and
+digits; 'compact' allows 12 pt, the book's default); `thumbnailBoxes(box, count, { largePrint? })` splits a content box into equal cells
 in reading order (9 pt gaps, 18 large print), choosing up to 3 columns for the largest
 square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 × 3).
 
@@ -502,8 +510,8 @@ and the book builder's 2- and 4-up puzzle pages use for the whole body (docs/boo
   (`SHEET_COUNTS`). One puzzle is the kind's ordinary page with its full-size answer page.
   Several: `sheetCells` lays out the page heading (title · difficulty) of both pages and
   splits the room below the lower one into `thumbnailBoxes` cells (gap 18 pt, 24 large
-  print); each kind lays a puzzle out per cell under a "Puzzle N" label, and
-  `centreSheet` centres the block below the heading. The answer page mirrors the puzzle
+  print); each kind lays a puzzle out per cell (compact: centred in its cell with its
+  "Puzzle N" label), so the block is centred below the heading. The answer page mirrors the puzzle
   page: the same cells and layouts (labels included), drawn in answer mode. Answer
   thumbnails stay for the book's solutions section.
 - Maze sheets (`maze-sheet.ts`, `fitMazeSheet` / `drawMazeSheet`): mazes of one size and
@@ -545,8 +553,9 @@ worker imports `@lib/pdf`. fontkit lives in `fontkit.ts` (only `document.ts` imp
 
 `loadFontBytes(ids?)`; `inspectPdf(bytes)` (pages and MediaBox, metadata, fonts with
 FontFile2, subset tag, ToUnicode); `pdfProblems(pdf, pageSizes)`; `elementProblems(elements,
-box, { largePrint? })`: outside the box, line < 0.75 pt, text < 7 pt (16 pt in large print,
-credit excepted), shade not allowed, an answer mark not in ANSWER_SHADE, non-answer text
+box, { largePrint?, compactAnswers? })`: outside the box, line < 0.75 pt, text < 7 pt (16 pt
+in large print, credit excepted; 12 pt inside the `compactAnswers` boxes, the thumbnails'
+grids with compact large-print answers), shade not allowed, an answer mark not in ANSWER_SHADE, non-answer text
 not black. Matrices: `wordsearch.matrix.test.ts` (48 pages) and `puzzles.matrix.test.ts`
 (54 seeds per type on 8.5 × 11, 8 × 10, 6 × 9, 5 × 8, Letter, A4: all difficulties and
 maze algorithms, both modes, large print on and off, a thumbnail each, fit = draw).

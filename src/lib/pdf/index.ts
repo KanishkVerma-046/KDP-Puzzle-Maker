@@ -10,11 +10,12 @@ export {
   assertLineWidth,
   assertShade,
   isAllowedShade,
+  LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
   LARGE_PRINT_MIN_FONT_PT,
   PdfGuardError,
   SHADES,
 } from './guards';
-export type { Shade } from './guards';
+export type { LargePrintAnswers, Shade } from './guards';
 export { PdfPage } from './page';
 export type {
   Box,
@@ -60,7 +61,7 @@ export type {
 } from './wordsearch';
 export { drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, renderSudoku, SUDOKU_STYLES } from './sudoku';
 export type { SudokuDrawOptions, SudokuFit, SudokuLayout, SudokuStyle } from './sudoku';
-export { centreSheet, isSheetCount, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPuzzleLabel } from './sheet';
+export { isSheetCount, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPuzzleLabel } from './sheet';
 export type { SheetCells, SheetCellsOptions, SheetCount } from './sheet';
 export { drawSudokuSheet, fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
 export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';

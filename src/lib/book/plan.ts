@@ -26,8 +26,8 @@ export const BOOK_PLAN_LIMITS = { sections: 6, puzzlesPerSection: 500 } as const
 export const BLANK_PAGES_NOTE =
   'KDP can reject a book with too many blank pages and doesn’t say how many is too many, so keep them to the ones your layout needs.';
 export type PuzzlesPerPage = (typeof PUZZLES_PER_PAGE)[number];
-/** Solutions per page, inclusive. */
-export const SOLUTIONS_PER_PAGE = { min: 4, max: 9 } as const;
+/** Solutions per page, inclusive (1 to 3 for large-print answers at full size). */
+export const SOLUTIONS_PER_PAGE = { min: 1, max: 9 } as const;
 
 export interface PlanSection {
   type: PuzzleKind;

@@ -1,8 +1,8 @@
 import { withUnit } from '@lib/kdp';
 import type { WordSearchResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE } from './guards';
-import { centredBaseline, doesntFit, layoutHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
+import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
+import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PathCommand, PdfPage, Point } from './page';
 import { capsulePath } from './shapes';
 import { measureText } from './text';
@@ -96,7 +96,22 @@ export const WORD_SEARCH_STYLES = {
     frameWidth: 1,
     answerWidth: 1.25,
   },
+  /** Large print with compact answers: letters may go down to 12 pt; the label stays at 16. */
+  thumbnailLargePrintCompact: {
+    ...LARGE_PRINT,
+    heading: { size: 16, minSize: 16 },
+    minLetterSize: LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
+    maxCell: 40,
+    frameWidth: 1,
+    answerWidth: 1.25,
+  },
 } as const satisfies Record<string, WordSearchStyle>;
+
+/** The answer thumbnail style for these options. */
+export function wordSearchThumbnailStyle({ largePrint = false, largePrintAnswers = 'full' }: Pick<ThumbnailOptions, 'largePrint' | 'largePrintAnswers'>): WordSearchStyle {
+  if (!largePrint) return WORD_SEARCH_STYLES.thumbnail;
+  return largePrintAnswers === 'compact' ? WORD_SEARCH_STYLES.thumbnailLargePrintCompact : WORD_SEARCH_STYLES.thumbnailLargePrint;
+}
 
 export interface WordSearchDrawOptions {
   /** 'answer': each placed word marked in grey (see `answerStyle`), its letters in semibold. */
@@ -111,6 +126,11 @@ export interface WordSearchDrawOptions {
   wordBank?: boolean;
   /** Thin lines between cells (the grid always has a frame). Default false. */
   gridLines?: boolean;
+  /**
+   * One of several puzzles on a page: the heading (at its full size) sits right above the
+   * grid, and heading, grid and word bank are centred together in the box.
+   */
+  compact?: boolean;
 }
 
 /** What a word search page needs to be laid out, known before the puzzle is generated. */
@@ -179,7 +199,13 @@ function layout(
   style: WordSearchStyle,
   box: Box,
   { rows, cols, words: unsorted }: WordSearchSpec,
-  { headingText, wordBank, largePrint, thumbnail = false }: { headingText: string | null; wordBank: boolean; largePrint: boolean; thumbnail?: boolean },
+  {
+    headingText,
+    wordBank,
+    largePrint,
+    thumbnail = false,
+    compact = false,
+  }: { headingText: string | null; wordBank: boolean; largePrint: boolean; thumbnail?: boolean; compact?: boolean },
 ): WordSearchFit {
   const frame = style.frameWidth;
   const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...style.heading });
@@ -213,8 +239,10 @@ function layout(
 
     const grid = { width: cols * cell, height: rows * cell, x: 0, y: 0 };
     const block = grid.height + frame + bankHeight;
-    // Pages centre the grid and bank in the room below the heading; thumbnails sit under their label.
-    const blockTop = thumbnail ? top : top - (top - box.y - block) / 2;
+    // Pages centre the grid and bank in the room below the heading; thumbnails sit under their
+    // label; compact puzzles move the heading down with them, centring all three in the box.
+    const dy = compact ? (top - box.y - block) / 2 : 0;
+    const blockTop = thumbnail || compact ? top - dy : top - (top - box.y - block) / 2;
     grid.x = box.x + (box.width - grid.width) / 2;
     grid.y = blockTop - frame / 2 - grid.height;
     let bankLayout: WordSearchLayout['bank'] = null;
@@ -229,7 +257,7 @@ function layout(
         lineHeight: size * 1.45,
       };
     }
-    found = { style, heading, grid, cell, letterSize: cell * style.letterRatio, bank: bankLayout };
+    found = { style, heading: lowerHeading(heading, dy), grid, cell, letterSize: cell * style.letterRatio, bank: bankLayout };
   }
 
   // The loop ends at the smallest bank size, which leaves the grid the most room.
@@ -261,19 +289,22 @@ export function fitWordSearch(box: Box, spec: WordSearchSpec, options: WordSearc
     headingText: puzzleHeading(options),
     wordBank: options.wordBank !== false,
     largePrint,
+    compact: options.compact ?? false,
   });
 }
 
 /** Fit check for an answer thumbnail: grid and label only. */
-export function fitWordSearchThumbnail(box: Box, spec: WordSearchSpec, { label, largePrint = false }: ThumbnailOptions): WordSearchFit {
-  const style = largePrint ? WORD_SEARCH_STYLES.thumbnailLargePrint : WORD_SEARCH_STYLES.thumbnail;
-  return layout(style, box, spec, { headingText: label, wordBank: false, largePrint, thumbnail: true });
+export function fitWordSearchThumbnail(box: Box, spec: WordSearchSpec, options: ThumbnailOptions): WordSearchFit {
+  const { label, largePrint = false } = options;
+  return layout(wordSearchThumbnailStyle(options), box, spec, { headingText: label, wordBank: false, largePrint, thumbnail: true });
 }
 
 export interface ThumbnailOptions {
   /** "Puzzle 12". */
   label: string;
   largePrint?: boolean;
+  /** Large print only: 'compact' lets grid letters and digits go down to 12 pt (default 'full', 16 pt). */
+  largePrintAnswers?: LargePrintAnswers;
 }
 
 export interface WordSearchThumbnailOptions extends ThumbnailOptions {

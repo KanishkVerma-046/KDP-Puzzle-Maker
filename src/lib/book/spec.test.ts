@@ -136,7 +136,7 @@ describe('validateBookSpec', () => {
     ]);
     const message = (path: string) => issues.find((i) => i.path === path)!.message;
     expect(message('trim')).toBe('“9x12” is not a KDP paperback trim size.');
-    expect(message('solutions.perPage')).toBe(`Solutions per page must be a whole number from 4 to 9.`);
+    expect(message('solutions.perPage')).toBe(`Solutions per page must be a whole number from 1 to 9.`);
     expect(message('sections[0].perPage')).toBe('Section 1 (Sudoku): puzzles per page must be 1, 2 or 4.');
     expect(message('sections[0].difficulty')).toBe('Section 1 (Sudoku): the difficulty mix must add up to 100%; it adds up to 90%.');
     expect(message('sections[1].size')).toMatch(/^Section 2 \(Maze\): the maze size must be whole numbers from 5 to 100/);

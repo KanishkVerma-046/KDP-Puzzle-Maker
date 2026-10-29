@@ -221,6 +221,23 @@ describe('slots and labels', () => {
     expect(first.slots[0]!.box).toEqual(first.body);
   });
 
+  it('centres the rows a section’s last page uses when it leaves rows empty', () => {
+    // 6 sudoku 4 a page: the last page holds 2, one row of the 2 × 2 grid.
+    const layout = layoutBook(book({ sections: [{ ...defaultSection('sudoku'), count: 22, perPage: 4 }] }), context);
+    const pages = layout.pages.filter((p) => p.kind === 'puzzles');
+    const full = pages[0]!.slots;
+    const last = pages.at(-1)!;
+    expect(last.slots).toHaveLength(2);
+    const { body } = last;
+    const above = body.y + body.height - (last.slots[0]!.box.y + last.slots[0]!.box.height);
+    const below = last.slots[0]!.box.y - body.y;
+    expect(above).toBeCloseTo(below, 6);
+    expect(above).toBeGreaterThan(0);
+    // Same cells, only moved down; a full page keeps its grid from the top to the bottom.
+    expect(last.slots.map((s) => [s.box.x, s.box.width, s.box.height])).toEqual(full.slice(0, 2).map((s) => [s.box.x, s.box.width, s.box.height]));
+    expect(Math.min(...full.map((s) => s.box.y))).toBeCloseTo(pages[0]!.body.y, 9);
+  });
+
   it('titles word searches after their theme list, in rotation', () => {
     const spec = book({ sections: [{ ...defaultSection('wordsearch'), count: 5, words: { source: 'themes', themes: ['animals', 'ocean'] } }] });
     const slots = layoutBook(spec, context).pages.filter((p) => p.kind === 'puzzles').flatMap((p) => p.slots);
@@ -264,11 +281,26 @@ describe('issues', () => {
     const spec = book({ trim: '5x8', sections: [{ ...defaultSection('wordsearch'), gridSize: 10, wordsPerPuzzle: 10 }], solutions: { include: true, perPage: 9 } });
     const issue = layoutBook(spec, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
     expect(issue).toMatchObject({ severity: 'error', section: 0, path: 'solutions.perPage' });
-    expect(issue.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5 × 8 in; choose [4-8]( to [4-8])?\.$/);
+    expect(issue.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5 × 8 in; choose [1-8]( to [1-8])?\.$/);
     expect(codes(layoutBook({ ...spec, solutions: { include: false, perPage: 9 } }, context))).not.toContain('solutions-dont-fit');
     // When no count fits, the thumbnail's own reason says what to change.
-    const none = layoutBook({ ...spec, sections: [{ ...defaultSection('wordsearch'), gridSize: 25, wordsPerPuzzle: 10 }] }, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
-    expect(none.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5 × 8 in, nor do 4\. This 25 × 25 grid doesn’t fit: /);
+    const huge = { ...spec, largePrint: true, largePrintAnswers: 'full' as const, sections: [{ ...defaultSection('wordsearch'), gridSize: 25, wordsPerPuzzle: 10 }] };
+    const none = layoutBook(huge, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
+    expect(none.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5\s×\s8\sin in large print, nor do 1\. This 25 × 25 grid doesn’t fit in large print: /);
+  });
+
+  it('large print: compact answers fit 4 word search solutions a page; full-size answers offer only what fits at 16 pt', () => {
+    const spec = book({ largePrint: true, sections: [{ ...defaultSection('wordsearch'), gridSize: 12, wordsPerPuzzle: 10 }], solutions: { include: true, perPage: 4 } });
+    expect(spec.largePrintAnswers).toBe('compact');
+    expect(codes(layoutBook(spec, context))).not.toContain('solutions-dont-fit');
+    const full = layoutBook({ ...spec, largePrintAnswers: 'full' }, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
+    expect(full.message).toMatch(/^Solutions for section 1 \(Word Search\): 4 per page don’t fit 8\.5\s×\s11\sin in large print; choose 1\.$/);
+    // A 10 × 10 grid fits two a page at 16 pt.
+    const ten = { ...spec, largePrintAnswers: 'full' as const, sections: [{ ...defaultSection('wordsearch'), gridSize: 10, wordsPerPuzzle: 8 }] };
+    expect(layoutBook(ten, context).issues.find((i) => i.code === 'solutions-dont-fit')!.message).toMatch(/choose 1 or 2\.$/);
+    // Standard print ignores the option.
+    const standard = { ...spec, largePrint: false };
+    expect(layoutBook({ ...standard, largePrintAnswers: 'full' }, context).pages).toEqual(layoutBook(standard, context).pages);
   });
 
   it('reports KDP page limits from planBook and checks the interior with validateInterior', () => {

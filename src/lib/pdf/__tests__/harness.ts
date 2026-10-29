@@ -15,6 +15,7 @@ import { INTERIOR } from '@lib/kdp';
 import {
   ANSWER_SHADE,
   isAllowedShade,
+  LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
   LARGE_PRINT_MIN_FONT_PT,
   SHADES,
   type Box,
@@ -171,7 +172,17 @@ const EPSILON = 1e-6;
 export function elementProblems(
   elements: readonly DrawnElement[],
   box: Box,
-  { largePrint = false }: { largePrint?: boolean } = {},
+  {
+    largePrint = false,
+    compactAnswers = [],
+  }: {
+    largePrint?: boolean;
+    /**
+     * Large print with `largePrintAnswers: 'compact'`: the answer thumbnails' grids. Text
+     * inside one (grid letters and digits) needs 12 pt, not 16; their labels sit outside.
+     */
+    compactAnswers?: readonly Box[];
+  } = {},
 ): string[] {
   const problems: string[] = [];
   elements.forEach((element, i) => {
@@ -185,8 +196,11 @@ export function elementProblems(
     } else if (element.kind === 'text' && element.shade !== SHADES.black) {
       problems.push(`${what} is at shade ${element.shade}, not black`);
     }
-    if (largePrint && element.kind === 'text' && element.role !== 'credit' && element.size < LARGE_PRINT_MIN_FONT_PT) {
-      problems.push(`${what} is ${element.size} pt, under ${LARGE_PRINT_MIN_FONT_PT} pt for large print`);
+    if (largePrint && element.kind === 'text' && element.role !== 'credit') {
+      const b = element.bbox;
+      const inGrid = compactAnswers.some((g) => b.x >= g.x - EPSILON && b.y >= g.y - EPSILON && b.x + b.width <= g.x + g.width + EPSILON && b.y + b.height <= g.y + g.height + EPSILON);
+      const min = inGrid ? LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT : LARGE_PRINT_MIN_FONT_PT;
+      if (element.size < min) problems.push(`${what} is ${element.size} pt, under ${min} pt for large print${inGrid ? ' answers' : ''}`);
     }
     const b = element.bbox;
     if (

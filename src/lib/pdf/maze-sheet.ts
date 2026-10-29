@@ -2,7 +2,7 @@ import type { MazeResult, MazeSide } from '@lib/puzzles';
 import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 import { fitMaze, MAZE_STYLES, mazeSpec, renderMaze, type MazeLayout, type MazeSpec } from './maze';
 import type { Box, PdfPage } from './page';
-import { centreSheet, isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
+import { isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
 
 /*
  * A maze sheet: 1, 2, 4 or 6 mazes of one size on a page (classroom and activity sheets),
@@ -38,19 +38,6 @@ export interface MazeSheetLayout {
 /** The sheet, or why it doesn't fit; either way the largest cols × rows each maze can have. */
 export type MazeSheetFit = ({ ok: true; layout: MazeSheetLayout } | DoesntFit) & { largest: { cols: number; rows: number } | null };
 
-const shift = (box: Box, dy: number): Box => ({ ...box, y: box.y - dy });
-
-/** Moves a layout down by `dy` points. */
-function lower(layout: MazeLayout, dy: number): MazeLayout {
-  return {
-    ...layout,
-    heading: layout.heading && { ...layout.heading, baseline: layout.heading.baseline - dy },
-    maze: layout.maze && shift(layout.maze, dy),
-    block: layout.block && shift(layout.block, dy),
-    bounds: shift(layout.bounds, dy),
-  };
-}
-
 /**
  * Fit check for a maze sheet page in `box`: the heading and every maze's layout, or why it
  * doesn't fit, and the largest maze per cell. Needs no fonts or mazes (pass `exitSides`
@@ -82,13 +69,13 @@ export function fitMazeSheet(
   let largest: MazeSheetFit['largest'] = null;
   for (const [i, cell] of sheet.cells.entries()) {
     // Laid out as the puzzle page ("Puzzle N" label) on both pages: the answer page mirrors it.
+    // Compact: each maze is centred in its cell, so the block is centred below the heading.
     const fit = fitMaze(cell, { ...spec, ...side(i), mode: 'puzzle', minCellSizeIn, largePrint, puzzleNumber: i + 1, compact: true });
     if (i === 0) largest = fit.largest;
     if (!fit.ok) return fit;
     puzzles.push(fit.layout);
   }
-  const placed = puzzles.every((p) => p.block) ? centreSheet(sheet.area, puzzles, (p) => p.block!.y, lower) : puzzles;
-  return { ok: true, layout: { heading: sheet.headings[mode], puzzles: placed }, largest };
+  return { ok: true, layout: { heading: sheet.headings[mode], puzzles }, largest };
 }
 
 /**

@@ -1,8 +1,8 @@
 import { withUnit } from '@lib/kdp';
 import type { SudokuResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE } from './guards';
-import { centredBaseline, doesntFit, layoutHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
+import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT } from './guards';
+import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
 import { measureText } from './text';
 import type { ThumbnailOptions } from './wordsearch';
@@ -73,6 +73,16 @@ export const SUDOKU_STYLES = {
     thinLine: 0.75,
     thickLine: 1.5,
   },
+  /** Large print with compact answers: digits may go down to 12 pt; the label stays at 16. */
+  thumbnailLargePrintCompact: {
+    ...LARGE_PRINT,
+    heading: { size: 16, minSize: 16 },
+    digitRatio: 0.7,
+    minDigitSize: LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
+    maxCell: 40,
+    thinLine: 0.75,
+    thickLine: 1.5,
+  },
 } as const satisfies Record<string, SudokuStyle>;
 
 export interface SudokuDrawOptions {
@@ -84,7 +94,7 @@ export interface SudokuDrawOptions {
   difficultyLabel?: string;
   /**
    * One of several puzzles on a page: the heading is a small label ("Puzzle 3", the
-   * style's `label` size) with the grid right under it, not centred in the room below.
+   * style's `label` size) with the grid right under it, the two centred together in the box.
    */
   compact?: boolean;
 }
@@ -108,7 +118,7 @@ function layout(
 ): SudokuFit {
   const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...(compact ? style.label : style.heading) });
   if (!head.ok) return head;
-  const { heading, top } = head;
+  const { top } = head;
   const frame = style.thickLine;
   const room = top - box.y;
   const cell = Math.min((box.width - frame) / N, (room - frame) / N, style.maxCell);
@@ -125,10 +135,12 @@ function layout(
     );
   }
   const side = N * cell;
-  // Pages centre the grid in the room below the heading; thumbnails and compact puzzles sit under their label.
-  const y = thumbnail || compact ? top - frame / 2 - side : top - (room - side) / 2 - side;
+  // Pages centre the grid in the room below the heading; thumbnails sit under their label;
+  // compact puzzles move label and grid down together, centring both in the box.
+  const dy = compact ? (room - side - frame) / 2 : 0;
+  const y = thumbnail || compact ? top - dy - frame / 2 - side : top - (room - side) / 2 - side;
   const grid = { x: box.x + (box.width - side) / 2, y, width: side, height: side };
-  return { ok: true, layout: { style, heading, grid, cell, digitSize } };
+  return { ok: true, layout: { style, heading: lowerHeading(head.heading, dy), grid, cell, digitSize } };
 }
 
 /**
@@ -141,8 +153,8 @@ export function fitSudoku(box: Box, options: SudokuDrawOptions): SudokuFit {
   return layout(largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard, box, heading, { largePrint, thumbnail: false, compact: options.compact ?? false });
 }
 
-export function fitSudokuThumbnail(box: Box, { label, largePrint = false }: ThumbnailOptions): SudokuFit {
-  const style = largePrint ? SUDOKU_STYLES.thumbnailLargePrint : SUDOKU_STYLES.thumbnail;
+export function fitSudokuThumbnail(box: Box, { label, largePrint = false, largePrintAnswers = 'full' }: ThumbnailOptions): SudokuFit {
+  const style = !largePrint ? SUDOKU_STYLES.thumbnail : largePrintAnswers === 'compact' ? SUDOKU_STYLES.thumbnailLargePrintCompact : SUDOKU_STYLES.thumbnailLargePrint;
   return layout(style, box, label, { largePrint, thumbnail: true });
 }
 

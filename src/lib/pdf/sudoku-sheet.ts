@@ -1,7 +1,7 @@
 import type { SudokuResult } from '@lib/puzzles';
 import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
-import { centreSheet, isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
+import { isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
 import { fitSudoku, renderSudoku, SUDOKU_STYLES, type SudokuLayout } from './sudoku';
 
 /*
@@ -34,15 +34,6 @@ export interface SudokuSheetLayout {
 
 export type SudokuSheetFit = { ok: true; layout: SudokuSheetLayout } | DoesntFit;
 
-/** Moves a layout down by `dy` points. */
-function lower(layout: SudokuLayout, dy: number): SudokuLayout {
-  return {
-    ...layout,
-    heading: layout.heading && { ...layout.heading, baseline: layout.heading.baseline - dy },
-    grid: { ...layout.grid, y: layout.grid.y - dy },
-  };
-}
-
 /**
  * Fit check for a sudoku sheet page in `box`: the heading and every puzzle's layout, or why
  * it doesn't fit. Needs no fonts or puzzles, so the UI can offer only counts that fit.
@@ -65,12 +56,12 @@ export function fitSudokuSheet(box: Box, { count, mode, largePrint = false, titl
   const puzzles: SudokuLayout[] = [];
   for (const [i, cell] of sheet.cells.entries()) {
     // Laid out as the puzzle page ("Puzzle N" label) on both pages: the answer page mirrors it.
+    // Compact: each puzzle is centred in its cell, so the block is centred below the heading.
     const fit = fitSudoku(cell, { mode: 'puzzle', largePrint, puzzleNumber: i + 1, compact: true });
     if (!fit.ok) return fit;
     puzzles.push(fit.layout);
   }
-  const placed = centreSheet(sheet.area, puzzles, (p) => p.grid.y - p.style.thickLine / 2, lower);
-  return { ok: true, layout: { heading: sheet.headings[mode], puzzles: placed } };
+  return { ok: true, layout: { heading: sheet.headings[mode], puzzles } };
 }
 
 /**

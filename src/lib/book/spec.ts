@@ -1,5 +1,5 @@
 import { INK_PAPERS, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
-import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
@@ -108,6 +108,11 @@ export interface BookSpec {
   bleed: boolean;
   margins: MarginProfile;
   largePrint: boolean;
+  /**
+   * Large print only: 'compact' answer thumbnails may set their letters and digits down to
+   * 12 pt (our one exception to the 16 pt rule); 'full' keeps them at 16 pt, so fewer fit a page.
+   */
+  largePrintAnswers: LargePrintAnswers;
   pageNumbers: { show: boolean; position: PageNumberPosition };
   frontMatter: FrontMatter;
   /** 'global': Puzzle 1… across the book; 'per-section': each section from 1, named after it. */
@@ -190,6 +195,7 @@ export function defaultBookSpec(): BookSpec {
     bleed: false,
     margins: 'recommended',
     largePrint: false,
+    largePrintAnswers: 'compact',
     pageNumbers: { show: true, position: 'outside' },
     frontMatter: { title: true, copyright: true, belongsTo: true, howToPlay: true },
     numbering: 'global',
@@ -460,6 +466,7 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
     bleed: r.bool(raw, 'bleed', 'bleed', d.bleed),
     margins: r.oneOf(raw, 'margins', 'margins', d.margins, ['minimum', 'recommended'] as const, 'Margins must be “minimum” or “recommended”.'),
     largePrint: r.bool(raw, 'largePrint', 'largePrint', d.largePrint),
+    largePrintAnswers: r.oneOf(raw, 'largePrintAnswers', 'largePrintAnswers', d.largePrintAnswers, ['compact', 'full'] as const, 'Large-print answers are “compact” or “full”.'),
     pageNumbers: {
       show: r.bool(pageNumbers, 'show', 'pageNumbers.show', d.pageNumbers.show),
       position: r.oneOf(pageNumbers, 'position', 'pageNumbers.position', d.pageNumbers.position, ['outside', 'centre'] as const, 'Page numbers go on the outside edge or in the centre.'),

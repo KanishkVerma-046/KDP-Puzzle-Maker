@@ -69,12 +69,3 @@ export function sheetCells(box: Box, { count, largePrint, title, label, heading,
   const cells = sheetGrid(area, { count, largePrint, labelRoom, ...(columns !== undefined && { columns }) });
   return { ok: true, headings: { puzzle: puzzle.heading, answer: answer.heading }, area, cells };
 }
-
-/**
- * Moves the block of puzzles down so it is centred in `area` (below the heading):
- * `bottom` is a layout's lowest inked point, `lower` moves one down by dy points.
- */
-export function centreSheet<L>(area: Box, puzzles: readonly L[], bottom: (layout: L) => number, lower: (layout: L, dy: number) => L): L[] {
-  const dy = (Math.min(...puzzles.map(bottom)) - area.y) / 2;
-  return puzzles.map((p) => lower(p, dy));
-}

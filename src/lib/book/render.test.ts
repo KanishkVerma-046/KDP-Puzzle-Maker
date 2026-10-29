@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { getTrim, inToPt, validateInterior } from '@lib/kdp';
 import { pageSizePt, type DrawnElement, type PdfPage } from '@lib/pdf';
-import { fitAnswerThumbnail, mazeDrawing, mazeSpec, type Box, type MazeLayout } from '@lib/pdf/fit';
+import { fitAnswerThumbnail, mazeDrawing, mazeSpec, type Box, type MazeLayout, type SudokuLayout, type WordSearchLayout } from '@lib/pdf/fit';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import type { PuzzleItem } from '@lib/workers';
 import { runJobNow } from '@lib/workers/run-now';
 import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
 import { planJobs } from './jobs';
-import { fitPuzzleSlot, layoutBook, solutionSlotOptions, type BookLayout, type BookSlot } from './layout';
+import { fitPuzzleSlot, fitSolutionSlot, layoutBook, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot } from './layout';
 import { bookFonts, createBookDocument, drawBook, renderBook, resultsByLabel, type BookResults } from './render';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
 
@@ -67,9 +67,19 @@ const CASES: { name: string; spec: BookSpec }[] = [
     }),
   },
   {
-    // Large-print word search solutions need 16 pt letters: too big for 4 a page, so none here.
-    name: 'large print word search, 8.5 × 11, no solutions',
-    spec: book({ largePrint: true, solutions: { include: false, perPage: 4 }, sections: [ws('s1', { count: 20, gridSize: 12, wordsPerPuzzle: 10 })] }),
+    // Compact large-print answers (the default): thumbnail letters from 12 pt, so 4 fit a page.
+    name: 'large print word search, 8.5 × 11, compact answers 4 a page',
+    spec: book({ largePrint: true, solutions: { include: true, perPage: 4 }, sections: [ws('s1', { count: 20, gridSize: 12, wordsPerPuzzle: 10 })] }),
+  },
+  {
+    // Full-size large-print answers keep 16 pt letters: 2 word search solutions a page.
+    name: 'large print, 8.5 × 11, full-size answers 2 a page',
+    spec: book({
+      largePrint: true,
+      largePrintAnswers: 'full',
+      solutions: { include: true, perPage: 2 },
+      sections: [ws('s1', { count: 8, gridSize: 10, wordsPerPuzzle: 8 }), su('s2', { count: 8, perPage: 2 })],
+    }),
   },
   {
     name: '8 × 10, notes blanks, no page numbers',
@@ -111,6 +121,16 @@ const inside = (b: Box, box: Box) => b.x >= box.x - EPS && b.y >= box.y - EPS &&
 const centreIn = (b: Box, box: Box) => inside({ x: b.x + b.width / 2, y: b.y + b.height / 2, width: 0, height: 0 }, box);
 const texts = (elements: readonly DrawnElement[]) => elements.filter((e): e is Extract<DrawnElement, { kind: 'text' }> => e.kind === 'text');
 const inSlot = (elements: readonly DrawnElement[], slot: BookSlot) => elements.filter((e) => centreIn(e.bbox, slot.box));
+
+/** A large-print solutions page with compact answers: its thumbnails' grids, where letters may be 12 pt. */
+function compactAnswerGrids(layout: BookLayout, page: BookPage): Box[] {
+  const { spec } = layout;
+  if (!spec.largePrint || spec.largePrintAnswers !== 'compact' || page.kind !== 'solutions') return [];
+  return page.slots.flatMap((slot) => {
+    const fit = fitSolutionSlot(spec, slot);
+    return fit.ok && 'grid' in fit.layout ? [(fit.layout as WordSearchLayout | SudokuLayout).grid] : [];
+  });
+}
 
 /** Each section's results in book order, as the renderer places them. */
 function placed(r: Rendered): Map<string, PuzzleItem> {
@@ -155,7 +175,7 @@ describe.each(CASES)('renderBook: $name', ({ spec }) => {
       const { content } = p;
       const insideEdge = p.side === 'right' ? content.x : width - content.x - content.width;
       expect(insideEdge, `page ${p.number}`).toBeCloseTo(gutter, 6);
-      expect(elementProblems(page.elements, content, { largePrint: spec.largePrint }), `page ${p.number} (${p.kind})`).toEqual([]);
+      expect(elementProblems(page.elements, content, { largePrint: spec.largePrint, compactAnswers: compactAnswerGrids(r.layout, p) }), `page ${p.number} (${p.kind})`).toEqual([]);
       if (p.kind !== 'blank' || spec.blankPageStyle === 'notes') expect(page.elements.length, `page ${p.number}`).toBeGreaterThan(0);
       else expect(page.elements, `page ${p.number}`).toEqual([]);
     }
@@ -226,6 +246,35 @@ describe.each(CASES)('renderBook: $name', ({ spec }) => {
           });
           if (answer) expect(paths[0]!.role).toBe('answer');
         }
+      }
+    }
+  });
+
+  it('centres each puzzle of a multi-up page in its slot; mazes in a row line up', () => {
+    for (const [i, page] of r.pages.entries()) {
+      const p = r.layout.pages[i]!;
+      if (p.kind !== 'puzzles' || spec.sections[p.section!]!.perPage === 1) continue;
+      const type = p.type!;
+      const labelBaselines: number[] = [];
+      for (const slot of p.slots) {
+        const elements = inSlot(page.elements, slot);
+        const where = `${slot.label} (page ${p.number})`;
+        const top = Math.max(...elements.map((e) => e.bbox.y + e.bbox.height));
+        const above = slot.box.y + slot.box.height - top;
+        if (type === 'maze') {
+          const label = texts(elements).find((t) => t.text.startsWith(slot.label))!;
+          labelBaselines.push(label.bbox.y);
+          expect(above, where).toBeGreaterThan(0);
+        } else {
+          // The label's top and the grid's frame (sudoku) or the word bank's last line (word search).
+          const below = Math.min(...elements.map((e) => e.bbox.y)) - slot.box.y;
+          expect(above, where).toBeCloseTo(below, 6);
+        }
+      }
+      if (type === 'maze') {
+        const rows = new Map<number, number[]>();
+        p.slots.forEach((s, k) => rows.set(Math.round(s.box.y), [...(rows.get(Math.round(s.box.y)) ?? []), labelBaselines[k]!]));
+        for (const row of rows.values()) expect(Math.max(...row) - Math.min(...row), `page ${p.number}`).toBeLessThan(1e-9);
       }
     }
   });

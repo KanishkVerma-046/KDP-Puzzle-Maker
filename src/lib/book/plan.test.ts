@@ -306,8 +306,8 @@ describe('planBook: impossible input', () => {
     ['a count of 0', section({ count: 0 }), /whole number from 1/],
     ['a fractional count', section({ count: 2.5 }), /whole number from 1/],
     ['3 puzzles per page', section({ perPage: 3 as 1 }), /1, 2 or 4/],
-    ['3 solutions per page', section({ solutionsPerPage: 3 }), /4 to 9/],
-    ['10 solutions per page', section({ solutionsPerPage: 10 }), /4 to 9/],
+    ['0 solutions per page', section({ solutionsPerPage: 0 }), /1 to 9/],
+    ['10 solutions per page', section({ solutionsPerPage: 10 }), /1 to 9/],
   ])('throws on %s', (_, sections, message) => {
     expect(() => planBook(input({ sections: sections as PlanSection[] }))).toThrow(message);
   });

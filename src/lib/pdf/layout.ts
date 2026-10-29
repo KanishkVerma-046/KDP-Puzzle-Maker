@@ -93,6 +93,9 @@ export function layoutHeading(
   };
 }
 
+/** A heading moved down by `dy` points (null stays null). */
+export const lowerHeading = (heading: HeadingLayout | null, dy: number): HeadingLayout | null => heading && { ...heading, baseline: heading.baseline - dy };
+
 /** Baseline that centres a capital letter or digit of `size` vertically on `y`. */
 export function centredBaseline(font: PdfFontId, size: number, y: number): number {
   return y - (fontMetrics(font).capHeight * size) / 2;

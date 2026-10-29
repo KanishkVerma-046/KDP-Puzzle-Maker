@@ -6,6 +6,8 @@ import {
   createDocument,
   drawAnswerThumbnail,
   fitAnswerThumbnail,
+  LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
+  LARGE_PRINT_MIN_FONT_PT,
   mazeSpec,
   thumbnailBoxes,
   wordSearchSpec,
@@ -125,6 +127,29 @@ describe('drawAnswerThumbnail: 9 per page on 5 × 8, the worst case', () => {
     expect(fits.map((f) => f.ok)).toEqual([true, true, true]);
     expect(elementProblems(page.elements, box85x11, { largePrint: true })).toEqual([]);
     expect(elementProblems(second.elements, box85x11, { largePrint: true })).toEqual([]);
+  });
+
+  it('large print, compact answers: grid letters and digits from 12 pt, labels still 16 pt', async () => {
+    const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+    const page = addPage(doc, { trim: getTrim('8.5x11'), bleed: false });
+    const cells = thumbnailBoxes(box85x11, 4, { largePrint: true });
+    const result = sampleWordSearch({ seed: 2, size: 12, count: 10 });
+    const options = { label: 'Puzzle 1', largePrint: true };
+    // 12 × 12 at 16 pt is ~4.4 in wide: too wide for a quarter page at full size.
+    expect(fitAnswerThumbnail('wordsearch', cells[0]!, wordSearchSpec(result), options).ok).toBe(false);
+    const fit = drawAnswerThumbnail('wordsearch', page, cells[0]!, result, { ...options, largePrintAnswers: 'compact' });
+    const sudoku = drawAnswerThumbnail('sudoku', page, cells[1]!, generateSudoku({ difficulty: 'easy', seed: 1 }), { label: 'Puzzle 2', largePrint: true, largePrintAnswers: 'compact' });
+    if (!fit.ok || !sudoku.ok) throw new Error('should fit');
+    expect(fit.layout.letterSize).toBeGreaterThanOrEqual(LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT);
+    expect(fit.layout.letterSize).toBeLessThan(LARGE_PRINT_MIN_FONT_PT);
+    const grids = [fit.layout.grid, sudoku.layout.grid];
+    expect(elementProblems(page.elements, box85x11, { largePrint: true, compactAnswers: grids })).toEqual([]);
+    // Without the exception the harness flags the letters, never the labels.
+    const flagged = elementProblems(page.elements, box85x11, { largePrint: true });
+    expect(flagged.length).toBeGreaterThan(0);
+    expect(flagged.some((p) => p.includes('Puzzle'))).toBe(false);
+    const labels = page.elements.filter((e) => e.kind === 'text' && e.text.startsWith('Puzzle'));
+    expect(labels.map((e) => (e.kind === 'text' ? e.size : 0))).toEqual([16, 16]);
   });
 
   it('sets each grid just below its label, not centred in the cell', async () => {

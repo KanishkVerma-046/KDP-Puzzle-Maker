@@ -3,7 +3,7 @@ import type { MazeEndpoints, MazeResult, MazeSide as Side } from '@lib/puzzles';
 import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
-import { centredBaseline, doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
+import { centredBaseline, doesntFit, layoutHeading, lowerHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PdfPage, Point } from './page';
 import { measureText } from './text';
 import { mostCells, type ThumbnailOptions } from './wordsearch';
@@ -105,7 +105,8 @@ export interface MazeDrawOptions {
   difficultyLabel?: string;
   /**
    * One of several mazes on a page: the heading is a small label ("Puzzle 3", the style's
-   * `label` size) with the maze right under it, not centred in the room below.
+   * `label` size) with the maze right under it, the two centred together in the box (with
+   * the room Start and Finish reserve, so the exit side never moves a maze).
    */
   compact?: boolean;
 }
@@ -203,6 +204,9 @@ function layout(
     return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or choose a larger trim size.`), largest };
   }
 
+  // Compact mazes move label and maze down together: the label and the reserved block
+  // (both marker bands, whatever the exit) are centred in the box.
+  const dy = compact ? (height - rows * cell) / 2 : 0;
   let maze: Box | null = null;
   let block: Box | null = null;
   if (exitSide) {
@@ -215,14 +219,14 @@ function layout(
     const blockWidth = left + edge + w + edge + right;
     const blockHeight = band.vertical + edge + h + edge + below;
     const x = box.x + (box.width - blockWidth) / 2 + left + edge;
-    // Pages centre the maze in the room below the heading; thumbnails and compact mazes sit under their label.
-    const blockTop = thumbnail || compact ? top : top - (top - box.y - blockHeight) / 2;
+    // Pages centre the maze in the room below the heading; thumbnails sit under their label.
+    const blockTop = thumbnail || compact ? top - dy : top - (top - box.y - blockHeight) / 2;
     maze = { x, y: blockTop - band.vertical - edge - h, width: w, height: h };
     block = { x: x - edge - left, y: blockTop - blockHeight, width: blockWidth, height: blockHeight };
   }
   return {
     ok: true,
-    layout: { style, heading, markers, cell, wall: clamp(cell, style.wall), pathWidth: clamp(cell, style.path), maze, block, bounds: box },
+    layout: { style, heading: lowerHeading(heading, dy), markers, cell, wall: clamp(cell, style.wall), pathWidth: clamp(cell, style.path), maze, block, bounds: box },
     largest,
   };
 }
@@ -239,6 +243,7 @@ export function fitMaze(box: Box, spec: MazeSpec & MazeDrawOptions): MazeFit {
   return layout(style, box, spec, heading, inToPt(spec.minCellSizeIn), { compact: spec.compact ?? false });
 }
 
+/** Maze thumbnails have no letters, so `largePrintAnswers` changes nothing. */
 export function fitMazeThumbnail(box: Box, spec: MazeSpec, { label, largePrint = false }: ThumbnailOptions): MazeFit {
   const style = largePrint ? MAZE_STYLES.thumbnailLargePrint : MAZE_STYLES.thumbnail;
   return layout(style, box, spec, label, inToPt(style.minCellIn), { thumbnail: true });

@@ -116,7 +116,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads only when large
   print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
 - Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black.
-  Large print: Atkinson only, all text ≥ 16 pt but the credit line. The harness enforces both.
+  Large print: Atkinson only, all text ≥ 16 pt but the credit line and compact answer grids
+  (`largePrintAnswers: 'compact'`, ≥ 12 pt; labels stay 16). The harness enforces both.
   16 pt is our standard (`src/lib/pdf`): copy says “our large-print standard”, never KDP’s.
 - URLs are locked once published (changes need a 301). No trailing slash (`trailingSlash:
   'never'`, `build.format: 'file'`): `/word-search-maker`. `routePath()` gives the current path
@@ -187,7 +188,6 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   maze, cover, spine), the hub and the book's how-to-play copy (`src/content/book/
   how-to-play.json`) (reviewed: true), reviews both blocklist tiers
   (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
-- Owner, before T16: large-print word search solutions never fit 4+ a page (decisions, T15).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 
 ## Gotchas

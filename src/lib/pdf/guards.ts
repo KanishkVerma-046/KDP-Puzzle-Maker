@@ -26,6 +26,16 @@ export type Shade = (typeof SHADES)[keyof typeof SHADES];
  */
 export const LARGE_PRINT_MIN_FONT_PT = 16;
 
+/**
+ * The one exception to it: a large-print book's answer thumbnails, when the book chooses
+ * compact answers (`largePrintAnswers: 'compact'`), may set their grid letters and digits
+ * down to this. Their labels, and every puzzle page, stay at 16 pt and up.
+ */
+export const LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT = 12;
+
+/** Large-print answer thumbnails: 'compact' (letters and digits from 12 pt) or 'full' (16 pt, fewer to a page). */
+export type LargePrintAnswers = 'compact' | 'full';
+
 /** The shade of every answer mark (capsules, filled-in digits, maze paths); puzzle content is black. */
 export const ANSWER_SHADE = SHADES.dark;
 

@@ -3,11 +3,11 @@
 // (`@lib/pdf/fit`); only the PDF worker imports `@lib/pdf`.
 export { fontMetrics, PDF_CHARSET, PDF_FONTS } from './fonts';
 export type { FontMetrics, PdfFontId } from './fonts';
-export { ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, SHADES } from './guards';
+export { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, LARGE_PRINT_MIN_FONT_PT, SHADES } from './guards';
 export { centredBaseline, layoutHeading, PdfFitError, puzzleHeading } from './layout';
 export type { DoesntFit, HeadingLayout, HeadingStyle, PuzzleMode } from './layout';
 export type { Box, PathCommand, Point } from './page';
-export type { Shade } from './guards';
+export type { LargePrintAnswers, Shade } from './guards';
 export { layoutPageNumber, PAGE_NUMBER_STYLES, pageBody, pageNumberBand } from './page-number';
 export type { PageNumberLayout, PageNumberPosition } from './page-number';
 export { pageSizePt } from './page-size';

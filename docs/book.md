@@ -9,11 +9,15 @@
   numbers) with every problem as an issue.
 - `sections.ts`, `jobs.ts`: what each section means puzzle by puzzle, and `planJobs`, the
   puzzle worker's job.
+- `front-matter.ts`, `examples.ts`: the book's own pages (title, copyright, belongs-to,
+  how-to-play with worked examples, notes, the solutions heading), laid out from font
+  metrics alone.
+- `render.ts`: `renderBook(layout, results)`, the interior PDF (runs in the PDF worker).
 
 **The page counts a plan gives are the page counts the builder's PDF has.** A property
 test lays out 150 random specs and checks that `layoutBook`'s page count and every page's
-kind, type and section equal `planBook`'s blocks. T15 adds the same check on the exported
-PDF against the layout.
+kind, type and section equal `planBook`'s blocks; the renderer's tests check the PDF
+against the layout (see "Rendering").
 
 ## planBook
 
@@ -86,7 +90,9 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `solutions` | `{ include: true, perPage: 6 }` | 4 to 9 per page |
 | `startOnRight` | true | |
 | `frontMatterNumbers` | false | copyright, belongs-to and how-to-play pages show their numbers |
-| `copyrightCredit` | false | "Puzzles created with <site> (<URL>)" on the copyright page |
+| `copyrightCredit` | false | "Puzzles created with <site> (<host>)" on the copyright page |
+| `copyrightText` | "Copyright © {year} {author}. All rights reserved." | up to 600 characters; {year}, {title}, {author}; a line break starts a paragraph |
+| `blankPageStyle` | `blank` | `blank` or `notes` |
 | `sections` | one word search section | 1 to 6 sections |
 
 Puzzle pages in a book never carry a credit line (the makers' "Made with" line is for
@@ -152,14 +158,18 @@ page count:
 6. Slots in the body. A puzzle page takes the whole body for one puzzle, or the sheet grid
    (`sheetGrid`, the multi-up sheets' cells: same gap, mazes in two columns) for 2 or 4,
    with no page heading: each puzzle carries its own label. A solutions page splits the
-   body with `thumbnailBoxes`. A section's last page uses the first cells.
+   body with `thumbnailBoxes`; the first solutions page first takes a "Solutions" heading
+   off the top (`layoutSolutionsHeading`, the puzzle heading's size), so its slots are a
+   little smaller. Later solutions pages keep their whole body: a heading there would
+   shrink their thumbnails too. A section's last page uses the first cells.
 7. Every puzzle and solution is fit-checked in its real slot with `fitPuzzleSlot` and
-   `fitSolutionSlot`, the calls T15 draws with. Before generation a word search is checked
+   `fitSolutionSlot`, the layouts the renderer draws. Before generation a word search is checked
    with the longest words it could get, and an easiest-first sudoku with each level of its mix.
 
 Each page has `number`, `side`, `kind` (title, copyright, belongs-to, how-to-play with its
 `type`, puzzles, solutions, blank), `type` and `section` where they apply, `content`,
-`body`, `pageNumber` (text, font, size, x, baseline) and `slots`. A slot has `section`,
+`body`, `pageNumber` (text, font, size, x, baseline), `heading` (the solutions heading, or
+null) and `slots`. A slot has `section`,
 `index` (its position in the section, in book order), `label`, `title` (a word search's
 theme) and `box`.
 
@@ -194,10 +204,17 @@ Each issue is `{ code, severity, message, path?, section? }`; an `error` stops t
    planBook).
 4. Word lists: `word-list-missing`, `word-list-too-short`, `word-list-invalid`,
    `word-too-long`.
-5. Fit: `puzzles-dont-fit` and `solutions-dont-fit`, one per section, each with a fix: the
+5. `unsupported-character`: a title, subtitle, author, copyright text or (per-section
+   numbering) section title with a character outside `PDF_CHARSET`, naming the field and
+   the character. While there is one, the checks below wait (the text can't be measured).
+6. Fit: `puzzles-dont-fit` and `solutions-dont-fit`, one per section, each with a fix: the
    counts per page that fit, else the largest maze or grid that does, else the fit check's
    reason.
-6. `blank-pages`: a note with the count and the plain KDP note, never a threshold.
+7. `front-matter-doesnt-fit`: a front matter page laid out in its body that can't fit at
+   its smallest sizes, with the field to change (`title`, `subtitle`, `author`,
+   `copyrightText`, `frontMatter.howToPlay`, `frontMatter.belongsTo`).
+8. `blank-pages`: a note with the count and the plain KDP note, never a threshold. Notes
+   pages are counted here too: they are still filler, never a way round KDP's rule.
 
 ## Generation plan (`planJobs`)
 
@@ -227,3 +244,71 @@ removing, inserting or moving a section: only the displayed numbers shift (teste
 
 Measured: a 300-puzzle, three-section book (228 pages) lays out and plans in about 20–30 ms
 in Node.
+
+## Rendering (`render.ts`, `front-matter.ts`)
+
+`renderBook(layout, results, { fonts, creationDate? })` returns the interior PDF's bytes.
+`results` are the puzzle job's items keyed by label (`resultsByLabel(items)`); the renderer
+puts them in book order itself (`bookOrder`, so an easiest-first section is sorted by
+rating). It refuses a layout with an error issue, and throws on a missing puzzle or one of
+the wrong kind. `drawBook(doc, layout, results, { year })` draws into a document made by
+`createBookDocument` (title and author metadata; the book's fonts, embedded and subset
+once: Geist Regular, Medium and SemiBold, or Atkinson Hyperlegible Regular and Bold in
+large print). The copyright {year} is the creation date's (UTC); `layoutBook` takes a
+`year` for its fit check (default this year). Same layout, results and date: same bytes.
+
+Every page is the layout's page: one PDF page each, the trim (or trim plus bleed) in size,
+everything drawn inside its content box through PdfPage's guards.
+
+- **Puzzles**: each slot is drawn from its own fit check (`fitPuzzleSlot` with the made
+  puzzle's words, level or exit side), by `renderWordSearch`, `renderSudoku` or
+  `renderMaze`. The heading is the puzzle's label, so a one-a-page puzzle has the makers'
+  heading ("Puzzle 1: Animals").
+- **Solutions**: `drawAnswerThumbnail` with `solutionSlotOptions` (the fit check's options),
+  under the "Solutions" heading on the first solutions page.
+- **Page numbers**: the layout's `pageNumber`, in the footer band.
+- **Title page**: title (Geist SemiBold 36 pt, down to 20 pt, up to 5 lines), subtitle
+  (Regular 18 to 12 pt, 5 lines) and author (Medium 16 to 11 pt, 3 lines), centred; the
+  title block starts a fifth of the way down, the author sits near the foot. Long text
+  wraps and shrinks in 0.5 pt steps; text that still can't fit is a
+  `front-matter-doesnt-fit` issue. Large print: Atkinson Bold 40 to 24 pt, Regular 24 to
+  16 and 22 to 16.
+- **Copyright page**: `copyrightText` with its placeholders filled in (an empty value
+  leaves no stray space), then the optional credit line, in small type (9 pt; large print
+  16 pt) flush left at the foot of the page. The default text is short and neutral. It's a
+  starting point for sellers, not legal advice: the seller is responsible for their own
+  copyright notice.
+- **This book belongs to**: the heading centred a little above the middle and a 1 pt
+  writing line (1.25 pt in large print) under it.
+- **How to play**: one page per puzzle type used. The copy is CC BY 4.0 in
+  `src/content/book/how-to-play.json` (`reviewed: false` until the owner edits it): a
+  heading, short paragraphs (11 pt, or 18 pt in large print, in a column at most 5 or 6 in
+  wide) and a caption. Below the text, a worked example drawn by the puzzle's own
+  renderer and guards from hand-written data (`examples.ts`; page code never runs the
+  engines): a 6 × 6 word search with FOX and SUN marked in the first word search section's
+  answer style, one sudoku box with its missing 5 in the answer shade, a 4 × 4 maze with
+  its path (laid out at the adults' minimum square, so Start and Finish stay small). The
+  example is left out when there isn't room (large print word search on 6 × 9 and 5 × 8);
+  the text alone not fitting is an issue.
+- **Blank pages**: `blankPageStyle: 'blank'` leaves them empty; `'notes'` gives them a
+  "Notes" heading and writing lines (0.75 pt, 30% grey, every 24 pt; 36 pt in large print)
+  down to the foot of the body. Either way they have no page number and count as blank pages.
+
+### Tests
+
+`render.test.ts` renders six books (one type; three mixed sections with 2 and 4 per page;
+start-on-right off with per-section numbering, numbered front matter and centred numbers;
+large print with notes pages and the credit; a large-print word search; no page numbers)
+across 8.5 × 11, 8 × 10, 6 × 9 and 5 × 8, and checks: the page count and every MediaBox;
+every element inside its content box, with the gutter on the inside edge; page numbers on
+exactly the right pages, with their own number, in the footer band; every label on its
+puzzle and the same label on its solution; each slot's letters, digits or walls equal its
+label's puzzle; only the book's fonts, embedded and subset; line weights, text sizes and
+shades (16 pt in large print); `validateInterior`; byte-identical output.
+`front-matter.test.ts` covers the front matter layouts on every trim.
+
+Measured (Node, `render.benchmark.test.ts`): the 228-page, 300-puzzle mixed book on
+8.5 × 11 (100 word searches, 120 sudoku 4 a page, 80 mazes 2 a page, solutions 6 a page)
+is 761 KB; layout and puzzles take ~2.8–3.3 s, the PDF ~3.1–3.4 s (drawing ~2.6–2.9 s,
+saving ~0.5 s); peak heap ~160 MB (from ~28 MB), RSS ~340–380 MB (from ~120 MB) in the
+Vitest worker.

@@ -22,11 +22,17 @@ import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatte
 
 export const BOOK_SPEC_VERSION = 1;
 
+/** The copyright page's default text: short and neutral. */
+export const DEFAULT_COPYRIGHT_TEXT = 'Copyright © {year} {author}. All rights reserved.';
+/** The placeholders `copyrightText` may use. */
+export const COPYRIGHT_PLACEHOLDERS = ['year', 'title', 'author'] as const;
+
 /** The builder's own limits (not KDP rules; those come from @lib/kdp through the layout). */
 export const BOOK_LIMITS = {
   title: 100,
   subtitle: 150,
   author: 100,
+  copyrightText: 600,
   sectionTitle: 60,
   /** Sections and puzzles per section: the page count planner's too (BOOK_PLAN_LIMITS). */
   sections: BOOK_PLAN_LIMITS.sections,
@@ -113,6 +119,13 @@ export interface BookSpec {
   frontMatterNumbers: boolean;
   /** "Puzzles created with …" on the copyright page; puzzle pages in a book never carry a credit. */
   copyrightCredit: boolean;
+  /**
+   * The copyright page's text, with {year}, {title} and {author} filled in; a line break
+   * starts a new paragraph. A starting point for sellers, not legal advice (docs/book.md).
+   */
+  copyrightText: string;
+  /** Blank pages stay blank, or become "Notes" pages with writing lines (still blank pages to KDP's rule). */
+  blankPageStyle: 'blank' | 'notes';
   sections: SectionSpec[];
 }
 
@@ -184,6 +197,8 @@ export function defaultBookSpec(): BookSpec {
     startOnRight: true,
     frontMatterNumbers: false,
     copyrightCredit: false,
+    copyrightText: DEFAULT_COPYRIGHT_TEXT,
+    blankPageStyle: 'blank',
     sections: [defaultSection('wordsearch')],
   };
 }
@@ -242,6 +257,31 @@ class Reader {
 
 /** A field named by its path (“pageNumbers.show”), for the few messages with no plainer name. */
 const pathName = (path: string) => `“${path}”`;
+
+/** What's wrong with a copyright text (too long, an unknown placeholder), or null. */
+function copyrightProblem(value: unknown): string | null {
+  const max = BOOK_LIMITS.copyrightText;
+  if (typeof value !== 'string' || value.length > max) return `The copyright text must be text of at most ${max} characters.`;
+  for (const [, name] of value.matchAll(/\{([^}]*)\}/g)) {
+    if (!COPYRIGHT_PLACEHOLDERS.includes(name as (typeof COPYRIGHT_PLACEHOLDERS)[number])) {
+      return `The copyright text has “{${name}}”; the placeholders are {year}, {title} and {author}.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * The copyright text with its placeholders filled in, one string per paragraph. An empty
+ * value leaves no stray space ("Copyright © 2026. All rights reserved." without an author).
+ */
+export function copyrightParagraphs(spec: Pick<BookSpec, 'copyrightText' | 'title' | 'author'>, year: number): string[] {
+  const values: Record<(typeof COPYRIGHT_PLACEHOLDERS)[number], string> = { year: String(year), title: spec.title.trim(), author: spec.author.trim() };
+  return spec.copyrightText
+    .replace(/\{(year|title|author)\}/g, (_, name: keyof typeof values) => values[name])
+    .split(/\r?\n/)
+    .map((p) => p.replace(/[ \t]+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim())
+    .filter(Boolean);
+}
 
 const PAPERS = INK_PAPERS.types.map((p) => p.id);
 const TRIMS = PAPERBACK_TRIMS.trims.map((t) => t.id);
@@ -438,6 +478,8 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
     startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
     frontMatterNumbers: r.bool(raw, 'frontMatterNumbers', 'frontMatterNumbers', d.frontMatterNumbers),
     copyrightCredit: r.bool(raw, 'copyrightCredit', 'copyrightCredit', d.copyrightCredit),
+    copyrightText: r.field(raw, 'copyrightText', 'copyrightText', d.copyrightText, (v): v is string => copyrightProblem(v) === null, copyrightProblem(raw.copyrightText) ?? ''),
+    blankPageStyle: r.oneOf(raw, 'blankPageStyle', 'blankPageStyle', d.blankPageStyle, ['blank', 'notes'] as const, 'Blank pages are “blank” or “notes” pages.'),
     sections: d.sections,
   };
 

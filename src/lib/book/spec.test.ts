@@ -4,6 +4,8 @@ import { BOOK_PLAN_LIMITS } from './plan';
 import {
   BOOK_LIMITS,
   BOOK_SPEC_VERSION,
+  copyrightParagraphs,
+  DEFAULT_COPYRIGHT_TEXT,
   defaultBookSpec,
   defaultSection,
   newSectionId,
@@ -33,6 +35,8 @@ describe('BookSpec defaults', () => {
       startOnRight: true,
       frontMatterNumbers: false,
       copyrightCredit: false,
+      copyrightText: 'Copyright © {year} {author}. All rights reserved.',
+      blankPageStyle: 'blank',
     });
     expect(spec.sections).toEqual([defaultSection('wordsearch')]);
   });
@@ -75,6 +79,8 @@ describe('validateBookSpec', () => {
       startOnRight: false,
       frontMatterNumbers: true,
       copyrightCredit: true,
+      copyrightText: '{title}\nCopyright © {year} {author}. All rights reserved.',
+      blankPageStyle: 'notes',
       sections: [
         { ...defaultSection('wordsearch'), words: { source: 'custom', list: ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon', 'Mango'] }, wordsPerPuzzle: 5, gridSize: 10, difficulty: 'easy', answerStyle: 'capsule' },
         { ...defaultSection('sudoku', 'puzzles-2'), difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 }, order: 'easiest-first' },
@@ -165,6 +171,21 @@ describe('validateBookSpec', () => {
     expect(spec.sections[0]).toMatchObject({ difficulty: { medium: 40, hard: 60 } });
     expect(paths({ sections: [{ type: 'sudoku', difficulty: { medium: 50.5, hard: 49.5 } }] })).toEqual(['sections[0].difficulty']);
     expect(paths({ sections: [{ type: 'sudoku', difficulty: { tricky: 100 } }] })).toEqual(['sections[0].difficulty']);
+  });
+});
+
+describe('copyright text', () => {
+  it('fills {year}, {title} and {author}, one paragraph per line break', () => {
+    const spec = { ...defaultBookSpec(), title: ' Puzzles ', author: 'A. Writer', copyrightText: '{title}\r\n\nCopyright © {year} {author}.  All rights reserved.' };
+    expect(copyrightParagraphs(spec, 2026)).toEqual(['Puzzles', 'Copyright © 2026 A. Writer. All rights reserved.']);
+    expect(copyrightParagraphs({ ...spec, author: '', copyrightText: DEFAULT_COPYRIGHT_TEXT }, 2030)).toEqual(['Copyright © 2030. All rights reserved.']);
+  });
+
+  it('refuses an unknown placeholder or a text too long', () => {
+    const { issues } = validateBookSpec({ copyrightText: 'Copyright {yeer} me' });
+    expect(issues).toEqual([{ path: 'copyrightText', message: 'The copyright text has “{yeer}”; the placeholders are {year}, {title} and {author}.' }]);
+    expect(paths({ copyrightText: 'x'.repeat(BOOK_LIMITS.copyrightText + 1) })).toEqual(['copyrightText']);
+    expect(paths({ blankPageStyle: 'dotted' })).toEqual(['blankPageStyle']);
   });
 });
 

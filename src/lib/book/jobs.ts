@@ -4,7 +4,7 @@ import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
 import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { sudokuLevels, wordPool, type WordLists } from './sections';
-import type { SectionSpec } from './spec';
+import type { BookSpec, SectionSpec } from './spec';
 
 /*
  * The generation plan: one worker item per puzzle, labelled by its section's id and its
@@ -59,19 +59,28 @@ function sectionItems(section: SectionSpec, lists: WordLists): JobItem[] {
   }
 }
 
+/** Each section's place in the job's items (sections in book order, each one's puzzles in a row). */
+export function jobSections(spec: BookSpec): BookJobSection[] {
+  let first = 0;
+  return spec.sections.map((section, s) => {
+    const order = section.type === 'sudoku' ? section.order : 'as-generated';
+    const placed: BookJobSection = { section: s, type: section.type, first, count: section.count, order };
+    first += section.count;
+    return placed;
+  });
+}
+
+/** The item labels of a book's puzzles, in job order. */
+export const jobLabels = (spec: BookSpec): string[] => spec.sections.flatMap((s) => Array.from({ length: s.count }, (_, i) => jobLabel(s.id, i)));
+
 /**
  * The worker job for a laid-out book (`layout.spec` is the validated spec), with the
  * word-list issues that would make items fail. Run it only when `ok`.
  */
 export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookJobPlan {
   const { spec } = layout;
-  const items: JobItem[] = [];
-  const sections = spec.sections.map((section, s): BookJobSection => {
-    const first = items.length;
-    items.push(...sectionItems(section, wordLists));
-    const order = section.type === 'sudoku' ? section.order : 'as-generated';
-    return { section: s, type: section.type, first, count: section.count, order };
-  });
+  const items = spec.sections.flatMap((section) => sectionItems(section, wordLists));
+  const sections = jobSections(spec);
   const issues = wordSourceIssues(spec, wordLists);
   return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };
 }
@@ -85,7 +94,7 @@ const rank = (level: SudokuDifficulty) => SUDOKU_LEVELS.indexOf(level);
  * score, then generation order; the slot labels stay with the positions, so the easiest
  * sudoku is "Puzzle 1" (or the section's first number) and its solution is labelled the same.
  */
-export function bookOrder(plan: BookJobPlan, results: readonly PuzzleItem[]): number[][] {
+export function bookOrder(plan: Pick<BookJobPlan, 'sections'>, results: readonly PuzzleItem[]): number[][] {
   return plan.sections.map(({ first, count, order }) => {
     const indices = Array.from({ length: count }, (_, i) => first + i);
     if (order !== 'easiest-first') return indices;

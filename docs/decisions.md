@@ -789,3 +789,47 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   6. Blank pages may be plain or "notes" pages (`blankPageStyle`, T15). A notes page is
      still filler: it counts as a blank in the preflight note, and copy never presents it
      as a way around KDP's blank-page rule.
+- Book renderer (T15), `src/lib/book/render.ts` and `front-matter.ts` (docs/book.md,
+  "Rendering"):
+  - Input: the layout and the job's results keyed by item label (`s2-p17`), not by
+    displayed label: per-section labels can repeat when two sections share a title, and
+    an easiest-first section reorders anyway. The renderer runs `bookOrder` itself
+    (`jobSections`, `jobLabels` in jobs.ts).
+  - Each puzzle is drawn from the layout of its slot's fit check (`fitPuzzleSlot` with the
+    made puzzle's words, level or exit side) by `renderWordSearch` (now exported),
+    `renderSudoku` or `renderMaze`; solutions with `solutionSlotOptions`, shared with
+    `fitSolutionSlot`. So the fit check is the drawing.
+  - Front matter is laid out from font metrics in `front-matter.ts` (no pdf-lib), so
+    `layoutBook` reports `front-matter-doesnt-fit` before anything is generated, and the
+    renderer draws exactly those layouts. The copyright {year} is the PDF's creation year
+    (UTC); `layoutBook` checks with a `year` from its context (default this year).
+  - "Solutions" heading on the first solutions page only, its slots below it. On later
+    pages it would need the same band, shrinking every thumbnail, so they keep their
+    whole body ("on each, if it fits without changing the layout": it doesn't).
+  - Title page: a fifth of the way down, wrap and shrink in 0.5 pt steps; title up to 5
+    lines and author up to 3 (at 4 and 2, long large-print titles and 100-character
+    authors failed on 5 × 8 in). Copyright page: small type flush left at the foot; the
+    credit reads "Puzzles created with <site name> (<host>)", the host as in the makers'
+    credit rather than the full URL.
+  - How-to-play copy: `src/content/book/how-to-play.json` (CC BY 4.0, `reviewed: false`),
+    JSON so the PDF worker can import it (content collections are build time only).
+    Worked examples are hand-written results drawn by the real renderers: word search
+    (6 × 6, answer style of the first word search section), maze (4 × 4, at the adults'
+    0.15 in minimum: the kids' 0.4 in grows Start and Finish too big for so small a maze),
+    and one sudoku box drawn with PdfPage primitives (the sudoku renderer is 9 × 9 only).
+    No room for the example (large-print word search on 6 × 9 and 5 × 8): it's left out,
+    not an issue.
+  - Notes pages: "Notes" heading and 0.75 pt lines at 30% grey every 24 pt (36 pt large
+    print), inset half a line width so they stay inside the content box.
+  - Seller text the fonts can't print (`PDF_CHARSET`, which gains ©) is an
+    `unsupported-character` issue naming the field; fit checks wait until it's fixed,
+    since unknown characters can't be measured. Spec: `copyrightText` (600 characters,
+    only {year}, {title}, {author}) and `blankPageStyle`; no version bump before launch.
+  - Fonts: Geist Regular, Medium and SemiBold, or Atkinson Regular and Bold in large print,
+    embedded once; each is used (tested on the six test books).
+  - T10's hand-assembled benchmark is replaced by the real 228-page book
+    (`render.benchmark.test.ts`): 761 KB, PDF in ~3.1–3.4 s in Node.
+  - Fixed on the way: the solutions fit message said "4 per page don’t fit …, nor do 4".
+  - Found, for the owner: large-print word search solutions never fit at 4 or more a page
+    (16 pt letters make a 12 × 12 thumbnail ~4.4 in wide; 8.5 × 11 gives each of 4 cells
+    ~3.4 in). A large-print book with word searches must turn solutions off today.

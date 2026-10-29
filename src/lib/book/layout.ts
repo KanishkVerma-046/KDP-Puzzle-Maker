@@ -12,6 +12,7 @@ import {
   type TrimSize,
 } from '@lib/kdp';
 import {
+  DEFAULT_ANSWER_STYLE,
   fitAnswerThumbnail,
   fitMaze,
   fitSudoku,
@@ -24,11 +25,21 @@ import {
   thumbnailBoxes,
   WORD_SEARCH_STYLES,
   type Box,
+  type HeadingLayout,
   type PageNumberLayout,
 } from '@lib/pdf/fit';
 import type { MazeSide, SudokuDifficulty } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import type { PuzzleKind } from '@lib/workers/protocol';
+import {
+  layoutBelongsToPage,
+  layoutCopyrightPage,
+  layoutHowToPlayPage,
+  layoutSolutionsHeading,
+  layoutTitlePage,
+  unsupportedCharacter,
+  type PageDrawingResult,
+} from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
 import { sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { validateBookSpec, type BookSpec } from './spec';
@@ -75,6 +86,8 @@ export interface BookPage {
    * front matter unless `frontMatterNumbers` is on. A number is always the page's own.
    */
   pageNumber: PageNumberLayout | null;
+  /** The "Solutions" heading, on the first solutions page only (the slots sit below it). */
+  heading: HeadingLayout | null;
   /** Puzzle or solution slots, in reading order; empty on other pages. */
   slots: BookSlot[];
 }
@@ -85,6 +98,8 @@ export type BookIssueCode =
   | InteriorIssueCode
   | 'puzzles-dont-fit'
   | 'solutions-dont-fit'
+  | 'front-matter-doesnt-fit'
+  | 'unsupported-character'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'blank-pages';
 
@@ -115,6 +130,8 @@ export interface BookLayout {
 export interface LayoutContext {
   /** Theme lists by id, for word search titles, fit checks and list checks. */
   wordLists?: WordLists;
+  /** The copyright page's {year}, for its fit check; default this year. The PDF uses its creation date's. */
+  year?: number;
 }
 
 const SECTION_NAMES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
@@ -194,13 +211,19 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
   }
 }
 
+/** A solution thumbnail's options in its slot: the fit check's, and the renderer's. */
+export function solutionSlotOptions(spec: BookSpec, slot: BookSlot) {
+  const section = spec.sections[slot.section]!;
+  return { label: slot.label, largePrint: spec.largePrint, ...(section.type === 'wordsearch' && { answerStyle: section.answerStyle }) };
+}
+
 /** The fit check of a solution thumbnail in its slot. */
 export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
   const section = spec.sections[slot.section]!;
-  const options = { label: slot.label, largePrint: spec.largePrint };
+  const options = solutionSlotOptions(spec, slot);
   switch (section.type) {
     case 'wordsearch':
-      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [] }, { ...options, answerStyle: section.answerStyle });
+      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [] }, options);
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, null, options);
     case 'maze':
@@ -228,7 +251,7 @@ function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): PuzzleCon
 const PLAN_CODES = new Set<string>(['page-count-too-low', 'page-count-too-high', 'ink-paper-unavailable']);
 
 /** Lays the book out page by page, with every problem as an issue. */
-export function layoutBook(input: BookSpec, { wordLists = {} }: LayoutContext = {}): BookLayout {
+export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().getUTCFullYear() }: LayoutContext = {}): BookLayout {
   const { spec, issues: specIssues } = validateBookSpec(input);
   const issues: BookIssue[] = specIssues.map((i) => ({ code: 'spec', severity: 'error', message: i.message, ...(i.path && { path: i.path }) }));
   const trim = getTrim(spec.trim);
@@ -270,7 +293,10 @@ export function layoutBook(input: BookSpec, { wordLists = {} }: LayoutContext = 
     }
   }
 
-  issues.push(...wordSourceIssues(spec, wordLists), ...fitIssues(spec, trim, pages, wordLists));
+  // Text the fonts can't print can't be measured either: the fit checks wait until it's fixed.
+  const characters = characterIssues(spec);
+  issues.push(...wordSourceIssues(spec, wordLists), ...characters);
+  if (characters.length === 0) issues.push(...fitIssues(spec, trim, pages, wordLists), ...frontMatterIssues(spec, trim, pages, year));
   if (plan.blankPages > 0) {
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
@@ -291,12 +317,18 @@ function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'l
     const side = number % 2 === 1 ? 'right' : 'left';
     const content = boxes[side];
     const body = spec.pageNumbers.show ? pageBody(content, spec.largePrint) : { x: content.x, y: content.y, width: content.width, height: content.height };
-    const page: BookPage = { number, side, kind: block.kind, content, body, pageNumber: null, slots: [] };
+    const page: BookPage = { number, side, kind: block.kind, content, body, pageNumber: null, heading: null, slots: [] };
     if ('type' in block) page.type = block.type;
     if ('section' in block) page.section = block.section;
     if (block.kind === 'puzzles' || block.kind === 'solutions') {
       const items = i === block.pages - 1 ? block.lastPageItems : block.perPage;
-      const cells = block.kind === 'puzzles' ? puzzleCells(block.type, body, block.perPage, spec.largePrint) : thumbnailBoxes(body, block.perPage, { largePrint: spec.largePrint });
+      let area = body;
+      if (block.kind === 'solutions' && block.section === 0 && i === 0) {
+        const solutions = layoutSolutionsHeading(body, spec.largePrint);
+        page.heading = solutions.heading;
+        area = solutions.area;
+      }
+      const cells = block.kind === 'puzzles' ? puzzleCells(block.type, area, block.perPage, spec.largePrint) : thumbnailBoxes(area, block.perPage, { largePrint: spec.largePrint });
       page.slots = cells.slice(0, items).map((box, k) => slot(spec, block.section, i * block.perPage + k, box, lists));
     }
     return page;
@@ -331,6 +363,39 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           return { ...base, path: `${path}.gridSize`, message: `${name}: “${p.word}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
       }
     });
+  });
+}
+
+/** Text the seller typed that the book draws, checked against the PDF fonts' characters. */
+function characterIssues(spec: BookSpec): BookIssue[] {
+  const fields = new Map<string, { name: string; text: string }>();
+  if (spec.frontMatter.title || spec.frontMatter.copyright) {
+    fields.set('title', { name: 'The title', text: spec.title });
+    fields.set('author', { name: 'The author', text: spec.author });
+  }
+  if (spec.frontMatter.title) fields.set('subtitle', { name: 'The subtitle', text: spec.subtitle });
+  // Placeholders are filled in, not printed.
+  if (spec.frontMatter.copyright) fields.set('copyrightText', { name: 'The copyright text', text: spec.copyrightText.replace(/\{(year|title|author)\}/g, '') });
+  if (spec.numbering === 'per-section') spec.sections.forEach((s, i) => fields.set(`sections[${i}].title`, { name: `${sectionName(spec, i)}: the title`, text: s.title }));
+  return [...fields].flatMap(([path, { name, text }]): BookIssue[] => {
+    const ch = unsupportedCharacter(text);
+    if (ch === null) return [];
+    return [{ code: 'unsupported-character', severity: 'error', path, message: `${name} has “${ch}”, which the book’s fonts can’t print. Use Latin letters, digits and common punctuation.` }];
+  });
+}
+
+/** The front matter pages laid out in their bodies: anything that can't fit at its smallest size. */
+function frontMatterIssues(spec: BookSpec, trim: TrimSize, pages: readonly BookPage[], year: number): BookIssue[] {
+  const where = `at ${trim.label}${spec.largePrint ? ' in large print' : ''}`;
+  const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
+  return pages.flatMap((page): BookIssue[] => {
+    let result: PageDrawingResult | null = null;
+    if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where);
+    else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where);
+    else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle }, where);
+    if (!result || result.ok) return [];
+    return [{ code: 'front-matter-doesnt-fit', severity: 'error', path: result.path, message: result.error }];
   });
 }
 
@@ -399,7 +464,7 @@ function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: st
     const box = thumbnailBoxes(body, n, { largePrint: spec.largePrint })[0]!;
     if (fitSolutionSlot(spec, { ...failed, box }).ok) fits.push(n);
   }
-  const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : `, nor do ${min}. ${error}`;
+  const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : spec.solutions.perPage === min ? `. ${error}` : `, nor do ${min}. ${error}`;
   return {
     code: 'solutions-dont-fit',
     severity: 'error',

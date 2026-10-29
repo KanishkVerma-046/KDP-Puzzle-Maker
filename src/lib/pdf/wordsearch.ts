@@ -322,7 +322,8 @@ export function answerMarks(
   });
 }
 
-function render(
+/** Draws a laid-out word search (from fitWordSearch or fitWordSearchThumbnail). */
+export function renderWordSearch(
   page: PdfPage,
   fit: WordSearchLayout,
   result: WordSearchResult,
@@ -381,7 +382,7 @@ function render(
 export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
   const fit = fitWordSearch(box, wordSearchSpec(result), options);
   if (fit.ok) {
-    render(page, fit.layout, result, {
+    renderWordSearch(page, fit.layout, result, {
       mode: options.mode ?? 'puzzle',
       gridLines: options.gridLines ?? false,
       answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE,
@@ -393,6 +394,6 @@ export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult
 /** A compact solution: grid with grey answer marks and a label, no word bank. */
 export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
   const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
-  if (fit.ok) render(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE });
+  if (fit.ok) renderWordSearch(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE });
   return fit;
 }

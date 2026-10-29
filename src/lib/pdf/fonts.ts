@@ -25,12 +25,12 @@ export type FontBytes = Partial<Record<PdfFontId, Uint8Array | ArrayBuffer>>;
 /**
  * Every character PDF text may use, tested to survive subsetting in every font: letters,
  * digits, Latin-1 accented letters (word bank display forms like "Café"), punctuation,
- * curly quotes, dashes and ×.
+ * curly quotes, dashes, × and © (the copyright page).
  */
 export const PDF_CHARSET =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ' +
   '.,:;!?\'"()[]-/&#%+=*@' +
-  '‘’“”–—…·×' +
+  '‘’“”–—…·×©' +
   'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ';
 
 /**

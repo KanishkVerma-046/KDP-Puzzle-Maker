@@ -361,6 +361,8 @@ drawSudoku(page, box, result, { mode, largePrint?, title?, puzzleNumber?, diffic
 drawMaze(page, box, maze, { mode, minCellSizeIn, largePrint?, title?, puzzleNumber?, difficultyLabel?, compact? });
 drawAnswerThumbnail(kind, page, box, result, { label, largePrint? });   // solutions pages
 // each → { ok: true, layout } | { ok: false, code: 'doesnt-fit', error }; nothing drawn on error
+renderWordSearch(page, layout, result, { mode, gridLines, answerStyle });   // a laid-out puzzle (fit check's layout);
+renderSudoku(page, layout, result, mode); renderMaze(page, layout, maze, mode);   // the book renderer draws these
 const bytes = await doc.save();
 const printable = await exportPrintable({ kind, result, pageSize, includeAnswerPage, largePrint, title?, credit?, fonts, creationDate? });
 ```
@@ -377,7 +379,8 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   as a Type0/Identity-H subset named `<TAG>+<PostScript name>` with a fixed six-letter
   tag (pdf-lib would add a random suffix), laid out with `PDF_FONT_FEATURES` (`tnum` on:
   one width per digit; `liga` off: Geist would turn "ffl" into one glyph). `PDF_CHARSET`
-  is tested to survive subsetting glyph for glyph. Import fontkit through `fonts.ts`:
+  (with © since T15, for the copyright page) is tested to survive subsetting glyph for
+  glyph; the book layout refuses seller text outside it. Import fontkit through `fonts.ts`:
   its ESM build (browsers, workers) exports it only as `default`, which a namespace
   import misses (Node's CJS interop hides that; only the browser check caught it).
 - Font metrics without fonts: `scripts/gen-font-metrics.mjs` writes `font-metrics.ts`
@@ -552,10 +555,9 @@ maze algorithms, both modes, large print on and off, a thumbnail each, fit = dra
 
 - Node: 50 pages of 15 × 15 word search (25 puzzles, 25 solutions) at 6 × 9: ~210 KB,
   ~0.9 s with font embedding.
-- `book.benchmark.test.ts`, 200 pages on 6 × 9 (80 word searches 1 per page, 80 sudoku 2
-  per page, 40 medium mazes 1 per page, solutions 4 or 6 per page): 995 KB; puzzles
-  generated in ~1.4–1.9 s, PDF built and saved in ~3.1–3.7 s; heap peak ~175 MB (from
-  ~34 MB), RSS ~400 MB (from ~123 MB) in the Vitest worker.
+- T10's hand-assembled 200-page book (6 × 9): 995 KB, PDF in ~3.1–3.7 s. Replaced in T15 by
+  `src/lib/book/render.benchmark.test.ts`, the real 228-page, 300-puzzle book from
+  `renderBook` (figures in docs/book.md, "Rendering").
 - Headless Chrome, Web Worker (T10b check): the same 50-page export in ~0.65–0.73 s (fonts
   fetched in ~10 ms from cache), returned as a transferred ArrayBuffer and turned into a
   blob download. The worker bundle with pdf-lib and fontkit is 1.18 MB, 523 KB gzipped

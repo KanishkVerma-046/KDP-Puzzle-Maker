@@ -1,0 +1,33 @@
+{
+  "license": "CC BY 4.0",
+  "reviewed": false,
+  "pages": {
+    "wordsearch": {
+      "heading": "How to Play Word Search",
+      "paragraphs": [
+        "Each puzzle hides the words listed under its grid. They run in straight lines: across, down or diagonally, and in harder puzzles backwards too.",
+        "When you find a word, circle it or draw a line through its letters, then cross it off the list. Words that cross can share a letter.",
+        "Stuck? Look for a rare letter such as Q, X or Z, or for a double letter."
+      ],
+      "caption": "FOX runs diagonally from the top corner. The solutions at the back mark each word like this."
+    },
+    "sudoku": {
+      "heading": "How to Play Sudoku",
+      "paragraphs": [
+        "Fill the grid so that every row, every column and every 3 × 3 box holds each digit from 1 to 9 exactly once.",
+        "Some squares start filled in. Use them to work out the rest: look for a row, column or box that is missing only one digit, or a square where only one digit can go.",
+        "Every puzzle has exactly one solution, and you never need to guess."
+      ],
+      "caption": "This box is missing only a 5, so 5 goes in the empty square."
+    },
+    "maze": {
+      "heading": "How to Play Mazes",
+      "paragraphs": [
+        "Begin at Start and find your way to Finish without crossing a wall.",
+        "There is exactly one way through. If you reach a dead end, go back to the last turn and try another way.",
+        "Tip: try working backwards from Finish."
+      ],
+      "caption": "The grey line shows the way through. The solutions at the back show each maze’s path like this."
+    }
+  }
+}

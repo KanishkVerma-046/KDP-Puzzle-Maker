@@ -1,12 +1,13 @@
 // The PDF writer's layout half, for the UI: fit checks, page geometry, answer marks and
 // styles, with no pdf-lib or fontkit (a test walks the imports). Islands import this
 // (`@lib/pdf/fit`); only the PDF worker imports `@lib/pdf`.
-export { fontMetrics, PDF_FONTS } from './fonts';
+export { fontMetrics, PDF_CHARSET, PDF_FONTS } from './fonts';
 export type { FontMetrics, PdfFontId } from './fonts';
 export { ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, SHADES } from './guards';
-export { centredBaseline, PdfFitError, puzzleHeading } from './layout';
-export type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
+export { centredBaseline, layoutHeading, PdfFitError, puzzleHeading } from './layout';
+export type { DoesntFit, HeadingLayout, HeadingStyle, PuzzleMode } from './layout';
 export type { Box, PathCommand, Point } from './page';
+export type { Shade } from './guards';
 export { layoutPageNumber, PAGE_NUMBER_STYLES, pageBody, pageNumberBand } from './page-number';
 export type { PageNumberLayout, PageNumberPosition } from './page-number';
 export { pageSizePt } from './page-size';
@@ -20,7 +21,7 @@ export {
   printableLayout,
 } from './printable-layout';
 export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printable-layout';
-export { measureText } from './text';
+export { fitTextInBox, measureText, wrapText } from './text';
 export {
   answerMarks,
   cellCentre,
@@ -40,6 +41,8 @@ export type { SheetCount } from './sheet';
 export { fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
 export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
 export { fitMaze, MAZE_STYLES, mazeDrawing, mazeSpec } from './maze';
+export type { SudokuStyle } from './sudoku';
+export type { WordSearchStyle } from './wordsearch';
 export type { MazeDrawing, MazeFit, MazeLayout, MazeMarker, MazeMarkers, MazeSpec, MazeStyle } from './maze';
 export { fitMazeSheet } from './maze-sheet';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';

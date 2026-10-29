@@ -57,7 +57,7 @@ check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-mak
 src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           BookSpec (spec.ts), planBook, layoutBook, planJobs (docs/book.md)
+src/lib/book/           BookSpec, planBook, layoutBook, planJobs, front matter, renderBook (docs/book.md)
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
@@ -66,7 +66,7 @@ src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; g
                         (EmbeddedTool, TableOfContents); tools/<tool>/ (islands, state.ts; shared/:
                         book state, fields); ui/ (Preact kit, Icon; /styleguide); shell/
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
-src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0); schema: src/content.config.ts
+src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0; src/content.config.ts); book/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
@@ -101,7 +101,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - Book builder: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with
   paths) is its URL, state and presets. Section ids are stable; seeds use them (`<id>-p17`),
   shown numbers use position. `layoutBook` (pages, slots, labels, issues; never throws)
-  follows `planBook`'s pages; T15 draws slots with `fitPuzzleSlot`/`fitSolutionSlot`.
+  follows `planBook`'s pages; `renderBook` draws each slot from `fitPuzzleSlot`/`fitSolutionSlot`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
   Values freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
@@ -127,10 +127,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides ·
-  T10–T10b PDF writer · T11–T13 makers · T14 book builder engine (spec, layout, generation plan)
-- [ ] **T15 ← current** Book renderer: every page type (front matter, puzzles, solutions,
-  notes blanks) from a `BookLayout` + results, and tests that the PDF matches the layout.
-- [ ] T15b Book export in the workers (generation → PDF, progress, cancel), full-book browser
+  T10–T10b PDF writer · T11–T13 makers · T14 book builder engine · T15 book renderer
+- [ ] **T15b ← current** Book export in the workers (generation → PDF, progress, cancel), full-book browser
   test, preflight report. T16 UI: offer only what fit checks allow; guard errors → `toolError`
   (seed logged); copyright credit a visible toggle; undo removing a section with typed words.
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
@@ -186,8 +184,10 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 ## Pending decisions
 
 - Owner, before AdSense: edits all tool guide copy and FAQs (to review: word search, sudoku,
-  maze, cover, spine) and the hub (reviewed: true), reviews both blocklist tiers
+  maze, cover, spine), the hub and the book's how-to-play copy (`src/content/book/
+  how-to-play.json`) (reviewed: true), reviews both blocklist tiers
   (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
+- Owner, before T16: large-print word search solutions never fit 4+ a page (decisions, T15).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 
 ## Gotchas

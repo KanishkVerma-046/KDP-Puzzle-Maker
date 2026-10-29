@@ -16,6 +16,12 @@ import type { PuzzleKind } from '@lib/workers/protocol';
  */
 
 export const PUZZLES_PER_PAGE = [1, 2, 4] as const;
+/**
+ * The longest book the page count planner and the book builder take, in one place. Not KDP
+ * rules (KDP's page limits catch a book that's too long): six sections is already an
+ * unusual mix, and 500 puzzles keeps one section's generation time reasonable.
+ */
+export const BOOK_PLAN_LIMITS = { sections: 6, puzzlesPerSection: 500 } as const;
 /** What to say about blank pages: KDP gives no number for "excessive", so neither do we. */
 export const BLANK_PAGES_NOTE =
   'KDP can reject a book with too many blank pages and doesn’t say how many is too many, so keep them to the ones your layout needs.';

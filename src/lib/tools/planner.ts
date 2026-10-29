@@ -1,4 +1,5 @@
 import {
+  BOOK_PLAN_LIMITS,
   planBook,
   PUZZLES_PER_PAGE,
   SOLUTIONS_PER_PAGE,
@@ -53,16 +54,8 @@ export const PUZZLE_TYPES: Record<PuzzleKind, PuzzleTypeInfo> = {
 const TYPE_ORDER = Object.keys(PUZZLE_TYPES) as PuzzleKind[];
 const TYPE_FROM_LETTER = new Map(TYPE_ORDER.map((type) => [PUZZLE_TYPES[type].letter, type]));
 
-/**
- * The planner's limits, in one place. Not KDP rules: the page limits catch a book that is
- * too long. Both will grow as Phase 2 adds puzzle types (more types, more mixed books).
- */
-export const PLANNER_LIMITS = {
-  /** The longest section list; a book this mixed is already unusual. */
-  sections: 6,
-  /** Most puzzles in one section. */
-  puzzlesPerSection: 999,
-} as const;
+/** The planner's limits: the book builder's (`BOOK_PLAN_LIMITS`), so a planned book can be built. */
+export const PLANNER_LIMITS = BOOK_PLAN_LIMITS;
 const NEW_SECTION_COUNT = '50';
 
 export const PLANNER_DEFAULTS: PlannerSettings = {

@@ -113,8 +113,9 @@ describe('page count planner island', () => {
   });
 
   it('shows a KDP limit problem with the limits and hides the calculator links', () => {
-    fireEvent.input(counts()[0]!, { target: { value: '999' } });
-    fireEvent.input(counts()[1]!, { target: { value: '999' } });
+    fireEvent.input(counts()[0]!, { target: { value: '500' } });
+    fireEvent.input(counts()[1]!, { target: { value: '500' } });
+    fireEvent.input(counts()[2]!, { target: { value: '500' } });
     act(() => void vi.advanceTimersByTime(1000));
     expect(text()).toContain('KDP can’t print this page count');
     expect(text()).toMatch(/above the maximum of \d+/);

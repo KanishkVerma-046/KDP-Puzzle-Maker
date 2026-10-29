@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { BOOK_PLAN_LIMITS } from './plan';
 import {
   BOOK_LIMITS,
   BOOK_SPEC_VERSION,
   defaultBookSpec,
   defaultSection,
+  newSectionId,
   SPEC_MIGRATIONS,
   validateBookSpec,
   type BookSpec,
@@ -29,7 +31,8 @@ describe('BookSpec defaults', () => {
       numbering: 'global',
       solutions: { include: true, perPage: 6 },
       startOnRight: true,
-      credit: false,
+      frontMatterNumbers: false,
+      copyrightCredit: false,
     });
     expect(spec.sections).toEqual([defaultSection('wordsearch')]);
   });
@@ -37,7 +40,7 @@ describe('BookSpec defaults', () => {
   it('gives each section type its own defaults, filling what a section leaves out', () => {
     const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku' }, { type: 'maze', audience: 'adults', difficulty: 'hard' }, { type: 'wordsearch', count: 20 }] });
     expect(issues).toEqual([]);
-    expect(spec.sections[0]).toEqual({ type: 'sudoku', count: 50, perPage: 1, title: 'Sudoku', difficulty: 'medium', order: 'as-generated' });
+    expect(spec.sections[0]).toEqual({ type: 'sudoku', id: 's1', count: 50, perPage: 1, title: 'Sudoku', difficulty: 'medium', order: 'as-generated' });
     const hard = mazePresetFor('adults', 'hard');
     // A maze section takes its level's algorithm, Finish and the middle of the audience's range.
     expect(spec.sections[1]).toMatchObject({
@@ -48,7 +51,7 @@ describe('BookSpec defaults', () => {
       endpoints: hard.endpoints,
       size: { cols: Math.round((hard.cols.min + hard.cols.max) / 2), rows: Math.round((hard.rows.min + hard.rows.max) / 2) },
     });
-    expect(spec.sections[2]).toEqual({ ...defaultSection('wordsearch'), count: 20 });
+    expect(spec.sections[2]).toEqual({ ...defaultSection('wordsearch', 's3'), count: 20 });
   });
 });
 
@@ -70,11 +73,12 @@ describe('validateBookSpec', () => {
       numbering: 'per-section',
       solutions: { include: true, perPage: 4 },
       startOnRight: false,
-      credit: true,
+      frontMatterNumbers: true,
+      copyrightCredit: true,
       sections: [
         { ...defaultSection('wordsearch'), words: { source: 'custom', list: ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon', 'Mango'] }, wordsPerPuzzle: 5, gridSize: 10, difficulty: 'easy', answerStyle: 'capsule' },
-        { ...defaultSection('sudoku'), difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 }, order: 'easiest-first' },
-        { ...defaultSection('maze'), size: { cols: 9, rows: 12 }, algorithm: 'prim', endpoints: 'farthest' },
+        { ...defaultSection('sudoku', 'puzzles-2'), difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 }, order: 'easiest-first' },
+        { ...defaultSection('maze', 'm'), size: { cols: 9, rows: 12 }, algorithm: 'prim', endpoints: 'farthest' },
       ],
     };
     expect(validateBookSpec(full)).toEqual({ spec: full, issues: [] });
@@ -137,6 +141,12 @@ describe('validateBookSpec', () => {
     expect(spec.sections[0]).toMatchObject({ count: 50, perPage: 1, difficulty: 'medium' });
   });
 
+  it('shares the page count planner’s limits', () => {
+    expect(BOOK_LIMITS.puzzlesPerSection).toBe(BOOK_PLAN_LIMITS.puzzlesPerSection);
+    expect(BOOK_LIMITS.puzzlesPerSection).toBe(500);
+    expect(BOOK_LIMITS.sections).toBe(BOOK_PLAN_LIMITS.sections);
+  });
+
   it('checks strings, word lists and counts against the book limits', () => {
     expect(paths({ title: 'x'.repeat(BOOK_LIMITS.title + 1) })).toEqual(['title']);
     expect(paths({ sections: Array.from({ length: BOOK_LIMITS.sections + 1 }, () => ({ type: 'sudoku' })) })).toEqual(['sections']);
@@ -155,6 +165,34 @@ describe('validateBookSpec', () => {
     expect(spec.sections[0]).toMatchObject({ difficulty: { medium: 40, hard: 60 } });
     expect(paths({ sections: [{ type: 'sudoku', difficulty: { medium: 50.5, hard: 49.5 } }] })).toEqual(['sections[0].difficulty']);
     expect(paths({ sections: [{ type: 'sudoku', difficulty: { tricky: 100 } }] })).toEqual(['sections[0].difficulty']);
+  });
+});
+
+describe('section ids', () => {
+  it('gives sections without ids s1, s2… by position', () => {
+    const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku' }, { type: 'maze' }, { type: 'wordsearch' }] });
+    expect(issues).toEqual([]);
+    expect(spec.sections.map((s) => s.id)).toEqual(['s1', 's2', 's3']);
+  });
+
+  it('keeps each section’s own id wherever the section moves', () => {
+    const { spec } = validateBookSpec({ sections: [{ type: 'maze', id: 's3' }, { type: 'sudoku', id: 's1' }, { type: 'wordsearch', id: 'extra' }] });
+    expect(spec.sections.map((s) => [s.type, s.id])).toEqual([['maze', 's3'], ['sudoku', 's1'], ['wordsearch', 'extra']]);
+  });
+
+  it('replaces a bad or repeated id with a fresh one, as an issue', () => {
+    const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku', id: 's2' }, { type: 'maze', id: 's2' }, { type: 'maze', id: 'Not OK!' }, { type: 'sudoku' }] });
+    expect(issues).toEqual([
+      { path: 'sections[1].id', message: 'Section 2: another section already has the id “s2”.' },
+      { path: 'sections[2].id', message: 'Section 3: a section id is 1 to 12 lowercase letters, digits or hyphens.' },
+    ]);
+    // Section 2's positional id, s2, is taken: it gets s3, which pushes the next ones on.
+    expect(spec.sections.map((s) => s.id)).toEqual(['s2', 's3', 's4', 's5']);
+  });
+
+  it('makes a new section’s id one past the highest “sN”', () => {
+    expect(newSectionId([])).toBe('s1');
+    expect(newSectionId([{ id: 's1' }, { id: 's7' }, { id: 'extra' }])).toBe('s8');
   });
 });
 

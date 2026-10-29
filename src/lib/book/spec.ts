@@ -9,7 +9,7 @@ import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
+import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
 
 /*
  * BookSpec: the whole, versioned description of a puzzle book, as plain JSON. The book
@@ -28,8 +28,9 @@ export const BOOK_LIMITS = {
   subtitle: 150,
   author: 100,
   sectionTitle: 60,
-  sections: 6,
-  puzzlesPerSection: 500,
+  /** Sections and puzzles per section: the page count planner's too (BOOK_PLAN_LIMITS). */
+  sections: BOOK_PLAN_LIMITS.sections,
+  puzzlesPerSection: BOOK_PLAN_LIMITS.puzzlesPerSection,
   /** Words per word search puzzle. */
   words: { min: 5, max: 40 },
   /** Theme lists in one section, and words in a custom list. */
@@ -46,6 +47,12 @@ export type SudokuLevelMix = Partial<Record<SudokuDifficulty, number>>;
 export type WordSource = { source: 'themes'; themes: string[] } | { source: 'custom'; list: string[] };
 
 interface SectionCommon {
+  /**
+   * Stable id ("s3"), made when the section is added (`newSectionId`) and kept when sections
+   * move. Puzzle seeds come from it (jobs.ts), so moving, adding or removing a section never
+   * changes another section's puzzles.
+   */
+  id: string;
   /** Puzzles in the section. */
   count: number;
   perPage: PuzzlesPerPage;
@@ -102,8 +109,10 @@ export interface BookSpec {
   solutions: { include: boolean; perPage: number };
   /** Each puzzle section, and the solutions, start on a right-hand page. */
   startOnRight: boolean;
-  /** The "Made with" credit line. */
-  credit: boolean;
+  /** Copyright, belongs-to and how-to-play pages show their page numbers (the title page never does). */
+  frontMatterNumbers: boolean;
+  /** "Puzzles created with …" on the copyright page; puzzle pages in a book never carry a credit. */
+  copyrightCredit: boolean;
   sections: SectionSpec[];
 }
 
@@ -123,12 +132,21 @@ function mazeLevel(audience: MazeAudience, difficulty: MazeDifficulty) {
   return { size: { cols: middle(preset.cols), rows: middle(preset.rows) }, algorithm: preset.algorithm, endpoints: preset.endpoints };
 }
 
-export function defaultSection(type: 'wordsearch'): WordSearchSectionSpec;
-export function defaultSection(type: 'sudoku'): SudokuSectionSpec;
-export function defaultSection(type: 'maze'): MazeSectionSpec;
-export function defaultSection(type: PuzzleKind): SectionSpec;
-export function defaultSection(type: PuzzleKind): SectionSpec {
-  const common = { count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
+/** A section id: up to 12 lowercase letters, digits and hyphens, so it reads well in a URL. */
+const SECTION_ID = /^[a-z0-9-]{1,12}$/;
+
+/** An id for a new section: "s" and one more than the highest "sN" in use ("s1" for the first). */
+export function newSectionId(sections: readonly Pick<SectionSpec, 'id'>[]): string {
+  const used = sections.map((s) => /^s(\d+)$/.exec(s.id)).map((m) => (m ? Number(m[1]) : 0));
+  return `s${Math.max(0, ...used) + 1}`;
+}
+
+export function defaultSection(type: 'wordsearch', id?: string): WordSearchSectionSpec;
+export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
+export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
+export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
+export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
+  const common = { id, count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
   switch (type) {
     case 'wordsearch':
       return {
@@ -164,7 +182,8 @@ export function defaultBookSpec(): BookSpec {
     numbering: 'global',
     solutions: { include: true, perPage: 6 },
     startOnRight: true,
-    credit: false,
+    frontMatterNumbers: false,
+    copyrightCredit: false,
     sections: [defaultSection('wordsearch')],
   };
 }
@@ -241,7 +260,37 @@ function readMix(value: unknown): SudokuLevelMix | string {
   return mix;
 }
 
-function readSection(r: Reader, raw: unknown, i: number): SectionSpec | null {
+/**
+ * Each section's id: its own when valid and not taken by an earlier section; otherwise
+ * (with an issue for a bad or repeated one) "s1", "s2"… by position, so a spec saved
+ * before ids existed keeps its puzzles, or a fresh id when that one is taken.
+ */
+function sectionIds(r: Reader, raws: readonly unknown[]): string[] {
+  const used = new Set<string>();
+  const own = raws.map((raw, i) => {
+    const id = isObject(raw) ? raw.id : undefined;
+    if (id === undefined) return null;
+    const at = `sections[${i}].id`;
+    if (typeof id !== 'string' || !SECTION_ID.test(id)) {
+      r.issue(at, `Section ${i + 1}: a section id is 1 to 12 lowercase letters, digits or hyphens.`);
+      return null;
+    }
+    if (used.has(id)) {
+      r.issue(at, `Section ${i + 1}: another section already has the id “${id}”.`);
+      return null;
+    }
+    used.add(id);
+    return id;
+  });
+  return own.map((id, i) => {
+    if (id !== null) return id;
+    const fresh = used.has(`s${i + 1}`) ? newSectionId([...used].map((u) => ({ id: u }))) : `s${i + 1}`;
+    used.add(fresh);
+    return fresh;
+  });
+}
+
+function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpec | null {
   const at = `sections[${i}]`;
   if (!isObject(raw)) {
     r.issue(at, `Section ${i + 1} must be an object.`);
@@ -252,9 +301,10 @@ function readSection(r: Reader, raw: unknown, i: number): SectionSpec | null {
     r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku or maze.`);
     return null;
   }
-  const d = defaultSection(type);
+  const d = defaultSection(type, id);
   const name = `Section ${i + 1} (${SECTION_TITLES[type]})`;
   const common = {
+    id,
     count: r.field(raw, 'count', `${at}.count`, d.count, (v): v is number => isWhole(v, 1, BOOK_LIMITS.puzzlesPerSection), `${name}: the puzzle count must be a whole number from 1 to ${BOOK_LIMITS.puzzlesPerSection}.`),
     perPage: r.field(raw, 'perPage', `${at}.perPage`, d.perPage, (v): v is PuzzlesPerPage => PUZZLES_PER_PAGE.includes(v as PuzzlesPerPage), `${name}: puzzles per page must be 1, 2 or 4.`),
     title: r.text(raw, 'title', `${at}.title`, d.title, BOOK_LIMITS.sectionTitle, `${name}: the title`),
@@ -386,7 +436,8 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
       perPage: r.field(solutions, 'perPage', 'solutions.perPage', d.solutions.perPage, (v): v is number => isWhole(v, min, max), `Solutions per page must be a whole number from ${min} to ${max}.`),
     },
     startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
-    credit: r.bool(raw, 'credit', 'credit', d.credit),
+    frontMatterNumbers: r.bool(raw, 'frontMatterNumbers', 'frontMatterNumbers', d.frontMatterNumbers),
+    copyrightCredit: r.bool(raw, 'copyrightCredit', 'copyrightCredit', d.copyrightCredit),
     sections: d.sections,
   };
 
@@ -395,7 +446,9 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
       r.issue('sections', 'A book needs at least one puzzle section.');
     } else {
       if (raw.sections.length > BOOK_LIMITS.sections) r.issue('sections', `A book holds at most ${BOOK_LIMITS.sections} sections.`);
-      const sections = raw.sections.slice(0, BOOK_LIMITS.sections).flatMap((s, i) => readSection(r, s, i) ?? []);
+      const raws = raw.sections.slice(0, BOOK_LIMITS.sections);
+      const ids = sectionIds(r, raws);
+      const sections = raws.flatMap((s, i) => readSection(r, s, i, ids[i]!) ?? []);
       if (sections.length > 0) spec.sections = sections;
     }
   }

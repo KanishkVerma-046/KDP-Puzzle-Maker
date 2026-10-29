@@ -13,8 +13,8 @@ const context = { wordLists };
 const book = (patch: Partial<BookSpec> = {}): BookSpec => ({ ...defaultBookSpec(), ...patch });
 const MIXED: SectionSpec[] = [
   { ...defaultSection('wordsearch'), count: 40, perPage: 1 },
-  { ...defaultSection('sudoku'), count: 50, perPage: 4 },
-  { ...defaultSection('maze'), count: 20, perPage: 2 },
+  { ...defaultSection('sudoku', 's2'), count: 50, perPage: 4 },
+  { ...defaultSection('maze', 's3'), count: 20, perPage: 2 },
 ];
 
 /** The planBook input a spec stands for. */
@@ -48,9 +48,9 @@ describe('layoutBook and planBook agree', () => {
     const rng = createRng('layout-property');
     const trims = ['8.5x11', '8x10', '6x9', '5x8', '7x10', '8.5x8.5'];
     for (let run = 0; run < 150; run++) {
-      const sections = Array.from({ length: rng.int(1, 4) }, (): SectionSpec => {
+      const sections = Array.from({ length: rng.int(1, 4) }, (_, i): SectionSpec => {
         const type = rng.pick(['wordsearch', 'sudoku', 'maze'] as const);
-        return { ...defaultSection(type), count: rng.int(1, 120), perPage: rng.pick(PUZZLES_PER_PAGE) };
+        return { ...defaultSection(type, `s${i + 1}`), count: rng.int(1, 120), perPage: rng.pick(PUZZLES_PER_PAGE) };
       });
       const spec = book({
         sections,
@@ -86,13 +86,24 @@ describe('sides and page numbers', () => {
     for (const b of blanks) expect(layout.pages[b.firstPage - 1]!.kind).toBe('blank');
   });
 
-  it('numbers every page but the title page and blank pages', () => {
+  it('numbers puzzle and solutions pages with their own page number; front matter and blanks show none', () => {
+    const numbered = layout.pages.filter((p) => p.pageNumber);
+    expect(numbered[0]).toBe(layout.pages.find((p) => p.kind === 'puzzles'));
     for (const page of layout.pages) {
-      if (page.kind === 'title' || page.kind === 'blank') expect(page.pageNumber, `page ${page.number}`).toBeNull();
-      else expect(page.pageNumber?.text, `page ${page.number}`).toBe(String(page.number));
+      if (page.kind === 'puzzles' || page.kind === 'solutions') expect(page.pageNumber?.text, `page ${page.number}`).toBe(String(page.number));
+      else expect(page.pageNumber, `page ${page.number}`).toBeNull();
     }
     const off = layoutBook(book({ sections: MIXED, pageNumbers: { show: false, position: 'outside' } }), context);
     expect(off.pages.every((p) => p.pageNumber === null)).toBe(true);
+  });
+
+  it('numbers the copyright, belongs-to and how-to-play pages too with frontMatterNumbers, never the title page or blanks', () => {
+    const front = layoutBook(book({ sections: MIXED, frontMatterNumbers: true }), context);
+    expect(front.pages.filter((p) => p.kind === 'how-to-play')).toHaveLength(3);
+    for (const page of front.pages) {
+      if (page.kind === 'title' || page.kind === 'blank') expect(page.pageNumber, `page ${page.number}`).toBeNull();
+      else expect(page.pageNumber?.text, `page ${page.number}`).toBe(String(page.number));
+    }
   });
 
   it('keeps the footer band inside the content box, and gives the body the box above it', () => {
@@ -261,7 +272,7 @@ describe('issues', () => {
   });
 
   it('reports KDP page limits from planBook and checks the interior with validateInterior', () => {
-    const tooLong = layoutBook(book({ trim: '8.5x11', paper: 'black-cream', sections: [{ ...defaultSection('sudoku'), count: 500 }, { ...defaultSection('maze'), count: 500 }] }), context);
+    const tooLong = layoutBook(book({ trim: '8.5x11', paper: 'black-cream', sections: [{ ...defaultSection('sudoku'), count: 500 }, { ...defaultSection('maze', 's2'), count: 500 }] }), context);
     expect(codes(tooLong)).toContain('page-count-too-high');
     expect(tooLong.issues.find((i) => i.code === 'page-count-too-high')!.message).toMatch(/550/);
     // Margins come from the KDP module for the final page count, so the interior check passes.

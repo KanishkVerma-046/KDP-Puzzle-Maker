@@ -21,12 +21,12 @@ const ofSection = (jobs: BookJobPlan, section: number) => {
 
 const MIXED: SectionSpec[] = [
   { ...defaultSection('wordsearch'), count: 6, words: { source: 'themes', themes: ['animals', 'ocean', 'garden'] }, wordsPerPuzzle: 12 },
-  { ...defaultSection('sudoku'), count: 8, difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 } },
-  { ...defaultSection('maze'), count: 4, audience: 'adults', difficulty: 'medium', size: { cols: 20, rows: 26 }, algorithm: 'wilson', endpoints: 'corners' },
+  { ...defaultSection('sudoku', 's2'), count: 8, difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 } },
+  { ...defaultSection('maze', 's3'), count: 4, audience: 'adults', difficulty: 'medium', size: { cols: 20, rows: 26 }, algorithm: 'wilson', endpoints: 'corners' },
 ];
 
 describe('planJobs', () => {
-  it('makes one item per puzzle, labelled by its place in the book', () => {
+  it('makes one item per puzzle, labelled by its section’s id and its place in the section', () => {
     const jobs = plan(book(MIXED, { seed: 99 }));
     expect(jobs.ok).toBe(true);
     expect(jobs.bookSeed).toBe(99);
@@ -35,7 +35,7 @@ describe('planJobs', () => {
       ...Array.from({ length: 8 }, (_, i) => `s2-p${i + 1}`),
       ...Array.from({ length: 4 }, (_, i) => `s3-p${i + 1}`),
     ]);
-    expect(jobLabel(1, 16)).toBe('s2-p17');
+    expect(jobLabel('s2', 16)).toBe('s2-p17');
     expect(jobs.sections).toEqual([
       { section: 0, type: 'wordsearch', first: 0, count: 6, order: 'as-generated' },
       { section: 1, type: 'sudoku', first: 6, count: 8, order: 'as-generated' },
@@ -69,6 +69,34 @@ describe('planJobs', () => {
     const first = plan(book([{ ...MIXED[0]!, count: 40, gridSize: 18 } as SectionSpec, MIXED[1]!, MIXED[2]!]));
     expect(ofSection(first, 1)).toEqual(ofSection(before, 1));
     expect(ofSection(first, 2)).toEqual(ofSection(before, 2));
+  });
+
+  it('keeps the labels of a spec saved without section ids: s1, s2… by position', () => {
+    const withoutIds = book(MIXED.map(({ id: _, ...rest }) => rest as SectionSpec), { seed: 99 });
+    expect(plan(withoutIds).items).toEqual(plan(book(MIXED, { seed: 99 })).items);
+    expect(plan(withoutIds).items.map((i) => i.label).filter((l) => l.endsWith('-p1'))).toEqual(['s1-p1', 's2-p1', 's3-p1']);
+  });
+
+  it('never changes a section’s puzzles when sections are removed, inserted or moved; only the displayed numbers shift', () => {
+    const [words, sudoku, mazes] = MIXED as [SectionSpec, SectionSpec, SectionSpec];
+    /** Each section's items by id, and its displayed labels. */
+    const bySection = (sections: SectionSpec[]) => {
+      const spec = book(sections);
+      const layout = layoutBook(spec, context);
+      const jobs = planJobs(layout, context);
+      const labels = (s: number) => layout.pages.filter((p) => p.kind === 'puzzles').flatMap((p) => p.slots).filter((slot) => slot.section === s).map((slot) => slot.label);
+      return new Map(layout.spec.sections.map((sec, s) => [sec.id, { items: ofSection(jobs, s), labels: labels(s) }]));
+    };
+    const before = bySection([words, sudoku, mazes]);
+    const inserted = { ...defaultSection('sudoku', 's4'), count: 3 };
+    for (const sections of [[words, mazes], [mazes, words, sudoku], [inserted, words, sudoku, mazes], [sudoku, inserted, mazes]]) {
+      const after = bySection(sections);
+      for (const [id, { items }] of after) if (id !== 's4') expect(items, id).toEqual(before.get(id)!.items);
+    }
+    // Moving the mazes first renumbers them from Puzzle 1; their puzzles stay the same.
+    const moved = bySection([mazes, words, sudoku]);
+    expect(moved.get('s3')!.labels[0]).toBe('Puzzle 1');
+    expect(before.get('s3')!.labels[0]).toBe(`Puzzle ${words.count + sudoku.count + 1}`);
   });
 
   it('is deterministic', () => {
@@ -140,8 +168,8 @@ describe('speed', () => {
   it('lays out and plans a 300-puzzle, three-section book in about 100 ms', () => {
     const spec = book([
       { ...defaultSection('wordsearch'), count: 100, perPage: 1, words: { source: 'themes', themes: ['animals', 'ocean', 'garden', 'kitchen'] } },
-      { ...defaultSection('sudoku'), count: 120, perPage: 4, difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 } },
-      { ...defaultSection('maze'), count: 80, perPage: 2 },
+      { ...defaultSection('sudoku', 's2'), count: 120, perPage: 4, difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 } },
+      { ...defaultSection('maze', 's3'), count: 80, perPage: 2 },
     ]);
     layoutBook(spec, context); // warm up (font metrics, JIT)
     const t0 = performance.now();

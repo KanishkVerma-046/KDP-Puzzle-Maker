@@ -98,9 +98,10 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   never call engines from pages or components (build-time samples: `runJobNow`); page code
   imports engine values from leaf modules, never barrels (`engine-imports.test.ts`). Items:
   `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`, not `@lib/pdf`.
-- Book builder: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues
-  with paths) is its URL, state and presets. `layoutBook` (pages, slots, labels, issues; never
-  throws) follows `planBook`'s pages; T15 draws slots with `fitPuzzleSlot`/`fitSolutionSlot`.
+- Book builder: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with
+  paths) is its URL, state and presets. Section ids are stable; seeds use them (`<id>-p17`),
+  shown numbers use position. `layoutBook` (pages, slots, labels, issues; never throws)
+  follows `planBook`'s pages; T15 draws slots with `fitPuzzleSlot`/`fitSolutionSlot`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
   Values freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
@@ -125,16 +126,16 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
-  · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11–T13 makers
-  · T14 book builder engine (spec, layout, generation plan)
-- [ ] **T15 ← current** Book builder: front matter, solutions section, PDF export (a test: the
-  PDF's pages and positions equal the layout's) (T15); UI (T16). Offer only what fit checks
-  allow (layout issues); guard errors → `toolError` (seed logged); credit a visible toggle;
-  undo for removing a section with typed content (a custom word list).
+- [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides ·
+  T10–T10b PDF writer · T11–T13 makers · T14 book builder engine (spec, layout, generation plan)
+- [ ] **T15 ← current** Book renderer: every page type (front matter, puzzles, solutions,
+  notes blanks) from a `BookLayout` + results, and tests that the PDF matches the layout.
+- [ ] T15b Book export in the workers (generation → PDF, progress, cancel), full-book browser
+  test, preflight report. T16 UI: offer only what fit checks allow; guard errors → `toolError`
+  (seed logged); copyright credit a visible toggle; undo removing a section with typed words.
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
-- [ ] T18 Themed and preset printables (e.g. /large-print-word-search, holiday word searches,
-  hard sudoku printable): maker presets with unique guide content (plan §3, §7; large print).
+- [ ] T18 Themed and preset printables (/large-print-word-search, holiday word searches, hard
+  sudoku printable): maker presets with unique guide content (plan §3, §7).
 
 ## Visual design and UI components
 
@@ -165,14 +166,14 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state
   changes only after all three mount (`createIslandStart`), so hydration matches the HTML.
 - `src/components/generator/`: `createPuzzleRunner` (job `items`, cached per seed + item, 300 ms
-  debounce, aborts, `slow` → ProgressBar with Stop), `pdf-download` (PDF worker prefetched on first interaction), `toolError`,
-  `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`, `@page`), `syncUrl`,
-  `SkipToDownload` (first in the settings island), `loadPreviewFont` (large print on).
+  debounce, aborts, `slow` → ProgressBar with Stop), `pdf-download` (worker prefetched on first
+  interaction), `toolError`, `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`,
+  `@page`), `syncUrl`, `SkipToDownload` (first in settings), `loadPreviewFont` (large print).
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested
   against the PDF writer's drawing; texts carry the PDF `shade`, SVGs use `paperFill` and
-  `PAPER_SVG` from `generator/paper.ts`); size ranges from fit checks. Multi-up sheets use
-  `src/lib/pdf/sheet.ts`: the answer page mirrors the puzzle page; 1 per page is the default. Build-time sample via
-  `runJobNow` is the no-JS view and first render. URL: settings + seed, never typed content.
+  `PAPER_SVG` from `generator/paper.ts`); size ranges from fit checks. Multi-up sheets
+  (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page; 1 per page default. Build-time
+  sample (`runJobNow`) is the no-JS view and first render. URL: settings + seed, never typed words.
 
 ## Guides (GuideLayout, from T9c)
 
@@ -195,6 +196,5 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   are excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
 - `tailwind-4-docs/references/docs-source.txt` is `skip-worktree`; re-sync with its
   `scripts/sync_tailwind_docs.py --accept-docs-license`. `nvm use` (nvm-windows) is global.
-- `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path`
-  arguments to Windows paths: `MSYS_NO_PATHCONV=1` for QA scripts.
-- Under Claude Code, Vitest hides passing tests' console logs; `env -u CLAUDECODE -u AI_AGENT`.
+- `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
+  `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.

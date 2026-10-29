@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getTrim, pageLimitsFor, spineWidth } from '@lib/kdp';
-import { planBook } from '@lib/book/plan';
+import { BOOK_PLAN_LIMITS, planBook } from '@lib/book/plan';
 import { formatWidth, parseBookSearch } from './book';
 import {
   addSection,
@@ -91,6 +91,10 @@ describe('parsePlannerSearch and plannerSearch', () => {
     expect(parsePlannerSearch('?plan-sections=w0-1-6.s5000-1-6').sections.map((s) => s.count)).toEqual(['0', '5000']);
   });
 
+  it('takes its limits from the book builder’s', () => {
+    expect(PLANNER_LIMITS).toBe(BOOK_PLAN_LIMITS);
+  });
+
   it(`reads at most ${PLANNER_LIMITS.sections} sections`, () => {
     const query = `?plan-sections=${Array(PLANNER_LIMITS.sections + 2).fill('w10-1-6').join('.')}`;
     expect(parsePlannerSearch(query).sections).toHaveLength(PLANNER_LIMITS.sections);
@@ -119,7 +123,7 @@ describe('calculatePlan', () => {
     ['', 'Enter the number of puzzles.'],
     ['4.5', 'Enter a whole number of puzzles, such as 50.'],
     ['0', `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`],
-    ['1000', `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`],
+    [String(PLANNER_LIMITS.puzzlesPerSection + 1), `Enter 1 to ${PLANNER_LIMITS.puzzlesPerSection} puzzles.`],
   ])('rejects a count of "%s" on that section’s field', (count, message) => {
     const value = mixed();
     value.sections[1] = { ...value.sections[1]!, count };

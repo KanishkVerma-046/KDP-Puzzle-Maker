@@ -763,3 +763,29 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     words per puzzle. `planBook` gained `solutions` (default true); `BLANK_PAGES_NOTE`
     moved to `plan.ts`.
   - Measured: 300 puzzles in three sections (228 pages) lay out and plan in 20–30 ms.
+- Owner decisions on the T14 questions (housekeeping before T15):
+  1. Stable section ids: every BookSpec section has an `id` (1 to 12 of `a–z 0–9 -`), made
+     when it's added (`newSectionId`, "s" and one past the highest "sN") and kept when
+     sections move. Job labels and seeds use it (`s3-p17`), never the position, so
+     removing, inserting or moving a section leaves every other section's puzzles alone;
+     only displayed numbers ("Puzzle 37", "Sudoku 12") follow position. A spec with no ids
+     gets them by position from 1 (`s1`, `s2`…): the labels T14 used (`s1-p1` was section
+     1), so existing seeds don't change. (Asked as "s0, s1…"; 1-based is what keeps the
+     seeds.) A bad or repeated id is a spec issue and gets a fresh id.
+  2. Front matter page numbers: `frontMatterNumbers` (default false). Off, the copyright,
+     belongs-to and how-to-play pages are counted but unnumbered, so numbers first appear
+     on the first puzzle page; a number always equals the physical page. On, those pages
+     show theirs too. The title page and blank pages never show one.
+  3. One limit: `BOOK_PLAN_LIMITS` in `src/lib/book/plan.ts` (6 sections, 500 puzzles per
+     section), used by BookSpec (`BOOK_LIMITS`) and the page count planner
+     (`PLANNER_LIMITS`, was 999), so every planned book can be built.
+  4. Copyright credit: `copyrightCredit` (default false) adds "Puzzles created with <site
+     name> (<site URL>)" to the copyright page. It replaces T14's `credit` field (no spec
+     is published yet, so no version bump; an old `credit` is ignored as an unknown
+     field). Puzzle pages in books never carry the makers' "Made with" line.
+  5. T15 split: T15 renders every page type and proves the PDF matches the layout; T15b
+     (new) is the worker export pipeline (generation → PDF, progress, cancel), the
+     full-book browser test and the preflight report for the UI.
+  6. Blank pages may be plain or "notes" pages (`blankPageStyle`, T15). A notes page is
+     still filler: it counts as a blank in the preflight note, and copy never presents it
+     as a way around KDP's blank-page rule.

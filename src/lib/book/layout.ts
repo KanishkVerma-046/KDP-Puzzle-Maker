@@ -70,7 +70,10 @@ export interface BookPage {
   content: ContentBox;
   /** The content box less the page-number band (when the book has page numbers): what renderers fill. */
   body: Box;
-  /** Null on the title page, blank pages, and when page numbers are off. */
+  /**
+   * Null when page numbers are off, on the title page and blank pages, and on the other
+   * front matter unless `frontMatterNumbers` is on. A number is always the page's own.
+   */
   pageNumber: PageNumberLayout | null;
   /** Puzzle or solution slots, in reading order; empty on other pages. */
   slots: BookSlot[];
@@ -262,7 +265,7 @@ export function layoutBook(input: BookSpec, { wordLists = {} }: LayoutContext = 
 
   const pages = plan.blocks.flatMap((block) => blockPages(spec, block, boxes, wordLists));
   for (const page of pages) {
-    if (numbered && page.kind !== 'title' && page.kind !== 'blank') {
+    if (numbered && showsNumber(page.kind, spec.frontMatterNumbers)) {
       page.pageNumber = layoutPageNumber(page.content, page.number, { side: page.side, position: spec.pageNumbers.position, largePrint });
     }
   }
@@ -274,6 +277,12 @@ export function layoutBook(input: BookSpec, { wordLists = {} }: LayoutContext = 
   }
   return { spec, plan, pageCount, margins, pageSize, pages, issues };
 }
+
+const FRONT_MATTER = new Set<BookPageKind>(['copyright', 'belongs-to', 'how-to-play']);
+
+/** Whether a page of this kind shows its number: never the title page or a blank; other front matter by choice. */
+const showsNumber = (kind: BookPageKind, frontMatterNumbers: boolean): boolean =>
+  kind !== 'title' && kind !== 'blank' && (frontMatterNumbers || !FRONT_MATTER.has(kind));
 
 /** The pages of one plan block, with their slots. */
 function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'left', ContentBox>, lists: WordLists): BookPage[] {

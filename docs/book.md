@@ -85,10 +85,17 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `numbering` | `global` | `global` ("Puzzle 37") or `per-section` ("Sudoku 12") |
 | `solutions` | `{ include: true, perPage: 6 }` | 4 to 9 per page |
 | `startOnRight` | true | |
-| `credit` | false | the "Made with" line |
+| `frontMatterNumbers` | false | copyright, belongs-to and how-to-play pages show their numbers |
+| `copyrightCredit` | false | "Puzzles created with <site> (<URL>)" on the copyright page |
 | `sections` | one word search section | 1 to 6 sections |
 
-Every section has `type`, `count` (1 to 500), `perPage` (1, 2 or 4) and `title` (its
+Puzzle pages in a book never carry a credit line (the makers' "Made with" line is for
+single printables only); the only credit a book can have is `copyrightCredit`.
+
+The section limits (6 sections, 500 puzzles each) are `BOOK_PLAN_LIMITS` in `plan.ts`,
+shared with the page count planner, so a planned book can always be built.
+
+Every section has `id`, `type`, `count` (1 to 500), `perPage` (1, 2 or 4) and `title` (its
 name, used by per-section numbering; default "Word Search", "Sudoku", "Maze"). Then:
 
 - Word search: `words` (`{ source: 'themes', themes: [ids] }`, used in rotation: puzzle N
@@ -104,6 +111,15 @@ name, used by per-section numbering; default "Word Search", "Sudoku", "Maze"). T
   audience (`mazePresetFor`): its paths, Finish and the middle of its size range. The size
   is never worked out from the page: the box depends on the page count (the gutter), so
   another section's count would change the mazes. The layout says when a size doesn't fit.
+
+### Section ids
+
+`id` is short and URL-safe (1 to 12 of `a–z`, `0–9`, `-`), made when the section is added
+(`newSectionId`: "s" and one past the highest "sN", so a removed section's id isn't
+reused while a higher one exists) and kept when sections are reordered. Puzzle seeds come
+from it, never from the section's position. A spec with no ids (saved before they existed)
+gets `s1`, `s2`… by position, the labels it had before, so its puzzles don't change. A bad
+or repeated id is an issue and the section gets a fresh one.
 
 `validateBookSpec(json)` returns `{ spec, issues }`, with hand-written checks and no
 dependency. Unknown fields are ignored (left out of `spec`) and missing ones get
@@ -131,8 +147,8 @@ page count:
    boxes mirror.
 5. With page numbers on, a footer band (`pageNumberBand`: 9 pt Geist plus a 9 pt gap; large
    print 16 pt Atkinson plus 12) comes off the bottom of every content box. The rest is the
-   page's `body`. Numbers never sit in the margin. No number on the title page or blank
-   pages; the outside edge (right on right-hand pages) or centred.
+   page's `body`. Numbers never sit in the margin. On the outside edge (right on right-hand
+   pages) or centred. See "Page numbers" below for which pages show one.
 6. Slots in the body. A puzzle page takes the whole body for one puzzle, or the sheet grid
    (`sheetGrid`, the multi-up sheets' cells: same gap, mazes in two columns) for 2 or 4,
    with no page heading: each puzzle carries its own label. A solutions page splits the
@@ -147,10 +163,23 @@ Each page has `number`, `side`, `kind` (title, copyright, belongs-to, how-to-pla
 `index` (its position in the section, in book order), `label`, `title` (a word search's
 theme) and `box`.
 
+### Page numbers
+
+Every page is counted, so a number shown always equals the physical page number. Which
+pages show one:
+
+- Title page and blank pages (start-on-right and the even-count blank, including a
+  "notes" blank): never.
+- Copyright, belongs-to and how-to-play pages: only with `frontMatterNumbers` (default
+  off). Off, the first number appears on the first puzzle page.
+- Puzzle and solutions pages: always (when page numbers are on).
+
 ### Labels
 
 Global numbering counts puzzles across the book in section order ("Puzzle 37").
-Per-section numbering restarts at 1 under the section's title ("Sudoku 12"). A solution's
+Per-section numbering restarts at 1 under the section's title ("Sudoku 12"). Displayed
+numbers follow the sections' positions; seeds follow their ids, so moving a section
+renumbers its puzzles without changing them. A solution's
 label is its puzzle's, exactly. A puzzle's heading is its label, then a word search's
 theme ("Puzzle 37: Animals") or a sudoku's or maze's level ("Puzzle 12 · Hard").
 
@@ -174,10 +203,10 @@ Each issue is `{ code, severity, message, path?, section? }`; an `error` stops t
 
 `planJobs(layout, { wordLists })` returns `{ ok, bookSeed, items, sections, issues }`, from
 the layout's validated spec. There is one worker item per puzzle, in section order,
-labelled by its place in the book: `s2-p17` is section 2, puzzle 17 (both from 1). Each
-puzzle's seed is `deriveSeed(bookSeed, label)`, so a section's count or settings never
-change another section's puzzles (tested). Moving or removing a section renumbers the
-sections after it, and so changes their puzzles.
+labelled by its section's id and its place in the section: `s2-p17` is puzzle 17 (from 1)
+of the section with id `s2`. Each puzzle's seed is `deriveSeed(bookSeed, label)`, so a
+section's count or settings never change another section's puzzles, and neither does
+removing, inserting or moving a section: only the displayed numbers shift (tested).
 
 - Word search: the item gets the puzzle's pool (its theme list, or the custom list) and
   `wordCount` (the words per puzzle). The engine chooses that many with the puzzle's own
@@ -193,7 +222,7 @@ sections after it, and so changes their puzzles.
   generated, position i is item i. Easiest first sorts the section by the rating's level,
   then its score, then generation order. Labels and numbers stay with positions, so
   "Puzzle 1" is the easiest sudoku and its solution is labelled the same, while its seed
-  label is whichever `s1-pN` made it.
+  label is whichever `<id>-pN` made it.
 - Maze: the section's size, algorithm and endpoints.
 
 Measured: a 300-puzzle, three-section book (228 pages) lays out and plans in about 20–30 ms

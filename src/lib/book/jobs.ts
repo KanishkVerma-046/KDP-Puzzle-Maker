@@ -7,9 +7,10 @@ import { sudokuLevels, wordPool, type WordLists } from './sections';
 import type { SectionSpec } from './spec';
 
 /*
- * The generation plan: one worker item per puzzle, labelled by its place in the book
- * ("s2-p17": section 2, puzzle 17, both from 1), so each puzzle's seed is
- * deriveSeed(bookSeed, label) and depends on nothing else in the book. Items come in
+ * The generation plan: one worker item per puzzle, labelled by its section's id and its
+ * place in the section ("s2-p17": section s2, puzzle 17 from 1), so each puzzle's seed is
+ * deriveSeed(bookSeed, label) and depends on nothing else in the book: moving, adding or
+ * removing another section changes only the displayed numbers. Items come in
  * section order, then generation order. A section's puzzles go into its slots in that
  * order, except an 'easiest-first' sudoku section, which `bookOrder` sorts by the
  * results' ratings. Rules in docs/book.md.
@@ -34,11 +35,11 @@ export interface BookJobPlan {
   issues: BookIssue[];
 }
 
-/** The item label of puzzle `index` (from 0) of `section` (from 0): 's2-p17'. */
-export const jobLabel = (section: number, index: number): string => `s${section + 1}-p${index + 1}`;
+/** The item label of puzzle `index` (from 0) of the section with id `sectionId`: 's2-p17'. */
+export const jobLabel = (sectionId: string, index: number): string => `${sectionId}-p${index + 1}`;
 
-function sectionItems(section: SectionSpec, s: number, lists: WordLists): JobItem[] {
-  const label = (i: number) => jobLabel(s, i);
+function sectionItems(section: SectionSpec, lists: WordLists): JobItem[] {
+  const label = (i: number) => jobLabel(section.id, i);
   switch (section.type) {
     case 'wordsearch': {
       const { directions, filler } = wordSearchPresets[section.difficulty];
@@ -67,7 +68,7 @@ export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: W
   const items: JobItem[] = [];
   const sections = spec.sections.map((section, s): BookJobSection => {
     const first = items.length;
-    items.push(...sectionItems(section, s, wordLists));
+    items.push(...sectionItems(section, wordLists));
     const order = section.type === 'sudoku' ? section.order : 'as-generated';
     return { section: s, type: section.type, first, count: section.count, order };
   });

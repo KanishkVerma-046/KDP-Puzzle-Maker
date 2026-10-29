@@ -1,0 +1,427 @@
+import { useEffect } from 'preact/hooks';
+import { Button } from '@components/ui/Button';
+import { Checkbox } from '@components/ui/Checkbox';
+import { Field } from '@components/ui/Field';
+import { Icon } from '@components/ui/Icon';
+import { SegmentedControl } from '@components/ui/SegmentedControl';
+import { Select } from '@components/ui/Select';
+import { Switch } from '@components/ui/Switch';
+import { Textarea } from '@components/ui/Textarea';
+import { TextInput } from '@components/ui/TextInput';
+import { copyrightCreditText } from '@lib/book/front-matter';
+import type { FrontMatter } from '@lib/book/plan';
+import type { WordLists } from '@lib/book/sections';
+import { BOOK_LIMITS, copyrightParagraphs, DEFAULT_COPYRIGHT_TEXT } from '@lib/book/spec';
+import { formatLength, formatPages, INK_PAPERS, roundForDisplay, withUnit, type InkPaperId } from '@lib/kdp';
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { builderId, PART_IDS, trimOptions } from '@lib/tools/builder';
+import type { WordListInfo } from '@lib/wordlists';
+import type { PuzzleKind } from '@lib/workers/protocol';
+import { focusById } from './fields';
+import { SectionCard } from './SectionCard';
+import { ReviewPart } from './ReviewPart';
+import { state, UNDO_MS } from './state';
+
+export interface BookBuilderProps {
+  themes: WordListInfo[];
+  /** The sample book's word lists, so the first render (server and client) lays it out in full. */
+  initialLists: WordLists;
+  /** The year the page was built: the copyright preview's first {year}, the same on server and client. */
+  buildYear: number;
+}
+
+const paperOptions = INK_PAPERS.types.map((type) => ({ value: type.id, label: type.label }));
+const ADD_TYPES: { type: PuzzleKind; label: string }[] = [
+  { type: 'wordsearch', label: 'Word search' },
+  { type: 'sudoku', label: 'Sudoku' },
+  { type: 'maze', label: 'Maze' },
+];
+const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = [
+  { key: 'title', label: 'Title page' },
+  { key: 'copyright', label: 'Copyright page' },
+  { key: 'belongsTo', label: '“This book belongs to” page' },
+  { key: 'howToPlay', label: 'How-to-play pages', hint: 'One for each puzzle type, with a worked example.' },
+];
+
+/**
+ * The book builder (one island): four parts on one page (the book, its sections, front
+ * matter and solutions, review and export) and a summary bar with the page count, spine,
+ * issues and Export. The bar is first in the DOM and sticky: shown at the top of the editor
+ * on wide screens, and at the foot of the screen on phones (last in the flex order), so it
+ * stays inside the builder and never sits over the ad below it. Focused fields scroll clear
+ * of it (scroll padding in global.css). State and timing: ./state.ts; logic:
+ * @lib/tools/builder and @lib/book.
+ */
+export default function BookBuilder({ themes, initialLists, buildYear }: BookBuilderProps) {
+  state.init({ themes, initialLists, buildYear });
+  useEffect(state.start, []);
+
+  // Focus what the last change asked for, once its render is in the DOM (see the planner's note).
+  const focusTarget = state.pendingFocus.value;
+  useEffect(() => {
+    if (!focusTarget) return;
+    state.pendingFocus.value = null;
+    focusById(focusTarget);
+  }, [focusTarget]);
+
+  return (
+    <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm}>
+      <SummaryBar />
+      <BookPart />
+      <SectionsPart />
+      <FrontPart />
+      <ReviewPart />
+      <p role="status" class="sr-only">
+        {state.status.value}
+      </p>
+      <p role="status" class="sr-only">
+        {state.pageStatus.value}
+      </p>
+    </div>
+  );
+}
+
+function SummaryBar() {
+  const report = state.report.value;
+  const blocking = state.blocking.value;
+  const exporting = state.exporting.value;
+  const progress = state.progress.value;
+  const spine = report?.spine ? formatLength(roundForDisplay(report.spine.width, 3)) : null;
+  return (
+    <div
+      role="region"
+      aria-label="Book summary"
+      class="builder-summary no-print sticky bottom-3 z-30 order-last rounded-lg border border-border bg-surface shadow-float lg:top-3 lg:bottom-auto lg:order-first"
+    >
+      {exporting && (
+        <div class="h-0.5 overflow-hidden rounded-t-lg bg-border" aria-hidden="true">
+          <div class="h-full origin-left bg-primary transition-transform duration-(--duration-base) ease-out" style={{ transform: `scaleX(${progress?.fraction ?? 0})` }} />
+        </div>
+      )}
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5 lg:px-5 lg:py-3">
+        <div class="flex min-w-0 flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-6">
+          {exporting ? (
+            <p class="truncate text-label-sm text-ink tabular-nums">{progress?.message ?? 'Starting…'}</p>
+          ) : (
+            <>
+              <p class="text-label-sm text-ink tabular-nums">
+                {report ? formatPages(report.pages.total) : ''}
+                {spine && <span class="hidden font-normal text-body sm:inline"> with a {spine} spine</span>}
+              </p>
+              {blocking.length === 0 ? (
+                <p class="flex items-center gap-1.5 text-body-sm text-success lg:text-body-md">
+                  <Icon name="success" size={16} />
+                  Ready to export
+                </p>
+              ) : (
+                <button type="button" class="flex items-center gap-1.5 rounded-sm text-left text-body-sm text-error underline underline-offset-2 focus-visible:focus-ring lg:text-body-md" onClick={() => state.goToIssue(blocking[0]!)}>
+                  <Icon name="error" size={16} />
+                  {blocking.length === 1 ? '1 issue to fix' : `${blocking.length} issues to fix`}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {exporting ? (
+          <Button variant="secondary" onClick={state.cancelExport}>
+            Cancel
+          </Button>
+        ) : (
+          <Button leadingIcon="download" onClick={() => void state.exportPdf()} disabled={blocking.length > 0} class="shrink-0">
+            Export PDF
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A part of the builder: a panel with its heading (focusable, so "go to" can land on it). */
+function Part({ id, title, intro, children }: { id: string; title: string; intro?: string; children: preact.ComponentChildren }) {
+  return (
+    <section aria-labelledby={id} class="builder-part rounded-lg border border-border bg-surface p-5 sm:p-8">
+      <h2 id={id} tabIndex={-1} class="rounded-sm text-heading-md text-ink focus-visible:focus-ring">
+        {title}
+      </h2>
+      {intro && <p class="mt-2 max-w-reading text-body-md text-body">{intro}</p>}
+      <div class="mt-6">{children}</div>
+    </section>
+  );
+}
+
+function BookPart() {
+  const spec = state.spec.value;
+  const err = state.fieldError;
+  return (
+    <Part id={PART_IDS.book} title="Book" intro="What goes on the title page, and the page size KDP prints.">
+      <div class="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Field id={builderId('title')} label="Title" error={err(builderId('title'))}>
+          <TextInput name="title" autoComplete="off" value={spec.title} maxLength={BOOK_LIMITS.title} onInput={(e) => state.update({ title: e.currentTarget.value })} />
+        </Field>
+        <Field id={builderId('subtitle')} label="Subtitle" error={err(builderId('subtitle'))}>
+          <TextInput name="subtitle" autoComplete="off" value={spec.subtitle} maxLength={BOOK_LIMITS.subtitle} onInput={(e) => state.update({ subtitle: e.currentTarget.value })} />
+        </Field>
+        <Field id={builderId('author')} label="Author" hint="Your name or imprint, on the title and copyright pages." error={err(builderId('author'))}>
+          <TextInput name="author" autoComplete="off" value={spec.author} maxLength={BOOK_LIMITS.author} onInput={(e) => state.update({ author: e.currentTarget.value })} />
+        </Field>
+        <Field id={builderId('trim')} label="Trim size" hint="The size of the printed page." error={err(builderId('trim'))}>
+          <Select name="trim" options={trimOptions()} value={spec.trim} onChange={(e) => state.update({ trim: e.currentTarget.value })} />
+        </Field>
+        <Field id={builderId('paper')} label="Ink and paper" hint="Sets KDP’s page limits and the spine width." error={err(builderId('paper'))}>
+          <Select name="paper" options={paperOptions} value={spec.paper} onChange={(e) => state.update({ paper: e.currentTarget.value as InkPaperId })} />
+        </Field>
+        <div class="flex flex-col gap-4">
+          <Switch
+            id={builderId('largePrint')}
+            label="Large print"
+            hint={`Our large-print standard: every letter and word at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible.`}
+            checked={spec.largePrint}
+            onChange={(e) => state.update({ largePrint: e.currentTarget.checked })}
+          />
+          {spec.largePrint && (
+            <SegmentedControl<'compact' | 'full'>
+              name={builderId('largePrintAnswers')}
+              legend="Solutions in large print"
+              options={[
+                { value: 'compact', label: 'Compact' },
+                { value: 'full', label: 'Full size' },
+              ]}
+              value={spec.largePrintAnswers}
+              onChange={(largePrintAnswers) => state.update({ largePrintAnswers })}
+              hint={`Compact answer grids may go down to 12 pt so more fit a page; full size keeps ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')}.`}
+              fullWidth
+            />
+          )}
+        </div>
+      </div>
+    </Part>
+  );
+}
+
+function SectionsPart() {
+  const spec = state.spec.value;
+  const sections = spec.sections;
+  const limits = state.limits.value;
+  const removed = state.removed.value;
+  const full = sections.length >= BOOK_LIMITS.sections;
+  const cards = sections.map((section, index) => (
+    <SectionCard key={section.id} section={section} index={index} count={sections.length} limits={limits?.sections[index]} />
+  ));
+  if (removed) cards.splice(Math.min(removed.index, cards.length), 0, <UndoNotice key="undo" />);
+
+  return (
+    <Part id={PART_IDS.sections} title="Sections" intro="Puzzles in book order. The solutions follow in the same order.">
+      <ol class="flex flex-col gap-4">{cards}</ol>
+      <div class="mt-5 flex flex-col gap-2">
+        <p id="builder-add-label" class="text-label-sm text-ink">
+          Add a section
+        </p>
+        <div class="flex flex-wrap items-center gap-3" role="group" aria-labelledby="builder-add-label">
+          {ADD_TYPES.map(({ type, label }) => (
+            <Button key={type} id={`builder-add-${type}`} variant="secondary" size="sm" leadingIcon="plus" disabled={full} onClick={() => state.addSection(type)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <p class="text-body-sm text-mute">
+          Up to {BOOK_LIMITS.sections} sections of up to {BOOK_LIMITS.puzzlesPerSection} puzzles each.{full ? ' This book has the most sections it can.' : ''}
+        </p>
+      </div>
+    </Part>
+  );
+}
+
+/** "Section removed. Undo", in the removed section's place, for UNDO_MS; it waits while it has focus or the pointer. */
+function UndoNotice() {
+  const removed = state.removed.value!;
+  return (
+    <li
+      data-undo
+      class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-border-soft px-4 py-3"
+      onFocusIn={() => state.holdUndo(true)}
+      onFocusOut={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) state.holdUndo(false);
+      }}
+      onPointerEnter={() => state.holdUndo(true)}
+      onPointerLeave={() => state.holdUndo(false)}
+    >
+      <p class="text-body-md text-ink">
+        {removed.section.title} section removed, {removed.section.count} puzzles.
+      </p>
+      <div class="flex gap-2">
+        <Button id="builder-undo" variant="secondary" size="sm" onClick={state.undoRemove}>
+          Undo
+        </Button>
+        <Button variant="tertiary" size="sm" onClick={state.dismissUndo} aria-label={`Dismiss, the undo closes by itself after ${UNDO_MS / 1000} seconds`}>
+          Dismiss
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function FrontPart() {
+  const spec = state.spec.value;
+  const err = state.fieldError;
+  const limits = state.limits.value;
+  const year = state.year.value;
+  const allowed = limits?.solutionsPerPage ?? [];
+  const solutionOptions = Array.from({ length: 9 }, (_, i) => i + 1)
+    .filter((n) => allowed.includes(n) || n === spec.solutions.perPage)
+    .map((n) => ({ value: String(n), label: String(n) }));
+  const setFront = (key: keyof FrontMatter, on: boolean) => state.update({ frontMatter: { ...spec.frontMatter, [key]: on } });
+  const preview = copyrightParagraphs(spec, year);
+
+  return (
+    <Part id={PART_IDS.front} title="Front matter and solutions" intro="The pages before the puzzles, the solutions after them, and how pages are numbered.">
+      <div class="grid items-start gap-8 lg:grid-cols-2">
+        <fieldset class="flex min-w-0 flex-col gap-4">
+          <legend class="mb-3 text-body-lg font-semibold text-ink">Pages before the puzzles</legend>
+          {FRONT_PAGES.map(({ key, label, hint }) => (
+            <Checkbox
+              key={key}
+              id={builderId(`frontMatter.${key}`)}
+              label={label}
+              hint={hint}
+              error={err(builderId(`frontMatter.${key}`))}
+              checked={spec.frontMatter[key]}
+              onChange={(e) => setFront(key, e.currentTarget.checked)}
+            />
+          ))}
+        </fieldset>
+
+        <div class="flex min-w-0 flex-col gap-4">
+          <h3 class="text-body-lg font-semibold text-ink">Copyright page</h3>
+          {spec.frontMatter.copyright ? (
+            <>
+              <Field
+                id={builderId('copyrightText')}
+                label="Copyright text"
+                hint="{year}, {title} and {author} are filled in for you. A line break starts a new paragraph. A starting point, not legal advice."
+                error={err(builderId('copyrightText'))}
+              >
+                <Textarea name="copyrightText" rows={4} value={spec.copyrightText} maxLength={BOOK_LIMITS.copyrightText} onInput={(e) => state.update({ copyrightText: (e.currentTarget as HTMLTextAreaElement).value })} />
+              </Field>
+              <div class="rounded-sm bg-border-soft px-3 py-2">
+                <p class="text-body-sm text-mute">Prints as</p>
+                {preview.length > 0 ? (
+                  preview.map((p) => (
+                    <p key={p} class="text-body-md text-ink">
+                      {p}
+                    </p>
+                  ))
+                ) : (
+                  <p class="text-body-md text-body">Nothing yet.</p>
+                )}
+                {spec.copyrightCredit && <p class="text-body-md text-ink">{copyrightCreditText()}</p>}
+              </div>
+              {spec.copyrightText !== DEFAULT_COPYRIGHT_TEXT && (
+                <Button variant="tertiary" size="sm" class="self-start" onClick={() => state.update({ copyrightText: DEFAULT_COPYRIGHT_TEXT })}>
+                  Use the default text
+                </Button>
+              )}
+              <Switch
+                id={builderId('copyrightCredit')}
+                label="Credit this site"
+                hint={`Adds “${copyrightCreditText()}” under your text. Never required.`}
+                checked={spec.copyrightCredit}
+                onChange={(e) => state.update({ copyrightCredit: e.currentTarget.checked })}
+              />
+            </>
+          ) : (
+            <p class="text-body-md text-body">The copyright page is off.</p>
+          )}
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-4">
+          <h3 class="text-body-lg font-semibold text-ink">Solutions</h3>
+          <Switch
+            id={builderId('solutions.include')}
+            label="Solutions at the back"
+            hint="Every answer, in the same order as the puzzles."
+            checked={spec.solutions.include}
+            onChange={(e) => state.update({ solutions: { ...spec.solutions, include: e.currentTarget.checked } })}
+          />
+          {spec.solutions.include && (
+            <Field
+              id={builderId('solutions.perPage')}
+              label="Solutions per page"
+              hint={allowed.length > 0 && allowed.at(-1)! < 9 ? `Up to ${allowed.at(-1)} fit a page with these puzzles.` : undefined}
+              error={err(builderId('solutions.perPage'))}
+            >
+              <Select
+                name="solutionsPerPage"
+                options={solutionOptions}
+                value={String(spec.solutions.perPage)}
+                onChange={(e) => state.update({ solutions: { ...spec.solutions, perPage: Number(e.currentTarget.value) } })}
+              />
+            </Field>
+          )}
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-5">
+          <h3 class="text-body-lg font-semibold text-ink">Numbering and layout</h3>
+          <SegmentedControl<'global' | 'per-section'>
+            name={builderId('numbering')}
+            legend="Puzzle numbers"
+            options={[
+              { value: 'global', label: 'Across the book' },
+              { value: 'per-section', label: 'Per section' },
+            ]}
+            value={spec.numbering}
+            onChange={(numbering) => state.update({ numbering })}
+            hint={spec.numbering === 'global' ? '“Puzzle 37”, counting through the whole book.' : '“Sudoku 12”: each section from 1, under its name.'}
+            fullWidth
+          />
+          <Switch
+            id={builderId('startOnRight')}
+            label="Start sections on a right-hand page"
+            hint="Each section, and the solutions, begins on an odd page. A blank page goes before it when needed."
+            checked={spec.startOnRight}
+            onChange={(e) => state.update({ startOnRight: e.currentTarget.checked })}
+          />
+          <Switch
+            id={builderId('pageNumbers.show')}
+            label="Page numbers"
+            checked={spec.pageNumbers.show}
+            onChange={(e) => state.update({ pageNumbers: { ...spec.pageNumbers, show: e.currentTarget.checked } })}
+          />
+          {spec.pageNumbers.show && (
+            <>
+              <SegmentedControl<'outside' | 'centre'>
+                name={builderId('pageNumbers.position')}
+                legend="Page number position"
+                options={[
+                  { value: 'outside', label: 'Outside edge' },
+                  { value: 'centre', label: 'Centre' },
+                ]}
+                value={spec.pageNumbers.position}
+                onChange={(position) => state.update({ pageNumbers: { ...spec.pageNumbers, position } })}
+                fullWidth
+              />
+              <Switch
+                id={builderId('frontMatterNumbers')}
+                label="Number the front matter too"
+                hint="Copyright, belongs-to and how-to-play pages show their numbers. The title page never does."
+                checked={spec.frontMatterNumbers}
+                onChange={(e) => state.update({ frontMatterNumbers: e.currentTarget.checked })}
+              />
+            </>
+          )}
+          <SegmentedControl<'blank' | 'notes'>
+            name={builderId('blankPageStyle')}
+            legend="Blank pages"
+            options={[
+              { value: 'blank', label: 'Leave blank' },
+              { value: 'notes', label: 'Notes pages' },
+            ]}
+            value={spec.blankPageStyle}
+            onChange={(blankPageStyle) => state.update({ blankPageStyle })}
+            hint="Notes pages get a heading and writing lines. They still count as blank pages to KDP."
+            fullWidth
+          />
+        </div>
+      </div>
+    </Part>
+  );
+}

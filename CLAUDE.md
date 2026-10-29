@@ -2,25 +2,22 @@
 
 ## Project summary
 
-Free, open-source browser site making print-ready KDP puzzle book interiors (word search,
-sudoku, mazes) as one PDF, plus single-page generators, KDP calculators and guides. AdSense
-only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read).
+Free, open-source browser site making print-ready KDP puzzle book interiors (word search, sudoku,
+mazes) as one PDF, plus generators, KDP calculators and guides. AdSense only; puzzles free for
+any use. Full plan: `docs/product-plan.md` (don't re-read).
 
 ## Working rules
 
 - One task at a time (checklist). Done: run checks, update this file, commit, stop and report
   (what changed, decisions needed, next task). Wait for "next".
 - Subagents: max one, never in parallel, only to save context. Write code yourself.
-- Keep this file current (rules, conventions, status); hard cap 200 lines, trim only when over.
-  No history; reference material lives in `docs/`.
+- Keep this file current (rules, conventions, status; no history; references in `docs/`); hard cap 200 lines.
 
 ## Reference docs
 
-- `docs/kdp-rules.md` before T15. `docs/engines.md` (engines, workers, PDF writer) before
-  work in `src/lib/puzzles`, `workers` or `pdf`; output changes: `CHANGELOG.md`.
-- `docs/book.md` before T15–T16 (BookSpec, layout order, labels, jobs, sudoku mix rule).
-- `docs/decisions.md` (append new ones); `docs/backlog.md` (after launch). Before T12–T16 read
-  decisions' "T7 follow-ups", T10b and T11 entries (trims, TTFs, guards, thumbnails, generators).
+- `docs/engines.md` before work in `src/lib/puzzles`, `workers` or `pdf` (output changes:
+  `CHANGELOG.md`); `docs/book.md` before `src/lib/book` or the builder; `docs/kdp-rules.md`.
+- `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16).
 
 ## Constraints (non-negotiable)
 
@@ -38,12 +35,11 @@ only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read
 
 ## Stack and versions
 
-- Node 24.22.1 LTS (`.nvmrc`), npm 11. astro 7.4.2, tailwindcss + @tailwindcss/vite 4.3.3,
-  typescript 6.0.3, vitest 5.0.5, @astrojs/check 0.9.12, @astrojs/sitemap 3.7, @astrojs/preact
-  6.1 + preact 11 + @preact/signals 2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4,
-  pdf-lib 1.17.1 + @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2, happy-dom 21. Geist
-  woff2 via Fonts API (local). No linter. Browser floor = Tailwind 4's (Safari 16.4+, Chrome
-  111+, Firefox 128+); newer CSS/JS needs a fallback.
+- Node 24.22.1 LTS (`.nvmrc`), npm 11. astro 7.4.2, tailwindcss + @tailwindcss/vite 4.3.3, typescript
+  6.0.3, vitest 5.0.5, @astrojs/check 0.9.12, @astrojs/sitemap 3.7, @astrojs/preact 6.1 + preact 11 +
+  @preact/signals 2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4, pdf-lib 1.17.1 +
+  @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2, happy-dom 21. Geist woff2 via Fonts API
+  (local). No linter. Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+).
 
 ## Commands
 
@@ -57,14 +53,13 @@ check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-mak
 src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           BookSpec, planBook, layoutBook, planJobs, front matter, renderBook, preflight
+src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, renderBook, preflight
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
-src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/
-                        (EmbeddedTool, TableOfContents); tools/<tool>/ (islands, state.ts; shared/:
-                        book state, fields); ui/ (Preact kit, Icon; /styleguide); shell/
+src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/; shell/;
+                        tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
 src/content/            tool-guides/, guides/, hubs/ (MDX, CC BY 4.0; src/content.config.ts); book/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
@@ -78,14 +73,13 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Skills and MCP usage
 
-- `tailwind-4-docs` (re-sync if > 1 week old). Load only the skills relevant to the task. For
-  UI tasks that extend an existing pattern, `frontend-design` (with DESIGN.md) is enough; load
-  the others (`impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`) for new
-  layouts or visual changes. UI done: `web-design-guidelines` on changed files, fix findings.
+- `tailwind-4-docs` (re-sync if > 1 week old). Load only relevant skills. UI extending a pattern:
+  `frontend-design` (with DESIGN.md); new layouts or visual changes add `impeccable`,
+  `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`. UI done: `web-design-guidelines`, fix findings.
 - Engines/libraries: `superpowers:test-driven-development`; bugs `systematic-debugging`; done:
   `verification-before-completion`; reviews `code-review`, `simplify`; PDFs via PyMuPDF.
-- Browser checks: `claude-in-chrome`, or puppeteer-core + axe-core + lighthouse in the
-  scratchpad (never the project) against `astro preview`. MCP: `astro-docs` (Astro APIs).
+- Browser checks: puppeteer-core + axe-core + lighthouse in the scratchpad (never the project)
+  against `astro preview`, or `claude-in-chrome`. MCP: `astro-docs`. `docs/backlog.md` after launch.
 
 ## Conventions
 
@@ -98,12 +92,11 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   never call engines from pages or components (build-time samples: `runJobNow`); page code
   imports engine values from leaf modules, never barrels (`engine-imports.test.ts`). Items:
   `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`, not `@lib/pdf`.
-- Book builder: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with
-  paths) is its URL, state and presets. Section ids are stable; seeds use them (`<id>-p17`),
-  shown numbers use position. `layoutBook` (pages, slots, labels, issues; never throws)
-  follows `planBook`'s pages; `renderBook` draws each slot from `fitPuzzleSlot`/`fitSolutionSlot`.
-  Export: `createPdfClient().exportBook(spec, { onProgress, signal })` runs it all in the PDF
-  worker (abort terminates it) → blob, file name, `preflightBook(layout)` report (docs/book.md).
+- Book: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with paths) is
+  the builder's state, draft and settings file (no URL). Seeds use stable section ids
+  (`<id>-p17`, `<id>-v1-p17` after a reroll), shown numbers use position. `layoutBook` (never
+  throws) follows `planBook`; `renderBook` draws each slot from `fitPuzzleSlot`/`fitSolutionSlot`.
+  `createPdfClient().exportBook(spec, …)` runs all of it in the PDF worker (docs/book.md).
 - Output versioning (`outputVersion`, `_V1`, `CHANGELOG.md`): `docs/engines.md`; frozen at launch (goldens may change before).
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
@@ -129,9 +122,10 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides ·
-  T10–T10b PDF writer · T11–T13 makers · T14 book engine · T15 renderer · T15b export, preflight
-- [ ] **T16 ← current** Book builder UI: offer only what fit checks allow; errors → `toolError`
-  (seed logged); copyright credit a visible toggle; undo removing a section with typed words.
+  T10–T10b PDF writer · T11–T13 makers · T14 book engine · T15 renderer · T15b export,
+  preflight · T16 book builder editor
+- [ ] **T16b ← current** Page-by-page preview, the /book-builder guide, FAQ and SEO, every
+  "Coming soon" book builder link to live (`nav.ts` status), home page update.
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 - [ ] T18 Themed and preset printables (/large-print-word-search, holiday word searches, hard
   sudoku printable): maker presets with unique guide content (plan §3, §7).
@@ -150,29 +144,33 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Tool pages (pattern from T9; calculators and generators)
 
-- `src/pages/<slug>.astro` (slug from keyword map, in `nav.ts`) fills ToolLayout's slots;
-  actions md pills, primary first; no ads in the tool. Copy: `src/content/tool-guides/<slug>.mdx`
-  (title, metaTitle, description, intro, faq, reviewed; body = guide); KDP numbers via
-  `KDP_VALUES` / `{name}` tokens, other numbers imported from code, never typed.
-- Logic in `src/lib/tools/<tool>.ts` (pure, tested): URL parse/serialize (invalid → default
-  quietly), messages naming the limits. Calculators: `createCalculatorState`, `book.ts`,
-  `BookFields`. Islands share `state.ts` signals; replaceState after the first change; errors
-  after a typing pause or blur; a polite sr-only status. No-JS: `<noscript>` note plus
-  build-time content. JSON-LD: WebApplication (price 0); breadcrumbs and FAQ add their own.
+- `src/pages/<slug>.astro` (slug in `nav.ts`) fills ToolLayout's slots; actions md pills,
+  primary first; no ads in the tool. Copy: `src/content/tool-guides/<slug>.mdx` (title,
+  metaTitle, description, intro, faq, reviewed; body = guide); KDP numbers via `KDP_VALUES` /
+  `{name}` tokens, other numbers from code. Logic in `src/lib/tools/<tool>.ts` (pure, tested):
+  URL parse/serialize (invalid → default quietly), messages naming limits. Calculators:
+  `createCalculatorState`, `book.ts`, `BookFields`. Islands share `state.ts` signals; errors
+  after a typing pause or blur; a polite sr-only status; `<noscript>` note; JSON-LD WebApplication.
 
 ## Generators (pattern from T11–T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state
   changes only after all three mount (`createIslandStart`), so hydration matches the HTML.
-- `src/components/generator/`: `createPuzzleRunner` (job `items`, cached per seed + item, 300 ms
-  debounce, aborts, `slow` → ProgressBar with Stop), `pdf-download` (worker prefetched on first
-  interaction), `toolError`, `SeedField`, `GeneratorActions`, `PrintPages` (`body > .print-pages`,
-  `@page`), `syncUrl`, `SkipToDownload` (first in settings), `loadPreviewFont` (large print).
+- `src/components/generator/`: `createPuzzleRunner` (cached per seed + item, 300 ms debounce,
+  aborts, `slow` → ProgressBar with Stop), `pdf-download` (worker prefetched on first interaction),
+  `toolError`, `SeedField`, `GeneratorActions`, `PrintPages`, `syncUrl`, `SkipToDownload`, `loadPreviewFont`.
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested
-  against the PDF writer's drawing; texts carry the PDF `shade`, SVGs use `paperFill` and
-  `PAPER_SVG` from `generator/paper.ts`); size ranges from fit checks. Multi-up sheets
-  (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page; 1 per page default. Build-time
-  sample (`runJobNow`) is the no-JS view and first render. URL: settings + seed, never typed words.
+  against the PDF drawing; texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from
+  fit checks. Multi-up sheets (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page.
+  Build-time sample (`runJobNow`) is the no-JS view and first render. URL: settings + seed, never typed words.
+
+## Book builder (T16, `/book-builder`)
+
+- One island (`components/tools/builder`) in a static shell; first render = `sampleBook()` with
+  its lists as props. Each change: `layoutBook` after 200 ms, then `autoFit` to `bookLimits`
+  (announced); never offer a value fit checks refuse. Issues sit by their field (`fieldForPath`;
+  ids `builderId`, `sectionId`; logic `src/lib/tools/builder.ts`) and in the review. Summary
+  bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
 
 ## Guides (GuideLayout, from T9c)
 
@@ -180,21 +178,23 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   H2s make the contents; fixed anchors `## Heading \{#id}`. Tools: `EmbeddedTool` (one island,
   `client:visible`, prefixed URL params). In-article ads only before an h2; sidebar ad on top.
 - Hubs (`src/content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3
-  guides (`src/config/sitemap.ts`). Copy: curly ’ (tested).
+  guides, planned routes out of the sitemap (`src/config/sitemap.ts`). Copy: curly ’ (tested).
 
 ## Pending decisions
 
-- Owner, before AdSense: edits all tool guide copy and FAQs (to review: word search, sudoku,
-  maze, cover, spine), the hub and the book's how-to-play copy (`src/content/book/
-  how-to-play.json`) (reviewed: true), reviews both blocklist tiers
-  (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
+- Owner, before AdSense: edits all tool guide copy and FAQs (word search, sudoku, maze, cover,
+  spine), the hub and `src/content/book/how-to-play.json` (reviewed: true), reviews both
+  blocklist tiers (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
+- Solutions per page default: owner wrote "stays 4"; the spec's is 6 (T14). Confirm 4 or 6.
+- Owner, after T16b, on the deployed preview: the 500-puzzle book on a real phone. Note device,
+  browser, seconds for "Making puzzles" and "Building pages", finished or crashed (tab reload).
 
 ## Gotchas
 
-- Tailwind scans every non-gitignored file: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md`
-  are excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
-- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree`; re-sync with its
-  `scripts/sync_tailwind_docs.py --accept-docs-license`. `nvm use` (nvm-windows) is global.
+- Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are
+  excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
+- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (re-sync: its script with
+  `--accept-docs-license`). `nvm use` (nvm-windows) is global.
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.

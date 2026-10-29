@@ -160,7 +160,7 @@ function choices(values: readonly number[]): string {
 }
 
 /** The cells of a puzzle page: the whole body for one puzzle, or the sheet grid (mazes in two columns). */
-function puzzleCells(type: PuzzleKind, body: Box, perPage: number, largePrint: boolean): Box[] {
+export function puzzleCells(type: PuzzleKind, body: Box, perPage: number, largePrint: boolean): Box[] {
   if (perPage === 1) return [body];
   const style = largePrint ? 'largePrint' : 'standard';
   if (type === 'wordsearch') {
@@ -238,7 +238,7 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
 }
 
 /** The worst case a slot is checked with before generation: the longest words, every level the slot could get. */
-function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): PuzzleContent[] | null {
+export function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): PuzzleContent[] | null {
   const section = spec.sections[slot.section]!;
   if (section.type === 'wordsearch') {
     const pool = wordPool(section, slot.index, lists);
@@ -352,7 +352,8 @@ function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'l
   });
 }
 
-function slot(spec: BookSpec, section: number, index: number, box: Box, lists: WordLists): BookSlot {
+/** Puzzle `index` of `section` in `box`: its label and, for a word search, its theme's title. */
+export function slot(spec: BookSpec, section: number, index: number, box: Box, lists: WordLists): BookSlot {
   const s = spec.sections[section]!;
   const theme = s.type === 'wordsearch' ? themeOf(s, index) : null;
   const title = theme === null ? undefined : (lists[theme]?.title ?? theme);

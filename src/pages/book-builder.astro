@@ -1,0 +1,69 @@
+---
+import AdSlot from '@components/AdSlot.astro';
+import Breadcrumbs from '@components/Breadcrumbs.astro';
+import RelatedTools from '@components/RelatedTools.astro';
+import BookBuilder from '@components/tools/builder/BookBuilder';
+import { bookBuilder, kdpCalculators, kdpCalculatorsHub, puzzleMakers } from '@config/nav';
+import { routePath } from '@config/routes';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { SAMPLE_THEMES } from '@lib/tools/builder';
+import { loadWordLists, wordListIndex } from '@lib/wordlists/catalog';
+
+/*
+ * The book builder (T16): a static shell around one island (src/components/tools/builder).
+ * The island's first render is the sample book, laid out at build time with the sample's
+ * word lists (passed in, so the client's first render matches); other lists load as
+ * sections use them. Ads only below the builder and beside the related tools, never inside
+ * it. The route stays 'planned' (noindex, out of the sitemap) until T16b adds the guide,
+ * FAQ and page preview.
+ */
+const path = routePath(Astro.url.pathname);
+const lists = loadWordLists();
+const initialLists = Object.fromEntries(
+  SAMPLE_THEMES.map((id) => {
+    const list = lists.find((l) => l.id === id);
+    if (!list) throw new Error(`Missing the sample book’s word list "${id}".`);
+    return [id, { title: list.title, words: list.words }];
+  }),
+);
+const title = 'Puzzle book builder';
+const description = 'Build a whole puzzle book interior for KDP: word searches, sudoku and mazes with front matter and solutions, as one print-ready PDF. Free, in your browser.';
+const related = [...puzzleMakers, kdpCalculatorsHub, ...kdpCalculators.slice(0, 2)];
+---
+
+<BaseLayout title={title} description={description} noindex={bookBuilder.status !== 'live'}>
+  <div class="page-gutter pt-6 pb-20 sm:pt-8">
+    <header class="max-w-reading">
+      <Breadcrumbs items={[{ label: 'Book builder', href: path }]} />
+      <h1 class="mt-6 text-heading-lg">{title}</h1>
+      <p class="mt-3 text-body-lg text-body">
+        Set up your sections, front matter and solutions, check the KDP numbers, then export the whole interior as one PDF.
+      </p>
+    </header>
+
+    <noscript>
+      <p class="mt-8 max-w-reading rounded-sm border border-border bg-surface px-4 py-3 text-body-md text-body">
+        The book builder needs JavaScript: it lays out and makes your book in this browser. The single-page
+        <a href="/word-search-maker" class="text-link underline">word search</a>,
+        <a href="/sudoku-generator" class="text-link underline">sudoku</a> and
+        <a href="/maze-generator" class="text-link underline">maze</a> makers show a sample puzzle without it.
+      </p>
+    </noscript>
+
+    <div class="mt-8">
+      <BookBuilder client:load themes={wordListIndex()} initialLists={initialLists} buildYear={new Date().getUTCFullYear()} />
+    </div>
+
+    <AdSlot type="below-tool" class="mt-12" />
+
+    <div class="mt-16 grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <section aria-labelledby="related-tools-title" class="min-w-0">
+        <h2 id="related-tools-title" class="text-heading-lg">Related tools</h2>
+        <div class="mt-6">
+          <RelatedTools links={related} />
+        </div>
+      </section>
+      <AdSlot type="sidebar" />
+    </div>
+  </div>
+</BaseLayout>

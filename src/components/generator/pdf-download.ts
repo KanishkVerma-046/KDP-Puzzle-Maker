@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { createPdfClient, type PdfClient, type PdfStatus, type PrintableRequest } from '@lib/workers';
+import { createPdfClient, type BookExport, type BookExportOptions, type PdfClient, type PdfStatus, type PrintableRequest } from '@lib/workers';
 
 /*
  * The page’s PDF worker, shared by its generator islands. `prefetchPdf()` runs on the
@@ -22,8 +22,8 @@ function pdfClient(): PdfClient {
 export const prefetchPdf = (): void => pdfClient().prefetch();
 
 /** Saves bytes as a file download. */
-export function saveFile(bytes: Uint8Array, fileName: string, type = 'application/pdf'): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+export function saveFile(bytes: Uint8Array | Blob, fileName: string, type = 'application/pdf'): void {
+  const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type }));
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
@@ -38,3 +38,6 @@ export function saveFile(bytes: Uint8Array, fileName: string, type = 'applicatio
 export async function downloadPrintable(printable: PrintableRequest, fileName: string): Promise<void> {
   saveFile(await pdfClient().exportPrintable(printable), fileName);
 }
+
+/** Makes a whole book's interior PDF in the PDF worker (the book builder). Rejects with PdfExportError, or AbortError. */
+export const exportBookPdf = (spec: unknown, options: BookExportOptions): Promise<BookExport> => pdfClient().exportBook(spec, options);

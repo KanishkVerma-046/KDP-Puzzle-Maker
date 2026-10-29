@@ -15,6 +15,8 @@
 - `render.ts`: `renderBook(layout, results)`, the interior PDF (runs in the PDF worker).
 - `preflight.ts`: `preflightBook(layout)`, the report for the UI (pages, margins, spine,
   cover, issues, the KDP upload checklist).
+- `limits.ts`: `bookLimits(layout)`, what the builder may offer (counts per page, grid and
+  maze sizes, solutions per page) by the layout's own fit checks (see "Builder limits").
 - `export.ts`: what the page needs around an export (file name, theme ids, progress).
   The export itself is `src/lib/workers/book-export.ts`, in the PDF worker (see "Export").
 
@@ -106,8 +108,9 @@ single printables only); the only credit a book can have is `copyrightCredit`.
 The section limits (6 sections, 500 puzzles each) are `BOOK_PLAN_LIMITS` in `plan.ts`,
 shared with the page count planner, so a planned book can always be built.
 
-Every section has `id`, `type`, `count` (1 to 500), `perPage` (1, 2 or 4) and `title` (its
-name, used by per-section numbering; default "Word Search", "Sudoku", "Maze"). Then:
+Every section has `id`, `variant` (default 0; see "Section variants"), `type`, `count` (1 to
+500), `perPage` (1, 2 or 4) and `title` (its name, used by per-section numbering; default
+"Word Search", "Sudoku", "Maze"). Then:
 
 - Word search: `words` (`{ source: 'themes', themes: [ids] }`, used in rotation: puzzle N
   takes theme N mod the count and is titled after it; or `{ source: 'custom', list }`),
@@ -139,6 +142,22 @@ English, naming the section and the allowed values), with the default standing i
 spec with issues still lays out. A section of unknown type is left out. A missing
 `specVersion` means the current version; a newer one is refused. `SPEC_MIGRATIONS[n]`
 turns version n into n + 1 (none yet). A spec round-trips through JSON unchanged.
+
+### Section variants
+
+"New puzzles for this section" adds 1 to the section's `variant`. Above 0 it joins the job
+labels (`s2-v1-p17`), so the section's seeds change and nothing else does; at 0 the label
+is `s2-p17`, as before variants existed, so no saved book changes (tested in jobs.test.ts,
+and in the browser: 71 of 96 pages byte-identical, the rest the rerolled section's).
+
+### Settings file
+
+`serializeSpec(spec)` writes the validated spec as indented JSON (`specVersion` first);
+`parseSpec(text)` reads one back through the migrations. Unlike `validateBookSpec`, any bad
+value refuses the file with every issue in plain words: loading defaults in their place
+would make a different book from the one saved. Not JSON, no `specVersion` or `sections`,
+over 1 MB or a newer version: refused with one sentence. The builder's download
+(`<pdf name>-settings.json`) and "Load settings" use these; it's also the plan's saved presets.
 
 ## Layout (`layoutBook`)
 
@@ -227,12 +246,24 @@ Each issue is `{ code, severity, message, path?, section? }`; an `error` stops t
 8. `blank-pages`: a note with the count and the plain KDP note, never a threshold. Notes
    pages are counted here too: they are still filler, never a way round KDP's rule.
 
+## Builder limits (`bookLimits`)
+
+`bookLimits(layout, { wordLists })` gives, per section, the puzzles per page that fit (at the
+smallest grid or maze, so choosing one brings the size down), the largest word search grid
+and maze size at the section's count per page (the puzzle's fit check's `largest`, and,
+while the book has solutions, the thumbnail's at one a page), and the solutions per page
+every section's thumbnails fit at their current size. A word search is checked with every
+theme it rotates through. While the text can't be measured (`unsupported-character`) or a
+list isn't loaded, everything is offered (`unknown`). Property-tested against `layoutBook`
+on five trims and print sizes: an offered value never comes back as a fit issue, and the
+next size up does. `autoFit` (`src/lib/tools/builder.ts`) uses it after each change.
+
 ## Generation plan (`planJobs`)
 
 `planJobs(layout, { wordLists })` returns `{ ok, bookSeed, items, sections, issues }`, from
 the layout's validated spec. There is one worker item per puzzle, in section order,
-labelled by its section's id and its place in the section: `s2-p17` is puzzle 17 (from 1)
-of the section with id `s2`. Each puzzle's seed is `deriveSeed(bookSeed, label)`, so a
+labelled by its section's id, its variant above 0 and its place in the section: `s2-p17` is
+puzzle 17 (from 1) of the section with id `s2` (`s2-v1-p17` after one reroll). Each puzzle's seed is `deriveSeed(bookSeed, label)`, so a
 section's count or settings never change another section's puzzles, and neither does
 removing, inserting or moving a section: only the displayed numbers shift (tested).
 

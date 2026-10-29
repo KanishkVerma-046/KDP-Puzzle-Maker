@@ -21,6 +21,8 @@ export interface ProgressBarProps {
   unit?: string;
   /** Shown and announced while indeterminate. */
   pendingText?: string;
+  /** Replaces the "37 of 120 puzzles" text, e.g. a phase of a longer job ("Building pages 12 of 228"). */
+  valueText?: string | undefined;
   /** Minimum time between screen reader announcements, in ms. */
   announceEvery?: number;
   /** Shows a Cancel button. Wire it to the job's AbortController. */
@@ -46,13 +48,14 @@ export function ProgressBar({
   progress,
   unit = 'items',
   pendingText = 'Starting…',
+  valueText,
   announceEvery = 5000,
   onCancel,
   cancelLabel = 'Cancel',
   class: className,
 }: ProgressBarProps) {
   const determinate = Boolean(progress && progress.total > 0);
-  const text = progressText(progress, unit, pendingText);
+  const text = (determinate && valueText) || progressText(progress, unit, pendingText);
   const ratio = determinate ? Math.min(1, Math.max(0, progress!.done / progress!.total)) : 0;
   const complete = determinate && progress!.done >= progress!.total;
 

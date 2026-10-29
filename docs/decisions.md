@@ -884,3 +884,60 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     worse than the 300 one, so no new limit or warning is proposed from these numbers.
     Not measured: a real phone (CDP throttling skips workers); worth a device check in T16.
 
+- Owner decisions after T15b:
+  - Solutions per page run 1 to 9 for every book. The default stays as it is, or the largest
+    count that fits when it doesn't: the builder's auto-fit lowers it to the most that fit.
+    The owner wrote "the default stays 4"; the spec's default has been 6 since T14
+    (`defaultBookSpec`, and the page count planner's word search and sudoku rows), so it
+    stays 6 until the owner confirms which they meant. The sample book starts at 4.
+  - The 500-puzzle book on a real phone: the owner runs it on the deployed preview after
+    T16b (checklist in CLAUDE.md, Pending decisions).
+  - T16 split: T16 is the builder's editor; T16b adds the page-by-page preview, the guide,
+    FAQ and SEO, flips the "Coming soon" book builder links to live and updates the home page.
+- Book builder editor (T16):
+  - Route `/book-builder` (nav.ts since T9). The keyword map lists the builder as the home
+    page ("/", "create low content books for free"); T16b's home page update decides how
+    the two meet. The route stays 'planned' until T16b: noindex, and planned routes now stay
+    out of the sitemap (`sitemapFilter`).
+  - Section reroll: `variant` on each section (default 0), in the job label only above 0
+    (`s2-v1-p17`), so existing seeds don't change. Browser check: 71 of 96 pages identical
+    after rerolling the sudoku section; the 25 that differ are its puzzles and solutions.
+  - Settings file: `serializeSpec` / `parseSpec`. A file with any bad value is refused with
+    its issues listed, never loaded with defaults in their place. Loading replaces the book
+    only after an inline "Replace book" confirm (no browser dialog), as does "Start over".
+  - No URL state for the builder: a book with a custom list can't fit a URL, and the makers
+    never put typed words in one. The draft autosaves to localStorage (try/catch; a
+    convenience) and the settings file is the durable copy. Same file and date: the PDF is
+    byte-identical after a reload (checked).
+  - Offer only what fits: `bookLimits` (src/lib/book/limits.ts) runs the layout's own fit
+    checks. Counts per page that don't fit show as disabled segments with the reason; grid
+    and maze sliders stop at the largest size; solutions per page lists only what fits.
+    Sizes are limited by the puzzle and by one solution a page, and solutions per page then
+    follow the size (limiting the grid by the current solutions count deadlocked large
+    print: no grid fitted 6 a page, and 6 didn't fit the grid).
+  - Auto-fit (`autoFit`, src/lib/tools/builder.ts): after a change, any count per page,
+    size or solutions count left outside what fits moves to the nearest value that fits
+    (smaller first), up to three passes (a smaller count changes the pages, so the gutter),
+    and the change is announced ("Section 1 (Word Search): grid set to 11 × 11, the largest
+    that fits."). It never runs on a loaded file or a restored draft.
+  - Layout runs on the main thread, 200 ms after the last change (about 25 ms for a
+    300-puzzle book in Node, limits 3–15 ms); the page count is announced at most every 3 s.
+    Issues show next to the field their path names (`fieldForPath`, tested against every
+    path the validator can report) and in the review; issues without a field (page counts,
+    blank pages) show in the review only.
+  - Summary bar: one element, sticky (not fixed): at the top of the editor from 1024px, at
+    the foot of the screen on phones (last in flex order), so it stays inside the builder and
+    can never sit over the ad below it. `scroll-padding` on the page keeps a focused field
+    clear of it (checked by tabbing through every control at 375 and 1280px).
+  - Removing a section: "Undo" takes focus in the section's place for 10 s; the countdown
+    waits while the notice has focus or the pointer; when it ends with focus inside, focus
+    moves to the nearest section. Moving keeps focus on the pressed button (planner rule).
+  - Browser tests fix the PDF date through `globalThis.__KPM_PDF_DATE__` (no public URL
+    parameter).
+  - Measured (production build): the island's static graph is 33 files, 192.7 KB raw,
+    77.8 KB gzipped (Preact, signals, the UI kit, the book layout and fit code); the
+    BookBuilder chunk itself 41.3 KB, 13.6 KB gzipped. The PDF worker loads on first
+    interaction, as in the makers. Lighthouse: mobile 97–98 performance, 100 accessibility
+    and best practices; desktop 100; SEO 66 only for noindex. axe: 0 violations at 375 and
+    1280px, light and dark, at the start, with a blocking issue and while exporting.
+    Exports of the 96-page three-section QA book took 1.1–2.0 s in headless Chrome.

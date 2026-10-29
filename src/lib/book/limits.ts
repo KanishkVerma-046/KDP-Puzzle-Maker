@@ -1,0 +1,131 @@
+import { thumbnailBoxes, type Box } from '@lib/pdf/fit';
+import { MAX_MAZE_SIZE } from '@lib/puzzles/maze/limits';
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { MAZE_LIMITS } from '@lib/tools/maze';
+import { layoutSolutionsHeading } from './front-matter';
+import { fitPuzzleSlot, fitSolutionSlot, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
+import type { WordLists } from './sections';
+import type { BookSpec, SectionSpec } from './spec';
+
+/*
+ * What the book builder may offer for a laid-out book: the puzzles per page, grid and
+ * maze sizes, and solutions per page that pass the same fit checks the layout runs
+ * (fitPuzzleSlot, fitSolutionSlot), so a choice the builder offers never comes back as a
+ * "doesn't fit" issue. Sizes are checked against the puzzle and, while the book has
+ * solutions, its thumbnail at one a page; the solutions per page offered then follow the
+ * size. Tested against layoutBook in limits.test.ts.
+ */
+
+export interface SectionLimits {
+  /** Puzzles per page that fit, at the section's size (or at any size, for sudoku). */
+  perPage: PuzzlesPerPage[];
+  /** Word search: the largest square grid at the section's per page count; null when none fits. */
+  maxGrid: number | null;
+  /** Maze: the largest size at the section's per page count; null when none fits. */
+  maxMaze: { cols: number; rows: number } | null;
+}
+
+export interface BookLimits {
+  /**
+   * True while the fit checks can't run (text the fonts can't print): everything is
+   * offered and the layout's own issue says what to fix.
+   */
+  unknown: boolean;
+  sections: SectionLimits[];
+  /** Solutions per page that every section's thumbnails fit. */
+  solutionsPerPage: number[];
+}
+
+const ALL_SOLUTIONS = Array.from({ length: SOLUTIONS_PER_PAGE.max - SOLUTIONS_PER_PAGE.min + 1 }, (_, i) => SOLUTIONS_PER_PAGE.min + i);
+const NO_LIMITS: SectionLimits = { perPage: [...PUZZLES_PER_PAGE], maxGrid: MAX_GRID_SIZE, maxMaze: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE } };
+
+const withSection = (spec: BookSpec, s: number, patch: Partial<SectionSpec>): BookSpec => ({
+  ...spec,
+  sections: spec.sections.map((section, i) => (i === s ? ({ ...section, ...patch } as SectionSpec) : section)),
+});
+
+/**
+ * The puzzles of a section whose fit can differ: each theme a word search rotates through
+ * (its words and title), else the last puzzle (the longest label).
+ */
+function probeIndices(section: SectionSpec): number[] {
+  if (section.type === 'wordsearch' && section.words.source === 'themes') {
+    return Array.from({ length: Math.min(section.words.themes.length, section.count) }, (_, i) => i);
+  }
+  return [section.count - 1];
+}
+
+/** Every probe puzzle of section `s` fits `box` (as the layout checks it); unknown word lists count as fitting. */
+function puzzlesFit(spec: BookSpec, s: number, box: Box, lists: WordLists): boolean {
+  return probeIndices(spec.sections[s]!).every((i) => {
+    const probe = slot(spec, s, i, box, lists);
+    return (worstCases(spec, probe, lists) ?? [{}]).every((c) => fitPuzzleSlot(spec, probe, c).ok);
+  });
+}
+
+/** The solution thumbnail box of section `s` at `n` a page: section 1's first page has the "Solutions" heading. */
+function thumbnailBox(spec: BookSpec, s: number, body: Box, n: number): Box {
+  const area = s === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
+  return thumbnailBoxes(area, n, { largePrint: spec.largePrint })[0]!;
+}
+
+/** The section's longest solution label in `box`. */
+const solutionProbe = (spec: BookSpec, s: number, box: Box): BookSlot => ({ section: s, index: spec.sections[s]!.count - 1, label: puzzleLabel(spec, s, spec.sections[s]!.count - 1), box });
+
+type Largest = { cols: number; rows: number } | null;
+const smaller = (a: Largest, b: Largest): Largest => (a && b ? { cols: Math.min(a.cols, b.cols), rows: Math.min(a.rows, b.rows) } : null);
+
+/** The largest size of a word search or maze section in its cells (and thumbnails): each fit check's `largest` at the largest size. */
+function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): Largest {
+  const section = spec.sections[s]!;
+  const big = withSection(spec, s, section.type === 'maze' ? { size: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE } } : { gridSize: MAX_GRID_SIZE });
+  const cell = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
+  let largest: Largest = { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE };
+  for (const i of probeIndices(section)) {
+    const probe = slot(big, s, i, cell, lists);
+    for (const c of worstCases(big, probe, lists) ?? []) {
+      const fit = fitPuzzleSlot(big, probe, c);
+      largest = smaller(largest, 'largest' in fit && fit.largest ? { cols: fit.largest.cols, rows: fit.largest.rows } : null);
+    }
+  }
+  if (spec.solutions.include) {
+    // At one a page: the size leaves some solutions count that fits, and that list follows the size.
+    const fit = fitSolutionSlot(big, solutionProbe(big, s, thumbnailBox(big, s, body, SOLUTIONS_PER_PAGE.min)));
+    largest = smaller(largest, 'largest' in fit && fit.largest ? { cols: fit.largest.cols, rows: fit.largest.rows } : null);
+  }
+  return largest;
+}
+
+/** What the builder may offer for each setting the fit checks limit. */
+export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookLimits {
+  const { spec } = layout;
+  if (layout.issues.some((i) => i.code === 'unsupported-character')) {
+    return { unknown: true, sections: spec.sections.map(() => NO_LIMITS), solutionsPerPage: ALL_SOLUTIONS };
+  }
+  // Every page's body has the same size (the sides only swap the margins).
+  const body = layout.pages[0]!.body;
+
+  const sections = spec.sections.map((section, s): SectionLimits => {
+    /** The counts per page whose first cell fits the section's puzzles with `patch` applied. */
+    const counts = (patch: Partial<SectionSpec>) =>
+      PUZZLES_PER_PAGE.filter((n) => puzzlesFit(withSection(spec, s, { ...patch, perPage: n }), s, puzzleCells(section.type, body, n, spec.largePrint)[0]!, wordLists));
+    if (section.type === 'sudoku') return { perPage: counts({}), maxGrid: null, maxMaze: null };
+    const unloaded = section.type === 'wordsearch' && probeIndices(section).some((i) => worstCases(spec, slot(spec, s, i, body, wordLists), wordLists) === null);
+    if (unloaded) return NO_LIMITS;
+    const largest = largestSize(spec, s, body, wordLists);
+    // A count is offered when the smallest size fits it: choosing it brings the size down to what fits.
+    if (section.type === 'wordsearch') {
+      const grid = largest ? Math.min(largest.cols, largest.rows) : null;
+      return { perPage: counts({ gridSize: MIN_GRID_SIZE }), maxGrid: grid !== null && grid >= MIN_GRID_SIZE ? grid : null, maxMaze: null };
+    }
+    const min = MAZE_LIMITS.minSize;
+    const maxMaze = largest && largest.cols >= min && largest.rows >= min ? largest : null;
+    return { perPage: counts({ size: { cols: min, rows: min } }), maxGrid: null, maxMaze };
+  });
+
+  const solutionsPerPage = ALL_SOLUTIONS.filter((n) =>
+    spec.sections.every((_, s) => fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok),
+  );
+  return { unknown: false, sections, solutionsPerPage };
+}

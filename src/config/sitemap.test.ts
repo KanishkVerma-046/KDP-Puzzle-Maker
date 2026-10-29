@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bookBuilder } from './nav';
 import { countGuides, GUIDES_INDEX_MIN_GUIDES, guidesIndexIndexable, sitemapFilter } from './sitemap';
 
 const page = (path: string) => `https://example.com${path}`;
@@ -24,5 +25,9 @@ describe('sitemapFilter', () => {
     const enough = sitemapFilter(GUIDES_INDEX_MIN_GUIDES);
     expect(enough(page('/guides'))).toBe(true);
     expect(enough(page('/styleguide'))).toBe(false);
+  });
+
+  it('leaves out a page whose route is still planned', () => {
+    expect(sitemapFilter(GUIDES_INDEX_MIN_GUIDES)(page(bookBuilder.href))).toBe(bookBuilder.status === 'live');
   });
 });

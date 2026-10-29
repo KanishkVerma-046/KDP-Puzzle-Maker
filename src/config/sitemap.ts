@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { allNavLinks } from './nav';
 
 /*
  * Which pages are listed in the sitemap, and when the /guides index is indexable. Used by
@@ -23,11 +24,14 @@ export function countGuides(root = process.cwd()): number {
 
 const pathOf = (page: string) => new URL(page).pathname.replace(/\/$/, '');
 
-/** The sitemap filter: the style guide never, /guides only once it is indexable. */
+/** Routes still 'planned' in nav.ts: a page may exist before it is live (the book builder before T16b). */
+const planned = new Set(allNavLinks.filter((link) => link.status === 'planned').map((link) => link.href.split('#')[0]));
+
+/** The sitemap filter: the style guide and planned routes never, /guides only once it is indexable. */
 export function sitemapFilter(guideCount: number): (page: string) => boolean {
   return (page) => {
     const path = pathOf(page);
-    if (path === '/styleguide') return false;
+    if (path === '/styleguide' || planned.has(path)) return false;
     if (path === '/guides') return guidesIndexIndexable(guideCount);
     return true;
   };

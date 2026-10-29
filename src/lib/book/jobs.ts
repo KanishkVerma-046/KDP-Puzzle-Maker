@@ -7,8 +7,9 @@ import { sudokuLevels, wordPool, type WordLists } from './sections';
 import type { BookSpec, SectionSpec } from './spec';
 
 /*
- * The generation plan: one worker item per puzzle, labelled by its section's id and its
- * place in the section ("s2-p17": section s2, puzzle 17 from 1), so each puzzle's seed is
+ * The generation plan: one worker item per puzzle, labelled by its section's id, its
+ * variant when above 0, and its place in the section ("s2-p17": section s2, puzzle 17 from
+ * 1; "s2-v1-p17" after "New puzzles for this section"), so each puzzle's seed is
  * deriveSeed(bookSeed, label) and depends on nothing else in the book: moving, adding or
  * removing another section changes only the displayed numbers. Items come in
  * section order, then generation order. A section's puzzles go into its slots in that
@@ -35,11 +36,14 @@ export interface BookJobPlan {
   issues: BookIssue[];
 }
 
-/** The item label of puzzle `index` (from 0) of the section with id `sectionId`: 's2-p17'. */
-export const jobLabel = (sectionId: string, index: number): string => `${sectionId}-p${index + 1}`;
+/**
+ * The item label of puzzle `index` (from 0) of the section with id `sectionId`: 's2-p17',
+ * or 's2-v1-p17' once the section has been given new puzzles (variant 1 and up).
+ */
+export const jobLabel = (sectionId: string, index: number, variant = 0): string => `${sectionId}${variant > 0 ? `-v${variant}` : ''}-p${index + 1}`;
 
 function sectionItems(section: SectionSpec, lists: WordLists): JobItem[] {
-  const label = (i: number) => jobLabel(section.id, i);
+  const label = (i: number) => jobLabel(section.id, i, section.variant);
   switch (section.type) {
     case 'wordsearch': {
       const { directions, filler } = wordSearchPresets[section.difficulty];
@@ -71,7 +75,7 @@ export function jobSections(spec: BookSpec): BookJobSection[] {
 }
 
 /** The item labels of a book's puzzles, in job order. */
-export const jobLabels = (spec: BookSpec): string[] => spec.sections.flatMap((s) => Array.from({ length: s.count }, (_, i) => jobLabel(s.id, i)));
+export const jobLabels = (spec: BookSpec): string[] => spec.sections.flatMap((s) => Array.from({ length: s.count }, (_, i) => jobLabel(s.id, i, s.variant)));
 
 /**
  * The worker job for a laid-out book (`layout.spec` is the validated spec), with the

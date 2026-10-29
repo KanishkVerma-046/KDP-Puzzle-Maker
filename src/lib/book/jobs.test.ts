@@ -99,6 +99,36 @@ describe('planJobs', () => {
     expect(before.get('s3')!.labels[0]).toBe(`Puzzle ${words.count + sudoku.count + 1}`);
   });
 
+  it('gives a section new puzzles when its variant goes up, and no other section changes', () => {
+    const before = plan(book(MIXED));
+    // Variant 0 keeps the labels a spec had before variants existed.
+    expect(jobLabel('s2', 16, 0)).toBe('s2-p17');
+    expect(jobLabel('s2', 16, 2)).toBe('s2-v2-p17');
+    const rerolled = plan(book([MIXED[0]!, { ...MIXED[1]!, variant: 2 }, MIXED[2]!]));
+    expect(ofSection(rerolled, 1).map((i) => i.label)).toEqual(Array.from({ length: 8 }, (_, i) => `s2-v2-p${i + 1}`));
+    // Same settings, new labels, so new seeds.
+    expect(ofSection(rerolled, 1).map((i) => i.options)).toEqual(ofSection(before, 1).map((i) => i.options));
+    expect(ofSection(rerolled, 0)).toEqual(ofSection(before, 0));
+    expect(ofSection(rerolled, 2)).toEqual(ofSection(before, 2));
+    const seeds = (jobs: BookJobPlan) => ofSection(jobs, 1).map((i) => deriveSeed(jobs.bookSeed, i.label));
+    expect(seeds(rerolled).filter((seed) => seeds(before).includes(seed))).toEqual([]);
+  });
+
+  it('makes different puzzles for a rerolled section and the same ones for the rest', async () => {
+    const small: SectionSpec[] = [
+      { ...MIXED[0]!, count: 2 } as SectionSpec,
+      { ...MIXED[1]!, count: 2, difficulty: 'easy' } as SectionSpec,
+    ];
+    const run = async (sections: SectionSpec[]) => {
+      const jobs = plan(book(sections));
+      return (await runJobNow({ jobId: 't', bookSeed: jobs.bookSeed, items: jobs.items })) as PuzzleItem[];
+    };
+    const before = await run(small);
+    const after = await run([small[0]!, { ...small[1]!, variant: 1 }]);
+    expect(after.slice(0, 2).map((i) => i.result)).toEqual(before.slice(0, 2).map((i) => i.result));
+    for (const i of [2, 3]) expect(after[i]!.result).not.toEqual(before[i]!.result);
+  });
+
   it('is deterministic', () => {
     expect(plan(book(MIXED))).toEqual(plan(structuredClone(book(MIXED))));
   });

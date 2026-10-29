@@ -59,6 +59,11 @@ interface SectionCommon {
    * changes another section's puzzles.
    */
   id: string;
+  /**
+   * "New puzzles for this section": 0 at first, one more each time. Above 0 it joins the
+   * puzzles' labels ("s2-v1-p17"), so the section gets new seeds and no other section changes.
+   */
+  variant: number;
   /** Puzzles in the section. */
   count: number;
   perPage: PuzzlesPerPage;
@@ -164,7 +169,7 @@ export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
 export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
 export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
 export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
-  const common = { id, count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
+  const common = { id, variant: 0, count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
   switch (type) {
     case 'wordsearch':
       return {
@@ -351,6 +356,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
   const name = `Section ${i + 1} (${SECTION_TITLES[type]})`;
   const common = {
     id,
+    variant: r.field(raw, 'variant', `${at}.variant`, d.variant, (v): v is number => isWhole(v, 0, UINT32_MAX), `${name}: the puzzle variant must be a whole number from 0.`),
     count: r.field(raw, 'count', `${at}.count`, d.count, (v): v is number => isWhole(v, 1, BOOK_LIMITS.puzzlesPerSection), `${name}: the puzzle count must be a whole number from 1 to ${BOOK_LIMITS.puzzlesPerSection}.`),
     perPage: r.field(raw, 'perPage', `${at}.perPage`, d.perPage, (v): v is PuzzlesPerPage => PUZZLES_PER_PAGE.includes(v as PuzzlesPerPage), `${name}: puzzles per page must be 1, 2 or 4.`),
     title: r.text(raw, 'title', `${at}.title`, d.title, BOOK_LIMITS.sectionTitle, `${name}: the title`),
@@ -502,6 +508,35 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
     }
   }
   return { spec, issues: r.issues };
+}
+
+/** The longest settings file `parseSpec` reads, in characters: far more than any real book needs. */
+const MAX_SETTINGS_FILE = 1_000_000;
+
+/** A spec as a settings file: the validated spec as indented JSON, `specVersion` first. */
+export const serializeSpec = (spec: BookSpec): string => `${JSON.stringify(validateBookSpec(spec).spec, null, 2)}\n`;
+
+export type ParsedSpec = { ok: true; spec: BookSpec } | { ok: false; message: string; issues?: string[] };
+
+/**
+ * Reads a settings file (`serializeSpec`'s output, or an older version's, through the
+ * migrations). Unlike `validateBookSpec`, a bad value refuses the file: loading a default
+ * in its place would make a different book from the one that was saved.
+ */
+export function parseSpec(text: string): ParsedSpec {
+  const notSettings = (why: string): ParsedSpec => ({ ok: false, message: `This file isn’t a book settings file: ${why}.` });
+  if (text.length > MAX_SETTINGS_FILE) return { ok: false, message: 'This file is too large to be a book settings file.' };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return notSettings('it isn’t JSON');
+  }
+  if (!isObject(raw) || (raw.specVersion === undefined && raw.sections === undefined)) return notSettings('it has no book settings in it');
+  const { spec, issues } = validateBookSpec(raw);
+  if (issues.length === 0) return { ok: true, spec };
+  const version = issues.some((i) => i.path === 'specVersion');
+  return { ok: false, message: version ? 'This file can’t be loaded:' : 'Some settings in this file can’t be used:', issues: issues.map((i) => i.message) };
 }
 
 /** "word search", "sudoku", "maze": a section's type in a sentence. */

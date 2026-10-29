@@ -336,6 +336,18 @@
   background-size: 1rem 1rem;
 }
 
+/*
+ * The book builder's summary bar is sticky (at the foot of the screen on phones, the top
+ * on wide screens): the page scrolls a focused field clear of it (WCAG 2.4.11).
+ */
+html:has(.builder-summary) {
+  scroll-padding-bottom: 6rem;
+  @media (width >= 64rem) {
+    scroll-padding-top: 6.5rem;
+    scroll-padding-bottom: 1rem;
+  }
+}
+
 /* A generator's printed pages (PrintPages); shown only when printing. */
 .print-pages {
   display: none;

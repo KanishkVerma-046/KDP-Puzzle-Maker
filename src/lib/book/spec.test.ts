@@ -9,6 +9,8 @@ import {
   defaultBookSpec,
   defaultSection,
   newSectionId,
+  parseSpec,
+  serializeSpec,
   SPEC_MIGRATIONS,
   validateBookSpec,
   type BookSpec,
@@ -44,7 +46,7 @@ describe('BookSpec defaults', () => {
   it('gives each section type its own defaults, filling what a section leaves out', () => {
     const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku' }, { type: 'maze', audience: 'adults', difficulty: 'hard' }, { type: 'wordsearch', count: 20 }] });
     expect(issues).toEqual([]);
-    expect(spec.sections[0]).toEqual({ type: 'sudoku', id: 's1', count: 50, perPage: 1, title: 'Sudoku', difficulty: 'medium', order: 'as-generated' });
+    expect(spec.sections[0]).toEqual({ type: 'sudoku', id: 's1', variant: 0, count: 50, perPage: 1, title: 'Sudoku', difficulty: 'medium', order: 'as-generated' });
     const hard = mazePresetFor('adults', 'hard');
     // A maze section takes its level's algorithm, Finish and the middle of the audience's range.
     expect(spec.sections[1]).toMatchObject({
@@ -214,6 +216,61 @@ describe('section ids', () => {
   it('makes a new section’s id one past the highest “sN”', () => {
     expect(newSectionId([])).toBe('s1');
     expect(newSectionId([{ id: 's1' }, { id: 's7' }, { id: 'extra' }])).toBe('s8');
+  });
+});
+
+describe('section variants', () => {
+  it('start at 0 and take any whole number up to the seed range', () => {
+    expect(defaultSection('maze').variant).toBe(0);
+    const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku', variant: 3 }, { type: 'maze' }] });
+    expect(issues).toEqual([]);
+    expect(spec.sections.map((s) => s.variant)).toEqual([3, 0]);
+    expect(validateBookSpec({ sections: [{ type: 'sudoku', variant: -1 }] }).issues).toEqual([
+      { path: 'sections[0].variant', message: 'Section 1 (Sudoku): the puzzle variant must be a whole number from 0.' },
+    ]);
+    expect(paths({ sections: [{ type: 'sudoku', variant: 1.5 }] })).toEqual(['sections[0].variant']);
+  });
+});
+
+describe('settings file', () => {
+  const spec: BookSpec = {
+    ...defaultBookSpec(),
+    title: 'Big Book of Puzzles',
+    seed: 77,
+    sections: [{ ...defaultSection('wordsearch'), variant: 2 }, defaultSection('maze', 's2')],
+  };
+
+  it('writes the spec as readable JSON, starting with its version, and reads it back unchanged', () => {
+    const text = serializeSpec(spec);
+    expect(text.startsWith(`{\n  "specVersion": ${BOOK_SPEC_VERSION},`)).toBe(true);
+    expect(text.endsWith('}\n')).toBe(true);
+    expect(parseSpec(text)).toEqual({ ok: true, spec });
+    // A file from before a field existed gets its default.
+    const { variant: _, ...old } = spec.sections[1]!;
+    expect(parseSpec(JSON.stringify({ ...spec, sections: [spec.sections[0], old] }))).toEqual({ ok: true, spec });
+  });
+
+  it('refuses a file that isn’t book settings, in plain words', () => {
+    const refuse = (text: string) => {
+      const result = parseSpec(text);
+      if (result.ok) throw new Error('expected a refusal');
+      return result;
+    };
+    expect(refuse('not json').message).toBe('This file isn’t a book settings file: it isn’t JSON.');
+    expect(refuse('[1, 2]').message).toBe('This file isn’t a book settings file: it has no book settings in it.');
+    expect(refuse('{"name": "something else"}').message).toBe('This file isn’t a book settings file: it has no book settings in it.');
+    expect(refuse(' '.repeat(1_000_001)).message).toBe('This file is too large to be a book settings file.');
+    const newer = refuse(JSON.stringify({ ...spec, specVersion: BOOK_SPEC_VERSION + 1 }));
+    expect(newer.issues).toEqual([`This book was saved by a newer version of the book builder (version ${BOOK_SPEC_VERSION + 1}). Reload the page and try again.`]);
+  });
+
+  it('lists each bad setting by name rather than loading defaults in their place', () => {
+    const result = parseSpec(JSON.stringify({ ...spec, trim: '9x9', sections: [{ ...spec.sections[0], count: 0 }] }));
+    expect(result).toEqual({
+      ok: false,
+      message: 'Some settings in this file can’t be used:',
+      issues: ['“9x9” is not a KDP paperback trim size.', 'Section 1 (Word Search): the puzzle count must be a whole number from 1 to 500.'],
+    });
   });
 });
 

@@ -1,0 +1,334 @@
+import { Button } from '@components/ui/Button';
+import { Checkbox } from '@components/ui/Checkbox';
+import { Field, FieldError, FieldHint, FieldLabel } from '@components/ui/Field';
+import { IconButton } from '@components/ui/IconButton';
+import { RadioGroup } from '@components/ui/RadioGroup';
+import { Range } from '@components/ui/Range';
+import { SegmentedControl } from '@components/ui/SegmentedControl';
+import { Select } from '@components/ui/Select';
+import { TextInput } from '@components/ui/TextInput';
+import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import type { SectionLimits } from '@lib/book/limits';
+import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
+import { BOOK_LIMITS, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
+import { getTrim } from '@lib/kdp';
+import type { MazeAudience, MazeDifficulty, WordSearchDifficulty } from '@lib/puzzles';
+import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, SUDOKU_LEVEL_CHOICES, SUDOKU_MIX_CHOICES, sudokuChoiceId } from '@lib/tools/builder';
+import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
+import { WordListField } from './fields';
+import { WholeNumberField } from './fields';
+import { state } from './state';
+
+const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze' } as const;
+const LEVELS3 = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
+] as const;
+const ANSWER_STYLE_LABELS: Record<WordSearchAnswerStyle, string> = { line: 'Lines', capsule: 'Capsules' };
+
+/** The words a section used before switching source, so switching back restores them. */
+const previousWords = new Map<string, Partial<Record<'themes' | 'custom', WordSearchSectionSpec['words']>>>();
+
+interface CardProps {
+  section: SectionSpec;
+  index: number;
+  count: number;
+  limits: SectionLimits | undefined;
+}
+
+/** One section of the book: its type, count and settings, with move, remove and new puzzles. */
+export function SectionCard({ section, index, count, limits }: CardProps) {
+  const id = section.id;
+  const n = index + 1;
+  const heading = `Section ${n}: ${TYPE_NAMES[section.type]}`;
+  const set = (patch: Partial<SectionSpec>) => state.updateSection(id, patch);
+  const spec = state.spec.value;
+  const cardError = state.fieldError(sectionId(id));
+  const where = `${spec.largePrint ? 'large-print ' : ''}${getTrim(spec.trim).label} pages`;
+  const allowed = limits?.perPage ?? [...PUZZLES_PER_PAGE];
+  const most = allowed.at(-1);
+
+  return (
+    <li class="flex flex-col gap-5 rounded-md border border-border bg-surface p-4 sm:p-5" aria-labelledby={sectionId(id)}>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id={sectionId(id)} tabIndex={-1} class="rounded-sm text-body-lg font-semibold text-ink focus-visible:focus-ring">
+            {heading}
+          </h3>
+          <p class="mt-1 text-body-md text-body">{sectionSummary(section)}</p>
+        </div>
+        <div class="flex gap-2">
+          <IconButton id={sectionId(id, 'up')} icon="arrowUp" variant="secondary" size="sm" aria-label={`Move section ${n} up`} disabled={index === 0} onClick={() => state.moveSection(id, -1)} />
+          <IconButton id={sectionId(id, 'down')} icon="arrowDown" variant="secondary" size="sm" aria-label={`Move section ${n} down`} disabled={index === count - 1} onClick={() => state.moveSection(id, 1)} />
+          <IconButton id={sectionId(id, 'remove')} icon="trash" variant="secondary" size="sm" aria-label={`Remove section ${n}`} disabled={count === 1} onClick={() => state.removeSection(id)} />
+        </div>
+      </div>
+      {cardError && <FieldError id={`${sectionId(id)}-error`}>{cardError}</FieldError>}
+
+      <div role="group" aria-labelledby={sectionId(id)} class="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <WholeNumberField
+          id={sectionId(id, 'count')}
+          label="Puzzles"
+          unit="puzzles"
+          value={section.count}
+          min={1}
+          max={BOOK_LIMITS.puzzlesPerSection}
+          error={state.fieldError(sectionId(id, 'count'))}
+          onCommit={(value) => set({ count: value })}
+        />
+        <SegmentedControl
+          name={sectionId(id, 'perPage')}
+          legend="Puzzles per page"
+          options={PUZZLES_PER_PAGE.map((p) => ({ value: String(p), label: String(p), disabled: !allowed.includes(p) && p !== section.perPage }))}
+          value={String(section.perPage)}
+          onChange={(value) => set({ perPage: Number(value) as PuzzlesPerPage })}
+          hint={most !== undefined && most < 4 ? `More than ${most} a page doesn’t fit ${where}.` : undefined}
+          error={state.fieldError(sectionId(id, 'perPage'))}
+          fullWidth
+        />
+        <Field id={sectionId(id, 'title')} label="Section name" hint="Names its puzzles with per-section numbering (“Sudoku 12”)." error={state.fieldError(sectionId(id, 'title'))}>
+          <TextInput name={sectionId(id, 'title')} autoComplete="off" value={section.title} maxLength={BOOK_LIMITS.sectionTitle} onInput={(event) => set({ title: event.currentTarget.value })} />
+        </Field>
+        {section.type === 'wordsearch' && <WordSearchFields section={section} limits={limits} where={where} />}
+        {section.type === 'sudoku' && <SudokuFields section={section} />}
+        {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+        <Button id={sectionId(id, 'reroll')} variant="secondary" size="sm" leadingIcon="refresh" onClick={() => state.rerollSection(id)}>
+          New puzzles for this section
+        </Button>
+        <p class="text-body-sm text-mute">Same settings, different puzzles. The other sections keep theirs.</p>
+      </div>
+    </li>
+  );
+}
+
+function WordSearchFields({ section, limits, where }: { section: WordSearchSectionSpec; limits: SectionLimits | undefined; where: string }) {
+  const id = section.id;
+  const set = (patch: Partial<WordSearchSectionSpec>) => state.updateSection(id, patch);
+  const themes = state.themeList.value;
+  const chosen = section.words.source === 'themes' ? section.words.themes : [];
+  const maxGrid = limits ? limits.maxGrid : MAX_GRID_SIZE;
+  const wordsId = sectionId(id, 'words');
+  const wordsError = state.fieldError(wordsId);
+
+  const setSource = (source: 'themes' | 'custom') => {
+    if (source === section.words.source) return;
+    const saved = previousWords.get(id) ?? {};
+    previousWords.set(id, { ...saved, [section.words.source]: section.words });
+    set({ words: saved[source] ?? (source === 'themes' ? { source, themes: [themes[0]?.id ?? 'animals'] } : { source, list: [] }) });
+  };
+  const toggleTheme = (theme: string, on: boolean) => {
+    const next = on ? themes.map((t) => t.id).filter((t) => t === theme || chosen.includes(t)) : chosen.filter((t) => t !== theme);
+    if (next.length > 0) set({ words: { source: 'themes', themes: next } });
+  };
+
+  return (
+    <>
+      <SegmentedControl
+        name={sectionId(id, 'wordsSource')}
+        legend="Words from"
+        options={[
+          { value: 'themes', label: 'Theme lists' },
+          { value: 'custom', label: 'Your own list' },
+        ]}
+        value={section.words.source}
+        onChange={setSource}
+        fullWidth
+      />
+      <div class="sm:col-span-2 lg:col-span-3">
+        {section.words.source === 'themes' ? (
+          <fieldset id={wordsId} aria-describedby={`${wordsId}-hint${wordsError ? ` ${wordsId}-error` : ''}`} class="min-w-0">
+            <legend class="mb-1.5">
+              <FieldLabel as="span">Theme lists</FieldLabel>
+            </legend>
+            <FieldHint id={`${wordsId}-hint`}>Puzzles take the lists in turn and are titled after them. {chosen.length} chosen.</FieldHint>
+            <div class="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              {themes.map((t) => (
+                <Checkbox
+                  key={t.id}
+                  id={`${wordsId}-${t.id}`}
+                  label={`${t.title} (${t.count} words)`}
+                  checked={chosen.includes(t.id)}
+                  disabled={chosen.length === 1 && chosen.includes(t.id)}
+                  onChange={(event) => toggleTheme(t.id, event.currentTarget.checked)}
+                />
+              ))}
+            </div>
+            {wordsError && (
+              <div class="mt-2">
+                <FieldError id={`${wordsId}-error`}>{wordsError}</FieldError>
+              </div>
+            )}
+          </fieldset>
+        ) : (
+          <WordListField
+            id={wordsId}
+            words={section.words.list}
+            hint={`One word or phrase per line, up to ${BOOK_LIMITS.customWords}. Each puzzle picks its words from this list.`}
+            error={wordsError}
+            onWords={(list) => set({ words: { source: 'custom', list } })}
+          />
+        )}
+      </div>
+      <WholeNumberField
+        id={sectionId(id, 'wordsPerPuzzle')}
+        label="Words per puzzle"
+        unit="words"
+        value={section.wordsPerPuzzle}
+        min={BOOK_LIMITS.words.min}
+        max={BOOK_LIMITS.words.max}
+        error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
+        onCommit={(value) => set({ wordsPerPuzzle: value })}
+      />
+      <Field
+        id={sectionId(id, 'gridSize')}
+        label="Grid size"
+        hint={maxGrid === null ? `No grid fits ${where} at ${section.perPage} a page.` : maxGrid < MAX_GRID_SIZE ? `Up to ${maxGrid} × ${maxGrid} fits ${where} at ${section.perPage} a page.` : undefined}
+        error={state.fieldError(sectionId(id, 'gridSize'))}
+        disabled={maxGrid === null}
+      >
+        <Range
+          name={sectionId(id, 'gridSize')}
+          min={MIN_GRID_SIZE}
+          max={Math.max(MIN_GRID_SIZE, maxGrid ?? MIN_GRID_SIZE)}
+          value={Math.min(section.gridSize, Math.max(MIN_GRID_SIZE, maxGrid ?? MIN_GRID_SIZE))}
+          unit={`× ${section.gridSize}`}
+          onValueChange={(gridSize) => set({ gridSize })}
+        />
+      </Field>
+      <SegmentedControl<WordSearchDifficulty>
+        name={sectionId(id, 'difficulty')}
+        legend="Difficulty"
+        options={[...LEVELS3]}
+        value={section.difficulty}
+        onChange={(difficulty) => set({ difficulty })}
+        hint="Sets the directions words run in and the filler letters."
+        fullWidth
+      />
+      <SegmentedControl<WordSearchAnswerStyle>
+        name={sectionId(id, 'answerStyle')}
+        legend="Answers marked with"
+        options={WORD_SEARCH_ANSWER_STYLES.map((value) => ({ value, label: ANSWER_STYLE_LABELS[value] }))}
+        value={section.answerStyle}
+        onChange={(answerStyle) => set({ answerStyle })}
+        fullWidth
+      />
+    </>
+  );
+}
+
+function SudokuFields({ section }: { section: SudokuSectionSpec }) {
+  const id = section.id;
+  const set = (patch: Partial<SudokuSectionSpec>) => state.updateSection(id, patch);
+  const choice = sudokuChoiceId(section.difficulty);
+  const custom = choice === CUSTOM_MIX && typeof section.difficulty !== 'string' ? [{ value: CUSTOM_MIX, label: customMixLabel(section.difficulty) }] : [];
+  const choose = (value: string) => {
+    const found = [...SUDOKU_LEVEL_CHOICES, ...SUDOKU_MIX_CHOICES].find((c) => c.id === value);
+    if (found) set({ difficulty: found.difficulty });
+  };
+  return (
+    <>
+      <Field id={sectionId(id, 'difficulty')} label="Difficulty" hint="One level, or a mix spread through the section." error={state.fieldError(sectionId(id, 'difficulty'))}>
+        <Select
+          name={sectionId(id, 'difficulty')}
+          value={choice}
+          options={[
+            { label: 'One level', options: SUDOKU_LEVEL_CHOICES.map((c) => ({ value: c.id, label: c.label })) },
+            { label: 'A mix', options: [...SUDOKU_MIX_CHOICES.map((c) => ({ value: c.id, label: c.label })), ...custom] },
+          ]}
+          onChange={(event) => choose(event.currentTarget.value)}
+        />
+      </Field>
+      <SegmentedControl<SudokuSectionSpec['order']>
+        name={sectionId(id, 'order')}
+        legend="Order"
+        options={[
+          { value: 'as-generated', label: 'Mixed' },
+          { value: 'easiest-first', label: 'Easiest first' },
+        ]}
+        value={section.order}
+        onChange={(order) => set({ order })}
+        hint="Easiest first sorts the section by how hard each puzzle rates."
+        fullWidth
+      />
+    </>
+  );
+}
+
+function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limits: SectionLimits | undefined; where: string }) {
+  const id = section.id;
+  const set = (patch: Partial<MazeSectionSpec>) => state.updateSection(id, patch);
+  const max = limits ? limits.maxMaze : { cols: 100, rows: 100 };
+  const min = MAZE_LIMITS.minSize;
+  /** A level or audience brings its preset's paths, Finish and size (within what fits). */
+  const level = (audience: MazeAudience, difficulty: MazeDifficulty) => {
+    const preset = mazePresetFor(audience, difficulty);
+    set({ audience, difficulty, size: presetSize(audience, difficulty, max), algorithm: preset.algorithm, endpoints: preset.endpoints });
+  };
+  const sizeHint = max === null ? `No maze fits ${where} at ${section.perPage} a page.` : `Up to ${max.cols} × ${max.rows} squares fits ${where} at ${section.perPage} a page.`;
+  return (
+    <>
+      <SegmentedControl<MazeAudience>
+        name={sectionId(id, 'audience')}
+        legend="For"
+        options={MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }))}
+        value={section.audience}
+        onChange={(audience) => level(audience, section.difficulty)}
+        hint="Kids’ mazes keep their squares larger."
+        fullWidth
+      />
+      <SegmentedControl<MazeDifficulty>
+        name={sectionId(id, 'difficulty')}
+        legend="Level"
+        options={MAZE_LEVELS.map((value) => ({ value, label: LEVELS3.find((l) => l.value === value)!.label }))}
+        value={section.difficulty}
+        onChange={(difficulty) => level(section.audience, difficulty)}
+        hint={LEVEL_DESCRIPTIONS[section.difficulty]}
+        fullWidth
+      />
+      <fieldset id={sectionId(id, 'size')} class="min-w-0 sm:col-span-2 lg:col-span-1" aria-describedby={`${sectionId(id, 'size')}-hint`}>
+        <legend class="mb-1.5">
+          <FieldLabel as="span">Size</FieldLabel>
+        </legend>
+        <FieldHint id={`${sectionId(id, 'size')}-hint`}>{sizeHint}</FieldHint>
+        <div class="mt-3 grid gap-4">
+          <Field id={sectionId(id, 'cols')} label="Across" disabled={max === null}>
+            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(min, max?.cols ?? min)} value={Math.min(section.size.cols, Math.max(min, max?.cols ?? min))} unit="squares" onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
+          </Field>
+          <Field id={sectionId(id, 'rows')} label="Down" disabled={max === null}>
+            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(min, max?.rows ?? min)} value={Math.min(section.size.rows, Math.max(min, max?.rows ?? min))} unit="squares" onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
+          </Field>
+        </div>
+        {state.fieldError(sectionId(id, 'size')) && (
+          <div class="mt-2">
+            <FieldError id={`${sectionId(id, 'size')}-error`}>{state.fieldError(sectionId(id, 'size'))}</FieldError>
+          </div>
+        )}
+      </fieldset>
+      <details class="rounded-sm border border-border sm:col-span-2 lg:col-span-3">
+        <summary class="cursor-pointer rounded-sm px-3 py-2 text-label-sm text-ink focus-visible:focus-ring">Advanced: paths and Finish</summary>
+        <div class="grid gap-5 border-t border-border px-3 py-4 sm:grid-cols-2">
+          <RadioGroup
+            name={sectionId(id, 'algorithm')}
+            legend="Paths"
+            options={MAZE_ALGORITHMS.map((value) => ({ value, label: ALGORITHM_LABELS[value].label, hint: ALGORITHM_LABELS[value].hint }))}
+            value={section.algorithm}
+            onChange={(algorithm) => set({ algorithm })}
+          />
+          <RadioGroup
+            name={sectionId(id, 'endpoints')}
+            legend="Start and Finish"
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: ENDPOINT_LABELS[value].hint }))}
+            value={section.endpoints}
+            onChange={(endpoints) => set({ endpoints })}
+          />
+        </div>
+      </details>
+    </>
+  );
+}

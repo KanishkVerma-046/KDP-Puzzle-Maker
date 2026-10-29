@@ -192,6 +192,17 @@ describe('Button', () => {
     expect(screen.getByRole('status').textContent).toBe('Generating puzzles');
   });
 
+  it('can show the loading text beside the spinner instead of a spinner alone', () => {
+    render(
+      <Button id="long-job" loading loadingText="Making your book…" showLoadingText>
+        Export PDF
+      </Button>,
+    );
+    const button = document.getElementById('long-job')!;
+    expect(button.textContent).toBe('Making your book…');
+    expect(button.querySelector('.animate-spin')).not.toBeNull();
+  });
+
   it('runs the action once when clicked twice in a row', () => {
     const onGenerate = vi.fn();
     function Generate() {

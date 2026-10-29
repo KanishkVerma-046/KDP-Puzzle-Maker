@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDimensions, formatLength, formatPages, inToMm, inToPt, mmToIn, NBSP, nbspUnits, ptToIn, withUnit } from './units';
+import { formatDimensions, formatLength, formatPages, inToMm, inToPt, mmToIn, NBSP, nbspUnits, ptToIn, withArticle, withUnit } from './units';
 
 // Expected strings spell the no-break space out: a typed space would hide a regression.
 const nb = (text: string) => text.replaceAll('~', '\u00A0');
@@ -59,6 +59,15 @@ describe('unit spacing', () => {
   it('keeps a size together up to the ×, so it can only break after it', () => {
     expect(formatDimensions(6, 9, 'in')).toBe('6\u00A0× 9\u00A0in');
     expect(formatDimensions('12.5202', '9.25', 'in')).toBe(nb('12.5202~× 9.25~in'));
+  });
+
+  it('reads a size with its article: a 6 × 9 in, an 8.5 × 11 in', () => {
+    expect(withArticle(formatDimensions(6, 9, 'in'))).toBe('a 6\u00A0× 9\u00A0in');
+    expect(withArticle(formatDimensions(8.5, 11, 'in'))).toBe('an 8.5\u00A0× 11\u00A0in');
+    expect(withArticle(formatDimensions(8.25, 6, 'in'))).toBe('an 8.25\u00A0× 6\u00A0in');
+    expect(withArticle('A4')).toBe('an A4');
+    expect(withArticle('Letter')).toBe('a Letter');
+    expect(withArticle('110')).toBe('a 110');
   });
 
   it('fixes typed prose: values and units, and sizes', () => {

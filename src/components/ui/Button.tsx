@@ -61,6 +61,11 @@ interface ButtonOwnProps {
    */
   loading?: boolean;
   loadingText?: string;
+  /**
+   * While loading, show `loadingText` beside the spinner instead of a spinner alone (the
+   * width follows the text). For jobs long enough that a bare spinner says too little.
+   */
+  showLoadingText?: boolean;
   leadingIcon?: IconName;
   trailingIcon?: IconName;
   disabled?: boolean;
@@ -84,6 +89,7 @@ export function Button(props: ButtonProps) {
     size = 'md',
     loading = false,
     loadingText = 'Loading…',
+    showLoadingText = false,
     leadingIcon,
     trailingIcon,
     disabled = false,
@@ -106,7 +112,12 @@ export function Button(props: ButtonProps) {
     (onClick as ((event: TargetedMouseEvent<HTMLElement>) => void) | undefined)?.(event);
   };
 
-  const content = (
+  const content = loading && showLoadingText ? (
+    <span class="inline-flex items-center justify-center gap-2">
+      <Icon name="spinner" size={iconSize} class="shrink-0 animate-spin" />
+      {loadingText}
+    </span>
+  ) : (
     <>
       <span class={cx('inline-flex items-center justify-center gap-2', loading && 'opacity-0')}>
         {leadingIcon && <Icon name={leadingIcon} size={iconSize} class="shrink-0" />}

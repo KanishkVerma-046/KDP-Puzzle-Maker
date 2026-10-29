@@ -29,6 +29,7 @@ export {
   POINTS_PER_INCH,
   ptToIn,
   roundForDisplay,
+  withArticle,
   withUnit,
 } from './units';
 export type { LengthUnit } from './units';

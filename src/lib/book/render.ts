@@ -36,7 +36,7 @@ import {
 } from './front-matter';
 import { bookOrder, jobLabels, jobSections } from './jobs';
 import { fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
-import type { BookSpec } from './spec';
+import { bookSizePhrase, type BookSpec } from './spec';
 
 /*
  * The book renderer: a BookLayout (layoutBook) and its puzzles (the worker job's results,
@@ -160,7 +160,7 @@ function withPuzzle(slot: BookSlot, puzzles: PuzzleItem[][], draw: (item: Puzzle
 /** One page of the book: whatever its kind draws, then its page number. */
 function drawPage(page: PdfPage, layout: BookLayout, p: BookPage, puzzles: PuzzleItem[][], year: number): void {
   const { spec } = layout;
-  const where = `at ${getTrim(spec.trim).label}${spec.largePrint ? ' in large print' : ''}`;
+  const where = `in ${bookSizePhrase(spec)}`;
   switch (p.kind) {
     case 'title':
       drawPageDrawing(page, must(layoutTitlePage(spec, p.body, where)));

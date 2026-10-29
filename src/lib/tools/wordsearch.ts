@@ -1,3 +1,4 @@
+import { withArticle } from '@lib/kdp';
 import { creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
@@ -242,7 +243,7 @@ export function titleProblem({ pageSize, largePrint, title, credit }: Pick<PageS
   if (!title) return null;
   const { box } = printableLayout(pageSize, { page: 1, credit: credit ?? creditDefault(pageSize), largePrint });
   const fit = fitWordSearch(box, { rows: 10, cols: 10, words: [] }, { largePrint, title, mode: 'answer', wordBank: false });
-  return !fit.ok && fit.error.startsWith('The heading') ? `This title is too long for ${pageSizeLabel(pageSize)}${largePrint ? ' in large print' : ''}. Shorten it.` : null;
+  return !fit.ok && fit.error.startsWith('The heading') ? `This title is too long for ${largePrint ? `a large-print ${pageSizeLabel(pageSize)}` : withArticle(pageSizeLabel(pageSize))} page. Shorten it.` : null;
 }
 
 /** Why the grid size stops where it does, or null when every size fits. */

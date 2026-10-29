@@ -94,7 +94,7 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `pageNumbers` | `{ show: true, position: 'outside' }` | position `outside` or `centre` |
 | `frontMatter` | all on | `title`, `copyright`, `belongsTo`, `howToPlay` |
 | `numbering` | `global` | `global` ("Puzzle 37") or `per-section` ("Sudoku 12") |
-| `solutions` | `{ include: true, perPage: 6 }` | 1 to 9 per page |
+| `solutions` | `{ include: true, perPage: 4 }` | 1 to 9 per page (auto-fit lowers 4 to the most that fit) |
 | `startOnRight` | true | |
 | `frontMatterNumbers` | false | copyright, belongs-to and how-to-play pages show their numbers |
 | `copyrightCredit` | false | "Puzzles created with <site> (<host>)" on the copyright page |

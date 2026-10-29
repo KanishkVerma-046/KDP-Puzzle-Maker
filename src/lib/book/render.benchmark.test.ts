@@ -25,6 +25,7 @@ const spec: BookSpec = {
   ...defaultBookSpec(),
   title: 'The Big Puzzle Book',
   author: 'A. Writer',
+  solutions: { include: true, perPage: 6 },
   sections: [
     { ...defaultSection('wordsearch', 's1'), count: 100, perPage: 1, words: { source: 'themes', themes: ['animals', 'ocean', 'garden', 'kitchen'] } },
     { ...defaultSection('sudoku', 's2'), count: 120, perPage: 4, difficulty: { easy: 25, medium: 25, hard: 25, expert: 25 } },

@@ -9,7 +9,6 @@ import {
   type InteriorIssueCode,
   type Margins,
   type Size,
-  type TrimSize,
 } from '@lib/kdp';
 import {
   DEFAULT_ANSWER_STYLE,
@@ -42,7 +41,7 @@ import {
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
 import { sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
-import { validateBookSpec, type BookSpec } from './spec';
+import { bookSizePhrase, validateBookSpec, type BookSpec } from './spec';
 
 /*
  * layoutBook(spec): the book page by page, for T15 to draw and T16 to show. Page counts
@@ -307,7 +306,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   // Text the fonts can't print can't be measured either: the fit checks wait until it's fixed.
   const characters = characterIssues(spec);
   issues.push(...wordSourceIssues(spec, wordLists), ...characters);
-  if (characters.length === 0) issues.push(...fitIssues(spec, trim, pages, wordLists), ...frontMatterIssues(spec, trim, pages, year));
+  if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (plan.blankPages > 0) {
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
@@ -403,8 +402,8 @@ function characterIssues(spec: BookSpec): BookIssue[] {
 }
 
 /** The front matter pages laid out in their bodies: anything that can't fit at its smallest size. */
-function frontMatterIssues(spec: BookSpec, trim: TrimSize, pages: readonly BookPage[], year: number): BookIssue[] {
-  const where = `at ${trim.label}${spec.largePrint ? ' in large print' : ''}`;
+function frontMatterIssues(spec: BookSpec, pages: readonly BookPage[], year: number): BookIssue[] {
+  const where = `in ${bookSizePhrase(spec)}`;
   const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
   return pages.flatMap((page): BookIssue[] => {
     let result: PageDrawingResult | null = null;
@@ -418,9 +417,9 @@ function frontMatterIssues(spec: BookSpec, trim: TrimSize, pages: readonly BookP
 }
 
 /** Every puzzle and solution checked in its slot; one issue per section and kind of page, with a fix. */
-function fitIssues(spec: BookSpec, trim: TrimSize, pages: readonly BookPage[], lists: WordLists): BookIssue[] {
+function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists): BookIssue[] {
   const issues: BookIssue[] = [];
-  const where = `${trim.label}${spec.largePrint ? ' in large print' : ''}`;
+  const where = bookSizePhrase(spec);
   const failedPuzzle = new Set<number>();
   const failedSolution = new Set<number>();
   for (const page of pages) {

@@ -1,3 +1,4 @@
+import { withArticle } from '@lib/kdp';
 import { creditDefault, fitSudokuSheet, printableLayout, SUDOKU_SHEET_COUNTS, type PrintablePageSize, type SudokuSheetCount } from '@lib/pdf/fit';
 import type { SudokuDifficulty, SudokuRating, SudokuResult, Technique } from '@lib/puzzles';
 // A leaf module, not the @lib/puzzles barrel: the engine stays out of the page bundle.
@@ -168,7 +169,7 @@ export function titleProblem(spec: PageSpec): string | null {
   if (!spec.title) return null;
   const fit = sheetFits({ ...spec, answerPage: true }, 1);
   return !fit.ok && fit.error.startsWith('The heading')
-    ? `This title is too long for ${pageSizeLabel(spec.pageSize)}${spec.largePrint ? ' in large print' : ''}. Shorten it.`
+    ? `This title is too long for ${spec.largePrint ? `a large-print ${pageSizeLabel(spec.pageSize)}` : withArticle(pageSizeLabel(spec.pageSize))} page. Shorten it.`
     : null;
 }
 

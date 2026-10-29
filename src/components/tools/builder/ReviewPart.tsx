@@ -45,6 +45,8 @@ function IssueList({ issues, tone }: { issues: BookIssue[]; tone: 'error' | 'war
 function Report({ report }: { report: PreflightReport }) {
   const { pages, margins, spine, cover, coverCalculator } = report;
   const rounding = pages.addedByRounding > 0 ? `${formatPages(pages.beforeRounding)} of content, plus a blank page: KDP prints an even number.` : undefined;
+  // The rounding line already names its blank page; the count shows only when there are others.
+  const blank = pages.blank === 0 ? 'No blank pages.' : pages.blank > pages.addedByRounding ? `${formatPages(pages.blank).replace('page', 'blank page')} in all.` : null;
   return (
     <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
       <Fact
@@ -53,7 +55,7 @@ function Report({ report }: { report: PreflightReport }) {
         note={
           <>
             {rounding && <span class="block">{rounding}</span>}
-            {pages.blank === 0 ? 'No blank pages.' : `${pages.blank} blank ${pages.blank === 1 ? 'page' : 'pages'}.`}
+            {blank && <span class="block">{blank}</span>}
             {pages.limits && <span class="block">KDP allows {pages.limits.min} to {formatPages(pages.limits.max)} here.</span>}
           </>
         }
@@ -157,7 +159,7 @@ export function ReviewPart() {
 
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-3">
-              <Button id="builder-export" leadingIcon="download" onClick={() => void state.exportPdf()} loading={exporting} loadingText="Making your PDF…" disabled={blocking.length > 0}>
+              <Button id="builder-export" leadingIcon="download" onClick={() => void state.exportPdf()} loading={exporting} loadingText="Making your book…" showLoadingText disabled={blocking.length > 0}>
                 Export PDF
               </Button>
             </div>
@@ -172,6 +174,7 @@ export function ReviewPart() {
             ) : (
               <p class="text-body-md text-body">Keep this tab open until your download starts. A big book can take a minute.</p>
             )}
+            {/* No Cancel here: the summary bar's is the one Cancel, in view at every width. */}
             {exporting && (
               <ProgressBar
                 id="builder-progress"
@@ -179,7 +182,6 @@ export function ReviewPart() {
                 progress={progress ? { done: Math.round(progress.fraction * 1000), total: 1000 } : null}
                 valueText={progress?.message}
                 pendingText="Starting…"
-                onCancel={state.cancelExport}
               />
             )}
             {state.exportError.value && (

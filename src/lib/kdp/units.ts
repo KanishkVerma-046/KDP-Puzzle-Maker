@@ -45,6 +45,9 @@ export const formatPages = (count: number): string => withUnit(count, count === 
 export const formatDimensions = (width: number | string, height: number | string, unit: string): string =>
   `${width}${NBSP}× ${withUnit(height, unit)}`;
 
+/** "a 6 × 9 in", "an 8.5 × 11 in", "an A4": the article a size or label is read with (eight, eleven, eighteen, a vowel). */
+export const withArticle = (text: string): string => `${/^(8|11(?!\d)|18(?!\d)|[AEIOU])/.test(text) ? 'an' : 'a'} ${text}`;
+
 const UNIT = String.raw`(?:in|mm|pt|px|pages?|MB|KB|DPI)(?![\w-])`;
 const VALUE_UNIT = new RegExp(String.raw`(\d) (${UNIT})`, 'g');
 const VALUE_TIMES = new RegExp(String.raw`(\d) ×(?= [\d.]+[ \u00A0]${UNIT})`, 'g');

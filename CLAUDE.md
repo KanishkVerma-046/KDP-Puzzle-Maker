@@ -186,7 +186,6 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   spine), the hub and `src/content/book/how-to-play.json` (reviewed: true), reviews both
   blocklist tiers (`wordsearch/blocklist.ts`), writes the 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
-- Solutions per page default: owner wrote "stays 4"; the spec's is 6 (T14). Confirm 4 or 6.
 - Owner, after T16b, on the deployed preview: the 500-puzzle book on a real phone. Note device,
   browser, seconds for "Making puzzles" and "Building pages", finished or crashed (tab reload).
 

@@ -10,8 +10,7 @@ import { TextInput } from '@components/ui/TextInput';
 import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
-import { BOOK_LIMITS, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
-import { getTrim } from '@lib/kdp';
+import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, WordSearchDifficulty } from '@lib/puzzles';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
@@ -47,7 +46,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
   const set = (patch: Partial<SectionSpec>) => state.updateSection(id, patch);
   const spec = state.spec.value;
   const cardError = state.fieldError(sectionId(id));
-  const where = `${spec.largePrint ? 'large-print ' : ''}${getTrim(spec.trim).label} pages`;
+  const where = bookSizePhrase(spec);
   const allowed = limits?.perPage ?? [...PUZZLES_PER_PAGE];
   const most = allowed.at(-1);
 

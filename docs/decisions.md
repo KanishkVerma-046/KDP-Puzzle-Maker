@@ -941,3 +941,19 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     and best practices; desktop 100; SEO 66 only for noindex. axe: 0 violations at 375 and
     1280px, light and dark, at the start, with a blocking issue and while exporting.
     Exports of the 96-page three-section QA book took 1.1–2.0 s in headless Chrome.
+
+- Builder fixes before T16b:
+  - Export: while exporting, the review's Export button shows the spinner with "Making your
+    book…" (Button `showLoadingText`), never a spinner alone. One Cancel at every width:
+    the summary bar's (sticky, so always in view); the inline progress bar keeps its bar and
+    text but no button, so screen readers meet one Cancel.
+  - Fit messages and builder hints name the size as "a 6 × 9 in book", "an 8.5 × 11 in
+    book" or "a large-print 8.5 × 11 in book" (`bookSizePhrase`, `withArticle`); the
+    single-page makers' title message says "a large-print 5 × 8 in page". Tested: no message
+    or hint contains "in in" or "in pages".
+  - Review panel: the blank-page count shows only when blank pages other than the even-page
+    rounding one exist ("3 blank pages in all."); the rounding line already names its own.
+  - Solutions per page default is 4 (owner confirmed): `defaultBookSpec`, so new books and
+    files without the field; auto-fit lowers it to the largest count that fits. The
+    228-page render benchmark pins 6 to keep measuring the same book. The page count
+    planner's word search and sudoku rows still estimate with 6 (a separate calculator).

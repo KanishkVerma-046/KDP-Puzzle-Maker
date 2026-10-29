@@ -68,7 +68,7 @@ describe('puzzles per page', () => {
   it('flags a title too long for the heading', () => {
     expect(titleProblem(spec)).toBeNull();
     expect(titleProblem({ ...spec, pageSize: '5x8', largePrint: true, title: 'A very long title for a sudoku page' })).toBe(
-      'This title is too long for 5\u00A0× 8\u00A0in in large print. Shorten it.',
+      'This title is too long for a large-print 5\u00A0× 8\u00A0in page. Shorten it.',
     );
   });
 });

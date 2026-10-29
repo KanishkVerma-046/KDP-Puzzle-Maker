@@ -260,14 +260,14 @@ describe('issues', () => {
     const spec = book({ trim: '6x9', largePrint: true, sections: [{ ...defaultSection('sudoku'), perPage: 4 }] });
     const issue = fitIssue(layoutBook(spec, context))!;
     expect(issue).toMatchObject({ severity: 'error', section: 0, path: 'sections[0].perPage' });
-    expect(issue.message).toMatch(/^Section 1 \(Sudoku\): 4 per page doesn’t fit 6 × 9 in in large print; choose 1( or 2)?\.$/);
+    expect(issue.message).toMatch(/^Section 1 \(Sudoku\): 4 per page doesn’t fit a large-print 6 × 9 in book; choose 1( or 2)?\.$/);
   });
 
   it('suggests the largest maze that fits when no count can hold the size', () => {
     const spec = book({ trim: '5x8', sections: [{ ...defaultSection('maze'), audience: 'kids', size: { cols: 20, rows: 30 } }] });
     const issue = fitIssue(layoutBook(spec, context))!;
     expect(issue).toMatchObject({ section: 0, path: 'sections[0].size' });
-    expect(issue.message).toMatch(/^Section 1 \(Maze\): a 20 × 30 maze doesn’t fit 5 × 8 in at 1 per page; choose at most \d+ × \d+ squares\.$/);
+    expect(issue.message).toMatch(/^Section 1 \(Maze\): a 20 × 30 maze doesn’t fit a 5 × 8 in book at 1 per page; choose at most \d+ × \d+ squares\.$/);
   });
 
   it('suggests a smaller grid when a word search can’t fit at any count', () => {
@@ -281,12 +281,12 @@ describe('issues', () => {
     const spec = book({ trim: '5x8', sections: [{ ...defaultSection('wordsearch'), gridSize: 10, wordsPerPuzzle: 10 }], solutions: { include: true, perPage: 9 } });
     const issue = layoutBook(spec, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
     expect(issue).toMatchObject({ severity: 'error', section: 0, path: 'solutions.perPage' });
-    expect(issue.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5 × 8 in; choose [1-8]( to [1-8])?\.$/);
+    expect(issue.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit a 5 × 8 in book; choose [1-8]( to [1-8])?\.$/);
     expect(codes(layoutBook({ ...spec, solutions: { include: false, perPage: 9 } }, context))).not.toContain('solutions-dont-fit');
     // When no count fits, the thumbnail's own reason says what to change.
     const huge = { ...spec, largePrint: true, largePrintAnswers: 'full' as const, sections: [{ ...defaultSection('wordsearch'), gridSize: 25, wordsPerPuzzle: 10 }] };
     const none = layoutBook(huge, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
-    expect(none.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit 5\s×\s8\sin in large print, nor do 1\. This 25 × 25 grid doesn’t fit in large print: /);
+    expect(none.message).toMatch(/^Solutions for section 1 \(Word Search\): 9 per page don’t fit a large-print 5\s×\s8\sin book, nor do 1\. This 25 × 25 grid doesn’t fit in large print: /);
   });
 
   it('large print: compact answers fit 4 word search solutions a page; full-size answers offer only what fits at 16 pt', () => {
@@ -294,7 +294,7 @@ describe('issues', () => {
     expect(spec.largePrintAnswers).toBe('compact');
     expect(codes(layoutBook(spec, context))).not.toContain('solutions-dont-fit');
     const full = layoutBook({ ...spec, largePrintAnswers: 'full' }, context).issues.find((i) => i.code === 'solutions-dont-fit')!;
-    expect(full.message).toMatch(/^Solutions for section 1 \(Word Search\): 4 per page don’t fit 8\.5\s×\s11\sin in large print; choose 1\.$/);
+    expect(full.message).toMatch(/^Solutions for section 1 \(Word Search\): 4 per page don’t fit a large-print 8\.5\s×\s11\sin book; choose 1\.$/);
     // A 10 × 10 grid fits two a page at 16 pt.
     const ten = { ...spec, largePrintAnswers: 'full' as const, sections: [{ ...defaultSection('wordsearch'), gridSize: 10, wordsPerPuzzle: 8 }] };
     expect(layoutBook(ten, context).issues.find((i) => i.code === 'solutions-dont-fit')!.message).toMatch(/choose 1 or 2\.$/);
@@ -325,6 +325,24 @@ describe('issues', () => {
     const layout = layoutBook(bad, context);
     expect(layout.issues[0]).toMatchObject({ code: 'spec', severity: 'error', path: 'sections[0].count' });
     expect(layout.spec.sections[0]!.count).toBe(50);
+  });
+
+  it('names the page size in plain words: never “in in” or “in pages”', () => {
+    const crowded: SectionSpec[] = [
+      { ...defaultSection('wordsearch'), gridSize: 25, wordsPerPuzzle: 25, perPage: 4 },
+      { ...defaultSection('sudoku', 's2'), perPage: 4 },
+      { ...defaultSection('maze', 's3'), size: { cols: 60, rows: 60 }, perPage: 4 },
+    ];
+    const title = 'A Very Long Title That Keeps Going Well Past What Any Title Page Can Hold';
+    const messages = ['8.5x11', '6x9', '5x8', '8.25x6'].flatMap((trim) =>
+      [false, true].flatMap((largePrint) => {
+        const spec = book({ trim, largePrint, title: title.repeat(3), subtitle: title, copyrightText: 'All rights reserved. '.repeat(60), sections: crowded, solutions: { include: true, perPage: 9 } });
+        return layoutBook(spec, context).issues.map((i) => i.message);
+      }),
+    );
+    expect(messages.filter((m) => m.includes('large-print')).length).toBeGreaterThan(0);
+    expect(messages.some((m) => m.includes('an 8.5'))).toBe(true);
+    for (const message of messages) expect(message).not.toMatch(/\bin\s+(in|pages)\b/);
   });
 });
 

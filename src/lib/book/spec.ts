@@ -1,4 +1,4 @@
-import { INK_PAPERS, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
+import { getTrim, INK_PAPERS, withArticle, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
@@ -204,7 +204,7 @@ export function defaultBookSpec(): BookSpec {
     pageNumbers: { show: true, position: 'outside' },
     frontMatter: { title: true, copyright: true, belongsTo: true, howToPlay: true },
     numbering: 'global',
-    solutions: { include: true, perPage: 6 },
+    solutions: { include: true, perPage: 4 },
     startOnRight: true,
     frontMatterNumbers: false,
     copyrightCredit: false,
@@ -280,6 +280,9 @@ function copyrightProblem(value: unknown): string | null {
   }
   return null;
 }
+
+/** "a 6 × 9 in book", "an 8.5 × 11 in book", "a large-print 8.5 × 11 in book": where a message says something doesn't fit. */
+export const bookSizePhrase = (spec: Pick<BookSpec, 'trim' | 'largePrint'>): string => spec.largePrint ? `a large-print ${getTrim(spec.trim).label} book` : `${withArticle(getTrim(spec.trim).label)} book`;
 
 /**
  * The copyright text with its placeholders filled in, one string per paragraph. An empty

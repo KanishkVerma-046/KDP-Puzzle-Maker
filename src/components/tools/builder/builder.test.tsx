@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SAMPLE_THEMES } from '@lib/tools/builder';
 import { loadWordLists, wordListIndex } from '@lib/wordlists/catalog';
 import BookBuilder from './BookBuilder';
-import { LAYOUT_DELAY_MS, UNDO_MS } from './state';
+import { LAYOUT_DELAY_MS, state, UNDO_MS } from './state';
 
 const lists = loadWordLists();
 const initialLists = Object.fromEntries(SAMPLE_THEMES.map((id) => [id, lists.find((l) => l.id === id)!]));
@@ -24,6 +24,9 @@ describe('book builder island', () => {
     expect(headings()).toEqual(['Section 1: Word search', 'Section 2: Sudoku']);
     expect(document.body.textContent).toContain('Ready to export');
     expect(exportButtons().every((b) => !b.disabled)).toBe(true);
+    // Hints name the page size in plain words: never “in in” or “in pages”.
+    expect(document.body.textContent).toContain('a large-print 8.5 × 11 in book');
+    expect(document.body.textContent).not.toMatch(/\bin\s+(in|pages)\b/);
   });
 
   it('adds a section from the type buttons and moves focus to it', async () => {
@@ -105,5 +108,13 @@ describe('book builder island', () => {
     fireEvent.click(document.querySelectorAll('[id$="-reroll"]')[1]!);
     await settle();
     expect(status()).toContain('Section 2 (Word Search): new puzzles. The other sections keep theirs.');
+  });
+
+  it('while exporting: a labelled spinner, the progress bar and one Cancel', async () => {
+    await act(async () => void (state.exporting.value = true));
+    expect(document.getElementById('builder-export')?.textContent).toBe('Making your book…');
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
+    await act(async () => void (state.exporting.value = false));
   });
 });

@@ -85,8 +85,8 @@ describe('title page', () => {
 
   it('reports a title that can’t fit instead of overflowing', () => {
     const word = 'Supercalifragilisticexpialidocious'.repeat(2);
-    const result = layoutTitlePage({ title: word, subtitle: '', author: '', largePrint: false }, body('5x8'), 'at 5 × 8 in');
-    expect(result).toEqual({ ok: false, path: 'title', error: 'The title doesn’t fit on the title page at 5 × 8 in, even at 20 pt on 5 lines. Shorten it.' });
+    const result = layoutTitlePage({ title: word, subtitle: '', author: '', largePrint: false }, body('5x8'), 'in a 5 × 8 in book');
+    expect(result).toEqual({ ok: false, path: 'title', error: 'The title doesn’t fit on the title page in a 5 × 8 in book, even at 20 pt on 5 lines. Shorten it.' });
   });
 
   it('fits the longest title, subtitle and author the spec allows on every common trim, in both print sizes', () => {
@@ -136,7 +136,7 @@ describe('copyright page', () => {
 
   it('reports text too long for its page', () => {
     const short = { ...body('5x8', true), height: 100 };
-    const result = layoutCopyrightPage({ ...spec, largePrint: true, copyrightText: 'All rights reserved. '.repeat(28) }, short, 2026, 'at 5 × 8 in in large print');
+    const result = layoutCopyrightPage({ ...spec, largePrint: true, copyrightText: 'All rights reserved. '.repeat(28) }, short, 2026, 'in a large-print 5 × 8 in book');
     expect(result).toMatchObject({ ok: false, path: 'copyrightText' });
   });
 });
@@ -210,7 +210,7 @@ describe('front matter in the layout', () => {
   it('reports front matter that doesn’t fit, naming the field', () => {
     expect(issues(book({}))).toEqual([]);
     expect(issues(book({ trim: '5x8', title: 'Supercalifragilisticexpialidocious'.repeat(2) }))).toEqual([
-      { code: 'front-matter-doesnt-fit', severity: 'error', path: 'title', message: `The title doesn’t fit on the title page at ${getTrim('5x8').label}, even at 20 pt on 5 lines. Shorten it.` },
+      { code: 'front-matter-doesnt-fit', severity: 'error', path: 'title', message: `The title doesn’t fit on the title page in a ${getTrim('5x8').label} book, even at 20 pt on 5 lines. Shorten it.` },
     ]);
     // Off, the title page isn't laid out, so the title can't be a problem.
     expect(issues(book({ trim: '5x8', title: 'Supercalifragilisticexpialidocious'.repeat(2), frontMatter: { title: false, copyright: false, belongsTo: true, howToPlay: true } }))).toEqual([]);

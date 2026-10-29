@@ -33,7 +33,7 @@ describe('BookSpec defaults', () => {
       pageNumbers: { show: true, position: 'outside' },
       frontMatter: { title: true, copyright: true, belongsTo: true, howToPlay: true },
       numbering: 'global',
-      solutions: { include: true, perPage: 6 },
+      solutions: { include: true, perPage: 4 },
       startOnRight: true,
       frontMatterNumbers: false,
       copyrightCredit: false,

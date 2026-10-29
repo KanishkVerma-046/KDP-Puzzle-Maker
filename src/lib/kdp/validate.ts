@@ -3,7 +3,7 @@ import { EDGE_MARGINS, GUTTER_BANDS, INTERIOR, SOURCES } from './data';
 import type { Margins, Size } from './margins';
 import { gutterFor, interiorPageSize, outsideMarginFor } from './margins';
 import { assertWholePageCount, inkPaperPhrase, pageLimitsFor } from './trims';
-import { formatLength, roundForDisplay } from './units';
+import { formatDimensions, formatLength, formatPages, roundForDisplay, withUnit } from './units';
 
 export interface InteriorSpec {
   readonly trim: TrimSize;
@@ -47,18 +47,18 @@ const PAGE_SIZE_TOLERANCE = 0.001;
 const EPS = 1e-9;
 
 const fmt = (inches: number) => formatLength(inches);
-const fmtSize = ({ width, height }: Size) => `${roundForDisplay(width, 3)} × ${roundForDisplay(height, 3)} in`;
+const fmtSize = ({ width, height }: Size) => formatDimensions(roundForDisplay(width, 3), roundForDisplay(height, 3), 'in');
 
 const RULES = {
   evenPages: 'KDP prints an even number of pages and rounds odd page counts up.',
   pageLimits: 'Page count limits depend on the trim size and the ink and paper type.',
   pageSize: `The page size is the trim size; bleed adds ${fmt(INTERIOR.bleed)} to the width and ${fmt(2 * INTERIOR.bleed)} to the height.`,
   gutter: `Inside margin by page count: ${GUTTER_BANDS.bands
-    .map((b) => `${b.minPages}–${b.maxPages} pages ${fmt(b.gutter)}`)
+    .map((b) => `${withUnit(`${b.minPages}–${b.maxPages}`, 'pages')} ${fmt(b.gutter)}`)
     .join(', ')}.`,
   edges: `Top, bottom and outside margins: at least ${fmt(EDGE_MARGINS.noBleed)} without bleed, ${fmt(EDGE_MARGINS.bleed)} with bleed.`,
-  font: `Minimum font size: ${INTERIOR.minFontSizePt} pt.`,
-  line: `Minimum line weight: ${INTERIOR.minLineWidthPt} pt.`,
+  font: `Minimum font size: ${withUnit(INTERIOR.minFontSizePt, 'pt')}.`,
+  line: `Minimum line weight: ${withUnit(INTERIOR.minLineWidthPt, 'pt')}.`,
 } as const;
 
 /** Checks an interior against KDP's rules. The book builder runs this before every export. */
@@ -86,11 +86,11 @@ export function validateInterior(spec: InteriorSpec): { ok: boolean; issues: Int
       SOURCES.margins,
     );
   } else {
-    const range = `${trim.label} with ${inkPaperPhrase(paper)} allows ${limits.min}–${limits.max} pages`;
+    const range = `${trim.label} with ${inkPaperPhrase(paper)} allows ${withUnit(`${limits.min}–${limits.max}`, 'pages')}`;
     if (pageCount < limits.min) {
-      add('page-count-too-low', `The book has ${pageCount} pages; ${range}.`, RULES.pageLimits, SOURCES.margins);
+      add('page-count-too-low', `The book has ${formatPages(pageCount)}; ${range}.`, RULES.pageLimits, SOURCES.margins);
     } else if (pageCount + (pageCount % 2) > limits.max) {
-      add('page-count-too-high', `The book has ${pageCount} pages; ${range}.`, RULES.pageLimits, SOURCES.margins);
+      add('page-count-too-high', `The book has ${formatPages(pageCount)}; ${range}.`, RULES.pageLimits, SOURCES.margins);
     }
   }
 
@@ -140,7 +140,7 @@ export function validateInterior(spec: InteriorSpec): { ok: boolean; issues: Int
   if (spec.minFontSize !== undefined && spec.minFontSize < INTERIOR.minFontSizePt) {
     add(
       'font-too-small',
-      `The smallest text is ${spec.minFontSize} pt; KDP needs at least ${INTERIOR.minFontSizePt} pt.`,
+      `The smallest text is ${withUnit(spec.minFontSize, 'pt')}; KDP needs at least ${withUnit(INTERIOR.minFontSizePt, 'pt')}.`,
       RULES.font,
       SOURCES.submission,
     );
@@ -148,7 +148,7 @@ export function validateInterior(spec: InteriorSpec): { ok: boolean; issues: Int
   if (spec.minLineWidth !== undefined && spec.minLineWidth < INTERIOR.minLineWidthPt) {
     add(
       'line-too-thin',
-      `The thinnest line is ${spec.minLineWidth} pt; KDP needs at least ${INTERIOR.minLineWidthPt} pt.`,
+      `The thinnest line is ${withUnit(spec.minLineWidth, 'pt')}; KDP needs at least ${withUnit(INTERIOR.minLineWidthPt, 'pt')}.`,
       RULES.line,
       SOURCES.submission,
     );

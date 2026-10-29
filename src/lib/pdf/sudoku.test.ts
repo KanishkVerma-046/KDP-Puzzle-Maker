@@ -125,7 +125,7 @@ describe('drawSudoku', () => {
   it('refuses a box too small for the minimum digit size, naming the size, and draws nothing', async () => {
     const small = { ...box6x9, width: 60, height: 80 };
     const { page, outcome } = await draw(hard, { mode: 'puzzle' }, small);
-    expect(outcome).toEqual({ ok: false, code: 'doesnt-fit', error: expect.stringMatching(/digits would be [\d.]+ pt, under the 8 pt minimum/) });
+    expect(outcome).toEqual({ ok: false, code: 'doesnt-fit', error: expect.stringMatching(/digits would be [\d.]+\u00A0pt, under the 8\u00A0pt minimum/) });
     expect(page.elements).toEqual([]);
   });
 

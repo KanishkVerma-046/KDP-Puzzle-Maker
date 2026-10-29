@@ -1,8 +1,9 @@
+import { withUnit } from '@lib/kdp';
 import { creditDefault, fitMazeSheet, printableLayout, SHEET_COUNTS, type PrintablePageSize, type SheetCount } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, MazeOpening, MazeResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engine stays out of the page bundle.
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
-import { MAZE_MIN_CELL_IN, mazePresets } from '@lib/puzzles/maze/presets';
+import { MAZE_MIN_CELL_IN, mazePresetFor, mazePresets } from '@lib/puzzles/maze/presets';
 import type { JobItem } from '@lib/workers';
 import { isPageSize, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
 
@@ -66,9 +67,9 @@ export const ENDPOINT_LABELS: Record<MazeEndpoints, { label: string; hint: strin
   farthest: { label: 'Farthest', hint: 'Start at the top left, Finish at the edge square farthest along the paths.' },
 };
 
-/** The middle of a level's size range, kept within `limit` and the smallest size. */
-export function presetSize(difficulty: MazeDifficulty, limit: MazeSize | null): MazeSize {
-  const { cols, rows } = mazePresets[difficulty];
+/** The middle of the audience's size range for a level, kept within `limit` and the smallest size. */
+export function presetSize(audience: MazeAudience, difficulty: MazeDifficulty, limit: MazeSize | null): MazeSize {
+  const { cols, rows } = mazePresetFor(audience, difficulty);
   const mid = { cols: Math.round((cols.min + cols.max) / 2), rows: Math.round((rows.min + rows.max) / 2) };
   return limit ? clampSize(mid, limit) : mid;
 }
@@ -85,7 +86,7 @@ export const MAZE_DEFAULTS: MazeMakerSettings = {
   title: 'Maze',
   audience: 'kids',
   difficulty: 'easy',
-  ...presetSize('easy', null),
+  ...presetSize('kids', 'easy', null),
   algorithm: EASY.algorithm,
   endpoints: EASY.endpoints,
   perPage: 1,
@@ -102,17 +103,18 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
   const params = new URLSearchParams(search);
   const d = MAZE_DEFAULTS;
   const pick = <T extends string>(value: string | null, options: readonly T[]): T | null => (options.includes(value as T) ? (value as T) : null);
+  const audience = pick(params.get('aud'), MAZE_AUDIENCES) ?? d.audience;
   const difficulty = pick(params.get('level'), MAZE_LEVELS) ?? d.difficulty;
   const preset = mazePresets[difficulty];
   const size = SIZE.exec(params.get('size') ?? '');
   const inRange = (n: number) => n >= MAZE_LIMITS.minSize && n <= MAX_MAZE_SIZE;
-  const parsedSize = size && inRange(Number(size[1])) && inRange(Number(size[2])) ? { cols: Number(size[1]), rows: Number(size[2]) } : presetSize(difficulty, null);
+  const parsedSize = size && inRange(Number(size[1])) && inRange(Number(size[2])) ? { cols: Number(size[1]), rows: Number(size[2]) } : presetSize(audience, difficulty, null);
   const per = params.get('per') ?? '';
   const title = params.get('title');
   const page = params.get('page') ?? '';
   return {
     title: title === null ? d.title : title.slice(0, MAZE_LIMITS.titleMax),
-    audience: pick(params.get('aud'), MAZE_AUDIENCES) ?? d.audience,
+    audience,
     difficulty,
     ...parsedSize,
     algorithm: pick(params.get('algo'), MAZE_ALGORITHMS) ?? preset.algorithm,
@@ -129,7 +131,7 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
 export function mazeSearch(s: MazeMakerSettings): string {
   const d = MAZE_DEFAULTS;
   const preset = mazePresets[s.difficulty];
-  const size = presetSize(s.difficulty, null);
+  const size = presetSize(s.audience, s.difficulty, null);
   const params = new URLSearchParams();
   if (s.title !== d.title) params.set('title', s.title);
   if (s.audience !== d.audience) params.set('aud', s.audience);
@@ -183,7 +185,7 @@ export function perPageNote(spec: PageSpec, allowed: readonly SheetCount[]): str
   const most = allowed.at(-1);
   if (allowed.length === PER_PAGE_COUNTS.length || most === undefined) return null;
   const who = AUDIENCE_LABELS[spec.audience];
-  return `${who.label}’ mazes on ${pageSizeLabel(spec.pageSize)} fit up to ${most} per page; more would make the squares smaller than ${MAZE_MIN_CELL_IN[spec.audience]} in.`;
+  return `${who.label}’ mazes on ${pageSizeLabel(spec.pageSize)} fit up to ${most} per page; more would make the squares smaller than ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
 }
 
 /** The count to use: the one asked for, or the largest allowed below it. */
@@ -194,7 +196,7 @@ export function clampPerPage(perPage: SheetCount, allowed: readonly SheetCount[]
 
 /** The limit under the size controls, with its reason. */
 export function sizeNote(spec: PageSpec & Pick<MazeMakerSettings, 'perPage'>, limit: MazeSize): string {
-  return `Up to ${limit.cols} × ${limit.rows} squares on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} squares at least ${MAZE_MIN_CELL_IN[spec.audience]} in.`;
+  return `Up to ${limit.cols} × ${limit.rows} squares on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} squares at least ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
 }
 
 /** A problem with the title on this page (too long for the heading), or null. */
@@ -210,7 +212,13 @@ export function titleProblem(spec: PageSpec): string | null {
 export function applyLevel(s: MazeMakerSettings, difficulty: MazeDifficulty): MazeMakerSettings {
   const { algorithm, endpoints } = mazePresets[difficulty];
   const next = { ...s, difficulty, algorithm, endpoints };
-  return { ...next, ...presetSize(difficulty, sizeLimit(next, s.perPage)) };
+  return { ...next, ...presetSize(s.audience, difficulty, sizeLimit(next, s.perPage)) };
+}
+
+/** A new audience: its size for the level within what fits; the paths and Finish stay. */
+export function applyAudience(s: MazeMakerSettings, audience: MazeAudience): MazeMakerSettings {
+  const next = { ...s, audience };
+  return { ...next, ...presetSize(audience, s.difficulty, sizeLimit(next, s.perPage)) };
 }
 
 /** The job label (and seed name) of maze `index` (0-based): 'puzzle-1'. */

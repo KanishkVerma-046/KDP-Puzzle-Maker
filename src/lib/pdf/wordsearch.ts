@@ -1,3 +1,4 @@
+import { withUnit } from '@lib/kdp';
 import type { WordSearchResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
@@ -233,7 +234,7 @@ function layout(
 
   // The loop ends at the smallest bank size, which leaves the grid the most room.
   if (cell === 0) {
-    return { ...doesntFit(`The word list is too wide for this page, even at ${style.bank.minSize} pt.`), largest: null };
+    return { ...doesntFit(`The word list is too wide for this page, even at ${withUnit(style.bank.minSize, 'pt')}.`), largest: null };
   }
   const maxCols = mostCells(gridWidth, minCell);
   const maxRows = mostCells(gridHeight, minCell);
@@ -241,7 +242,7 @@ function layout(
   if (found) return { ok: true, layout: found, largest };
 
   const print = largePrint ? ' in large print' : '';
-  const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${oneDecimal(cell * style.letterRatio)} pt, under the ${style.minLetterSize} pt minimum.`;
+  const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${withUnit(oneDecimal(cell * style.letterRatio), 'pt')}, under the ${withUnit(style.minLetterSize, 'pt')} minimum.`;
   if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
   const most = Math.min(maxRows, maxCols);
   if (most < 10) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`), largest };

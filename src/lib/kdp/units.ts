@@ -17,10 +17,46 @@ export function roundForDisplay(value: number, decimals: number): number {
   return Number(`${Math.round(Number(`${value}e${decimals}`))}e-${decimals}`);
 }
 
-/** Formats an inch value for display, e.g. `formatLength(0.27024)` → "0.27 in". */
+/** Formats an inch value for display, e.g. `formatLength(0.27024)` → "0.27 in" (no-break space). */
 export function formatLength(
   inches: number,
   { unit = 'in', decimals = DEFAULT_DECIMALS[unit] }: { unit?: LengthUnit; decimals?: number } = {},
 ): string {
-  return `${roundForDisplay(FROM_INCHES[unit](inches), decimals)} ${unit}`;
+  return withUnit(roundForDisplay(FROM_INCHES[unit](inches), decimals), unit);
+}
+
+/*
+ * Every value shown with a unit ("0.4 in", "120 pages", "6 × 9 in", "16 pt") joins the
+ * number to its unit with a no-break space, so a line never ends on a bare number. Tools
+ * use these helpers; guide prose goes through nbspUnits (the unitSpaces Markdown plugin
+ * and FAQ answers).
+ */
+
+/** No-break space (U+00A0). */
+export const NBSP = '\u00A0';
+
+/** "0.4 in", "16 pt": a value and its unit joined by a no-break space. */
+export const withUnit = (value: number | string, unit: string): string => `${value}${NBSP}${unit}`;
+
+/** "120 pages", "1 page". */
+export const formatPages = (count: number): string => withUnit(count, count === 1 ? 'page' : 'pages');
+
+/** "6 × 9 in": a size that can break only after the ×. */
+export const formatDimensions = (width: number | string, height: number | string, unit: string): string =>
+  `${width}${NBSP}× ${withUnit(height, unit)}`;
+
+const UNIT = String.raw`(?:in|mm|pt|px|pages?|MB|KB|DPI)(?![\w-])`;
+const VALUE_UNIT = new RegExp(String.raw`(\d) (${UNIT})`, 'g');
+const VALUE_TIMES = new RegExp(String.raw`(\d) ×(?= [\d.]+[ \u00A0]${UNIT})`, 'g');
+const LEADING_UNIT = new RegExp(String.raw`^ (×(?= )|${UNIT})`);
+
+/**
+ * Typed prose with no-break spaces between values and units and before the × of a size
+ * with a unit ("6 × 9 in"; a "15 × 15" grid has no unit and is left alone).
+ * `afterValue`: the text follows a value rendered elsewhere (an MDX `{expression}`), so
+ * a unit or × at its very start joins that value too.
+ */
+export function nbspUnits(text: string, { afterValue = false }: { afterValue?: boolean } = {}): string {
+  const joined = text.replace(VALUE_UNIT, `$1${NBSP}$2`).replace(VALUE_TIMES, `$1${NBSP}×`);
+  return afterValue ? joined.replace(LEADING_UNIT, `${NBSP}$1`) : joined;
 }

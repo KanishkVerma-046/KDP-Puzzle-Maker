@@ -21,7 +21,7 @@ describe('page count planner island', () => {
   it('restores a mixed plan from the URL', () => {
     expect(types()).toEqual(['wordsearch', 'sudoku', 'maze']);
     expect(counts().map((c) => c.value)).toEqual(['50', '50', '20']);
-    expect(text()).toContain('86 pages');
+    expect(text()).toContain('86\u00A0pages');
     expect(text()).toContain('Pages 33–45Sudoku: 50 puzzles, 4 per page (the last page has 2)');
   });
 
@@ -82,9 +82,9 @@ describe('page count planner island', () => {
   });
 
   it('shows a count error once typing pauses, keeping the last plan until then', () => {
-    const before = text().match(/(\d+) pages/)![1];
+    const before = text().match(/(\d+)\u00A0pages/)![1];
     fireEvent.input(counts()[0]!, { target: { value: '' } });
-    expect(text()).toContain(`${before} pages`);
+    expect(text()).toContain(`${before}\u00A0pages`);
     act(() => void vi.advanceTimersByTime(1000));
     expect(counts()[0]!.getAttribute('aria-invalid')).toBe('true');
     expect(text()).toContain('Enter the number of puzzles.');
@@ -95,7 +95,7 @@ describe('page count planner island', () => {
   });
 
   it('links to the spine and cover calculators with the total, paper and trim', () => {
-    const total = text().match(/(\d+) pages/)![1];
+    const total = text().match(/(\d+)\u00A0pages/)![1];
     const spine = screen.getByRole('link', { name: 'Open in the spine calculator' }) as HTMLAnchorElement;
     const cover = screen.getByRole('link', { name: 'Open in the cover calculator' }) as HTMLAnchorElement;
     expect(spine.getAttribute('href')).toBe(`/kdp-spine-calculator?pages=${total}&paper=cream&trim=8.5x11`);
@@ -103,7 +103,7 @@ describe('page count planner island', () => {
   });
 
   it('turns front matter and right-hand starts off and on', () => {
-    const total = () => Number(text().match(/(\d+) pages/)![1]);
+    const total = () => Number(text().match(/(\d+)\u00A0pages/)![1]);
     const start = total();
     fireEvent.click(screen.getByLabelText('Start sections on a right-hand page'));
     expect(total()).toBeLessThanOrEqual(start);

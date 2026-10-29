@@ -2,16 +2,17 @@ import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { navLink } from '@config/nav';
-import { fillKdpValues } from '@lib/kdp';
+import { fillKdpValues, nbspUnits } from '@lib/kdp';
 
 /*
  * Tool guide copy (CC BY 4.0): one MDX file per tool page, named after its slug
  * (kdp-spine-calculator.mdx for /kdp-spine-calculator). The MDX body is the guide;
  * frontmatter holds the page copy around the tool. KDP numbers never appear typed:
  * MDX imports them from @lib/kdp, frontmatter uses {name} tokens from KDP_VALUES
- * (an unknown token fails the build).
+ * (an unknown token fails the build). Values and units get no-break spaces (nbspUnits),
+ * like the MDX body (the unitSpaces plugin).
  */
-const text = z.string().min(1).transform(fillKdpValues);
+const text = z.string().min(1).transform((value) => nbspUnits(fillKdpValues(value)));
 
 const toolGuides = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/tool-guides' }),

@@ -1,5 +1,5 @@
 ---
-import { PAPERBACK_TRIMS, pageLimitsFor } from '@lib/kdp';
+import { formatDimensions, PAPERBACK_TRIMS, pageLimitsFor } from '@lib/kdp';
 import { formatWidth } from '@lib/tools/book';
 
 /**
@@ -7,10 +7,10 @@ import { formatWidth } from '@lib/tools/book';
  * whether it is a large trim, and the most pages KDP prints on white and cream paper.
  * Static HTML, so it reads with JavaScript off. Used in the trim sizes guide.
  */
-const mm = (inches: number) => formatWidth(inches, 'mm').replace(/ mm$/, '');
+const mm = (inches: number) => formatWidth(inches, 'mm').replace(/\smm$/, '');
 const rows = PAPERBACK_TRIMS.trims.map((trim) => ({
   trim,
-  mm: `${mm(trim.width)} × ${mm(trim.height)} mm`,
+  mm: formatDimensions(mm(trim.width), mm(trim.height), 'mm'),
   white: pageLimitsFor(trim, 'black-white')?.max,
   cream: pageLimitsFor(trim, 'black-cream')?.max,
 }));

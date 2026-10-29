@@ -33,8 +33,8 @@ describe('gutterFor()', () => {
   });
 
   it('throws outside 24–828 pages', () => {
-    expect(() => gutterFor(23)).toThrow('No KDP gutter for 23 pages: KDP gutters cover 24–828 pages.');
-    expect(() => gutterFor(829)).toThrow(/No KDP gutter for 829 pages/);
+    expect(() => gutterFor(23)).toThrow('No KDP gutter for 23\u00A0pages: KDP gutters cover 24–828\u00A0pages.');
+    expect(() => gutterFor(829)).toThrow(/No KDP gutter for 829\u00A0pages/);
     expect(() => gutterFor(100.5)).toThrow(/whole number/);
   });
 });
@@ -204,7 +204,7 @@ describe('gutterBand() and nextGutterBand()', () => {
   });
 
   it('throws outside the bands, like gutterFor()', () => {
-    expect(() => gutterBand(23)).toThrow(/No KDP gutter for 23 pages/);
-    expect(() => nextGutterBand(829)).toThrow(/No KDP gutter for 829 pages/);
+    expect(() => gutterBand(23)).toThrow(/No KDP gutter for 23\u00A0pages/);
+    expect(() => nextGutterBand(829)).toThrow(/No KDP gutter for 829\u00A0pages/);
   });
 });

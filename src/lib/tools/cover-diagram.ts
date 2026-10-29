@@ -1,4 +1,4 @@
-import { COVER, type CoverLayout, type Rect } from '@lib/kdp';
+import { COVER, formatPages, type CoverLayout, type Rect } from '@lib/kdp';
 import { formatWidth, type Units } from './book';
 import { barcodeGuide, formatSize } from './cover';
 
@@ -201,7 +201,7 @@ export function coverDiagramDescription(layout: CoverLayout, units: Units): stri
   const trimHeight = layout.height - 2 * layout.bleed;
   const spineText = layout.safeZones.spine
     ? `the spine text area is ${w(layout.safeZones.spine.width)} wide`
-    : `there is no spine text below ${layout.spineText.minPages} pages`;
+    : `there is no spine text below ${formatPages(layout.spineText.minPages)}`;
   return (
     `Full cover ${formatSize(layout.width, layout.height, units)}, with ${w(layout.bleed)} of bleed on every outside edge. ` +
     `Left to right: back cover ${w(layout.back.width)}, spine ${w(layout.spineWidth)}, front cover ${w(layout.front.width)}, ` +

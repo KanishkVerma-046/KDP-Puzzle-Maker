@@ -1,5 +1,6 @@
 import type { InkPaper, InkPaperId, PageLimits, TrimSize } from './data';
 import { INK_PAPERS, PAPERBACK_TRIMS } from './data';
+import { withUnit } from './units';
 
 export function getTrim(id: string): TrimSize {
   const trim = PAPERBACK_TRIMS.trims.find((t) => t.id === id);
@@ -59,7 +60,7 @@ export function normalizePageCount(
   const limits = pageLimitsFor(trim, paper);
   if (!limits) throw new Error(`${trim.label} is not available with ${inkPaperPhrase(paper)}.`);
   const even = pageCount % 2 === 0 ? pageCount : pageCount + 1;
-  const context = `for ${trim.label} with ${inkPaperPhrase(paper)} (KDP allows ${limits.min}–${limits.max} pages)`;
+  const context = `for ${trim.label} with ${inkPaperPhrase(paper)} (KDP allows ${withUnit(`${limits.min}–${limits.max}`, 'pages')})`;
   if (pageCount < limits.min) {
     throw new Error(`Page count ${pageCount} is below the minimum of ${limits.min} ${context}.`);
   }

@@ -24,7 +24,7 @@ describe('margin calculator island', () => {
   it('restores its prefixed settings from the URL', () => {
     expect(select().value).toBe('8.5x11');
     expect(pagesInput().value).toBe('200');
-    expect(text()).toContain('Margins for 8.5 × 11 in, 200 pages');
+    expect(text()).toContain('Margins for 8.5\u00A0× 11\u00A0in, 200\u00A0pages');
     expect(descriptions()).toEqual(Array(2).fill(description({ trim: '8.5x11', pages: '200' })));
   });
 
@@ -32,7 +32,7 @@ describe('margin calculator island', () => {
     fireEvent.click(screen.getByLabelText('KDP minimum'));
     fireEvent.click(screen.getByLabelText('Bleed'));
     expect(descriptions()[0]).toBe(description({ trim: '8.5x11', pages: '200', bleed: true, profile: 'minimum' }));
-    expect(text()).toContain('8.625 × 11.25 in: the trim plus 0.125 in of bleed');
+    expect(text()).toContain('8.625\u00A0× 11.25\u00A0in: the trim plus 0.125\u00A0in of bleed');
     expect(window.location.search).toBe(
       '?ref=nav&margin-trim=8.5x11&margin-pages=200&margin-bleed=on&margin-profile=minimum',
     );
@@ -41,18 +41,18 @@ describe('margin calculator island', () => {
 
   it('shows the next gutter step and the live area for each page side', () => {
     fireEvent.input(pagesInput(), { target: { value: '300' } });
-    expect(text()).toContain('At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).');
-    // Minimum with bleed: gutter 0.5 in, outside 0.375 in.
-    expect(text()).toContain('The gutter is on the left: the live area starts 0.5 in from the left edge.');
-    expect(text()).toContain('The gutter is on the right: the live area starts 0.375 in from the left edge.');
+    expect(text()).toContain('At 301\u00A0pages KDP’s minimum gutter becomes 0.625\u00A0in (recommended: 0.75\u00A0in).');
+    // Minimum with bleed: gutter 0.5\u00A0in, outside 0.375\u00A0in.
+    expect(text()).toContain('The gutter is on the left: the live area starts 0.5\u00A0in from the left edge.');
+    expect(text()).toContain('The gutter is on the right: the live area starts 0.375\u00A0in from the left edge.');
   });
 
   it('shows a range error once typing pauses, keeping the last result until then', () => {
     fireEvent.input(pagesInput(), { target: { value: '700' } });
-    expect(text()).toContain('Margins for 8.5 × 11 in, 300 pages');
+    expect(text()).toContain('Margins for 8.5\u00A0× 11\u00A0in, 300\u00A0pages');
     act(() => void vi.advanceTimersByTime(1000));
     expect(pagesInput().getAttribute('aria-invalid')).toBe('true');
-    expect(text()).toContain('KDP prints at most 600 pages at 8.5 × 11 in');
+    expect(text()).toContain('KDP prints at most 600\u00A0pages at 8.5\u00A0× 11\u00A0in');
     expect(document.querySelectorAll('svg[role="img"]')).toHaveLength(0);
   });
 });

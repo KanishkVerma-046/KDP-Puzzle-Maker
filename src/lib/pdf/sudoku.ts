@@ -1,3 +1,4 @@
+import { withUnit } from '@lib/kdp';
 import type { SudokuResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
@@ -120,7 +121,7 @@ function layout(
         ? 'Choose fewer puzzles per page or a larger page size.'
         : 'Choose a larger trim size or fewer puzzles per page.';
     return doesntFit(
-      `This sudoku doesn’t fit${print}: its digits would be ${oneDecimal(digitSize)} pt, under the ${style.minDigitSize} pt minimum. ${fix}`,
+      `This sudoku doesn’t fit${print}: its digits would be ${withUnit(oneDecimal(digitSize), 'pt')}, under the ${withUnit(style.minDigitSize, 'pt')} minimum. ${fix}`,
     );
   }
   const side = N * cell;

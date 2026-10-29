@@ -1,4 +1,4 @@
-import { getTrim, PAPERBACK_TRIMS } from '@lib/kdp';
+import { formatDimensions, getTrim, PAPERBACK_TRIMS } from '@lib/kdp';
 import { isHomeSize, type PrintablePageSize } from '@lib/pdf/fit';
 
 /*
@@ -35,8 +35,8 @@ export type PageSizeOption = { value: string; label: string } | { label: string;
 /** Letter, A4, then every KDP trim under "KDP book sizes". */
 export function pageSizeOptions(): PageSizeOption[] {
   return [
-    { value: 'letter', label: 'Letter (8.5 × 11 in)' },
-    { value: 'a4', label: 'A4 (210 × 297 mm)' },
+    { value: 'letter', label: `Letter (${formatDimensions(8.5, 11, 'in')})` },
+    { value: 'a4', label: `A4 (${formatDimensions(210, 297, 'mm')})` },
     { label: 'KDP book sizes', options: PAPERBACK_TRIMS.trims.map((t) => ({ value: t.id, label: t.label })) },
   ];
 }

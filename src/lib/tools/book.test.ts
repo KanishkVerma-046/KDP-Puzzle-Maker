@@ -37,7 +37,7 @@ describe('checkBook', () => {
     expect(outcome).toEqual({
       ok: false,
       field: 'pages',
-      message: 'KDP needs at least 24 pages for 8.5 × 11 in on black ink, cream paper. It allows 24 to 550.',
+      message: 'KDP needs at least 24\u00A0pages for 8.5\u00A0× 11\u00A0in on black ink, cream paper. It allows 24 to 550.',
     });
   });
 
@@ -50,8 +50,8 @@ describe('checkBook', () => {
 
 describe('formatWidth and otherUnit', () => {
   it('formats inches to 4 decimals and millimetres to 2', () => {
-    expect(formatWidth(12.52024, 'in')).toBe('12.5202 in');
-    expect(formatWidth(12.52024, 'mm')).toBe('318.01 mm');
+    expect(formatWidth(12.52024, 'in')).toBe('12.5202\u00A0in');
+    expect(formatWidth(12.52024, 'mm')).toBe('318.01\u00A0mm');
   });
 
   it('swaps inches and millimetres', () => {

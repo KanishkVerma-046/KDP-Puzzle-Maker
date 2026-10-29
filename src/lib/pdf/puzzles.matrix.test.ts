@@ -162,7 +162,7 @@ describe.each(PAGE_SIZES)('every puzzle type on %s', (sizeId) => {
       expect(fit, label).toEqual(fitSudoku(box, options));
       if (!fit.ok) refusedPages.push(pageIndex);
       pageIndex++;
-      check({ page, box, label, largePrint, tally, sizes: [] }, fit, /digits would be [\d.]+ pt/);
+      check({ page, box, label, largePrint, tally, sizes: [] }, fit, /digits would be [\d.]+\u00A0pt/);
       if (mode === 'answer') {
         const thumbs = add();
         const cell = thumbnailBoxes(thumbs.box, 6, { largePrint })[k % 6]!;
@@ -197,7 +197,7 @@ describe.each(PAGE_SIZES)('every puzzle type on %s', (sizeId) => {
       expect(fit, label).toEqual(fitMaze(box, { ...mazeSpec(maze), ...base }));
       if (!fit.ok) refusedPages.push(pageIndex);
       pageIndex++;
-      check({ page, box, label, largePrint, tally, sizes: [] }, fit, /maze doesn’t fit: its cells would be [\d.]+ in, under the [\d.]+ in minimum/);
+      check({ page, box, label, largePrint, tally, sizes: [] }, fit, /maze doesn’t fit: its cells would be [\d.]+\u00A0in, under the [\d.]+\u00A0in minimum/);
       if (mode === 'answer') {
         const thumbs = add();
         const cell = thumbnailBoxes(thumbs.box, 6, { largePrint })[k % 6]!;

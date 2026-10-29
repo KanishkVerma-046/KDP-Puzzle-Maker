@@ -4,7 +4,7 @@ import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Switch } from '@components/ui/Switch';
-import { getTrim, INTERIOR, MARGIN_ALLOWANCES, pageRangeFor, type MarginProfile, type Margins } from '@lib/kdp';
+import { formatPages, getTrim, INTERIOR, MARGIN_ALLOWANCES, pageRangeFor, type MarginProfile, type Margins } from '@lib/kdp';
 import { formatWidth, otherUnit, type Units } from '@lib/tools/book';
 import { formatSize } from '@lib/tools/cover';
 import {
@@ -99,7 +99,7 @@ function ResultView({ result, units: u }: { result: MarginResult; units: Units }
     <>
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <h4 class="text-heading-md text-ink">
-          Margins for {result.trim.label}, {result.printedPages} pages
+          Margins for {result.trim.label}, {formatPages(result.printedPages)}
         </h4>
         <CopyButton
           text={() =>
@@ -114,16 +114,16 @@ function ResultView({ result, units: u }: { result: MarginResult; units: Units }
       </div>
 
       {result.addedBlankPages > 0 && (
-        <Callout tone="info" title={`KDP rounds ${result.pages} pages up to ${result.printedPages}`}>
+        <Callout tone="info" title={`KDP rounds ${formatPages(result.pages)} up to ${result.printedPages}`}>
           Printed books have an even number of pages, so KDP adds a blank page. The gutter here is for{' '}
-          {result.printedPages} pages.
+          {formatPages(result.printedPages)}.
         </Callout>
       )}
 
       <div class="table-scroll" role="region" aria-label="Margins by profile" tabindex={0}>
         <table>
           <caption class="sr-only">
-            Margins for {result.trim.label}, {result.printedPages} pages, {result.bleed ? 'with' : 'without'} bleed,
+            Margins for {result.trim.label}, {formatPages(result.printedPages)}, {result.bleed ? 'with' : 'without'} bleed,
             measured from the edge of the PDF page. {PROFILE_LABELS[result.profile]} is selected.
           </caption>
           <thead>
@@ -198,7 +198,7 @@ function ResultView({ result, units: u }: { result: MarginResult; units: Units }
         result={result}
         units={u}
         id="margin-diagram"
-        title={`${PROFILE_LABELS[result.profile]} margins on facing pages of ${result.trim.label}, ${result.printedPages} pages${result.bleed ? ', with bleed' : ''}`}
+        title={`${PROFILE_LABELS[result.profile]} margins on facing pages of ${result.trim.label}, ${formatPages(result.printedPages)}${result.bleed ? ', with bleed' : ''}`}
       />
     </>
   );

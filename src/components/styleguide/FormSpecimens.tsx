@@ -11,6 +11,7 @@ import { TextInput } from '@components/ui/TextInput';
 import {
   EDGE_MARGINS,
   formatLength,
+  formatPages,
   getTrim,
   INTERIOR,
   PAPERBACK_TRIMS,
@@ -62,7 +63,7 @@ export function SettingsForm() {
       <Field
         id="sg-pages"
         label="Page count"
-        hint={`KDP allows ${limits.min} to ${limits.max} pages for 6 × 9 in on white paper.`}
+        hint={`KDP allows ${limits.min} to ${formatPages(limits.max)} for ${getTrim('6x9').label} on white paper.`}
       >
         <NumberInput name="pages" value={120} min={limits.min} max={limits.max} step={2} unit="pages" />
       </Field>
@@ -106,7 +107,7 @@ export function ControlStates() {
       <Field id="st-title" label="Puzzle title" required error="Enter a title, or turn titles off.">
         <TextInput name="st-title" value="" />
       </Field>
-      <Field id="st-pages" label="Page count" error={`Enter ${limits.min} pages or more; KDP won’t print fewer.`}>
+      <Field id="st-pages" label="Page count" error={`Enter ${formatPages(limits.min)} or more; KDP won’t print fewer.`}>
         <NumberInput name="st-pages" value={12} min={limits.min} max={limits.max} step={2} unit="pages" />
       </Field>
       <Field id="st-trim" label="Trim size" hint="Pick a puzzle type first." disabled>

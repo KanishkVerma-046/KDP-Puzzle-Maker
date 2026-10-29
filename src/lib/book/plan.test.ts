@@ -199,7 +199,7 @@ describe('planBook: KDP page limits', () => {
     expect(plan.issues).toHaveLength(1);
     expect(plan.issues[0]!.code).toBe('page-count-too-low');
     expect(plan.issues[0]!.message).toContain(`minimum of ${min}`);
-    expect(plan.issues[0]!.message).toContain(`${min}–${max} pages`);
+    expect(plan.issues[0]!.message).toContain(`${min}–${max}\u00A0pages`);
     expect(plan.spineWidth).toBeNull();
   });
 

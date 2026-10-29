@@ -1,4 +1,4 @@
-import { INTERIOR } from '@lib/kdp';
+import { INTERIOR, withUnit } from '@lib/kdp';
 
 /*
  * KDP guards for every drawing call. They throw, always: a line, fill or font size KDP
@@ -44,14 +44,14 @@ const finite = (value: number, what: string) => {
 export function assertLineWidth(width: number): void {
   finite(width, 'Line width');
   if (width < INTERIOR.minLineWidthPt) {
-    throw new PdfGuardError(`Line width ${width} pt is under KDP's minimum of ${INTERIOR.minLineWidthPt} pt.`);
+    throw new PdfGuardError(`Line width ${withUnit(width, 'pt')} is under KDP's minimum of ${withUnit(INTERIOR.minLineWidthPt, 'pt')}.`);
   }
 }
 
 export function assertFontSize(size: number): void {
   finite(size, 'Font size');
   if (size < INTERIOR.minFontSizePt) {
-    throw new PdfGuardError(`Font size ${size} pt is under KDP's minimum of ${INTERIOR.minFontSizePt} pt.`);
+    throw new PdfGuardError(`Font size ${withUnit(size, 'pt')} is under KDP's minimum of ${withUnit(INTERIOR.minFontSizePt, 'pt')}.`);
   }
 }
 

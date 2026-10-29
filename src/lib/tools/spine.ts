@@ -1,10 +1,12 @@
 import {
   COVER,
+  formatPages,
   getTrim,
   inkPaperPhrase,
   PAPERBACK_TRIMS,
   spineTextAllowed,
   spineWidth,
+  withUnit,
   type InkPaperId,
   type PageLimits,
 } from '@lib/kdp';
@@ -91,13 +93,13 @@ export function spineSummary(result: SpineResult, settings: SpineSettings, pageU
   const { width, spineText } = result;
   const units = settings.units;
   const pages =
-    result.addedBlankPages > 0 ? `${result.pages} pages (printed as ${result.printedPages})` : `${result.pages} pages`;
+    result.addedBlankPages > 0 ? `${formatPages(result.pages)} (printed as ${result.printedPages})` : formatPages(result.pages);
   const text =
     spineText.usableWidth !== null
       ? `allowed, ${formatWidth(spineText.usableWidth, units)} wide after the ${formatWidth(spineText.clearance, units)} clearance on each side`
-      : `not allowed below ${spineText.minPages} pages`;
+      : `not allowed below ${formatPages(spineText.minPages)}`;
   return [
-    `Spine width: ${formatWidth(width, units)} (${formatWidth(width, otherUnit(units))}, ${spinePixels(width)} px at ${COVER.minImageDpi} DPI)`,
+    `Spine width: ${formatWidth(width, units)} (${formatWidth(width, otherUnit(units))}, ${withUnit(spinePixels(width), 'px')} at ${withUnit(COVER.minImageDpi, 'DPI')})`,
     `Book: ${pages}, ${getTrim(settings.trim).label}, ${inkPaperPhrase(settings.paper)}`,
     `Spine text: ${text}`,
     `${pageUrl}${spineSearch(settings)}`,
@@ -108,7 +110,7 @@ export function spineSummary(result: SpineResult, settings: SpineSettings, pageU
 export function spineAnnouncement(outcome: SpineOutcome, units: Units): string {
   if (!outcome.ok) return outcome.message;
   const { result } = outcome;
-  const forPages = result.addedBlankPages > 0 ? ` for ${result.printedPages} pages` : '';
+  const forPages = result.addedBlankPages > 0 ? ` for ${formatPages(result.printedPages)}` : '';
   const text = result.spineText.allowed ? 'Spine text allowed.' : 'Spine text not allowed.';
   return `Spine width ${formatWidth(result.width, units)}${forPages}. ${text}`;
 }

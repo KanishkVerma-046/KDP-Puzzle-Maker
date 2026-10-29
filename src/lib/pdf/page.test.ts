@@ -16,7 +16,7 @@ describe('KDP guards', () => {
   it('rejects lines under 0.75 pt and accepts 0.75 pt', async () => {
     const page = await newPage();
     expect(() => page.line({ x: 0, y: 0 }, { x: 10, y: 0 }, { width: 0.74 })).toThrow(PdfGuardError);
-    expect(() => page.rect({ x: 0, y: 0, width: 10, height: 10 }, { stroke: { width: 0.5 } })).toThrow(/0\.75 pt/);
+    expect(() => page.rect({ x: 0, y: 0, width: 10, height: 10 }, { stroke: { width: 0.5 } })).toThrow(/0\.75\u00A0pt/);
     expect(() => page.line({ x: 0, y: 0 }, { x: 10, y: 0 }, { width: 0.75 })).not.toThrow();
   });
 
@@ -31,7 +31,7 @@ describe('KDP guards', () => {
 
   it('rejects text under 7 pt and accepts 7 pt', async () => {
     const page = await newPage();
-    expect(() => page.text('A', { x: 10, y: 10, font: 'geist-regular', size: 6.9 })).toThrow(/7 pt/);
+    expect(() => page.text('A', { x: 10, y: 10, font: 'geist-regular', size: 6.9 })).toThrow(/7\u00A0pt/);
     expect(() => page.text('A', { x: 10, y: 10, font: 'geist-regular', size: 7 })).not.toThrow();
   });
 

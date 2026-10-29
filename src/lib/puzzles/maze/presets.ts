@@ -51,3 +51,24 @@ export const mazePresets: Readonly<Record<MazeDifficulty, MazePreset>> = {
     minCellSizeIn: MAZE_MIN_CELL_IN.adults,
   },
 };
+
+/**
+ * Kids' size ranges: the same levels (paths and Finish) at 0.4 in squares. Measured with
+ * the PDF fit check (fitMaze, one maze per page, title and level heading): a kids' maze
+ * tops out at 18 × 19 squares on Letter, 17 × 21 on A4 and 18 × 20 on 8.5 × 11 with a
+ * corner Finish, and 16 × 19, 15 × 21 and 16 × 20 with a Farthest one (hard). Every range
+ * fits whole on those three pages, and each level's middle is clearly bigger than the
+ * one before (8 × 10, 11 × 14, 14 × 18). Smaller trims clamp to what fits.
+ */
+export const kidsMazeSizes: Readonly<Record<MazeDifficulty, Pick<MazePreset, 'cols' | 'rows'>>> = {
+  easy: { cols: { min: 6, max: 9 }, rows: { min: 8, max: 11 } },
+  medium: { cols: { min: 10, max: 12 }, rows: { min: 13, max: 15 } },
+  hard: { cols: { min: 13, max: 15 }, rows: { min: 17, max: 19 } },
+};
+
+/** A level's preset for an audience: kids get their own sizes; both get the audience's smallest square. */
+export function mazePresetFor(audience: MazeAudience, difficulty: MazeDifficulty): MazePreset {
+  const preset = mazePresets[difficulty];
+  const sizes = audience === 'kids' ? kidsMazeSizes[difficulty] : preset;
+  return { ...preset, cols: sizes.cols, rows: sizes.rows, minCellSizeIn: MAZE_MIN_CELL_IN[audience] };
+}

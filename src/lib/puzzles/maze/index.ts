@@ -9,7 +9,7 @@ export {
 } from './generate';
 export { mazeGrid, OPPOSITE as MAZE_OPPOSITE, WALL as MAZE_WALL } from './grid';
 export type { Link as MazeLink, MazeGrid } from './grid';
-export { MAZE_MIN_CELL_IN, mazePresets } from './presets';
+export { kidsMazeSizes, MAZE_MIN_CELL_IN, mazePresetFor, mazePresets } from './presets';
 export type { MazeAudience, MazeDifficulty, MazePreset } from './presets';
 export { toWallSegments } from './segments';
 export type { WallSegment } from './segments';

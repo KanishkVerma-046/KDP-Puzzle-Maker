@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { formatLength, inToMm, inToPt, mmToIn, ptToIn } from './units';
+import { formatDimensions, formatLength, formatPages, inToMm, inToPt, mmToIn, NBSP, nbspUnits, ptToIn, withUnit } from './units';
+
+// Expected strings spell the no-break space out: a typed space would hide a regression.
+const nb = (text: string) => text.replaceAll('~', '\u00A0');
 
 describe('unit conversion', () => {
   it('converts inches to points at 72 per inch and back', () => {
@@ -21,24 +24,62 @@ describe('unit conversion', () => {
 
 describe('formatLength()', () => {
   it('rounds inches to 3 decimals and drops trailing zeros', () => {
-    expect(formatLength(0.27024)).toBe('0.27 in');
-    expect(formatLength(12.52024)).toBe('12.52 in');
-    expect(formatLength(0.375)).toBe('0.375 in');
-    expect(formatLength(9.25)).toBe('9.25 in');
+    expect(formatLength(0.27024)).toBe(nb('0.27~in'));
+    expect(formatLength(12.52024)).toBe(nb('12.52~in'));
+    expect(formatLength(0.375)).toBe(nb('0.375~in'));
+    expect(formatLength(9.25)).toBe(nb('9.25~in'));
   });
 
   it('formats millimetres and points from an inch value', () => {
-    expect(formatLength(0.125, { unit: 'mm' })).toBe('3.18 mm');
-    expect(formatLength(0.5, { unit: 'pt' })).toBe('36 pt');
+    expect(formatLength(0.125, { unit: 'mm' })).toBe(nb('3.18~mm'));
+    expect(formatLength(0.5, { unit: 'pt' })).toBe(nb('36~pt'));
   });
 
   it('takes an explicit number of decimals', () => {
-    expect(formatLength(0.27024, { decimals: 4 })).toBe('0.2702 in');
-    expect(formatLength(0.27024, { decimals: 0 })).toBe('0 in');
+    expect(formatLength(0.27024, { decimals: 4 })).toBe(nb('0.2702~in'));
+    expect(formatLength(0.27024, { decimals: 0 })).toBe(nb('0~in'));
   });
 
   it('rounds halves up without binary drift', () => {
-    expect(formatLength(1.0005)).toBe('1.001 in');
-    expect(formatLength(0.0625, { decimals: 3 })).toBe('0.063 in');
+    expect(formatLength(1.0005)).toBe(nb('1.001~in'));
+    expect(formatLength(0.0625, { decimals: 3 })).toBe(nb('0.063~in'));
+  });
+});
+
+describe('unit spacing', () => {
+  it('joins every value to its unit with a no-break space (U+00A0)', () => {
+    expect(NBSP).toBe('\u00A0');
+    expect(withUnit(0.4, 'in')).toBe('0.4\u00A0in');
+    expect(withUnit(16, 'pt')).toBe('16\u00A0pt');
+    expect(formatLength(0.27024)).toBe('0.27\u00A0in');
+    expect(formatPages(120)).toBe('120\u00A0pages');
+    expect(formatPages(1)).toBe('1\u00A0page');
+  });
+
+  it('keeps a size together up to the ×, so it can only break after it', () => {
+    expect(formatDimensions(6, 9, 'in')).toBe('6\u00A0× 9\u00A0in');
+    expect(formatDimensions('12.5202', '9.25', 'in')).toBe(nb('12.5202~× 9.25~in'));
+  });
+
+  it('fixes typed prose: values and units, and sizes', () => {
+    expect(nbspUnits('A 6 × 9 in book of 120 pages, squares of 0.4 in and text at 16 pt.')).toBe(
+      nb('A 6~× 9~in book of 120~pages, squares of 0.4~in and text at 16~pt.'),
+    );
+    expect(nbspUnits('2550 × 3300 px at 300 DPI, under 650 MB, 3.18 mm')).toBe(nb('2550~× 3300~px at 300~DPI, under 650~MB, 3.18~mm'));
+  });
+
+  it('leaves words that only look like units alone', () => {
+    expect(nbspUnits('Pages in the book: inside, pts and mmm.')).toBe('Pages in the book: inside, pts and mmm.');
+    expect(nbspUnits('page 3 in')).toBe(nb('page 3~in'));
+    expect(nbspUnits('5 inches')).toBe('5 inches');
+    expect(nbspUnits('A 15 × 15 grid')).toBe('A 15 × 15 grid');
+  });
+
+  it('can join a unit to a value that came before the text (an MDX expression)', () => {
+    expect(nbspUnits(' in wide', { afterValue: true })).toBe(nb('~in wide'));
+    expect(nbspUnits(' × ', { afterValue: true })).toBe(nb('~× '));
+    expect(nbspUnits(' pages, and 0.5 in', { afterValue: true })).toBe(nb('~pages, and 0.5~in'));
+    expect(nbspUnits(' in wide')).toBe(' in wide');
+    expect(nbspUnits(' and more', { afterValue: true })).toBe(' and more');
   });
 });

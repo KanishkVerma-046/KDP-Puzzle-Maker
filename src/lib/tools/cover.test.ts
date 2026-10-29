@@ -75,7 +75,7 @@ describe('calculateCover', () => {
     expect(calculateCover(settings({ trim: '8.5x11', pages: '600' }))).toEqual({
       ok: false,
       field: 'pages',
-      message: 'KDP allows at most 590 pages for 8.5 × 11 in on black ink, white paper. It allows 24 to 590.',
+      message: 'KDP allows at most 590\u00A0pages for 8.5\u00A0× 11\u00A0in on black ink, white paper. It allows 24 to 590.',
     });
     expect(calculateCover(settings({ pages: '' }))).toMatchObject({ ok: false, field: 'pages' });
   });
@@ -107,8 +107,8 @@ describe('barcodeGuide', () => {
 
 describe('formatSize', () => {
   it('writes width × height in one unit', () => {
-    expect(formatSize(12.52024, 9.25, 'in')).toBe('12.5202 × 9.25 in');
-    expect(formatSize(12.52024, 9.25, 'mm')).toBe('318.01 × 234.95 mm');
+    expect(formatSize(12.52024, 9.25, 'in')).toBe('12.5202\u00A0× 9.25\u00A0in');
+    expect(formatSize(12.52024, 9.25, 'mm')).toBe('318.01\u00A0× 234.95\u00A0mm');
   });
 });
 
@@ -117,11 +117,11 @@ describe('coverSummary', () => {
     const value = settings();
     const lines = coverSummary(ok(value), value, 'https://example.com/kdp-cover-calculator').split('\n');
     expect(lines).toEqual([
-      'Full cover: 12.5202 × 9.25 in (318.01 × 234.95 mm), 3757 × 2775 px at 300 DPI',
-      'Back and front cover: 6 × 9 in each. Spine: 0.2702 × 9 in. Bleed: 0.125 in on each outside edge',
-      'Spine text: allowed, 0.1452 in wide after the 0.0625 in clearance on each side',
-      'Barcode: KDP adds a 2 × 1.2 in box in the lower right of the back cover',
-      'Book: 120 pages, 6 × 9 in, black ink, white paper',
+      'Full cover: 12.5202\u00A0× 9.25\u00A0in (318.01\u00A0× 234.95\u00A0mm), 3757\u00A0× 2775\u00A0px at 300\u00A0DPI',
+      'Back and front cover: 6\u00A0× 9\u00A0in each. Spine: 0.2702\u00A0× 9\u00A0in. Bleed: 0.125\u00A0in on each outside edge',
+      'Spine text: allowed, 0.1452\u00A0in wide after the 0.0625\u00A0in clearance on each side',
+      'Barcode: KDP adds a 2\u00A0× 1.2\u00A0in box in the lower right of the back cover',
+      'Book: 120\u00A0pages, 6\u00A0× 9\u00A0in, black ink, white paper',
       'https://example.com/kdp-cover-calculator?trim=6x9&pages=120&paper=white',
     ]);
   });
@@ -129,21 +129,21 @@ describe('coverSummary', () => {
   it('leads with the chosen unit and says when spine text is not allowed', () => {
     const value = settings({ pages: '41', units: 'mm' });
     const lines = coverSummary(ok(value), value, 'https://example.com/x').split('\n');
-    expect(lines[0]).toMatch(/^Full cover: [\d.]+ × 234.95 mm \([\d.]+ × 9.25 in\)/);
-    expect(lines[2]).toBe('Spine text: not allowed below 79 pages');
-    expect(lines[4]).toBe('Book: 41 pages (printed as 42), 6 × 9 in, black ink, white paper');
+    expect(lines[0]).toMatch(/^Full cover: [\d.]+\u00A0× 234.95\u00A0mm \([\d.]+\u00A0× 9.25\u00A0in\)/);
+    expect(lines[2]).toBe('Spine text: not allowed below 79\u00A0pages');
+    expect(lines[4]).toBe('Book: 41\u00A0pages (printed as 42), 6\u00A0× 9\u00A0in, black ink, white paper');
   });
 });
 
 describe('coverAnnouncement', () => {
   it('reads out the cover size, spine width and spine text rule', () => {
     expect(coverAnnouncement(calculateCover(settings()), 'in')).toBe(
-      'Cover 12.5202 × 9.25 in, spine 0.2702 in. Spine text allowed.',
+      'Cover 12.5202\u00A0× 9.25\u00A0in, spine 0.2702\u00A0in. Spine text allowed.',
     );
   });
 
   it('mentions the rounding for odd counts and reads out errors', () => {
-    expect(coverAnnouncement(calculateCover(settings({ pages: '121' })), 'in')).toMatch(/ for 122 pages\./);
+    expect(coverAnnouncement(calculateCover(settings({ pages: '121' })), 'in')).toMatch(/ for 122\u00A0pages\./);
     expect(coverAnnouncement(calculateCover(settings({ pages: 'x' })), 'in')).toBe(
       'Enter a whole number of pages, such as 120.',
     );

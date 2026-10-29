@@ -1,9 +1,12 @@
 import {
   COVER,
   coverSize,
+  formatDimensions,
+  formatPages,
   getTrim,
   inkPaperPhrase,
   roundForDisplay,
+  withUnit,
   type CoverLayout,
   type PageLimits,
   type Rect,
@@ -82,10 +85,10 @@ export function barcodeGuide(layout: CoverLayout): Rect {
   return { x: safe.x + safe.width - width, y: safe.y, width, height };
 }
 
-/** "12.5202 × 9.25 in". */
+/** "12.5202 × 9.25 in", breaking only after the ×. */
 export function formatSize(width: number, height: number, units: Units): string {
-  const unitless = (inches: number) => formatWidth(inches, units).replace(/ \w+$/, '');
-  return `${unitless(width)} × ${formatWidth(height, units)}`;
+  const unitless = (inches: number) => formatWidth(inches, units).replace(/\s\w+$/, '');
+  return formatDimensions(unitless(width), unitless(height), units);
 }
 
 /** Plain-text summary for "Copy result". `pageUrl` is the calculator's absolute URL without a query. */
@@ -93,13 +96,13 @@ export function coverSummary(result: CoverResult, settings: BookSettings, pageUr
   const { layout, trim, pixels } = result;
   const units = settings.units;
   const pages =
-    result.addedBlankPages > 0 ? `${result.pages} pages (printed as ${result.printedPages})` : `${result.pages} pages`;
+    result.addedBlankPages > 0 ? `${formatPages(result.pages)} (printed as ${result.printedPages})` : formatPages(result.pages);
   const text =
     result.spineTextWidth !== null
       ? `allowed, ${formatWidth(result.spineTextWidth, units)} wide after the ${formatWidth(layout.spineText.clearance, units)} clearance on each side`
-      : `not allowed below ${layout.spineText.minPages} pages`;
+      : `not allowed below ${formatPages(layout.spineText.minPages)}`;
   return [
-    `Full cover: ${formatSize(layout.width, layout.height, units)} (${formatSize(layout.width, layout.height, otherUnit(units))}), ${pixels.width} × ${pixels.height} px at ${COVER.minImageDpi} DPI`,
+    `Full cover: ${formatSize(layout.width, layout.height, units)} (${formatSize(layout.width, layout.height, otherUnit(units))}), ${formatDimensions(pixels.width, pixels.height, 'px')} at ${withUnit(COVER.minImageDpi, 'DPI')}`,
     `Back and front cover: ${formatSize(trim.width, trim.height, units)} each. Spine: ${formatSize(layout.spineWidth, trim.height, units)}. Bleed: ${formatWidth(layout.bleed, units)} on each outside edge`,
     `Spine text: ${text}`,
     `Barcode: KDP adds a ${formatSize(layout.barcode.width, layout.barcode.height, units)} box in the lower right of the back cover`,
@@ -112,7 +115,7 @@ export function coverSummary(result: CoverResult, settings: BookSettings, pageUr
 export function coverAnnouncement(outcome: CoverOutcome, units: Units): string {
   if (!outcome.ok) return outcome.message;
   const { layout, addedBlankPages, printedPages } = outcome.result;
-  const forPages = addedBlankPages > 0 ? ` for ${printedPages} pages` : '';
+  const forPages = addedBlankPages > 0 ? ` for ${formatPages(printedPages)}` : '';
   const text = layout.spineText.allowed ? 'Spine text allowed.' : 'Spine text not allowed.';
   return `Cover ${formatSize(layout.width, layout.height, units)}, spine ${formatWidth(layout.spineWidth, units)}${forPages}. ${text}`;
 }

@@ -75,12 +75,12 @@ describe('spreadDiagram', () => {
   it('labels the outside margins and the gutter in the chosen unit', () => {
     const d = spreadDiagram(result({ units: 'mm' }), 'mm', 'compact');
     expect(d.dimensions.map((dim) => dim.label.text)).toEqual([
-      'Outside 12.7 mm',
-      'Gutter 12.7 mm each side',
-      'Outside 12.7 mm',
+      'Outside 12.7\u00A0mm',
+      'Gutter 12.7\u00A0mm each side',
+      'Outside 12.7\u00A0mm',
     ]);
     expect(d.left.liveLabels.map((l) => l.text)).toEqual(['Live area']);
-    expect(spreadDiagram(result(), 'in', 'full').right.liveLabels.map((l) => l.text)).toEqual(['Live area', '5 × 8 in']);
+    expect(spreadDiagram(result(), 'in', 'full').right.liveLabels.map((l) => l.text)).toEqual(['Live area', '5\u00A0× 8\u00A0in']);
   });
 
   it('caps the height of tall and square trims', () => {
@@ -93,10 +93,10 @@ describe('spreadDiagram', () => {
 describe('spreadDiagramDescription', () => {
   it('states the margins, live area and bleed it draws', () => {
     expect(spreadDiagramDescription(result({ bleed: true }), 'in')).toBe(
-      'Two facing pages of 6 × 9 in: a left-hand (even) page and a right-hand (odd) page meeting at the fold. ' +
-        'Bleed adds 0.125 in on the top, bottom and outside edge of each page. Each page has a 0.5 in gutter on ' +
-        'the edge at the fold and 0.625 in margins on the outside, top and bottom, leaving a live area of ' +
-        '5 × 8 in. The gutters mirror each other across the fold.',
+      'Two facing pages of 6\u00A0× 9\u00A0in: a left-hand (even) page and a right-hand (odd) page meeting at the fold. ' +
+        'Bleed adds 0.125\u00A0in on the top, bottom and outside edge of each page. Each page has a 0.5\u00A0in gutter on ' +
+        'the edge at the fold and 0.625\u00A0in margins on the outside, top and bottom, leaving a live area of ' +
+        '5\u00A0× 8\u00A0in. The gutters mirror each other across the fold.',
     );
   });
 });

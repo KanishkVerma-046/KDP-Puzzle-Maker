@@ -123,7 +123,7 @@ describe('drawMaze', () => {
     const big = generateMaze({ cols: 30, rows: 40, algorithm: 'wilson', seed: 2 });
     const { page, outcome } = await draw(big, { mode: 'puzzle', minCellSizeIn: KIDS });
     expect(outcome.ok).toBe(false);
-    expect(!outcome.ok && outcome.error).toMatch(/30 × 40 maze doesn’t fit: its cells would be [\d.]+ in, under the 0\.4 in minimum\. Use at most \d+ columns and \d+ rows/);
+    expect(!outcome.ok && outcome.error).toMatch(/30 × 40 maze doesn’t fit: its cells would be [\d.]+\u00A0in, under the 0\.4\u00A0in minimum\. Use at most \d+ columns and \d+ rows/);
     expect(outcome.largest).not.toBeNull();
     expect(page.elements).toEqual([]);
   });
@@ -150,7 +150,7 @@ describe('mazePresets on the common trims', () => {
     expect([mazePresets.easy, mazePresets.medium, mazePresets.hard].map((p) => p.minCellSizeIn)).toEqual([KIDS, ADULT, ADULT]);
   });
 
-  // Large print (16 pt labels) leaves a little less room: the builder takes the largest size the fit check allows.
+  // Large print (16\u00A0pt labels) leaves a little less room: the builder takes the largest size the fit check allows.
   it.each(['easy', 'medium', 'hard'] as const)('%s: the smallest size fits every common trim, the largest fits 8.5 × 11', (level) => {
     for (const trim of trims) expect(fits(trim, level, 'min', [false, true]), trim).toBe(true);
     expect(fits('8.5x11', level, 'max', [false])).toBe(true);

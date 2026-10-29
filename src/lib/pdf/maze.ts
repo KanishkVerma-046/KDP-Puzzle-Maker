@@ -1,4 +1,4 @@
-import { inToPt, ptToIn } from '@lib/kdp';
+import { inToPt, ptToIn, withUnit } from '@lib/kdp';
 import type { MazeEndpoints, MazeResult, MazeSide as Side } from '@lib/puzzles';
 import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
@@ -196,7 +196,7 @@ function layout(
   const cell = Math.min(width / cols, height / rows, style.maxCell);
 
   if (!(cell >= minCell)) {
-    const why = `This ${cols} × ${rows} maze doesn’t fit: its cells would be ${Math.floor(ptToIn(Math.max(0, cell)) * 100) / 100} in, under the ${ptToIn(minCell)} in minimum.`;
+    const why = `This ${cols} × ${rows} maze doesn’t fit: its cells would be ${withUnit(Math.floor(ptToIn(Math.max(0, cell)) * 100) / 100, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`;
     if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
     if (!largest) return { ...doesntFit(`${why} This page is too small for it; choose ${compact ? 'fewer mazes per page or ' : ''}a larger page size.`), largest };
     if (compact) return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or fewer mazes per page.`), largest };

@@ -10,7 +10,7 @@ import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type FrontMatter, type PuzzlesPerPage } from '@lib/book/plan';
-import { getTrim, INK_PAPERS, inkPaperPhrase, type InkPaperId } from '@lib/kdp';
+import { formatPages, getTrim, INK_PAPERS, inkPaperPhrase, type InkPaperId } from '@lib/kdp';
 import { formatWidth, otherUnit, type Units } from '@lib/tools/book';
 import {
   BLANK_PAGES_NOTE,
@@ -241,7 +241,7 @@ function ResultView({ plan, units: u }: { plan: BookPlan; units: Units }) {
     <>
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div class="min-w-0">
-          <p class="text-display-xl whitespace-nowrap text-ink tabular-nums">{plan.totalPages} pages</p>
+          <p class="text-display-xl whitespace-nowrap text-ink tabular-nums">{formatPages(plan.totalPages)}</p>
           <p class="mt-2 text-body-md text-body">
             {trim.label}, {inkPaperPhrase(settings.paper)}.{' '}
             {plan.spineWidth !== null && (
@@ -269,7 +269,7 @@ function ResultView({ plan, units: u }: { plan: BookPlan; units: Units }) {
         <p class="text-body-md text-ink">
           {plan.blankPages === 0 ? 'No blank pages.' : `${plan.blankPages} blank ${plan.blankPages === 1 ? 'page' : 'pages'}.`}
           {plan.pagesBeforeRounding !== plan.totalPages &&
-            ` The content fills ${plan.pagesBeforeRounding} pages; KDP prints an even number, so one blank page ends the book.`}
+            ` The content fills ${formatPages(plan.pagesBeforeRounding)}; KDP prints an even number, so one blank page ends the book.`}
         </p>
         {plan.blankPages > 0 && <p class="text-body-md text-body">{BLANK_PAGES_NOTE}</p>}
       </div>

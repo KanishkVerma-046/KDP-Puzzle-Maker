@@ -1,4 +1,4 @@
-import { INTERIOR } from '@lib/kdp';
+import { INTERIOR, withUnit } from '@lib/kdp';
 import type { FontMetrics } from './fonts';
 
 /** A result that is either the value or a message saying why it can't be had. */
@@ -29,7 +29,7 @@ export function fitTextInBox(
   const best = Math.min(size, Math.floor(Math.min(byWidth, byHeight) / SIZE_STEP) * SIZE_STEP);
   const fitted = best >= size ? size : best;
   if (fitted < floor) {
-    return { ok: false, error: `"${text}" doesn't fit at ${floor} pt, the smallest size allowed here.` };
+    return { ok: false, error: `"${text}" doesn't fit at ${withUnit(floor, 'pt')}, the smallest size allowed here.` };
   }
   return { ok: true, size: fitted };
 }
@@ -48,7 +48,7 @@ export function wrapText(
   let line = '';
   for (const word of words) {
     if (measureText(font, word, size) > width) {
-      return { ok: false, error: `"${word}" is wider than the line at ${size} pt.` };
+      return { ok: false, error: `"${word}" is wider than the line at ${withUnit(size, 'pt')}.` };
     }
     const candidate = line ? `${line} ${word}` : word;
     if (measureText(font, candidate, size) <= width) {

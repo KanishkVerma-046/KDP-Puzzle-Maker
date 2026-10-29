@@ -206,7 +206,7 @@ describe('wording', () => {
       'Blank, so the solutions start on a right-hand page',
       'Sudoku solutions: 4 per page (the last page has 3)',
     ]);
-    // 1 + 30 + 8 = 39 pages, so KDP's rounding adds one.
+    // 1 + 30 + 8 = 39\u00A0pages, so KDP's rounding adds one.
     const even = { ...value, startOnRight: false, sections: [{ ...value.sections[0]!, count: '30' }] };
     expect(planOf(even).blocks.at(-1)).toMatchObject({ kind: 'blank', reason: 'even-page-count' });
     expect(blockText(planOf(even).blocks.at(-1)!, even.sections).label).toBe(
@@ -219,7 +219,7 @@ describe('wording', () => {
     const plan = planOf(value);
     const summary = plannerSummary(plan, value, 'https://example.com/kdp-calculators');
     expect(summary.split('\n')).toEqual([
-      'Page plan: 86 pages, 8.5 × 11 in, black ink, cream paper',
+      'Page plan: 86\u00A0pages, 8.5\u00A0× 11\u00A0in, black ink, cream paper',
       'Page 1: Title page',
       'Page 2: Copyright page',
       'Page 3: How to play: word search',
@@ -252,7 +252,7 @@ describe('wording', () => {
   it('announces the total, blanks and spine, or the problem', () => {
     const value = mixed();
     expect(plannerAnnouncement(calculatePlan(value), value)).toBe(
-      `86 pages, 3 of them blank. Spine width ${formatWidth(spineWidth(86, 'black-cream'), 'in')}.`,
+      `86\u00A0pages, 3 of them blank. Spine width ${formatWidth(spineWidth(86, 'black-cream'), 'in')}.`,
     );
     const bad = { ...value, sections: [{ ...value.sections[0]!, count: '' }] };
     expect(plannerAnnouncement(calculatePlan(bad), bad)).toBe('Enter the number of puzzles.');

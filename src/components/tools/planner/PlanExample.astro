@@ -1,5 +1,5 @@
 ---
-import { getTrim, inkPaperPhrase } from '@lib/kdp';
+import { formatPages, getTrim, inkPaperPhrase } from '@lib/kdp';
 import { blockText, calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
 
 /**
@@ -16,7 +16,7 @@ const trim = getTrim(PLANNER_EXAMPLE.trim);
 <div class="table-scroll" role="region" aria-label="Example page plan" tabindex="0">
   <table>
     <caption>
-      {trim.label}, {inkPaperPhrase(PLANNER_EXAMPLE.paper)}: {plan.totalPages} pages, {plan.blankPages} of them blank,
+      {trim.label}, {inkPaperPhrase(PLANNER_EXAMPLE.paper)}: {formatPages(plan.totalPages)}, {plan.blankPages} of them blank,
       with each section and the solutions starting on a right-hand page.
     </caption>
     <thead>

@@ -72,15 +72,15 @@ describe('validateInterior()', () => {
 
   it('explains the problem with the numbers involved', () => {
     const [issue] = validateInterior({ ...valid, pageCount: 160, margins: { ...valid.margins, inside: 0.45 } }).issues;
-    expect(issue.message).toBe('The inside margin (gutter) is 0.45 in; a 160-page book needs at least 0.5 in.');
-    expect(issue.rule).toBe('Inside margin by page count: 24–150 pages 0.375 in, 151–300 pages 0.5 in, 301–500 pages 0.625 in, 501–700 pages 0.75 in, 701–828 pages 0.875 in.');
+    expect(issue.message).toBe('The inside margin (gutter) is 0.45\u00A0in; a 160-page book needs at least 0.5\u00A0in.');
+    expect(issue.rule).toBe('Inside margin by page count: 24–150\u00A0pages 0.375\u00A0in, 151–300\u00A0pages 0.5\u00A0in, 301–500\u00A0pages 0.625\u00A0in, 501–700\u00A0pages 0.75\u00A0in, 701–828\u00A0pages 0.875\u00A0in.');
   });
 
   it('rounds sizes in messages', () => {
     const a4 = getTrim('8.27x11.69');
     const [issue] = validateInterior({ ...valid, trim: a4, bleed: true, pageSize: { width: 8.27, height: 11.69 } }).issues;
     expect(issue.message).toBe(
-      'The page size is 8.27 × 11.69 in; 8.27 × 11.69 in with bleed needs 8.395 × 11.94 in.',
+      'The page size is 8.27\u00A0× 11.69\u00A0in; 8.27\u00A0× 11.69\u00A0in with bleed needs 8.395\u00A0× 11.94\u00A0in.',
     );
   });
 

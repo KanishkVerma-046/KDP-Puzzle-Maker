@@ -164,20 +164,20 @@ describe('grid limit', () => {
   it('explains the limit only when there is one', () => {
     expect(gridLimitNote({ ...base, limit: 25 })).toBeNull();
     expect(gridLimitNote({ ...base, largePrint: true, limit: 13 })).toBe('Large print on Letter fits up to 13 × 13 with this word list.');
-    expect(gridLimitNote({ ...base, pageSize: '6x9', limit: 18 })).toBe('6 × 9 in fits up to 18 × 18 with this word list.');
-    expect(gridLimitNote({ ...base, pageSize: '6x9', limit: null })).toBe('6 × 9 in is too small for a word search with this word list. Choose a larger page or fewer words.');
+    expect(gridLimitNote({ ...base, pageSize: '6x9', limit: 18 })).toBe('6\u00A0× 9\u00A0in fits up to 18 × 18 with this word list.');
+    expect(gridLimitNote({ ...base, pageSize: '6x9', limit: null })).toBe('6\u00A0× 9\u00A0in is too small for a word search with this word list. Choose a larger page or fewer words.');
   });
 });
 
 describe('page sizes', () => {
   it('offers Letter and A4, then the KDP trims in a group', () => {
     const [letter, a4, kdp] = pageSizeOptions();
-    expect(letter).toEqual({ value: 'letter', label: 'Letter (8.5 × 11 in)' });
-    expect(a4).toEqual({ value: 'a4', label: 'A4 (210 × 297 mm)' });
+    expect(letter).toEqual({ value: 'letter', label: 'Letter (8.5\u00A0× 11\u00A0in)' });
+    expect(a4).toEqual({ value: 'a4', label: 'A4 (210\u00A0× 297\u00A0mm)' });
     expect(kdp).toMatchObject({ label: 'KDP book sizes' });
     expect((kdp as { options: unknown[] }).options.length).toBeGreaterThan(10);
     expect(pageSizeLabel('a4')).toBe('A4');
-    expect(pageSizeLabel('6x9')).toBe('6 × 9 in');
+    expect(pageSizeLabel('6x9')).toBe('6\u00A0× 9\u00A0in');
   });
 });
 

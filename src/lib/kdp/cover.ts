@@ -1,6 +1,7 @@
 import type { InkPaperId, TrimSize } from './data';
 import { BARCODE, COVER } from './data';
 import { getInkPaper, normalizePageCount } from './trims';
+import { formatPages } from './units';
 
 /** Spine width in inches. */
 export function spineWidth(pageCount: number, paper: InkPaperId): number {
@@ -22,7 +23,7 @@ export function spineTextAllowed(pageCount: number): SpineTextRule {
     allowed: pageCount >= minPages,
     minPages,
     note:
-      `KDP prints spine text from ${minPages} pages; KDP's Cover Creator needs ` +
+      `KDP prints spine text from ${formatPages(minPages)}; KDP's Cover Creator needs ` +
       `${COVER.coverCreatorSpineTextMinPages}. Page counts are even, so ${minPages + 1} is the ` +
       'smallest book that can have spine text.',
   };

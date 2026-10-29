@@ -46,7 +46,7 @@ describe('thumbnailBoxes', () => {
   });
 });
 
-/** Nine solutions of one kind on a 5 × 8 page: every one drawn passes the checks; any refused says why. */
+/** Nine solutions of one kind on a 5\u00A0× 8\u00A0page: every one drawn passes the checks; any refused says why. */
 async function ninePerPage<K extends PuzzleKind>(kind: K, make: (seed: number) => PuzzleResults[K], largePrint = false) {
   const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
   const page = addPage(doc, { trim: trim5x8, bleed: false });
@@ -85,13 +85,13 @@ describe('drawAnswerThumbnail: 9 per page on 5 × 8, the worst case', () => {
     expect(medium.page.elements.filter((e) => e.role === 'answer')).toHaveLength(9);
     const hard = await ninePerPage('maze', (seed) => generateMaze({ cols: 40, rows: 52, algorithm: 'wilson', seed, endpoints: 'farthest' }));
     expect(hard.drawn).toEqual([]);
-    expect(hard.refused[0]).toMatch(/40 × 52 maze doesn’t fit: its cells would be [\d.]+ in, under the 0\.05 in minimum/);
+    expect(hard.refused[0]).toMatch(/40 × 52 maze doesn’t fit: its cells would be [\d.]+\u00A0in, under the 0\.05\u00A0in minimum/);
   });
 
   it('word search: refused (letters would fall under 7 pt), saying to put fewer on each page', async () => {
     const { drawn, refused } = await ninePerPage('wordsearch', (seed) => sampleWordSearch({ seed, size: 15, count: 15 }));
     expect(drawn).toEqual([]);
-    expect(refused[0]).toMatch(/15 × 15 grid doesn’t fit: its letters would be [\d.]+ pt, under the 7 pt minimum/);
+    expect(refused[0]).toMatch(/15 × 15 grid doesn’t fit: its letters would be [\d.]+\u00A0pt, under the 7\u00A0pt minimum/);
   });
 
   it('word search: 15 × 15 solutions fit four to a 6 × 9 page and six to 8.5 × 11; 5 × 8 takes 12 × 12 four up', async () => {
@@ -119,7 +119,7 @@ describe('drawAnswerThumbnail: 9 per page on 5 × 8, the worst case', () => {
     const fits = [
       drawAnswerThumbnail('sudoku', page, cells[0]!, generateSudoku({ difficulty: 'easy', seed: 1 }), { label: 'Puzzle 1', largePrint: true }),
       drawAnswerThumbnail('maze', page, cells[1]!, maze, { label: 'Puzzle 2', largePrint: true }),
-      // A 10 × 10 grid needs 16 pt letters: two to a large-print page.
+      // A 10 × 10 grid needs 16\u00A0pt letters: two to a large-print page.
       drawAnswerThumbnail('wordsearch', second, halves[0]!, sampleWordSearch({ seed: 1, size: 10, count: 8 }), { label: 'Puzzle 3', largePrint: true }),
     ];
     expect(fits.map((f) => f.ok)).toEqual([true, true, true]);

@@ -1,12 +1,15 @@
 ---
-import { mazePresets } from '@lib/puzzles';
+import { mazePresetFor } from '@lib/puzzles';
 import { ALGORITHM_LABELS, ENDPOINT_LABELS, levelLabel, MAZE_LEVELS } from '@lib/tools/maze';
 
 /*
- * What each difficulty level sets, from mazePresets (no JS): the guide's table, so the copy
- * can't drift from what the maker does.
+ * What each difficulty level sets, from the presets (no JS): the guide's table, so the copy
+ * can't drift from what the maker does. Kids and adults share the paths and Finish; each
+ * audience has its own size range.
  */
-const rows = MAZE_LEVELS.map((difficulty) => ({ difficulty, preset: mazePresets[difficulty] }));
+const range = ({ cols, rows }: { cols: { min: number; max: number }; rows: { min: number; max: number } }) =>
+  `${cols.min}–${cols.max} × ${rows.min}–${rows.max}`;
+const rows = MAZE_LEVELS.map((difficulty) => ({ difficulty, kids: mazePresetFor('kids', difficulty), adults: mazePresetFor('adults', difficulty) }));
 ---
 
 <div class="table-scroll" role="region" tabindex="0" aria-label="What each difficulty level sets">
@@ -14,21 +17,21 @@ const rows = MAZE_LEVELS.map((difficulty) => ({ difficulty, preset: mazePresets[
   <thead>
     <tr>
       <th scope="col">Level</th>
-      <th scope="col">Squares across × down</th>
+      <th scope="col">Kids: squares across × down</th>
+      <th scope="col">Adults: squares across × down</th>
       <th scope="col">Paths</th>
       <th scope="col">Finish</th>
     </tr>
   </thead>
   <tbody>
     {
-      rows.map(({ difficulty, preset }) => (
+      rows.map(({ difficulty, kids, adults }) => (
         <tr>
           <th scope="row">{levelLabel(difficulty)}</th>
-          <td>
-            {preset.cols.min}–{preset.cols.max} × {preset.rows.min}–{preset.rows.max}
-          </td>
-          <td>{ALGORITHM_LABELS[preset.algorithm].label}</td>
-          <td>{ENDPOINT_LABELS[preset.endpoints].label}</td>
+          <td>{range(kids)}</td>
+          <td>{range(adults)}</td>
+          <td>{ALGORITHM_LABELS[adults.algorithm].label}</td>
+          <td>{ENDPOINT_LABELS[adults.endpoints].label}</td>
         </tr>
       ))
     }

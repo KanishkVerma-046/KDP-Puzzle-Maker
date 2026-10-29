@@ -3,7 +3,7 @@ import { NumberInput } from '@components/ui/NumberInput';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import type { ReadonlySignal } from '@preact/signals';
-import { getTrim, INK_PAPERS, pageLimitsFor, PAPERBACK_TRIMS, type InkPaperId, type PageLimits } from '@lib/kdp';
+import { formatPages, getTrim, INK_PAPERS, pageLimitsFor, PAPERBACK_TRIMS, type InkPaperId, type PageLimits } from '@lib/kdp';
 import type { Units } from '@lib/tools/book';
 import type { BookState } from './book-state';
 import type { CalculatorOutcome } from './calculator-state';
@@ -51,7 +51,7 @@ export function PagesField({ state, prefix }: FieldProps) {
       state={state}
       prefix={prefix}
       limits={limits}
-      hint={limits ? `KDP allows ${limits.min} to ${limits.max} pages for this trim and paper.` : undefined}
+      hint={limits ? `KDP allows ${limits.min} to ${formatPages(limits.max)} for this trim and paper.` : undefined}
     />
   );
 }

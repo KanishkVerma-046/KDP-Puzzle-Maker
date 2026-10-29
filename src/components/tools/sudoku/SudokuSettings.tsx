@@ -7,7 +7,8 @@ import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { TextInput } from '@components/ui/TextInput';
-import { creditDefault } from '@lib/pdf/fit';
+import { withUnit } from '@lib/kdp';
+import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { parseSeed } from '@lib/tools/generator';
 import { levelDescription, levelLabel, PER_PAGE_COUNTS, SUDOKU_LEVELS, SUDOKU_LIMITS } from '@lib/tools/sudoku';
@@ -58,7 +59,7 @@ export default function SudokuSettings() {
       <Switch
         id="sudoku-large-print"
         label="Large print"
-        hint="Our large-print standard: every digit and heading at 16 pt or larger, in Atkinson Hyperlegible."
+        hint={`Our large-print standard: every digit and heading at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible.`}
         checked={s.largePrint}
         onChange={(event) => update({ largePrint: event.currentTarget.checked })}
       />

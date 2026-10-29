@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { generateMaze, MAZE_MIN_CELL_IN, mazePresets } from '@lib/puzzles';
+import { generateMaze, MAZE_MIN_CELL_IN, mazePresetFor, mazePresets } from '@lib/puzzles';
 import {
+  applyAudience,
   applyLevel,
   clampPerPage,
   clampSize,
@@ -26,7 +27,7 @@ const spec = (patch: Partial<MazeMakerSettings> = {}) => ({ ...MAZE_DEFAULTS, ..
 
 describe('maze maker settings', () => {
   it('defaults to one easy kids’ maze of the preset’s middle size on Letter', () => {
-    expect(MAZE_DEFAULTS).toMatchObject({ title: 'Maze', audience: 'kids', difficulty: 'easy', cols: 12, rows: 15, algorithm: 'backtracker', endpoints: 'corners', perPage: 1, pageSize: 'letter' });
+    expect(MAZE_DEFAULTS).toMatchObject({ title: 'Maze', audience: 'kids', difficulty: 'easy', cols: 8, rows: 10, algorithm: 'backtracker', endpoints: 'corners', perPage: 1, pageSize: 'letter' });
   });
 
   it('round-trips every setting through the URL, writing only what differs', () => {
@@ -38,7 +39,8 @@ describe('maze maker settings', () => {
   });
 
   it('takes the algorithm and endpoints from the level when the URL leaves them out', () => {
-    expect(parseMazeSearch('?level=hard')).toMatchObject({ difficulty: 'hard', algorithm: 'wilson', endpoints: 'farthest', cols: 32, rows: 43 });
+    expect(parseMazeSearch('?level=hard')).toMatchObject({ difficulty: 'hard', algorithm: 'wilson', endpoints: 'farthest', cols: 14, rows: 18 });
+    expect(parseMazeSearch('?aud=adults&level=hard')).toMatchObject({ cols: 32, rows: 43 });
   });
 
   it('falls back quietly, one value at a time, on anything invalid', () => {
@@ -73,16 +75,16 @@ describe('size limits from the PDF fit check', () => {
     expect(perPageAllowed(spec())).toEqual([1, 2, 4]);
     expect(perPageAllowed(spec({ audience: 'adults' }))).toEqual([1, 2, 4, 6]);
     expect(perPageAllowed(spec({ pageSize: '6x9', endpoints: 'farthest' }))).toEqual([1]);
-    expect(perPageNote(spec(), [1, 2, 4])).toBe(`Kids’ mazes on Letter fit up to 4 per page; more would make the squares smaller than ${MAZE_MIN_CELL_IN.kids} in.`);
+    expect(perPageNote(spec(), [1, 2, 4])).toBe(`Kids’ mazes on Letter fit up to 4 per page; more would make the squares smaller than ${MAZE_MIN_CELL_IN.kids}\u00A0in.`);
     expect(perPageNote(spec({ audience: 'adults' }), [1, 2, 4, 6])).toBeNull();
     expect(clampPerPage(6, [1, 2, 4])).toBe(4);
     expect(clampPerPage(2, [1])).toBe(1);
   });
 
   it('names the limit and its reason under the size', () => {
-    expect(sizeNote(spec(), { cols: 18, rows: 19 })).toBe(`Up to 18 × 19 squares on Letter, 1 per page, with kids’ squares at least ${MAZE_MIN_CELL_IN.kids} in.`);
+    expect(sizeNote(spec(), { cols: 18, rows: 19 })).toBe(`Up to 18 × 19 squares on Letter, 1 per page, with kids’ squares at least ${MAZE_MIN_CELL_IN.kids}\u00A0in.`);
     expect(sizeNote(spec({ audience: 'adults', perPage: 4, pageSize: '6x9' }), { cols: 15, rows: 15 })).toBe(
-      `Up to 15 × 15 squares on 6 × 9 in, 4 per page, with adults’ squares at least ${MAZE_MIN_CELL_IN.adults} in.`,
+      `Up to 15 × 15 squares on 6\u00A0× 9\u00A0in, 4 per page, with adults’ squares at least ${MAZE_MIN_CELL_IN.adults}\u00A0in.`,
     );
   });
 
@@ -92,33 +94,70 @@ describe('size limits from the PDF fit check', () => {
   });
 
   it('refuses a title too long for the heading', () => {
-    expect(titleProblem(spec({ title: 'A very long maze title that keeps going and going' , pageSize: '5x8' }))).toMatch(/too long for 5 × 8 in/);
+    expect(titleProblem(spec({ title: 'A very long maze title that keeps going and going' , pageSize: '5x8' }))).toMatch(/too long for 5\u00A0× 8\u00A0in/);
     expect(titleProblem(spec())).toBeNull();
   });
 });
 
 describe('levels', () => {
-  it('sets the middle of the preset’s range, clamped to the limit', () => {
-    expect(presetSize('easy', null)).toEqual({ cols: 12, rows: 15 });
-    expect(presetSize('medium', null)).toEqual({ cols: 22, rows: 29 });
-    expect(presetSize('hard', null)).toEqual({ cols: 32, rows: 43 });
-    expect(presetSize('medium', { cols: 18, rows: 19 })).toEqual({ cols: 18, rows: 19 });
+  it('sets the middle of the audience’s range for the level, clamped to the limit', () => {
+    expect(presetSize('kids', 'easy', null)).toEqual({ cols: 8, rows: 10 });
+    expect(presetSize('kids', 'medium', null)).toEqual({ cols: 11, rows: 14 });
+    expect(presetSize('kids', 'hard', null)).toEqual({ cols: 14, rows: 18 });
+    expect(presetSize('adults', 'easy', null)).toEqual({ cols: 12, rows: 15 });
+    expect(presetSize('adults', 'medium', null)).toEqual({ cols: 22, rows: 29 });
+    expect(presetSize('adults', 'hard', null)).toEqual({ cols: 32, rows: 43 });
+    expect(presetSize('adults', 'medium', { cols: 18, rows: 19 })).toEqual({ cols: 18, rows: 19 });
   });
 
   it('changing the level sets its algorithm, endpoints and a size that fits', () => {
     expect(applyLevel(spec({ audience: 'adults' }), 'hard')).toMatchObject({ difficulty: 'hard', algorithm: 'wilson', endpoints: 'farthest', cols: 32, rows: 43 });
-    // Kids' hard mazes on Letter: the preset's range is beyond 0.4 in squares, so the largest that fits.
-    expect(applyLevel(spec(), 'hard')).toMatchObject({ cols: 16, rows: 19, endpoints: 'farthest' });
+    expect(applyLevel(spec(), 'hard')).toMatchObject({ cols: 14, rows: 18, endpoints: 'farthest' });
     expect(applyLevel(spec({ audience: 'adults', perPage: 4 }), 'medium')).toMatchObject({ cols: 22, rows: 21 });
     for (const level of ['easy', 'medium', 'hard'] as const) expect(applyLevel(spec(), level).algorithm).toBe(mazePresets[level].algorithm);
+  });
+
+  it('changing the audience sets that audience’s size for the level, keeping the paths and Finish', () => {
+    const adults = applyAudience(spec({ difficulty: 'medium', cols: 11, rows: 14, algorithm: 'prim' }), 'adults');
+    expect(adults).toMatchObject({ audience: 'adults', cols: 22, rows: 29, algorithm: 'prim' });
+    expect(applyAudience(adults, 'kids')).toMatchObject({ audience: 'kids', cols: 11, rows: 14, algorithm: 'prim' });
+    // On a small trim the kids’ size is clamped to what fits.
+    expect(applyAudience(spec({ audience: 'adults', difficulty: 'hard', endpoints: 'farthest', pageSize: '6x9' }), 'kids')).toMatchObject({ cols: 9, rows: 15 });
+  });
+
+  // The kids’ ranges are scaled to 0.4\u00A0in squares: on the big pages every level fits whole,
+  // and each starts clearly bigger than the one before.
+  it.each(['letter', 'a4', '8.5x11'])('kids’ levels grow from easy to hard on %s, each fitting unclamped', (pageSize) => {
+    const sizes = (['easy', 'medium', 'hard'] as const).map((level) => {
+      const s = applyLevel(spec({ pageSize }), level);
+      const preset = mazePresetFor('kids', level);
+      const limit = sizeLimit(s, 1)!;
+      expect(preset.cols.max, `${level} cols`).toBeLessThanOrEqual(limit.cols);
+      expect(preset.rows.max, `${level} rows`).toBeLessThanOrEqual(limit.rows);
+      expect({ cols: s.cols, rows: s.rows }).toEqual(presetSize('kids', level, null));
+      return s;
+    });
+    for (const [a, b] of [[sizes[0]!, sizes[1]!], [sizes[1]!, sizes[2]!]]) {
+      expect(b.cols).toBeGreaterThanOrEqual(a.cols + 3);
+      expect(b.rows).toBeGreaterThanOrEqual(a.rows + 4);
+    }
+  });
+
+  it('kids’ presets keep the adults’ paths and Finish, with 0.4 in squares; adults’ sizes are unchanged', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const kids = mazePresetFor('kids', level);
+      const adults = mazePresetFor('adults', level);
+      expect(kids).toMatchObject({ algorithm: mazePresets[level].algorithm, endpoints: mazePresets[level].endpoints, minCellSizeIn: MAZE_MIN_CELL_IN.kids });
+      expect(adults).toMatchObject({ cols: mazePresets[level].cols, rows: mazePresets[level].rows, minCellSizeIn: MAZE_MIN_CELL_IN.adults });
+    }
   });
 });
 
 describe('jobs, files and words', () => {
   it('makes one job item per maze, seeded by its label', () => {
     expect(mazeJobItems(spec({ perPage: 2 }))).toEqual([
-      { kind: 'maze', label: 'puzzle-1', options: { cols: 12, rows: 15, algorithm: 'backtracker', endpoints: 'corners' } },
-      { kind: 'maze', label: 'puzzle-2', options: { cols: 12, rows: 15, algorithm: 'backtracker', endpoints: 'corners' } },
+      { kind: 'maze', label: 'puzzle-1', options: { cols: 8, rows: 10, algorithm: 'backtracker', endpoints: 'corners' } },
+      { kind: 'maze', label: 'puzzle-2', options: { cols: 8, rows: 10, algorithm: 'backtracker', endpoints: 'corners' } },
     ]);
   });
 

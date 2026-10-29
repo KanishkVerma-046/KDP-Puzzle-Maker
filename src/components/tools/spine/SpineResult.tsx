@@ -3,7 +3,7 @@ import { Callout } from '@components/ui/Callout';
 import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
 import { kdpCalculators } from '@config/nav';
-import { COVER, getInkPaper, getTrim, inkPaperPhrase } from '@lib/kdp';
+import { COVER, formatPages, getInkPaper, getTrim, inkPaperPhrase, withUnit } from '@lib/kdp';
 import { otherUnit } from '@lib/tools/book';
 import { coverSearch } from '@lib/tools/cover';
 import { formatWidth, spinePixels, spineSummary, type SpineResult as Result, type Units } from '@lib/tools/spine';
@@ -48,7 +48,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
         <div class="min-w-0">
           <p class="text-display-xl whitespace-nowrap text-ink tabular-nums">{formatWidth(width, u)}</p>
           <p class="mt-2 text-body-md text-body tabular-nums">
-            Also {formatWidth(width, otherUnit(u))}, or {spinePixels(width)} px at {COVER.minImageDpi} DPI
+            Also {formatWidth(width, otherUnit(u))}, or {withUnit(spinePixels(width), 'px')} at {withUnit(COVER.minImageDpi, 'DPI')}
           </p>
         </div>
         <CopyButton
@@ -57,9 +57,9 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
       </div>
 
       {result.addedBlankPages > 0 && (
-        <Callout tone="info" title={`KDP rounds ${result.pages} pages up to ${result.printedPages}`}>
+        <Callout tone="info" title={`KDP rounds ${formatPages(result.pages)} up to ${result.printedPages}`}>
           Printed books have an even number of pages, so KDP adds a blank page. The width above is for{' '}
-          {result.printedPages} pages.
+          {formatPages(result.printedPages)}.
         </Callout>
       )}
 
@@ -79,7 +79,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
               <>
                 <Icon name="warning" size={16} class="mt-0.5 shrink-0 text-warning" />
                 <span>
-                  Not allowed. KDP prints spine text from {spineText.minPages} pages; its Cover Creator needs{' '}
+                  Not allowed. KDP prints spine text from {formatPages(spineText.minPages)}; its Cover Creator needs{' '}
                   {spineText.coverCreatorMinPages}.
                 </span>
               </>
@@ -89,13 +89,13 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
         <div class={row}>
           <dt class="text-mute">Formula</dt>
           <dd class="text-ink tabular-nums">
-            {result.printedPages} pages × {factor} in per page
+            {formatPages(result.printedPages)} × {withUnit(factor, 'in')} per page
           </dd>
         </div>
         <div class={row}>
           <dt class="text-mute">Page limits</dt>
           <dd class="text-ink">
-            {result.limits.min} to {result.limits.max} pages for {getTrim(value.trim).label}, {inkPaperPhrase(value.paper)}
+            {result.limits.min} to {formatPages(result.limits.max)} for {getTrim(value.trim).label}, {inkPaperPhrase(value.paper)}
           </dd>
         </div>
       </dl>

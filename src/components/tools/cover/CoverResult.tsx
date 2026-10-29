@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { Callout } from '@components/ui/Callout';
 import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
-import { COVER, inkPaperPhrase } from '@lib/kdp';
+import { COVER, formatDimensions, formatPages, inkPaperPhrase, withUnit } from '@lib/kdp';
 import { formatWidth, otherUnit, type Units } from '@lib/tools/book';
 import { coverSummary, formatSize, type CoverResult as Result } from '@lib/tools/cover';
 import { CoverDiagram } from './CoverDiagram';
@@ -36,16 +36,6 @@ export default function CoverResult() {
   );
 }
 
-/** "12.5202 × 9.25 in", breaking only after the × on narrow screens. */
-function Size({ width, height, units }: { width: number; height: number; units: Units }) {
-  const [w, h] = formatSize(width, height, units).split(' × ');
-  return (
-    <>
-      <span class="whitespace-nowrap">{w} ×</span> <span class="whitespace-nowrap">{h}</span>
-    </>
-  );
-}
-
 function ResultView({ result, units: u }: { result: Result; units: Units }) {
   const { layout, trim, pixels } = result;
   const settings = state.settings.value;
@@ -57,11 +47,11 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div class="min-w-0">
           <p class="text-display-xl text-ink tabular-nums">
-            <Size width={layout.width} height={layout.height} units={u} />
+            {formatSize(layout.width, layout.height, u)}
           </p>
           <p class="mt-2 text-body-md text-body tabular-nums">
-            Full cover with bleed. Also {formatSize(layout.width, layout.height, otherUnit(u))}, or {pixels.width} ×{' '}
-            {pixels.height} px at {COVER.minImageDpi} DPI.
+            Full cover with bleed. Also {formatSize(layout.width, layout.height, otherUnit(u))}, or{' '}
+            {formatDimensions(pixels.width, pixels.height, 'px')} at {withUnit(COVER.minImageDpi, 'DPI')}.
           </p>
         </div>
         <CopyButton
@@ -70,9 +60,9 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
       </div>
 
       {result.addedBlankPages > 0 && (
-        <Callout tone="info" title={`KDP rounds ${result.pages} pages up to ${result.printedPages}`}>
+        <Callout tone="info" title={`KDP rounds ${formatPages(result.pages)} up to ${result.printedPages}`}>
           Printed books have an even number of pages, so KDP adds a blank page. The sizes here are for{' '}
-          {result.printedPages} pages.
+          {formatPages(result.printedPages)}.
         </Callout>
       )}
 
@@ -80,26 +70,26 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
         layout={layout}
         units={u}
         id="cover-diagram"
-        title={`Cover layout for ${trim.label}, ${result.printedPages} pages, ${inkPaperPhrase(settings.paper)}`}
+        title={`Cover layout for ${trim.label}, ${formatPages(result.printedPages)}, ${inkPaperPhrase(settings.paper)}`}
       />
 
       <dl class="flex flex-col gap-3 text-body-md">
         <div class={row}>
           <dt class="text-mute">Back cover</dt>
           <dd class="text-ink tabular-nums">
-            <Size width={trim.width} height={trim.height} units={u} />
+            {formatSize(trim.width, trim.height, u)}
           </dd>
         </div>
         <div class={row}>
           <dt class="text-mute">Spine</dt>
           <dd class="text-ink tabular-nums">
-            <Size width={layout.spineWidth} height={trim.height} units={u} />
+            {formatSize(layout.spineWidth, trim.height, u)}
           </dd>
         </div>
         <div class={row}>
           <dt class="text-mute">Front cover</dt>
           <dd class="text-ink tabular-nums">
-            <Size width={trim.width} height={trim.height} units={u} />
+            {formatSize(trim.width, trim.height, u)}
           </dd>
         </div>
         <div class={row}>
@@ -128,7 +118,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
               <>
                 <Icon name="warning" size={16} class="mt-0.5 shrink-0 text-warning" />
                 <span>
-                  Not allowed. KDP prints spine text from {layout.spineText.minPages} pages; its Cover Creator needs{' '}
+                  Not allowed. KDP prints spine text from {formatPages(layout.spineText.minPages)}; its Cover Creator needs{' '}
                   {COVER.coverCreatorSpineTextMinPages}.
                 </span>
               </>
@@ -139,7 +129,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
           <dt class="text-mute">Barcode</dt>
           <dd class="text-ink">
             Unless you add your own, KDP prints its barcode in a{' '}
-            <Size width={layout.barcode.width} height={layout.barcode.height} units={u} /> white box in the lower right of
+            {formatSize(layout.barcode.width, layout.barcode.height, u)} white box in the lower right of
             the back cover. Keep that corner clear; KDP’s template shows the exact spot.
           </dd>
         </div>
@@ -153,7 +143,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
         <div class={row}>
           <dt class="text-mute">Page limits</dt>
           <dd class="text-ink">
-            {result.limits.min} to {result.limits.max} pages for {trim.label}, {inkPaperPhrase(settings.paper)}
+            {result.limits.min} to {formatPages(result.limits.max)} for {trim.label}, {inkPaperPhrase(settings.paper)}
           </dd>
         </div>
       </dl>

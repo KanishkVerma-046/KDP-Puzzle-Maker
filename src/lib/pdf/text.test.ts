@@ -38,12 +38,12 @@ describe('fitTextInBox', () => {
 
   it('returns an error instead of going under the minimum', () => {
     const fit = fitTextInBox(font, 'A rather long puzzle title', { width: 60, size: 18, minSize: 12 });
-    expect(fit).toEqual({ ok: false, error: expect.stringMatching(/12 pt/) });
+    expect(fit).toEqual({ ok: false, error: expect.stringMatching(/12\u00A0pt/) });
   });
 
   it('never goes under 7 pt, whatever minimum it is given', () => {
     const fit = fitTextInBox(font, 'A rather long puzzle title', { width: 60, size: 18, minSize: 3 });
-    expect(fit).toEqual({ ok: false, error: expect.stringMatching(/7 pt/) });
+    expect(fit).toEqual({ ok: false, error: expect.stringMatching(/7\u00A0pt/) });
   });
 });
 

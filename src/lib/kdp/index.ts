@@ -17,14 +17,19 @@ export {
 export type { ContentBox, MarginProfile, Margins, Size } from './margins';
 export { getInkPaper, getTrim, inkPaperPhrase, normalizePageCount, pageLimitsFor, pageRangeFor } from './trims';
 export {
+  formatDimensions,
   formatLength,
+  formatPages,
   inToMm,
   inToPt,
   MM_PER_INCH,
   mmToIn,
+  NBSP,
+  nbspUnits,
   POINTS_PER_INCH,
   ptToIn,
   roundForDisplay,
+  withUnit,
 } from './units';
 export type { LengthUnit } from './units';
 export { validateInterior } from './validate';

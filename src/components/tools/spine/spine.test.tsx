@@ -36,7 +36,7 @@ describe('spine calculator islands', () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(pagesInput().getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById('spine-pages-error')?.textContent).toContain(
-      `KDP needs at least ${pageLimitsFor(getTrim('8.5x11'), 'black-cream')!.min} pages`,
+      `KDP needs at least ${pageLimitsFor(getTrim('8.5x11'), 'black-cream')!.min}\u00A0pages`,
     );
     expect(document.body.textContent).toContain('No spine width yet');
   });

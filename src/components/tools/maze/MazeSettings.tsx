@@ -8,6 +8,7 @@ import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { TextInput } from '@components/ui/TextInput';
+import { withUnit } from '@lib/kdp';
 import { creditDefault } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
@@ -48,8 +49,8 @@ const ALGORITHMS = MAZE_ALGORITHMS.map((value) => ({ value, ...ALGORITHM_LABELS[
 const ENDPOINTS = MAZE_ENDPOINTS.map((value) => ({ value, ...ENDPOINT_LABELS[value] }));
 
 const AUDIENCE_HINT: Record<MazeAudience, string> = {
-  kids: `Squares at least ${MAZE_MIN_CELL_IN.kids} in, with large Start and Finish labels: room to draw the path in crayon.`,
-  adults: `Squares from ${MAZE_MIN_CELL_IN.adults} in, for denser mazes solved with a fine pen.`,
+  kids: `Squares at least ${withUnit(MAZE_MIN_CELL_IN.kids, 'in')}, with large Start and Finish labels: room to draw the path in crayon.`,
+  adults: `Squares from ${withUnit(MAZE_MIN_CELL_IN.adults, 'in')}, for denser mazes solved with a fine pen.`,
 };
 
 /**

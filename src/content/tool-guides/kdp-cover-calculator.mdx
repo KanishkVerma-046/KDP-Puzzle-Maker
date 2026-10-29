@@ -41,7 +41,7 @@ faq:
 import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
 import { CoverDiagram } from '@components/tools/cover/CoverDiagram';
 import CoverTable from '@components/tools/cover/CoverTable.astro';
-import { COVER, COVER_TEMPLATE_URL, formatLength, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
+import { COVER, COVER_TEMPLATE_URL, formatLength, formatPages, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
 import { formatWidth } from '@lib/tools/book';
 import { calculateCover, formatSize } from '@lib/tools/cover';
 
@@ -84,7 +84,7 @@ Here it is to scale:
   layout={two.layout}
   units="in"
   id="example-diagram"
-  title={`Example cover layout for ${two.trim.label}, ${two.printedPages} pages, ${inkPaperPhrase('black-cream')}`}
+  title={`Example cover layout for ${two.trim.label}, ${formatPages(two.printedPages)}, ${inkPaperPhrase('black-cream')}`}
 />
 
 ## Bleed, trim and safe zones

@@ -139,7 +139,7 @@ describe('calculateSpine', () => {
     expect(calculateSpine(settings({ pages: String(limits.min - 2) }))).toEqual({
       ok: false,
       field: 'pages',
-      message: `KDP needs at least ${limits.min} pages for 6 × 9 in on black ink, white paper. It allows ${limits.min} to ${limits.max}.`,
+      message: `KDP needs at least ${limits.min}\u00A0pages for 6\u00A0× 9\u00A0in on black ink, white paper. It allows ${limits.min} to ${limits.max}.`,
     });
   });
 
@@ -149,7 +149,7 @@ describe('calculateSpine', () => {
     expect(calculateSpine(settings({ pages: String(limits.max + 2), paper: 'black-cream', trim: trim.id }))).toEqual({
       ok: false,
       field: 'pages',
-      message: `KDP allows at most ${limits.max} pages for 8.5 × 11 in on black ink, cream paper. It allows ${limits.min} to ${limits.max}.`,
+      message: `KDP allows at most ${limits.max}\u00A0pages for 8.5\u00A0× 11\u00A0in on black ink, cream paper. It allows ${limits.min} to ${limits.max}.`,
     });
   });
 
@@ -172,8 +172,8 @@ describe('calculateSpine', () => {
 
 describe('formatWidth and spinePixels', () => {
   it('shows inches to 4 decimals and millimetres to 2', () => {
-    expect(formatWidth(0.27024, 'in')).toBe('0.2702 in');
-    expect(formatWidth(0.27024, 'mm')).toBe('6.86 mm');
+    expect(formatWidth(0.27024, 'in')).toBe('0.2702\u00A0in');
+    expect(formatWidth(0.27024, 'mm')).toBe('6.86\u00A0mm');
   });
 
   it('gives pixels at the KDP cover resolution, rounded to whole pixels', () => {
@@ -191,9 +191,9 @@ describe('spineSummary', () => {
     const width = spineWidth(122, 'black-cream');
     expect(text).toBe(
       [
-        `Spine width: ${formatWidth(width, 'in')} (${formatWidth(width, 'mm')}, ${spinePixels(width)} px at ${COVER.minImageDpi} DPI)`,
-        'Book: 121 pages (printed as 122), 6 × 9 in, black ink, cream paper',
-        `Spine text: allowed, ${formatWidth(width - 2 * COVER.spineTextClearance, 'in')} wide after the ${COVER.spineTextClearance} in clearance on each side`,
+        `Spine width: ${formatWidth(width, 'in')} (${formatWidth(width, 'mm')}, ${spinePixels(width)}\u00A0px at ${COVER.minImageDpi}\u00A0DPI)`,
+        'Book: 121\u00A0pages (printed as 122), 6\u00A0× 9\u00A0in, black ink, cream paper',
+        `Spine text: allowed, ${formatWidth(width - 2 * COVER.spineTextClearance, 'in')} wide after the ${COVER.spineTextClearance}\u00A0in clearance on each side`,
         'https://example.com/kdp-spine-calculator?pages=121&paper=cream&trim=6x9',
       ].join('\n'),
     );
@@ -206,9 +206,9 @@ describe('spineSummary', () => {
     const lines = spineSummary(outcome.result, value, 'https://example.com/x').split('\n');
     const width = spineWidth(40, 'black-white');
     expect(lines[0]).toBe(
-      `Spine width: ${formatWidth(width, 'mm')} (${formatWidth(width, 'in')}, ${spinePixels(width)} px at ${COVER.minImageDpi} DPI)`,
+      `Spine width: ${formatWidth(width, 'mm')} (${formatWidth(width, 'in')}, ${spinePixels(width)}\u00A0px at ${COVER.minImageDpi}\u00A0DPI)`,
     );
-    expect(lines[2]).toBe(`Spine text: not allowed below ${COVER.spineTextMinPages} pages`);
+    expect(lines[2]).toBe(`Spine text: not allowed below ${COVER.spineTextMinPages}\u00A0pages`);
   });
 });
 
@@ -222,7 +222,7 @@ describe('spineAnnouncement', () => {
   it('mentions the rounding for odd counts and reads out errors', () => {
     const odd = calculateSpine(settings({ pages: '41' }));
     expect(spineAnnouncement(odd, 'mm')).toBe(
-      `Spine width ${formatWidth(spineWidth(42, 'black-white'), 'mm')} for 42 pages. Spine text not allowed.`,
+      `Spine width ${formatWidth(spineWidth(42, 'black-white'), 'mm')} for 42\u00A0pages. Spine text not allowed.`,
     );
     const error = calculateSpine(settings({ pages: '' }));
     expect(spineAnnouncement(error, 'in')).toBe('Enter the number of pages in your book.');

@@ -1,5 +1,6 @@
 import {
   contentBox,
+  formatPages,
   getTrim,
   gutterBand,
   interiorPageSize,
@@ -8,6 +9,7 @@ import {
   PAPERBACK_TRIMS,
   pageRangeFor,
   ptToIn,
+  withUnit,
   type GutterBand,
   type MarginProfile,
   type Margins,
@@ -128,7 +130,7 @@ export type MarginOutcome = { ok: true; result: MarginResult } | { ok: false; fi
 /** Hint for the page count field, naming the limits it is checked against. */
 export function pagesHint(trim: TrimSize): string {
   const { min, max } = pageRangeFor(trim);
-  return `KDP prints ${min} to ${max} pages at this trim size, depending on the paper.`;
+  return `KDP prints ${min} to ${formatPages(max)} at this trim size, depending on the paper.`;
 }
 
 export function calculateMargins(settings: MarginSettings): MarginOutcome {
@@ -142,13 +144,13 @@ export function calculateMargins(settings: MarginSettings): MarginOutcome {
   const printedPages = pages % 2 === 0 ? pages : pages + 1;
   const enter = `Enter ${range.min} to ${range.max}.`;
   if (pages < range.min) {
-    return { ok: false, field: 'pages', message: `KDP needs at least ${range.min} pages for a paperback. ${enter}` };
+    return { ok: false, field: 'pages', message: `KDP needs at least ${formatPages(range.min)} for a paperback. ${enter}` };
   }
   if (printedPages > range.max) {
     return {
       ok: false,
       field: 'pages',
-      message: `KDP prints at most ${range.max} pages at ${trim.label}, and fewer on some papers. ${enter}`,
+      message: `KDP prints at most ${formatPages(range.max)} at ${trim.label}, and fewer on some papers. ${enter}`,
     };
   }
 
@@ -202,17 +204,17 @@ export function nextStepText(result: MarginResult, units: Units): string {
   const { next, range, trim, bleed } = result;
   if (next) {
     const recommended = marginsFor({ pageCount: next.minPages, bleed, profile: 'recommended' }).inside;
-    return `At ${next.minPages} pages KDP’s minimum gutter becomes ${gutterPair(next.gutter, recommended, units)}.`;
+    return `At ${formatPages(next.minPages)} KDP’s minimum gutter becomes ${gutterPair(next.gutter, recommended, units)}.`;
   }
   if (nextGutterBand(result.printedPages)) {
     // KDP has a wider band, but this trim can't reach it.
-    return `${trim.label} prints at most ${range.max} pages, so KDP’s minimum gutter can’t grow further.`;
+    return `${trim.label} prints at most ${formatPages(range.max)}, so KDP’s minimum gutter can’t grow further.`;
   }
   return 'This is KDP’s widest gutter band.';
 }
 
 /** "24–150 pages". */
-export const bandText = (band: GutterBand): string => `${band.minPages}–${band.maxPages} pages`;
+export const bandText = (band: GutterBand): string => withUnit(`${band.minPages}–${band.maxPages}`, 'pages');
 
 /** Plain-text summary for "Copy result". `pageUrl` is the page's absolute URL without a query. */
 export function marginSummary(result: MarginResult, settings: MarginSettings, pageUrl: string, current = ''): string {
@@ -221,7 +223,7 @@ export function marginSummary(result: MarginResult, settings: MarginSettings, pa
   const chosen = chosenMargins(result);
   const minimum = result.margins.minimum;
   const pages =
-    result.addedBlankPages > 0 ? `${result.pages} pages (printed as ${result.printedPages})` : `${result.pages} pages`;
+    result.addedBlankPages > 0 ? `${formatPages(result.pages)} (printed as ${result.printedPages})` : formatPages(result.pages);
   const { right } = result.live;
   return [
     `${result.profile === 'minimum' ? 'KDP minimum margins' : 'Recommended margins (KDP’s minimum plus an allowance)'}: gutter (inside) ${w(chosen.inside)}; outside, top and bottom ${w(chosen.outside)}`,

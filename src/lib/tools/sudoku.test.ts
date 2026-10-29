@@ -56,7 +56,7 @@ describe('puzzles per page', () => {
     expect(perPageNote({ ...spec, largePrint: true }, [1, 2, 4])).toBe(
       'Large print on Letter fits up to 4 puzzles per page; more would take the digits under our minimum size.',
     );
-    expect(perPageNote({ ...spec, pageSize: '6x9', largePrint: true }, [1])).toMatch(/^Large print on 6 × 9 in fits up to 1 puzzle per page/);
+    expect(perPageNote({ ...spec, pageSize: '6x9', largePrint: true }, [1])).toMatch(/^Large print on 6\u00A0× 9\u00A0in fits up to 1 puzzle per page/);
   });
 
   it('clamps a count the page can’t hold to the largest one below it', () => {
@@ -68,7 +68,7 @@ describe('puzzles per page', () => {
   it('flags a title too long for the heading', () => {
     expect(titleProblem(spec)).toBeNull();
     expect(titleProblem({ ...spec, pageSize: '5x8', largePrint: true, title: 'A very long title for a sudoku page' })).toBe(
-      'This title is too long for 5 × 8 in in large print. Shorten it.',
+      'This title is too long for 5\u00A0× 8\u00A0in in large print. Shorten it.',
     );
   });
 });

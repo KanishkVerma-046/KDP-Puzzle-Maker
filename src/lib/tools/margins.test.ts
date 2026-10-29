@@ -117,8 +117,8 @@ describe('calculateMargins', () => {
   it.each([
     ['', 'Enter the number of pages in your book.'],
     ['12.5', 'Enter a whole number of pages, such as 120.'],
-    ['20', 'KDP needs at least 24 pages for a paperback. Enter 24 to 828.'],
-    ['829', 'KDP prints at most 828 pages at 6 × 9 in, and fewer on some papers. Enter 24 to 828.'],
+    ['20', 'KDP needs at least 24\u00A0pages for a paperback. Enter 24 to 828.'],
+    ['829', 'KDP prints at most 828\u00A0pages at 6\u00A0× 9\u00A0in, and fewer on some papers. Enter 24 to 828.'],
   ])('rejects %j with a message naming the limits', (pages, message) => {
     expect(calculateMargins(settings({ pages }))).toEqual({ ok: false, field: 'pages', message });
   });
@@ -127,7 +127,7 @@ describe('calculateMargins', () => {
     expect(calculateMargins(settings({ trim: '8.5x11', pages: '599' })).ok).toBe(true);
     expect(calculateMargins(settings({ trim: '8.5x11', pages: '601' }))).toMatchObject({
       ok: false,
-      message: 'KDP prints at most 600 pages at 8.5 × 11 in, and fewer on some papers. Enter 24 to 600.',
+      message: 'KDP prints at most 600\u00A0pages at 8.5\u00A0× 11\u00A0in, and fewer on some papers. Enter 24 to 600.',
     });
   });
 });
@@ -135,15 +135,15 @@ describe('calculateMargins', () => {
 describe('next gutter step', () => {
   it.each([
     // The profile doesn't change the text: both values are always named.
-    [{ pages: '150', profile: 'minimum' }, 'At 151 pages KDP’s minimum gutter becomes 0.5 in (recommended: 0.625 in).'],
-    [{ pages: '150' }, 'At 151 pages KDP’s minimum gutter becomes 0.5 in (recommended: 0.625 in).'],
-    [{ pages: '151', bleed: true }, 'At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).'],
-    [{ pages: '24', units: 'mm' }, 'At 151 pages KDP’s minimum gutter becomes 12.7 mm (recommended: 15.88 mm).'],
-    [{ pages: '700', profile: 'minimum' }, 'At 701 pages KDP’s minimum gutter becomes 0.875 in (recommended: 1 in).'],
+    [{ pages: '150', profile: 'minimum' }, 'At 151\u00A0pages KDP’s minimum gutter becomes 0.5\u00A0in (recommended: 0.625\u00A0in).'],
+    [{ pages: '150' }, 'At 151\u00A0pages KDP’s minimum gutter becomes 0.5\u00A0in (recommended: 0.625\u00A0in).'],
+    [{ pages: '151', bleed: true }, 'At 301\u00A0pages KDP’s minimum gutter becomes 0.625\u00A0in (recommended: 0.75\u00A0in).'],
+    [{ pages: '24', units: 'mm' }, 'At 151\u00A0pages KDP’s minimum gutter becomes 12.7\u00A0mm (recommended: 15.88\u00A0mm).'],
+    [{ pages: '700', profile: 'minimum' }, 'At 701\u00A0pages KDP’s minimum gutter becomes 0.875\u00A0in (recommended: 1\u00A0in).'],
     [{ pages: '701' }, 'This is KDP’s widest gutter band.'],
     [
       { trim: '8.5x11', pages: '550' },
-      '8.5 × 11 in prints at most 600 pages, so KDP’s minimum gutter can’t grow further.',
+      '8.5\u00A0× 11\u00A0in prints at most 600\u00A0pages, so KDP’s minimum gutter can’t grow further.',
     ],
   ] as const)('%j → %s', (overrides, text) => {
     const value = settings(overrides);
@@ -151,9 +151,9 @@ describe('next gutter step', () => {
   });
 
   it('names the current band’s minimum and recommended gutter', () => {
-    expect(bandGutterText(result(settings()), 'in')).toBe('KDP’s minimum gutter is 0.375 in (recommended: 0.5 in).');
+    expect(bandGutterText(result(settings()), 'in')).toBe('KDP’s minimum gutter is 0.375\u00A0in (recommended: 0.5\u00A0in).');
     expect(bandGutterText(result(settings({ pages: '200', profile: 'minimum' })), 'in')).toBe(
-      'KDP’s minimum gutter is 0.5 in (recommended: 0.625 in).',
+      'KDP’s minimum gutter is 0.5\u00A0in (recommended: 0.625\u00A0in).',
     );
   });
 
@@ -166,7 +166,7 @@ describe('next gutter step', () => {
 describe('pagesHint', () => {
   it("names the trim's range", () => {
     expect(pagesHint(getTrim('8.5x11'))).toBe(
-      'KDP prints 24 to 600 pages at this trim size, depending on the paper.',
+      'KDP prints 24 to 600\u00A0pages at this trim size, depending on the paper.',
     );
   });
 });
@@ -176,12 +176,12 @@ describe('marginSummary and marginAnnouncement', () => {
     const value = settings({ pages: '151', bleed: true });
     expect(marginSummary(result(value), value, 'https://example.com/kdp-trim-sizes', '?ref=nav')).toBe(
       [
-        'Recommended margins (KDP’s minimum plus an allowance): gutter (inside) 0.625 in; outside, top and bottom 0.625 in',
-        'KDP minimum: gutter 0.5 in; outside, top and bottom 0.375 in',
-        'Live area: 4.875 × 8 in on every page. Odd (right-hand) pages have the gutter on the left, even (left-hand) pages on the right',
-        'Page size: 6.125 × 9.25 in with bleed',
-        'Gutter band: 151–300 pages. KDP’s minimum gutter is 0.5 in (recommended: 0.625 in). At 301 pages KDP’s minimum gutter becomes 0.625 in (recommended: 0.75 in).',
-        'Book: 151 pages (printed as 152), 6 × 9 in',
+        'Recommended margins (KDP’s minimum plus an allowance): gutter (inside) 0.625\u00A0in; outside, top and bottom 0.625\u00A0in',
+        'KDP minimum: gutter 0.5\u00A0in; outside, top and bottom 0.375\u00A0in',
+        'Live area: 4.875\u00A0× 8\u00A0in on every page. Odd (right-hand) pages have the gutter on the left, even (left-hand) pages on the right',
+        'Page size: 6.125\u00A0× 9.25\u00A0in with bleed',
+        'Gutter band: 151–300\u00A0pages. KDP’s minimum gutter is 0.5\u00A0in (recommended: 0.625\u00A0in). At 301\u00A0pages KDP’s minimum gutter becomes 0.625\u00A0in (recommended: 0.75\u00A0in).',
+        'Book: 151\u00A0pages (printed as 152), 6\u00A0× 9\u00A0in',
         'https://example.com/kdp-trim-sizes?ref=nav&margin-trim=6x9&margin-pages=151&margin-bleed=on',
       ].join('\n'),
     );
@@ -189,7 +189,7 @@ describe('marginSummary and marginAnnouncement', () => {
 
   it('announces the chosen margins and live area, or the error', () => {
     expect(marginAnnouncement(calculateMargins(settings()), 'in')).toBe(
-      'Recommended margins: gutter 0.5 in, outside, top and bottom 0.5 in. Live area 5 × 8 in.',
+      'Recommended margins: gutter 0.5\u00A0in, outside, top and bottom 0.5\u00A0in. Live area 5\u00A0× 8\u00A0in.',
     );
     expect(marginAnnouncement(calculateMargins(settings({ pages: '' })), 'in')).toBe(
       'Enter the number of pages in your book.',

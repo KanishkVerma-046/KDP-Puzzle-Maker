@@ -43,14 +43,14 @@ describe('normalizePageCount()', () => {
 
   it('throws below the minimum, naming the limits', () => {
     expect(() => normalizePageCount(23, sixByNine, 'black-white')).toThrow(
-      'Page count 23 is below the minimum of 24 for 6 × 9 in with black ink, white paper (KDP allows 24–828 pages).',
+      'Page count 23 is below the minimum of 24 for 6\u00A0× 9\u00A0in with black ink, white paper (KDP allows 24–828\u00A0pages).',
     );
-    expect(() => normalizePageCount(70, sixByNine, 'standard-color')).toThrow(/minimum of 72.*72–600 pages/);
+    expect(() => normalizePageCount(70, sixByNine, 'standard-color')).toThrow(/minimum of 72.*72–600\u00A0pages/);
   });
 
   it('throws above the maximum for that trim and paper, naming the limits', () => {
     expect(() => normalizePageCount(552, getTrim('8.5x11'), 'black-cream')).toThrow(
-      'Page count 552 is above the maximum of 550 for 8.5 × 11 in with black ink, cream paper (KDP allows 24–550 pages).',
+      'Page count 552 is above the maximum of 550 for 8.5\u00A0× 11\u00A0in with black ink, cream paper (KDP allows 24–550\u00A0pages).',
     );
     // 829 rounds up to 830, which is over 828.
     expect(() => normalizePageCount(829, sixByNine, 'black-white')).toThrow(/above the maximum of 828/);
@@ -58,7 +58,7 @@ describe('normalizePageCount()', () => {
 
   it('rejects a paper/ink the trim does not allow', () => {
     expect(() => normalizePageCount(100, getTrim('8.27x11.69'), 'standard-color')).toThrow(
-      '8.27 × 11.69 in is not available with standard colour ink, white paper.',
+      '8.27\u00A0× 11.69\u00A0in is not available with standard colour ink, white paper.',
     );
     const noCream: TrimSize = {
       ...sixByNine,

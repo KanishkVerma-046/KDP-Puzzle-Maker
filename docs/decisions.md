@@ -705,3 +705,29 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - Bundles (gz): /maze-generator page scripts 49.6 KB (no engine code; the shared generator
     chunk is 16.1 KB), /sudoku-generator 47.9 (was 46.8), /word-search-maker 52.8 (was 51.3):
     the shared chunk now also holds the sheet layout and maze drawing.
+- Owner decisions on the T13 maze questions (housekeeping before T14):
+  1. Mazes on multi-up sheets always sit in two columns: accepted.
+  2. Sheet mazes stay small (Start and Finish take room above and below each maze):
+     accepted for now; moving them beside the maze is in `docs/backlog.md`.
+  3. Kids' medium and hard no longer stop at the page limit: kids get their own size
+     ranges (`kidsMazeSizes`, `mazePresetFor(audience, level)` in `maze/presets.ts`),
+     measured with fitMaze at 0.4 in squares. Easy 6–9 × 8–11, medium 10–12 × 13–15, hard
+     13–15 × 17–19 (middles 8 × 10, 11 × 14, 14 × 18): every range fits whole on Letter, A4
+     and 8.5 × 11 (hard's Farthest finish tops out at 16 × 19, 15 × 21, 16 × 20), and each
+     level is at least 3 columns and 4 rows bigger than the one before. Smaller trims
+     clamp, with the limit note as before. Adults' presets are unchanged. Changing the
+     audience now sets that audience's size for the level (clamped to what fits); the
+     paths and Finish stay. The default maze is now kids' easy 8 × 10 (was 12 × 15).
+  4. No large-print switch on the maze page: accepted (the PDF supports it).
+  5. Values with units use a no-break space between number and unit, everywhere:
+     `withUnit`, `formatPages`, `formatDimensions` and `formatLength` in `@lib/kdp/units`
+     (tested for U+00A0). A size ("6 × 9 in") also has one before the ×, so it can break
+     only after it; a unitless grid size ("15 × 15") is left alone. Trim labels, tool
+     messages, summaries, PDF fit messages and guide tables use the helpers; guide prose
+     goes through `nbspUnits`: the `unitSpaces` Sätteri hast plugin (MDX body, joining a
+     unit to the `{expression}` before it, skipping code) and the content schema's text
+     transform (frontmatter, FAQ answers). Counts such as "squares" and "puzzles" are not
+     units and keep ordinary spaces; so do the test harness's own messages.
+- Skills: load only those relevant to the task. UI work that extends an existing pattern
+  needs `frontend-design` with DESIGN.md; the other UI skills are for new layouts or
+  visual changes (rule in CLAUDE.md).

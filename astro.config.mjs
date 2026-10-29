@@ -11,6 +11,7 @@ import { site } from './src/config/site.ts';
 import { countGuides, sitemapFilter } from './src/config/sitemap.ts';
 import { headingAnchor } from './src/lib/markdown/heading-anchor.ts';
 import { tableScroll } from './src/lib/markdown/table-scroll.ts';
+import { unitSpaces } from './src/lib/markdown/unit-spaces.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,9 +23,9 @@ export default defineConfig({
   build: { format: 'file' },
   // Markdown and MDX go through Sätteri (Astro's default processor). headingAnchor gives
   // headings ending in {#id} a fixed id; tableScroll wraps tables in Prose's focusable
-  // scrolling region.
+  // scrolling region; unitSpaces puts no-break spaces between values and units.
   markdown: {
-    processor: satteri({ hastPlugins: [headingAnchor, tableScroll] }),
+    processor: satteri({ hastPlugins: [headingAnchor, tableScroll, unitSpaces] }),
   },
   integrations: [
     // The style guide is noindex and stays out of the sitemap; so does /guides while it

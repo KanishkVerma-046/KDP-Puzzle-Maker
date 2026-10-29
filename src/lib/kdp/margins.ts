@@ -1,7 +1,7 @@
 import type { GutterBand, TrimSize } from './data';
 import { EDGE_MARGINS, GUTTER_BANDS, INTERIOR } from './data';
 import { assertWholePageCount } from './trims';
-import { inToPt } from './units';
+import { formatPages, inToPt, withUnit } from './units';
 
 /** Margins in inches, measured from the edge of the PDF page (bleed included). */
 export interface Margins {
@@ -31,7 +31,7 @@ export function gutterBand(pageCount: number): GutterBand {
   const band = bands.find((b) => pageCount >= b.minPages && pageCount <= b.maxPages);
   if (!band) {
     throw new Error(
-      `No KDP gutter for ${pageCount} pages: KDP gutters cover ${bands[0].minPages}–${bands.at(-1)!.maxPages} pages.`,
+      `No KDP gutter for ${formatPages(pageCount)}: KDP gutters cover ${withUnit(`${bands[0].minPages}–${bands.at(-1)!.maxPages}`, 'pages')}.`,
     );
   }
   return band;

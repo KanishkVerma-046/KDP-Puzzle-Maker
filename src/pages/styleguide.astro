@@ -6,7 +6,7 @@ import ProgressDemo from '@components/styleguide/ProgressDemo';
 import Specimen from '@components/styleguide/Specimen.astro';
 import { Badge, Button, Callout, Card, CopyButton, IconButton, ProgressBar } from '@components/ui';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { COVER, formatLength, getInkPaper, getTrim, PAPERBACK_TRIMS, spineTextAllowed, spineWidth } from '@lib/kdp';
+import { COVER, formatDimensions, formatLength, formatPages, getInkPaper, getTrim, PAPERBACK_TRIMS, spineTextAllowed, spineWidth } from '@lib/kdp';
 
 /*
  * Every UI component in each variant and state. Not linked from the site, noindex and
@@ -187,14 +187,14 @@ const faq = [
           ("Warning:"). Callouts that appear after an action use role status or alert.
         </p>
         <div class="flex max-w-reading flex-col gap-3">
-          <Callout tone="info" title={`Spine text needs ${minSpineTextPages} pages`}>
-            Below that, KDP doesn’t allow text on the spine. This book has 64 pages.
+          <Callout tone="info" title={`Spine text needs ${formatPages(minSpineTextPages)}`}>
+            Below that, KDP doesn’t allow text on the spine. This book has {formatPages(64)}.
           </Callout>
           <Callout tone="success" title="Your PDF is ready">
-            120 puzzles and their solutions on 248 pages, 6 × 9 in, cream paper.
+            120 puzzles and their solutions on {formatPages(248)}, {formatDimensions(6, 9, 'in')}, cream paper.
           </Callout>
           <Callout tone="warning" title="Small cells for young solvers">
-            At this size each maze cell prints at 0.18 in. Kids' mazes read best at 0.4 in or more.
+            At this size each maze cell prints at {formatLength(0.18)}. Kids' mazes read best at {formatLength(0.4)} or more.
           </Callout>
           <Callout tone="error" title="The PDF couldn’t be made">
             Your browser ran out of memory at puzzle 212. Try fewer puzzles per book.
@@ -202,7 +202,7 @@ const faq = [
           <Callout tone="info" title="A title on its own is fine too" />
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <Badge>6 × 9 in</Badge>
+          <Badge>{formatDimensions(6, 9, 'in')}</Badge>
           <Badge tone="info" icon="info">Beta</Badge>
           <Badge tone="success" icon="check">Verified</Badge>
           <Badge tone="warning" icon="warning">Unverified</Badge>

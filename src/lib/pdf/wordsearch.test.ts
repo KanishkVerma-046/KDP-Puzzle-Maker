@@ -272,7 +272,7 @@ describe('drawWordSearch', () => {
     const result = sampleWordSearch({ seed: 9, size: 12, difficulty: 'easy', count: 12 });
     const narrow = { ...box6x9, width: 40 };
     const { page, outcome } = await draw(result, { largePrint: true }, narrow);
-    expect(outcome).toEqual({ ok: false, code: 'doesnt-fit', error: expect.stringMatching(/16 pt/), largest: null });
+    expect(outcome).toEqual({ ok: false, code: 'doesnt-fit', error: expect.stringMatching(/16\u00A0pt/), largest: null });
     expect(page.elements).toEqual([]);
   });
 
@@ -282,7 +282,7 @@ describe('drawWordSearch', () => {
     expect(outcome).toEqual({
       ok: false,
       code: 'doesnt-fit',
-      error: expect.stringMatching(/25 × 25.*large print.*16 pt.*\d+ × \d+ or smaller/),
+      error: expect.stringMatching(/25 × 25.*large print.*16\u00A0pt.*\d+ × \d+ or smaller/),
       largest: { rows: expect.any(Number), cols: expect.any(Number) },
     });
     expect(page.elements).toEqual([]);

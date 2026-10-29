@@ -12,7 +12,8 @@ import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { Textarea } from '@components/ui/Textarea';
 import { TextInput } from '@components/ui/TextInput';
-import { creditDefault } from '@lib/pdf/fit';
+import { withUnit } from '@lib/kdp';
+import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty } from '@lib/puzzles';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { gridLimitNote, parseSeed, WORD_SEARCH_LIMITS } from '@lib/tools/wordsearch';
@@ -214,7 +215,7 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
       <Switch
         id="wordsearch-large-print"
         label="Large print"
-        hint="Our large-print standard: every letter and word at 16 pt or larger, in Atkinson Hyperlegible."
+        hint={`Our large-print standard: every letter and word at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible.`}
         checked={s.largePrint}
         onChange={(event) => update({ largePrint: event.currentTarget.checked })}
       />

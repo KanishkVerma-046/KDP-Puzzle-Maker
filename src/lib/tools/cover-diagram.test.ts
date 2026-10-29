@@ -63,7 +63,7 @@ describe('coverDiagram', () => {
   it('adds the back and front panel widths on the full diagram', () => {
     const layout = layoutFor('8x10', 200, 'black-cream');
     const labels = coverDiagram(layout, 'in', 'full').dimensions.map((dim) => dim.label.text);
-    expect(labels).toEqual(['8 in', '8 in', formatWidth(layout.width, 'in'), formatWidth(layout.height, 'in')]);
+    expect(labels).toEqual(['8\u00A0in', '8\u00A0in', formatWidth(layout.width, 'in'), formatWidth(layout.height, 'in')]);
   });
 });
 
@@ -71,14 +71,14 @@ describe('coverDiagramDescription', () => {
   it('states every number the diagram shows', () => {
     const layout = layoutFor('6x9', 120);
     expect(coverDiagramDescription(layout, 'in')).toBe(
-      'Full cover 12.5202 × 9.25 in, with 0.125 in of bleed on every outside edge. Left to right: ' +
-        'back cover 6 in, spine 0.2702 in, front cover 6 in, each 9 in tall. Dashed safe zones sit ' +
-        '0.125 in inside the trim and fold lines; the spine text area is 0.1452 in wide. The barcode ' +
-        'box, 2 × 1.2 in, sits in the lower right of the back cover.',
+      'Full cover 12.5202\u00A0× 9.25\u00A0in, with 0.125\u00A0in of bleed on every outside edge. Left to right: ' +
+        'back cover 6\u00A0in, spine 0.2702\u00A0in, front cover 6\u00A0in, each 9\u00A0in tall. Dashed safe zones sit ' +
+        '0.125\u00A0in inside the trim and fold lines; the spine text area is 0.1452\u00A0in wide. The barcode ' +
+        'box, 2\u00A0× 1.2\u00A0in, sits in the lower right of the back cover.',
     );
   });
 
   it('says when the spine is too thin for text', () => {
-    expect(coverDiagramDescription(layoutFor('6x9', 40), 'in')).toContain('no spine text below 79 pages');
+    expect(coverDiagramDescription(layoutFor('6x9', 40), 'in')).toContain('no spine text below 79\u00A0pages');
   });
 });

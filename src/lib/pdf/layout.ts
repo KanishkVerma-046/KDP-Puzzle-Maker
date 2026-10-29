@@ -1,3 +1,4 @@
+import { withUnit } from '@lib/kdp';
 import { fontMetrics, type PdfFontId } from './fonts';
 import type { Box } from './page';
 import { fitTextInBox, measureText } from './text';
@@ -83,7 +84,7 @@ export function layoutHeading(
   if (!text) return { ok: true, heading: null, top };
   const font = fontMetrics(style.font);
   const fit = fitTextInBox(font, text, { width: box.width, size: style.size, minSize: style.minSize });
-  if (!fit.ok) return doesntFit(`The heading “${text}” is too long for this page, even at ${style.minSize} pt.`);
+  if (!fit.ok) return doesntFit(`The heading “${text}” is too long for this page, even at ${withUnit(style.minSize, 'pt')}.`);
   const baseline = top - font.ascent * fit.size;
   return {
     ok: true,

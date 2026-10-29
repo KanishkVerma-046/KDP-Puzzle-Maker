@@ -20,8 +20,8 @@ only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read
   work in `src/lib/puzzles`, `workers` or `pdf`; output changes: `CHANGELOG.md`.
 - `docs/book.md` before T14–T16: `planBook()` is the single source of book page counts; T14's
   PDF must match it, with a test proving pages and positions equal.
-- `docs/decisions.md` (append new ones). Before T12–T16 read its "T7 follow-ups", T10b and
-  T11 entries (trims per tool, TTFs, guards, thumbnails, the generator pattern).
+- `docs/decisions.md` (append new ones); `docs/backlog.md` (after launch). Before T12–T16 read
+  decisions' "T7 follow-ups", T10b and T11 entries (trims, TTFs, guards, thumbnails, generators).
 
 ## Constraints (non-negotiable)
 
@@ -79,9 +79,10 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Skills and MCP usage
 
-- `tailwind-4-docs` (re-sync if > 1 week old). UI task start: `frontend-design`, `impeccable`,
-  `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max` (no PRODUCT.md: they read CLAUDE.md,
-  DESIGN.md, product plan); UI done: `web-design-guidelines` on changed files, fix findings.
+- `tailwind-4-docs` (re-sync if > 1 week old). Load only the skills relevant to the task. For
+  UI tasks that extend an existing pattern, `frontend-design` (with DESIGN.md) is enough; load
+  the others (`impeccable`, `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`) for new
+  layouts or visual changes. UI done: `web-design-guidelines` on changed files, fix findings.
 - Engines/libraries: `superpowers:test-driven-development`; bugs `systematic-debugging`; done:
   `verification-before-completion`; reviews `code-review`, `simplify`; PDFs via PyMuPDF.
 - Browser checks: `claude-in-chrome`, or puppeteer-core + axe-core + lighthouse in the
@@ -103,8 +104,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
-- Units for print layout: inches in the KDP module (`contentBox()` also returns points);
-  convert to PDF points (×72) only in `src/lib/pdf`, using the `@lib/kdp` unit helpers.
+- Units: inches in the KDP module (`contentBox()` also returns points); PDF points (×72) only in
+  `src/lib/pdf`, via `@lib/kdp` helpers. Shown values take a no-break space: `withUnit`,
+  `formatPages`, `formatDimensions`, `formatLength`; prose, frontmatter: `nbspUnits` (`unitSpaces`).
 - PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`,
   text ≥ 7 pt, DeviceGray). Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`,
   `fitAnswerThumbnail`; no fonts needed) is the layout it draws. Tests: `__tests__/harness.ts`.
@@ -133,7 +135,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   hard sudoku printable): presets of a maker, each with unique guide content (plan §3, §7);
   the keyword map's large-print keywords belong here.
 
-## Visual design
+## Visual design and UI components
 
 `DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA
 pills, 6px controls, buttons 32/40/48px + 44px touch areas, status never by colour alone, no
@@ -141,9 +143,6 @@ eyebrows, no third-party logos (factual name mentions are fine). Tokens in `glob
 `@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
 theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previews. Utilities:
 `page-gutter`, `touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
-
-## UI components
-
 - `/styleguide` shows every component in every state (noindex). Tools are Preact islands with
   `@preact/signals`; tool UI lives once in `src/components/ui`; page-level pieces stay `.astro`.
   ids are explicit props (no `useId`); a Field and its control share one `.tsx` tree.

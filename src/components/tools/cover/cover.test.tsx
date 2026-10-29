@@ -26,8 +26,8 @@ describe('cover calculator islands', () => {
     expect(select('Trim size').value).toBe('8.5x11');
     expect(pagesInput().value).toBe('100');
     expect(select('Ink and paper').value).toBe('black-cream');
-    expect(document.body.textContent).toContain('17.5 × 11.25 in');
-    expect(document.body.textContent).toContain('5250 × 3375 px');
+    expect(document.body.textContent).toContain('17.5\u00A0× 11.25\u00A0in');
+    expect(document.body.textContent).toContain('5250\u00A0× 3375\u00A0px');
   });
 
   it('draws both diagram variants from the same layout', () => {
@@ -43,13 +43,13 @@ describe('cover calculator islands', () => {
     expect(descriptions()[0]).toBe(coverDiagramDescription(layout('6x9', 120, 'black-cream'), 'in'));
     fireEvent.change(select('Ink and paper'), { target: { value: 'black-white' } });
     expect(descriptions()[0]).toBe(coverDiagramDescription(layout('6x9', 120, 'black-white'), 'in'));
-    expect(document.body.textContent).toContain('12.5202 × 9.25 in');
+    expect(document.body.textContent).toContain('12.5202\u00A0× 9.25\u00A0in');
     expect(window.location.search).toBe('?trim=6x9&pages=120&paper=white');
   });
 
   it('shows a range error once typing pauses, keeping the last result until then', () => {
     fireEvent.input(pagesInput(), { target: { value: '2000' } });
-    expect(document.body.textContent).toContain('12.5202 × 9.25 in');
+    expect(document.body.textContent).toContain('12.5202\u00A0× 9.25\u00A0in');
     act(() => void vi.advanceTimersByTime(1000));
     expect(pagesInput().getAttribute('aria-invalid')).toBe('true');
     expect(document.body.textContent).toContain('No cover size yet');

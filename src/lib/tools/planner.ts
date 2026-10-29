@@ -7,7 +7,7 @@ import {
   type PlanBlock,
   type PuzzlesPerPage,
 } from '@lib/book/plan';
-import { getTrim, inkPaperPhrase, PAPERBACK_TRIMS, type InkPaperId } from '@lib/kdp';
+import { formatPages, getTrim, inkPaperPhrase, PAPERBACK_TRIMS, type InkPaperId } from '@lib/kdp';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { kdpCalculators } from '@config/nav';
 import { bookSearch, formatWidth, paperFromParam, paperParam, type Units } from './book';
@@ -303,7 +303,7 @@ export const PLANNER_ANCHOR = 'page-count-planner';
 export function plannerSummary(plan: BookPlan, settings: PlannerSettings, pageUrl: string, current = ''): string {
   const trim = getTrim(settings.trim);
   return [
-    `Page plan: ${plan.totalPages} pages, ${trim.label}, ${inkPaperPhrase(settings.paper)}`,
+    `Page plan: ${formatPages(plan.totalPages)}, ${trim.label}, ${inkPaperPhrase(settings.paper)}`,
     ...plan.blocks.map((block) => {
       const { pages, label } = blockText(block, settings.sections);
       return `${pages}: ${label}`;
@@ -320,9 +320,9 @@ export function plannerAnnouncement(outcome: PlannerOutcome, settings: PlannerSe
   if (!outcome.ok) return outcome.message;
   const { plan } = outcome;
   const issue = plan.issues[0];
-  if (issue) return `${plan.totalPages} pages. ${issue.message}`;
+  if (issue) return `${formatPages(plan.totalPages)}. ${issue.message}`;
   const blanks = plan.blankPages === 0 ? 'none of them blank' : `${plan.blankPages} of them blank`;
-  return `${plan.totalPages} pages, ${blanks}. Spine width ${formatWidth(plan.spineWidth!, settings.units)}.`;
+  return `${formatPages(plan.totalPages)}, ${blanks}. Spine width ${formatWidth(plan.spineWidth!, settings.units)}.`;
 }
 
 const [spineCalculator, coverCalculator] = kdpCalculators;

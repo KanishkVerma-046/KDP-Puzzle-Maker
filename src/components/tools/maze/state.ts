@@ -10,6 +10,7 @@ import type { MazeAudience, MazeDifficulty, MazeResult } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { pageSizeOptions } from '@lib/tools/generator';
 import {
+  applyAudience,
   applyLevel,
   clampPerPage,
   clampSize,
@@ -140,7 +141,11 @@ export function setLevel(difficulty: MazeDifficulty) {
   settings.value = applyLevel(settings.value, difficulty);
 }
 
-export const setAudience = (audience: MazeAudience) => update({ audience });
+/** A new audience sets its size for the level (kids' ranges suit 0.4 in squares). */
+export function setAudience(audience: MazeAudience) {
+  touched = true;
+  settings.value = applyAudience(settings.value, audience);
+}
 export const setPerPage = (perPage: SheetCount) => update({ perPage });
 export const newMazes = () => update({ seed: randomSeed() });
 /** Stops a slow run; the preview keeps the last mazes made. */

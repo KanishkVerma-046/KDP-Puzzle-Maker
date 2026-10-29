@@ -5,6 +5,8 @@
  * Human-readable copy: docs/kdp-rules.md.
  */
 
+import { formatDimensions } from './units';
+
 export const VERIFIED_ON = '2026-10-26';
 
 export const SOURCES = {
@@ -114,7 +116,7 @@ function trim(width: number, height: number, large: boolean, max: LimitRow): Tri
   const [white, cream, groundwood, standardColor, premiumColor] = max;
   return {
     id: `${width}x${height}`,
-    label: `${width} × ${height} in`,
+    label: formatDimensions(width, height, 'in'),
     binding: 'paperback',
     width,
     height,

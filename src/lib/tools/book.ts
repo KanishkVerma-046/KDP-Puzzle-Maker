@@ -1,5 +1,6 @@
 import {
   formatLength,
+  formatPages,
   getTrim,
   inkPaperPhrase,
   pageLimitsFor,
@@ -111,10 +112,10 @@ export function checkBook(settings: BookSettings): BookCheck {
   const printedPages = pages % 2 === 0 ? pages : pages + 1;
   const range = `It allows ${limits.min} to ${limits.max}.`;
   if (pages < limits.min) {
-    return { ok: false, field: 'pages', message: `KDP needs at least ${limits.min} pages for ${trim.label} on ${paper}. ${range}` };
+    return { ok: false, field: 'pages', message: `KDP needs at least ${formatPages(limits.min)} for ${trim.label} on ${paper}. ${range}` };
   }
   if (printedPages > limits.max) {
-    return { ok: false, field: 'pages', message: `KDP allows at most ${limits.max} pages for ${trim.label} on ${paper}. ${range}` };
+    return { ok: false, field: 'pages', message: `KDP allows at most ${formatPages(limits.max)} for ${trim.label} on ${paper}. ${range}` };
   }
   return { ok: true, pages, printedPages, addedBlankPages: printedPages - pages, limits };
 }

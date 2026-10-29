@@ -1,0 +1,98 @@
+import type { SudokuDifficulty } from '@lib/puzzles';
+import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
+import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
+import { sudokuLevels, wordPool, type WordLists } from './sections';
+import type { SectionSpec } from './spec';
+
+/*
+ * The generation plan: one worker item per puzzle, labelled by its place in the book
+ * ("s2-p17": section 2, puzzle 17, both from 1), so each puzzle's seed is
+ * deriveSeed(bookSeed, label) and depends on nothing else in the book. Items come in
+ * section order, then generation order. A section's puzzles go into its slots in that
+ * order, except an 'easiest-first' sudoku section, which `bookOrder` sorts by the
+ * results' ratings. Rules in docs/book.md.
+ */
+
+export interface BookJobSection {
+  section: number;
+  type: PuzzleKind;
+  /** Index of the section's first item. */
+  first: number;
+  count: number;
+  order: 'as-generated' | 'easiest-first';
+}
+
+export interface BookJobPlan {
+  /** False when an issue stops the puzzles being made (a word list too short or missing). */
+  ok: boolean;
+  bookSeed: number;
+  /** The worker job's items. */
+  items: JobItem[];
+  sections: BookJobSection[];
+  issues: BookIssue[];
+}
+
+/** The item label of puzzle `index` (from 0) of `section` (from 0): 's2-p17'. */
+export const jobLabel = (section: number, index: number): string => `s${section + 1}-p${index + 1}`;
+
+function sectionItems(section: SectionSpec, s: number, lists: WordLists): JobItem[] {
+  const label = (i: number) => jobLabel(s, i);
+  switch (section.type) {
+    case 'wordsearch': {
+      const { directions, filler } = wordSearchPresets[section.difficulty];
+      return Array.from({ length: section.count }, (_, i) => ({
+        kind: 'wordsearch',
+        label: label(i),
+        // The pool and how many to take: the engine chooses with the puzzle's own seed.
+        options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler },
+      }));
+    }
+    case 'sudoku':
+      return sudokuLevels(section).map((difficulty, i) => ({ kind: 'sudoku', label: label(i), options: { difficulty } }));
+    case 'maze': {
+      const { size, algorithm, endpoints } = section;
+      return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints } }));
+    }
+  }
+}
+
+/**
+ * The worker job for a laid-out book (`layout.spec` is the validated spec), with the
+ * word-list issues that would make items fail. Run it only when `ok`.
+ */
+export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookJobPlan {
+  const { spec } = layout;
+  const items: JobItem[] = [];
+  const sections = spec.sections.map((section, s): BookJobSection => {
+    const first = items.length;
+    items.push(...sectionItems(section, s, wordLists));
+    const order = section.type === 'sudoku' ? section.order : 'as-generated';
+    return { section: s, type: section.type, first, count: section.count, order };
+  });
+  const issues = wordSourceIssues(spec, wordLists);
+  return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };
+}
+
+const rank = (level: SudokuDifficulty) => SUDOKU_LEVELS.indexOf(level);
+
+/**
+ * Which item fills each puzzle position, per section: `order[section][index]` is an index
+ * into the job's items (and `results`, in item order). As generated, position i takes the
+ * section's item i. Easiest first sorts by level (the rating's band), then the rating's
+ * score, then generation order; the slot labels stay with the positions, so the easiest
+ * sudoku is "Puzzle 1" (or the section's first number) and its solution is labelled the same.
+ */
+export function bookOrder(plan: BookJobPlan, results: readonly PuzzleItem[]): number[][] {
+  return plan.sections.map(({ first, count, order }) => {
+    const indices = Array.from({ length: count }, (_, i) => first + i);
+    if (order !== 'easiest-first') return indices;
+    const rating = (i: number) => {
+      const item = results[i]!;
+      if (item.kind !== 'sudoku') throw new Error(`Item ${i + 1} is a ${item.kind}, not a sudoku.`);
+      return item.result.rating;
+    };
+    return indices.sort((a, b) => rank(rating(a).difficulty) - rank(rating(b).difficulty) || rating(a).score - rating(b).score || a - b);
+  });
+}

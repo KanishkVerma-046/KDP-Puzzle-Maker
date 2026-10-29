@@ -31,6 +31,22 @@ export const DEFAULT_MAX_ATTEMPTS = 50_000;
  */
 export const WORD_SEARCH_OUTPUT_VERSION = 1;
 
+/**
+ * The words to place: all of them, or `wordCount` of the pool chosen by a fork of the
+ * seed (the main sequence is untouched), in pool order. The whole pool is normalized
+ * first, so a bad or duplicate word fails however the choice falls.
+ */
+function chooseWords({ words, wordCount, seed }: WordSearchOptions): readonly string[] {
+  if (wordCount === undefined) return words;
+  if (!Number.isInteger(wordCount) || wordCount < 1) {
+    throw new Error(`wordCount must be a whole number from 1, got ${wordCount}.`);
+  }
+  if (wordCount > words.length) throw new Error(`The word list has ${words.length} words; this puzzle needs ${wordCount}.`);
+  normalizeWords(words);
+  const chosen = createRng(seed).fork('words').shuffle(words.map((_, i) => i)).slice(0, wordCount);
+  return chosen.sort((a, b) => a - b).map((i) => words[i]!);
+}
+
 /** Placement rounds: the first, then retries, each from its own fork of the seed. */
 const PLACEMENT_ROUNDS = 3;
 /** Scan-and-refill passes per round before giving up on the filler. */
@@ -53,7 +69,7 @@ const FILLERS: readonly FillerMode[] = ['frequency', 'wordLetters'];
  * the words cannot fit, or when the filler cannot be cleaned.
  */
 export function generateWordSearch(options: WordSearchOptions): WordSearchResult {
-  const { words, warnings } = normalizeWords(options.words);
+  const { words, warnings } = normalizeWords(chooseWords(options));
   const builtIn = resolveVersion('Blocklist', BLOCKLISTS, options.blocklistVersion);
   const frequency = resolveVersion(
     'Letter frequency',

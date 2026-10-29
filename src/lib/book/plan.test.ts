@@ -181,6 +181,19 @@ describe('planBook: solutions per page', () => {
   });
 });
 
+describe('planBook: without solutions', () => {
+  it('leaves out the solutions and their right-hand blank', () => {
+    const plan = planBook(input({ sections: MIXED, solutions: false }));
+    expect(ofKind(plan, 'solutions')).toEqual([]);
+    expect(plan.blocks.filter((b) => b.kind === 'blank' && b.reason === 'start-on-right' && b.before === 'solutions')).toEqual([]);
+    expect(layout(plan).at(-1)).toMatch(/^(puzzles:maze|blank) /);
+  });
+
+  it('includes them by default', () => {
+    expect(ofKind(planBook(input()), 'solutions')).toHaveLength(1);
+  });
+});
+
 describe('planBook: KDP page limits', () => {
   it('rounds an odd total up to even with a blank page at the end', () => {
     const plan = planBook(input({ startOnRight: false, frontMatter: NO_FRONT }));

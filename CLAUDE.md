@@ -16,10 +16,9 @@ only; puzzles free for any use. Full plan: `docs/product-plan.md` (don't re-read
 
 ## Reference docs
 
-- `docs/kdp-rules.md` before T14, T15. `docs/engines.md` (engines, workers, PDF writer) before
+- `docs/kdp-rules.md` before T15. `docs/engines.md` (engines, workers, PDF writer) before
   work in `src/lib/puzzles`, `workers` or `pdf`; output changes: `CHANGELOG.md`.
-- `docs/book.md` before T14–T16: `planBook()` is the single source of book page counts; T14's
-  PDF must match it, with a test proving pages and positions equal.
+- `docs/book.md` before T15–T16 (BookSpec, layout order, labels, jobs, sudoku mix rule).
 - `docs/decisions.md` (append new ones); `docs/backlog.md` (after launch). Before T12–T16 read
   decisions' "T7 follow-ups", T10b and T11 entries (trims, TTFs, guards, thumbnails, generators).
 
@@ -58,7 +57,7 @@ check, test, build, check:links. Deploy: `npm run deploy` (Pages `kdp-puzzle-mak
 src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           planBook: page plan and counts of a puzzle book (docs/book.md)
+src/lib/book/           BookSpec (spec.ts), planBook, layoutBook, planJobs (docs/book.md)
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
@@ -99,6 +98,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   never call engines from pages or components (build-time samples: `runJobNow`); page code
   imports engine values from leaf modules, never barrels (`engine-imports.test.ts`). Items:
   `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`, not `@lib/pdf`.
+- Book builder: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues
+  with paths) is its URL, state and presets. `layoutBook` (pages, slots, labels, issues; never
+  throws) follows `planBook`'s pages; T15 draws slots with `fitPuzzleSlot`/`fitSolutionSlot`.
 - Output versioning (`outputVersion`, `_V1` data, `CHANGELOG.md`): see `docs/engines.md`.
   Values freeze at the first public launch; before that, golden tests may be updated.
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
@@ -125,15 +127,14 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 - [x] T1–T8b foundation, engines, worker, KDP rules, shell, UI kit · T9–T9d calculators, guides
   · T10–T10b PDF writer (guards, harness, renderers, thumbnails, printables) · T11–T13 makers
-- [ ] **T14 ← current** T14–T16 Book builder: layout and pagination engine + tests (T14);
-  front matter, solutions section, PDF export (T15); UI (T16). Offer only what fit checks
-  allow; guard errors → `toolError` (seed logged); credit is a visible toggle. T16: removing
-  a section with typed content (a custom word list) needs undo ("Section removed. Undo");
-  offer only the solutions-per-page values `fitAnswerThumbnail` accepts (trim, grid, pages).
+  · T14 book builder engine (spec, layout, generation plan)
+- [ ] **T15 ← current** Book builder: front matter, solutions section, PDF export (a test: the
+  PDF's pages and positions equal the layout's) (T15); UI (T16). Offer only what fit checks
+  allow (layout issues); guard errors → `toolError` (seed logged); credit a visible toggle;
+  undo for removing a section with typed content (a custom word list).
 - [ ] T17 Legal pages, About, Contact, consent banner integration point
 - [ ] T18 Themed and preset printables (e.g. /large-print-word-search, holiday word searches,
-  hard sudoku printable): presets of a maker, each with unique guide content (plan §3, §7);
-  the keyword map's large-print keywords belong here.
+  hard sudoku printable): maker presets with unique guide content (plan §3, §7; large print).
 
 ## Visual design and UI components
 

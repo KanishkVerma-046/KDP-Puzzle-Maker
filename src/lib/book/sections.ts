@@ -1,0 +1,124 @@
+import type { SudokuDifficulty } from '@lib/puzzles';
+import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
+import type { SudokuSectionSpec, WordSearchSectionSpec } from './spec';
+
+/*
+ * What a section's settings mean puzzle by puzzle, shared by the layout (headings and fit
+ * checks) and the generation plan (job items): which theme list a word search draws on,
+ * and which level each sudoku of a mix gets. Rules in docs/book.md.
+ */
+
+/** A word list as the book needs it: its name (the puzzle's title) and words. */
+export interface BookWordList {
+  title: string;
+  words: readonly string[];
+}
+
+export type WordLists = Readonly<Record<string, BookWordList>>;
+
+/** The theme list id of word search `index` (0-based): the section's themes in rotation; null for a custom list. */
+export function themeOf(section: WordSearchSectionSpec, index: number): string | null {
+  const { words } = section;
+  return words.source === 'themes' ? words.themes[index % words.themes.length]! : null;
+}
+
+/** The words puzzle `index` draws from: its theme list's, or the custom list; null when the list isn't loaded. */
+export function wordPool(section: WordSearchSectionSpec, index: number, lists: WordLists): readonly string[] | null {
+  const theme = themeOf(section, index);
+  if (theme === null) return section.words.source === 'custom' ? section.words.list : null;
+  return lists[theme]?.words ?? null;
+}
+
+/**
+ * Each level's share of a sudoku section, as puzzle counts adding up to `count`: the
+ * percentage of `count`, rounded down, then the leftover puzzles one each to the levels
+ * with the largest remainders (ties: the easier level).
+ */
+export function levelCounts(difficulty: SudokuSectionSpec['difficulty'], count: number): Partial<Record<SudokuDifficulty, number>> {
+  if (typeof difficulty === 'string') return { [difficulty]: count };
+  const levels = SUDOKU_LEVELS.filter((l) => (difficulty[l] ?? 0) > 0);
+  const exact = levels.map((l) => ((difficulty[l] ?? 0) * count) / 100);
+  const counts = exact.map(Math.floor);
+  let left = count - counts.reduce((a, b) => a + b, 0);
+  const byRemainder = levels.map((_, i) => i).sort((a, b) => exact[b]! - counts[b]! - (exact[a]! - counts[a]!) || a - b);
+  for (const i of byRemainder) {
+    if (left === 0) break;
+    counts[i]!++;
+    left--;
+  }
+  return Object.fromEntries(levels.map((l, i) => [l, counts[i]!]));
+}
+
+/**
+ * The level of each sudoku in a section, in generation order: the mix spread evenly
+ * through the section. Puzzle i takes the level furthest behind its share at that point
+ * (target × (i + 1) / count, less what it already has); ties go to the easier level. So
+ * 25% each gives easy, medium, hard, expert, easy, … and 60/40 gives easy, medium, easy, …
+ */
+export function sudokuLevels(section: Pick<SudokuSectionSpec, 'difficulty' | 'count'>): SudokuDifficulty[] {
+  const { difficulty, count } = section;
+  if (typeof difficulty === 'string') return Array.from({ length: count }, () => difficulty);
+  const targets = levelCounts(difficulty, count);
+  const levels = SUDOKU_LEVELS.filter((l) => (targets[l] ?? 0) > 0);
+  const given = new Map(levels.map((l) => [l, 0]));
+  const order: SudokuDifficulty[] = [];
+  for (let i = 0; i < count; i++) {
+    let best: SudokuDifficulty | null = null;
+    let lag = -Infinity;
+    for (const level of levels) {
+      const target = targets[level]!;
+      if (given.get(level)! >= target) continue;
+      const behind = (target * (i + 1)) / count - given.get(level)!;
+      if (behind > lag + 1e-12) {
+        best = level;
+        lag = behind;
+      }
+    }
+    order.push(best!);
+    given.set(best!, given.get(best!)! + 1);
+  }
+  return order;
+}
+
+/** The levels a sudoku section uses, easiest first. */
+export function sectionLevels({ difficulty }: Pick<SudokuSectionSpec, 'difficulty'>): SudokuDifficulty[] {
+  return typeof difficulty === 'string' ? [difficulty] : SUDOKU_LEVELS.filter((l) => (difficulty[l] ?? 0) > 0);
+}
+
+export type WordSourceProblem =
+  | { code: 'word-list-missing'; theme: string }
+  | { code: 'word-list-too-short'; theme: string | null; words: number }
+  | { code: 'word-list-invalid'; message: string }
+  | { code: 'word-too-long'; word: string; letters: number };
+
+/**
+ * What stops a word search section's lists making its puzzles: a theme list that isn't
+ * loaded or known, a list shorter than the words per puzzle, a custom list the engine
+ * refuses (bad characters, duplicates), or a word longer than the (square) grid. Each
+ * list is checked once.
+ */
+export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLists): WordSourceProblem[] {
+  const problems: WordSourceProblem[] = [];
+  const pools: { theme: string | null; words: readonly string[] }[] = [];
+  if (section.words.source === 'custom') {
+    try {
+      normalizeWords(section.words.list);
+      pools.push({ theme: null, words: section.words.list });
+    } catch (error) {
+      problems.push({ code: 'word-list-invalid', message: (error as Error).message });
+    }
+  } else {
+    for (const theme of new Set(section.words.themes)) {
+      const list = lists[theme];
+      if (list) pools.push({ theme, words: list.words });
+      else problems.push({ code: 'word-list-missing', theme });
+    }
+  }
+  for (const { theme, words } of pools) {
+    if (words.length < section.wordsPerPuzzle) problems.push({ code: 'word-list-too-short', theme, words: words.length });
+    const longest = words.map(normalizeWord).reduce((a, b) => (b.word.length > a.word.length ? b : a));
+    if (longest.word.length > section.gridSize) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length });
+  }
+  return problems;
+}

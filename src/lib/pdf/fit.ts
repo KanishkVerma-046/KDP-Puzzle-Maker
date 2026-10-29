@@ -7,6 +7,8 @@ export { ANSWER_SHADE, LARGE_PRINT_MIN_FONT_PT, SHADES } from './guards';
 export { centredBaseline, PdfFitError, puzzleHeading } from './layout';
 export type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 export type { Box, PathCommand, Point } from './page';
+export { layoutPageNumber, PAGE_NUMBER_STYLES, pageBody, pageNumberBand } from './page-number';
+export type { PageNumberLayout, PageNumberPosition } from './page-number';
 export { pageSizePt } from './page-size';
 export {
   creditDefault,
@@ -30,8 +32,10 @@ export {
 } from './wordsearch';
 export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordSearchLayout, WordSearchSpec } from './wordsearch';
 export { fitSudoku, SUDOKU_STYLES } from './sudoku';
+export { fitAnswerThumbnail, thumbnailBoxes } from './thumbnail';
+export type { ThumbnailSpecs } from './thumbnail';
 export type { SudokuFit, SudokuLayout } from './sudoku';
-export { isSheetCount, SHEET_COUNTS, sheetPuzzleLabel } from './sheet';
+export { isSheetCount, SHEET_COUNTS, sheetGrid, sheetPuzzleLabel } from './sheet';
 export type { SheetCount } from './sheet';
 export { fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
 export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';

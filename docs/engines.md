@@ -53,7 +53,8 @@ shuffle (copy), weightedPick(items, weights), fork(label) }`. Also `hashString`,
 
 ```ts
 generateWordSearch({
-  words, size | rows + cols (10–25), directions, seed,
+  words, wordCount?,   // wordCount: use that many of words (a pool), chosen by the seed
+  size | rows + cols (10–25), directions, seed,
   allowOverlap? = true, filler? = 'frequency' | 'wordLetters', maxAttempts? = 50000,
   blocklist?: { strict?, gridOnly? },   // custom lists; replaces the built-in ones
   blocklistVersion?, letterFrequencyVersion?,   // default: latest
@@ -76,6 +77,12 @@ Decisions:
 - Overlap on by default, but only for crossing words, never along one line. Placement:
   longest first, DFS + backtracking, `maxAttempts` fit checks per round, 3 rounds from
   `fork('place-N')`; fill from `fork('fill-N')`.
+- Word pool (`wordCount`, for the book builder): the whole pool is normalized and
+  checked first, then `wordCount` words are chosen with `fork('words')` (a shuffle of
+  the indices) and kept in pool order. The fork leaves the main sequence alone, so the
+  grid equals the one the chosen words alone give, and `settings.words` (the chosen
+  words, no `wordCount`) regenerates it. Throws when the pool is shorter than the count.
+  No output change for existing options, so no version bump.
 - Normalizing: strip spaces, hyphens, apostrophes; fold accents (NFD, drop combining
   marks, then ß→SS, Æ→AE, Œ→OE, Ø→O, Ł→L); uppercase. The display form is kept
   ("Café"), the grid form is CAFE, and a warning tells the seller. Anything still not
@@ -471,6 +478,15 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
 pages; `thumbnailBoxes(box, count, { largePrint? })` splits a content box into equal cells
 in reading order (9 pt gaps, 18 large print), choosing up to 3 columns for the largest
 square below each label (on a portrait page 4 → 2 × 2, 6 → 2 × 3, 9 → 3 × 3).
+
+### Book pages (`page-number.ts`, `sheet.ts`)
+
+`layoutPageNumber(box, n, { side, position, largePrint })` places a book page's number in
+a footer band inside the content box (`pageNumberBand`: 9 pt Geist plus a 9 pt gap; large
+print 16 pt Atkinson plus 12); `pageBody(box)` is the box above the band, which the
+puzzles and their fit checks get. `sheetGrid(area, { count, largePrint, labelRoom,
+columns? })` is the multi-up cell split (sheet gap) that sheets use below their heading
+and the book builder's 2- and 4-up puzzle pages use for the whole body (docs/book.md).
 
 ### Printables (`printable.ts`)
 

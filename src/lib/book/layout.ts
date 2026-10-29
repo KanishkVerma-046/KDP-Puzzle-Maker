@@ -1,0 +1,402 @@
+import {
+  contentBox,
+  getTrim,
+  GUTTER_BANDS,
+  interiorPageSize,
+  marginsFor,
+  validateInterior,
+  type ContentBox,
+  type InteriorIssueCode,
+  type Margins,
+  type Size,
+  type TrimSize,
+} from '@lib/kdp';
+import {
+  fitAnswerThumbnail,
+  fitMaze,
+  fitSudoku,
+  fitWordSearch,
+  layoutPageNumber,
+  MAZE_STYLES,
+  pageBody,
+  sheetGrid,
+  SUDOKU_STYLES,
+  thumbnailBoxes,
+  WORD_SEARCH_STYLES,
+  type Box,
+  type PageNumberLayout,
+} from '@lib/pdf/fit';
+import type { MazeSide, SudokuDifficulty } from '@lib/puzzles';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import type { PuzzleKind } from '@lib/workers/protocol';
+import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
+import { sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { validateBookSpec, type BookSpec } from './spec';
+
+/*
+ * layoutBook(spec): the book page by page, for T15 to draw and T16 to show. Page counts
+ * and block positions are planBook's (tested over random specs). Order of work, because
+ * the margins depend on the page count (docs/book.md): the plan gives the final, even
+ * page count; that count sets the gutter; the gutter sets each page's content box; a
+ * footer band for page numbers comes off the bottom of the box; the rest (the body) is
+ * split into slots, and every puzzle and solution is fit-checked in its real slot.
+ * Problems come back as issues, never thrown.
+ */
+
+export type BookPageKind = 'title' | 'copyright' | 'belongs-to' | 'how-to-play' | 'puzzles' | 'solutions' | 'blank';
+
+/** One puzzle, or one solution, and where it goes on its page. */
+export interface BookSlot {
+  section: number;
+  /** The puzzle's position in its section, from 0, in book order. */
+  index: number;
+  /** "Puzzle 37" (global numbering) or "Sudoku 12" (per section); a solution has its puzzle's label. */
+  label: string;
+  /** Shown after the label on the puzzle page: a word search's theme list ("Animals"). */
+  title?: string;
+  box: Box;
+}
+
+export interface BookPage {
+  /** From 1; odd pages are right-hand pages. */
+  number: number;
+  side: 'right' | 'left';
+  kind: BookPageKind;
+  /** How-to-play, puzzle and solutions pages: the puzzle type. */
+  type?: PuzzleKind;
+  /** Puzzle and solutions pages, and start-on-right blanks: the section. */
+  section?: number;
+  /** contentBox() for the final page count, in points. */
+  content: ContentBox;
+  /** The content box less the page-number band (when the book has page numbers): what renderers fill. */
+  body: Box;
+  /** Null on the title page, blank pages, and when page numbers are off. */
+  pageNumber: PageNumberLayout | null;
+  /** Puzzle or solution slots, in reading order; empty on other pages. */
+  slots: BookSlot[];
+}
+
+export type BookIssueCode =
+  | 'spec'
+  | BookPlan['issues'][number]['code']
+  | InteriorIssueCode
+  | 'puzzles-dont-fit'
+  | 'solutions-dont-fit'
+  | ReturnType<typeof wordSourceProblems>[number]['code']
+  | 'blank-pages';
+
+export interface BookIssue {
+  code: BookIssueCode;
+  /** 'error' stops the PDF; a 'note' is for the seller to read. */
+  severity: 'error' | 'note';
+  message: string;
+  /** The spec field to change, when there is one. */
+  path?: string;
+  section?: number;
+}
+
+export interface BookLayout {
+  /** The spec as laid out: validated, with defaults filled in. */
+  spec: BookSpec;
+  plan: BookPlan;
+  /** The printed page count (even): plan.totalPages. */
+  pageCount: number;
+  /** For the final page count (or the nearest KDP gutter band when it's outside KDP's range). */
+  margins: Margins;
+  /** PDF page size in inches. */
+  pageSize: Size;
+  pages: BookPage[];
+  issues: BookIssue[];
+}
+
+export interface LayoutContext {
+  /** Theme lists by id, for word search titles, fit checks and list checks. */
+  wordLists?: WordLists;
+}
+
+const SECTION_NAMES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
+const LEVEL_NAMES: Record<string, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+
+/** "Section 2 (Sudoku)": how issues name a section. */
+export const sectionName = (spec: BookSpec, section: number): string => `Section ${section + 1} (${spec.sections[section]!.title || SECTION_NAMES[spec.sections[section]!.type]})`;
+
+/** The label of puzzle `index` of `section`, shared by the puzzle and its solution. */
+export function puzzleLabel(spec: BookSpec, section: number, index: number): string {
+  if (spec.numbering === 'per-section') {
+    const s = spec.sections[section]!;
+    return `${s.title || SECTION_NAMES[s.type]} ${index + 1}`;
+  }
+  const before = spec.sections.slice(0, section).reduce((n, s) => n + s.count, 0);
+  return `Puzzle ${before + index + 1}`;
+}
+
+/** "1", "1 or 2", "1, 2 or 4". */
+const orList = (items: readonly (string | number)[]) => (items.length < 2 ? String(items[0]) : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
+
+/** "4 to 6", "4", "4 or 6". */
+function choices(values: readonly number[]): string {
+  const contiguous = values.every((v, i) => i === 0 || v === values[i - 1]! + 1);
+  return contiguous && values.length > 2 ? `${values[0]} to ${values.at(-1)}` : orList(values);
+}
+
+/** The cells of a puzzle page: the whole body for one puzzle, or the sheet grid (mazes in two columns). */
+function puzzleCells(type: PuzzleKind, body: Box, perPage: number, largePrint: boolean): Box[] {
+  if (perPage === 1) return [body];
+  const style = largePrint ? 'largePrint' : 'standard';
+  if (type === 'wordsearch') {
+    // Each word search keeps its own heading; the label room steers the column choice.
+    return sheetGrid(body, { count: perPage, largePrint, labelRoom: 1.75 * WORD_SEARCH_STYLES[style].heading.size });
+  }
+  const labelRoom = 2 * (type === 'sudoku' ? SUDOKU_STYLES : MAZE_STYLES)[style].label.size;
+  return sheetGrid(body, { count: perPage, largePrint, labelRoom, ...(type === 'maze' && { columns: 2 }) });
+}
+
+/** What a puzzle's fit check needs besides its slot: the words in its bank, the sudoku level, where a maze exits. */
+export interface PuzzleContent {
+  words?: readonly string[];
+  level?: SudokuDifficulty;
+  exitSide?: MazeSide;
+}
+
+/**
+ * The fit check of a puzzle in its slot, as T15 draws it: the label (and a word search's
+ * theme, a sudoku's or maze's level) heads it; several to a page are compact. Before the
+ * puzzles exist, a word search is checked with the longest words it could get.
+ */
+export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleContent = {}) {
+  const section = spec.sections[slot.section]!;
+  const { largePrint } = spec;
+  const compact = section.perPage > 1;
+  switch (section.type) {
+    case 'wordsearch':
+      return fitWordSearch(
+        slot.box,
+        { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [] },
+        { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle },
+      );
+    case 'sudoku':
+      return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
+    case 'maze':
+      return fitMaze(slot.box, {
+        ...section.size,
+        endpoints: section.endpoints,
+        ...(content.exitSide && { exitSide: content.exitSide }),
+        mode: 'puzzle',
+        minCellSizeIn: MAZE_MIN_CELL_IN[section.audience],
+        largePrint,
+        title: slot.label,
+        difficultyLabel: LEVEL_NAMES[section.difficulty],
+        compact,
+      });
+  }
+}
+
+/** The fit check of a solution thumbnail in its slot. */
+export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
+  const section = spec.sections[slot.section]!;
+  const options = { label: slot.label, largePrint: spec.largePrint };
+  switch (section.type) {
+    case 'wordsearch':
+      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [] }, { ...options, answerStyle: section.answerStyle });
+    case 'sudoku':
+      return fitAnswerThumbnail('sudoku', slot.box, null, options);
+    case 'maze':
+      return fitAnswerThumbnail('maze', slot.box, { ...section.size, endpoints: section.endpoints }, options);
+  }
+}
+
+/** The worst case a slot is checked with before generation: the longest words, every level the slot could get. */
+function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): PuzzleContent[] | null {
+  const section = spec.sections[slot.section]!;
+  if (section.type === 'wordsearch') {
+    const pool = wordPool(section, slot.index, lists);
+    if (!pool || pool.length < section.wordsPerPuzzle) return null;
+    return [{ words: [...pool].sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle) }];
+  }
+  if (section.type === 'sudoku') {
+    // 'easiest-first' reorders after generation, so any of the section's levels may land here.
+    const levels = section.order === 'easiest-first' ? sectionLevels(section) : [sudokuLevels(section)[slot.index]!];
+    return levels.map((level) => ({ level }));
+  }
+  return [{}];
+}
+
+/** Ink and paper, page count and gutter, without the plan's own KDP issues repeated. */
+const PLAN_CODES = new Set<string>(['page-count-too-low', 'page-count-too-high', 'ink-paper-unavailable']);
+
+/** Lays the book out page by page, with every problem as an issue. */
+export function layoutBook(input: BookSpec, { wordLists = {} }: LayoutContext = {}): BookLayout {
+  const { spec, issues: specIssues } = validateBookSpec(input);
+  const issues: BookIssue[] = specIssues.map((i) => ({ code: 'spec', severity: 'error', message: i.message, ...(i.path && { path: i.path }) }));
+  const trim = getTrim(spec.trim);
+  const { largePrint } = spec;
+
+  // 1. Pages: planBook decides every block and the final, even count.
+  const plan = planBook({
+    sections: spec.sections.map((s) => ({ type: s.type, count: s.count, perPage: s.perPage, solutionsPerPage: spec.solutions.perPage })),
+    frontMatter: spec.frontMatter,
+    startOnRight: spec.startOnRight,
+    solutions: spec.solutions.include,
+    trim,
+    paper: spec.paper,
+  });
+  for (const issue of plan.issues) issues.push({ code: issue.code, severity: 'error', message: issue.message });
+  const pageCount = plan.totalPages;
+
+  // 2. Margins for that count. Outside KDP's range (an issue already) the nearest gutter band
+  // stands in, so the book still lays out.
+  const { bands } = GUTTER_BANDS;
+  const marginCount = Math.min(Math.max(pageCount, bands[0].minPages), bands.at(-1)!.maxPages);
+  const margins = marginsFor({ pageCount: marginCount, bleed: spec.bleed, profile: spec.margins });
+  const pageSize = interiorPageSize(trim, { bleed: spec.bleed });
+  for (const issue of validateInterior({ trim, pageCount, paper: spec.paper, bleed: spec.bleed, pageSize, margins }).issues) {
+    if (!PLAN_CODES.has(issue.code)) issues.push({ code: issue.code, severity: 'error', message: issue.message });
+  }
+
+  // 3. Content boxes depend only on the side: one per side for the whole book.
+  const boxes = {
+    right: contentBox({ trim, pageCount: marginCount, pageNumber: 1, bleed: spec.bleed, profile: spec.margins }),
+    left: contentBox({ trim, pageCount: marginCount, pageNumber: 2, bleed: spec.bleed, profile: spec.margins }),
+  };
+  const numbered = spec.pageNumbers.show;
+
+  const pages = plan.blocks.flatMap((block) => blockPages(spec, block, boxes, wordLists));
+  for (const page of pages) {
+    if (numbered && page.kind !== 'title' && page.kind !== 'blank') {
+      page.pageNumber = layoutPageNumber(page.content, page.number, { side: page.side, position: spec.pageNumbers.position, largePrint });
+    }
+  }
+
+  issues.push(...wordSourceIssues(spec, wordLists), ...fitIssues(spec, trim, pages, wordLists));
+  if (plan.blankPages > 0) {
+    const n = plan.blankPages;
+    issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
+  }
+  return { spec, plan, pageCount, margins, pageSize, pages, issues };
+}
+
+/** The pages of one plan block, with their slots. */
+function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'left', ContentBox>, lists: WordLists): BookPage[] {
+  return Array.from({ length: block.pages }, (_, i): BookPage => {
+    const number = block.firstPage + i;
+    const side = number % 2 === 1 ? 'right' : 'left';
+    const content = boxes[side];
+    const body = spec.pageNumbers.show ? pageBody(content, spec.largePrint) : { x: content.x, y: content.y, width: content.width, height: content.height };
+    const page: BookPage = { number, side, kind: block.kind, content, body, pageNumber: null, slots: [] };
+    if ('type' in block) page.type = block.type;
+    if ('section' in block) page.section = block.section;
+    if (block.kind === 'puzzles' || block.kind === 'solutions') {
+      const items = i === block.pages - 1 ? block.lastPageItems : block.perPage;
+      const cells = block.kind === 'puzzles' ? puzzleCells(block.type, body, block.perPage, spec.largePrint) : thumbnailBoxes(body, block.perPage, { largePrint: spec.largePrint });
+      page.slots = cells.slice(0, items).map((box, k) => slot(spec, block.section, i * block.perPage + k, box, lists));
+    }
+    return page;
+  });
+}
+
+function slot(spec: BookSpec, section: number, index: number, box: Box, lists: WordLists): BookSlot {
+  const s = spec.sections[section]!;
+  const theme = s.type === 'wordsearch' ? themeOf(s, index) : null;
+  const title = theme === null ? undefined : (lists[theme]?.title ?? theme);
+  return { section, index, label: puzzleLabel(spec, section, index), ...(title !== undefined && { title }), box };
+}
+
+/** Problems with word search sections' word lists, as issues naming the section and the setting to change. */
+export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] {
+  return spec.sections.flatMap((s, section): BookIssue[] => {
+    if (s.type !== 'wordsearch') return [];
+    const name = sectionName(spec, section);
+    const path = `sections[${section}]`;
+    return wordSourceProblems(s, lists).map((p): BookIssue => {
+      const base = { code: p.code, severity: 'error' as const, section };
+      switch (p.code) {
+        case 'word-list-missing':
+          return { ...base, path: `${path}.words.themes`, message: `${name}: the word list “${p.theme}” isn’t available. Choose another theme.` };
+        case 'word-list-too-short': {
+          const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
+          return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${p.words} words; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
+        }
+        case 'word-list-invalid':
+          return { ...base, path: `${path}.words.list`, message: `${name}: ${p.message}` };
+        case 'word-too-long':
+          return { ...base, path: `${path}.gridSize`, message: `${name}: “${p.word}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
+      }
+    });
+  });
+}
+
+/** Every puzzle and solution checked in its slot; one issue per section and kind of page, with a fix. */
+function fitIssues(spec: BookSpec, trim: TrimSize, pages: readonly BookPage[], lists: WordLists): BookIssue[] {
+  const issues: BookIssue[] = [];
+  const where = `${trim.label}${spec.largePrint ? ' in large print' : ''}`;
+  const failedPuzzle = new Set<number>();
+  const failedSolution = new Set<number>();
+  for (const page of pages) {
+    for (const s of page.slots) {
+      if (page.kind === 'puzzles' && !failedPuzzle.has(s.section)) {
+        const cases = worstCases(spec, s, lists);
+        const fail = cases?.map((c) => fitPuzzleSlot(spec, s, c)).find((f) => !f.ok);
+        if (fail && !fail.ok) {
+          failedPuzzle.add(s.section);
+          issues.push(puzzleFitIssue(spec, s, page.body, where, fail.error, lists));
+        }
+      } else if (page.kind === 'solutions' && !failedSolution.has(s.section)) {
+        const fit = fitSolutionSlot(spec, s);
+        if (!fit.ok) {
+          failedSolution.add(s.section);
+          issues.push(solutionFitIssue(spec, s, page.body, where, fit.error));
+        }
+      }
+    }
+  }
+  return issues;
+}
+
+function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: string, error: string, lists: WordLists): BookIssue {
+  const section = spec.sections[failed.section]!;
+  const name = sectionName(spec, failed.section);
+  const base = { code: 'puzzles-dont-fit' as const, severity: 'error' as const, section: failed.section };
+  const at = `sections[${failed.section}]`;
+  // Another count that fits: the same puzzle in that count's first cell.
+  const fits = PUZZLES_PER_PAGE.filter((n) => {
+    const box = puzzleCells(section.type, body, n, spec.largePrint)[0]!;
+    const trial = { ...spec, sections: spec.sections.map((s, i) => (i === failed.section ? { ...s, perPage: n } : s)) };
+    return (worstCases(trial, failed, lists) ?? [{}]).every((c) => fitPuzzleSlot(trial, { ...failed, box }, c).ok);
+  });
+  if (fits.length > 0) {
+    return { ...base, path: `${at}.perPage`, message: `${name}: ${section.perPage} per page doesn’t fit ${where}; choose ${orList(fits)}.` };
+  }
+  const largest = (() => {
+    const fit = fitPuzzleSlot(spec, failed, worstCases(spec, failed, lists)?.[0] ?? {});
+    return 'largest' in fit ? fit.largest : null;
+  })();
+  if (section.type === 'maze' && largest) {
+    const { cols, rows } = section.size;
+    return { ...base, path: `${at}.size`, message: `${name}: a ${cols} × ${rows} maze doesn’t fit ${where} at ${section.perPage} per page; choose at most ${largest.cols} × ${largest.rows} squares.` };
+  }
+  if (section.type === 'wordsearch' && largest) {
+    const n = Math.min(largest.cols, largest.rows);
+    const g = section.gridSize;
+    return { ...base, path: `${at}.gridSize`, message: `${name}: a ${g} × ${g} grid doesn’t fit ${where} at ${section.perPage} per page; choose a grid of at most ${n} × ${n}.` };
+  }
+  return { ...base, path: at, message: `${name}: ${error}` };
+}
+
+function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: string, error: string): BookIssue {
+  const name = sectionName(spec, failed.section);
+  const { min, max } = SOLUTIONS_PER_PAGE;
+  const fits: number[] = [];
+  for (let n = min; n <= max; n++) {
+    const box = thumbnailBoxes(body, n, { largePrint: spec.largePrint })[0]!;
+    if (fitSolutionSlot(spec, { ...failed, box }).ok) fits.push(n);
+  }
+  const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : `, nor do ${min}. ${error}`;
+  return {
+    code: 'solutions-dont-fit',
+    severity: 'error',
+    section: failed.section,
+    path: 'solutions.perPage',
+    message: `Solutions for ${name.replace(/^Section/, 'section')}: ${spec.solutions.perPage} per page don’t fit ${where}${fix}`,
+  };
+}
+

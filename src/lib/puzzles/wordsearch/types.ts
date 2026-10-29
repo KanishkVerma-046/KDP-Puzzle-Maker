@@ -13,6 +13,12 @@ export type FillerMode = 'frequency' | 'wordLetters';
 export interface WordSearchOptions {
   /** Display forms, e.g. "Ice Cream". The grid uses the normalized form (ICECREAM). */
   words: readonly string[];
+  /**
+   * Use this many of `words`, a pool, chosen by the seed (from `fork('words')`, so the
+   * grid is the one the chosen words alone would give) and kept in pool order. The whole
+   * pool is checked. `settings.words` records the chosen words. Default: every word.
+   */
+  wordCount?: number;
   /** Square grid size, 10–25. Use `rows` and `cols` instead for a non-square grid. */
   size?: number;
   rows?: number;

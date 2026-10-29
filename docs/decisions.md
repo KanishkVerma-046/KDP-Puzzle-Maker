@@ -731,3 +731,35 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
 - Skills: load only those relevant to the task. UI work that extends an existing pattern
   needs `frontend-design` with DESIGN.md; the other UI skills are for new layouts or
   visual changes (rule in CLAUDE.md).
+- Book builder engine (T14), all in `src/lib/book` (docs/book.md):
+  - Word choice happens in the word search engine: `wordCount` picks that many words from
+    the item's pool with `fork('words')` of the puzzle's own seed. `src/lib/book` is page
+    code and may not import the RNG (`engine-imports.test.ts`), and the choice belongs
+    with the seed. No output change for existing options, so no version bump.
+  - `planJobs(layout, { wordLists })`, not `(spec, layout)`: the layout carries the
+    validated spec, so the job can't drift from what was laid out.
+  - Item labels by place (`s2-p17`), as asked: a section's count or settings never change
+    another's puzzles, but removing or moving a section re-seeds the ones after it. Stable
+    section ids in the spec would avoid that (owner to decide before T16's undo).
+  - Maze size is explicit in the spec (default: the middle of the audience's range), never
+    "largest that fits": the box depends on the page count's gutter, so another section's
+    count would change the mazes. The layout names the largest size that fits instead.
+  - Multi-up puzzle pages (2 or 4) use the sheet grid (`sheetGrid`, extracted from
+    `sheetCells`) over the whole body, with no page heading: each puzzle has its label
+    ("Puzzle 37") as a compact heading (sudoku, maze) or its own heading (word search).
+    Headings: label, then a word search's theme or a sudoku's or maze's level.
+  - Page numbers: a footer band inside the content box on every page when they're on
+    (9 pt Geist plus 9 pt, large print 16 pt Atkinson plus 12; `src/lib/pdf/page-number.ts`),
+    so every page's body is the same; numbered on every page but the title page and blanks.
+  - A page count outside KDP's range (already an issue) lays out with the nearest gutter
+    band, so the preview still works. Content boxes are computed once per side.
+  - Fit checks before generation use the worst case: a word search's longest possible
+    words, every level an easiest-first sudoku might get. One issue per section and kind,
+    with a fix: other counts per page, else the largest maze or grid, else the reason.
+  - Spec defaults: 8.5 × 11 in, white paper, recommended margins, numbers on the outside,
+    global numbering, all front matter, solutions 6 per page, credit off (KDP trims, as in
+    the makers), one 50-puzzle word search section (Animals, medium, 15 × 15, 15 words).
+    Limits: 6 sections (the planner's), 500 puzzles per section (generation time), 5–40
+    words per puzzle. `planBook` gained `solutions` (default true); `BLANK_PAGES_NOTE`
+    moved to `plan.ts`.
+  - Measured: 300 puzzles in three sections (228 pages) lay out and plan in 20–30 ms.

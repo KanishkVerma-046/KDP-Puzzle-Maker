@@ -47,6 +47,15 @@ export interface SheetCells {
 }
 
 /**
+ * `count` equal cells for full-size puzzles in `area`, in reading order, with the sheet
+ * gap: the cells below a sheet's heading, and the book builder's multi-up puzzle pages.
+ */
+export function sheetGrid(area: Box, { count, largePrint, labelRoom, columns }: { count: number; largePrint: boolean; labelRoom: number; columns?: number }): Box[] {
+  const gap = largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard;
+  return thumbnailBoxes(area, count, { largePrint, gap, labelRoom, ...(columns !== undefined && { columns }) });
+}
+
+/**
  * The heading of each page and the cells for `count` puzzles in `box`, or why the heading
  * doesn't fit. Both pages share the cells: they start below the lower of the two headings.
  */
@@ -57,8 +66,7 @@ export function sheetCells(box: Box, { count, largePrint, title, label, heading,
   const answer = head('answer');
   if (!answer.ok) return answer;
   const area = { x: box.x, y: box.y, width: box.width, height: Math.min(puzzle.top, answer.top) - box.y };
-  const gap = largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard;
-  const cells = thumbnailBoxes(area, count, { largePrint, gap, labelRoom, ...(columns !== undefined && { columns }) });
+  const cells = sheetGrid(area, { count, largePrint, labelRoom, ...(columns !== undefined && { columns }) });
   return { ok: true, headings: { puzzle: puzzle.heading, answer: answer.heading }, area, cells };
 }
 

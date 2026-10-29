@@ -293,8 +293,7 @@ export function blockText(block: PlanBlock, sections: readonly { type: PuzzleKin
 }
 
 /** Shown with any blank pages: KDP gives no number, so none is invented. */
-export const BLANK_PAGES_NOTE =
-  'KDP can reject a book with too many blank pages and doesn’t say how many is too many, so keep them to the ones your layout needs.';
+export { BLANK_PAGES_NOTE } from '@lib/book/plan';
 
 /** The anchor of the planner on the hub page. */
 export const PLANNER_ANCHOR = 'page-count-planner';

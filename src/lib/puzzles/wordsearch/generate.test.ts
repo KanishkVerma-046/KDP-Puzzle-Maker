@@ -400,6 +400,43 @@ describe('generateWordSearch()', () => {
     });
   });
 
+  describe('wordCount (a word pool)', () => {
+    const pool = POOL.filter((w) => w.length <= 12);
+    const options = (seed: WordSearchOptions['seed']): WordSearchOptions => ({ words: pool, wordCount: 12, size: 15, directions: ['E', 'S'], seed });
+
+    it('uses that many distinct pool words, chosen by the seed, in pool order', () => {
+      const result = generateWordSearch(options('book/s1-p1'));
+      const { words } = result.settings;
+      expect(words).toHaveLength(12);
+      expect(new Set(words).size).toBe(12);
+      for (const w of words) expect(pool).toContain(w);
+      expect([...words].sort((a, b) => pool.indexOf(a) - pool.indexOf(b))).toEqual(words);
+      expectValidPuzzle(result);
+      expect(generateWordSearch(options('book/s1-p2')).settings.words).not.toEqual(words);
+    });
+
+    it('is deterministic, and regenerates from the returned settings without the pool', () => {
+      expectDeterministic((seed) => generateWordSearch(options(seed)), 7);
+      const first = generateWordSearch(options(7));
+      expect(first.settings).not.toHaveProperty('wordCount');
+      expect(generateWordSearch({ ...first.settings, seed: first.seed })).toEqual(first);
+    });
+
+    it('picks from a fork, so the grid equals a puzzle made from the chosen words alone', () => {
+      const picked = generateWordSearch(options(11));
+      expect(generateWordSearch({ ...options(11), words: picked.settings.words, wordCount: undefined })).toEqual(picked);
+    });
+
+    it('checks the whole pool and refuses a count the pool can’t give', () => {
+      expect(() => generateWordSearch({ ...options(1), wordCount: pool.length + 1 })).toThrow(
+        `The word list has ${pool.length} words; this puzzle needs ${pool.length + 1}.`,
+      );
+      expect(() => generateWordSearch({ ...options(1), wordCount: 0 })).toThrow(/wordCount must be a whole number from 1/);
+      expect(() => generateWordSearch({ ...options(1), wordCount: 2.5 })).toThrow(/wordCount must be a whole number from 1/);
+      expect(() => generateWordSearch({ ...options(1), words: [...pool, 'Tiger'] })).toThrow(/Tiger/);
+    });
+  });
+
   it('throws a clear error when the words cannot fit', () => {
     const words = POOL.filter((w) => w.length >= 6).slice(0, 40);
     expect(words).toHaveLength(40);

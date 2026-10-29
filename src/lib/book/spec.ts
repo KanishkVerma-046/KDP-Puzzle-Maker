@@ -1,0 +1,406 @@
+import { INK_PAPERS, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
+import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, WordSearchDifficulty } from '@lib/puzzles';
+// Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
+import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
+import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
+import type { PuzzleKind } from '@lib/workers/protocol';
+import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
+
+/*
+ * BookSpec: the whole, versioned description of a puzzle book, as plain JSON. The book
+ * builder's URL and state (T16) and saved presets (Phase 2, export and import) are this
+ * object, so its shape stays stable: change it only with a new specVersion and a
+ * migration. `validateBookSpec` reads any JSON value: unknown fields are ignored, missing
+ * ones get defaults, and each bad value is an issue naming its field (the default stands
+ * in). Documented in docs/book.md.
+ */
+
+export const BOOK_SPEC_VERSION = 1;
+
+/** The builder's own limits (not KDP rules; those come from @lib/kdp through the layout). */
+export const BOOK_LIMITS = {
+  title: 100,
+  subtitle: 150,
+  author: 100,
+  sectionTitle: 60,
+  sections: 6,
+  puzzlesPerSection: 500,
+  /** Words per word search puzzle. */
+  words: { min: 5, max: 40 },
+  /** Theme lists in one section, and words in a custom list. */
+  themes: 20,
+  customWords: 500,
+  /** Longest custom entry, in characters as typed ("Ice Cream"). */
+  customWordLength: 40,
+} as const;
+
+/** Percent per level, adding up to 100: { easy: 25, medium: 25, hard: 25, expert: 25 }. */
+export type SudokuLevelMix = Partial<Record<SudokuDifficulty, number>>;
+
+/** Theme lists by id, used in rotation (puzzle N takes theme N mod the count), or the seller's own list. */
+export type WordSource = { source: 'themes'; themes: string[] } | { source: 'custom'; list: string[] };
+
+interface SectionCommon {
+  /** Puzzles in the section. */
+  count: number;
+  perPage: PuzzlesPerPage;
+  /** The section's name; per-section numbering labels its puzzles with it ("Sudoku 12"). */
+  title: string;
+}
+
+export interface WordSearchSectionSpec extends SectionCommon {
+  type: 'wordsearch';
+  words: WordSource;
+  wordsPerPuzzle: number;
+  /** Square grid, cells across and down. */
+  gridSize: number;
+  /** Sets the directions and filler (wordSearchPresets). */
+  difficulty: WordSearchDifficulty;
+  answerStyle: WordSearchAnswerStyle;
+}
+
+export interface SudokuSectionSpec extends SectionCommon {
+  type: 'sudoku';
+  difficulty: SudokuDifficulty | SudokuLevelMix;
+  /** 'easiest-first' reorders the section by rating after generation (docs/book.md). */
+  order: 'as-generated' | 'easiest-first';
+}
+
+export interface MazeSectionSpec extends SectionCommon {
+  type: 'maze';
+  audience: MazeAudience;
+  difficulty: MazeDifficulty;
+  size: { cols: number; rows: number };
+  algorithm: MazeAlgorithm;
+  endpoints: MazeEndpoints;
+}
+
+export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec;
+
+export interface BookSpec {
+  specVersion: typeof BOOK_SPEC_VERSION;
+  /** Every puzzle's seed derives from it and the puzzle's place (docs/book.md). */
+  seed: number;
+  title: string;
+  subtitle: string;
+  author: string;
+  /** KDP trim id, e.g. '6x9'. */
+  trim: string;
+  paper: InkPaperId;
+  bleed: boolean;
+  margins: MarginProfile;
+  largePrint: boolean;
+  pageNumbers: { show: boolean; position: PageNumberPosition };
+  frontMatter: FrontMatter;
+  /** 'global': Puzzle 1… across the book; 'per-section': each section from 1, named after it. */
+  numbering: 'global' | 'per-section';
+  solutions: { include: boolean; perPage: number };
+  /** Each puzzle section, and the solutions, start on a right-hand page. */
+  startOnRight: boolean;
+  /** The "Made with" credit line. */
+  credit: boolean;
+  sections: SectionSpec[];
+}
+
+export interface SpecIssue {
+  /** The field, e.g. 'sections[1].count'; '' for the whole spec. */
+  path: string;
+  message: string;
+}
+
+const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
+const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze' };
+const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2);
+
+/** A maze section's level settings: the level's paths and Finish, and the middle of the audience's size range. */
+function mazeLevel(audience: MazeAudience, difficulty: MazeDifficulty) {
+  const preset = mazePresetFor(audience, difficulty);
+  return { size: { cols: middle(preset.cols), rows: middle(preset.rows) }, algorithm: preset.algorithm, endpoints: preset.endpoints };
+}
+
+export function defaultSection(type: 'wordsearch'): WordSearchSectionSpec;
+export function defaultSection(type: 'sudoku'): SudokuSectionSpec;
+export function defaultSection(type: 'maze'): MazeSectionSpec;
+export function defaultSection(type: PuzzleKind): SectionSpec;
+export function defaultSection(type: PuzzleKind): SectionSpec {
+  const common = { count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
+  switch (type) {
+    case 'wordsearch':
+      return {
+        type,
+        ...common,
+        words: { source: 'themes', themes: ['animals'] },
+        wordsPerPuzzle: 15,
+        gridSize: 15,
+        difficulty: 'medium',
+        answerStyle: DEFAULT_ANSWER_STYLE,
+      };
+    case 'sudoku':
+      return { type, ...common, difficulty: 'medium', order: 'as-generated' };
+    case 'maze':
+      return { type, ...common, count: 30, audience: 'kids', difficulty: 'easy', ...mazeLevel('kids', 'easy') };
+  }
+}
+
+export function defaultBookSpec(): BookSpec {
+  return {
+    specVersion: BOOK_SPEC_VERSION,
+    seed: 2026,
+    title: 'Puzzle Book',
+    subtitle: '',
+    author: '',
+    trim: '8.5x11',
+    paper: 'black-white',
+    bleed: false,
+    margins: 'recommended',
+    largePrint: false,
+    pageNumbers: { show: true, position: 'outside' },
+    frontMatter: { title: true, copyright: true, belongsTo: true, howToPlay: true },
+    numbering: 'global',
+    solutions: { include: true, perPage: 6 },
+    startOnRight: true,
+    credit: false,
+    sections: [defaultSection('wordsearch')],
+  };
+}
+
+/**
+ * Migrations from each old specVersion to the next: `SPEC_MIGRATIONS[1]` would turn a
+ * version 1 object into version 2. Empty while version 1 is the only one.
+ */
+export const SPEC_MIGRATIONS: Readonly<Record<number, (spec: Record<string, unknown>) => Record<string, unknown>>> = {};
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isWhole = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+const THEME_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const UINT32_MAX = 0xffff_ffff;
+
+/** Reads fields with defaults, collecting an issue for each bad value. */
+class Reader {
+  readonly issues: SpecIssue[] = [];
+
+  issue(path: string, message: string): void {
+    this.issues.push({ path, message });
+  }
+
+  /** `raw[key]` when `ok` accepts it; the default when it's missing; else an issue and the default. */
+  field<T>(raw: Json, key: string, path: string, fallback: T, ok: (value: unknown) => value is T, message: string): T {
+    const value = raw[key];
+    if (value === undefined) return fallback;
+    if (ok(value)) return value;
+    this.issue(path, message);
+    return fallback;
+  }
+
+  oneOf<T extends string>(raw: Json, key: string, path: string, fallback: T, options: readonly T[], message: string): T {
+    return this.field(raw, key, path, fallback, (v): v is T => options.includes(v as T), message);
+  }
+
+  bool(raw: Json, key: string, path: string, fallback: boolean): boolean {
+    return this.field(raw, key, path, fallback, (v): v is boolean => typeof v === 'boolean', `${pathName(path)} must be true or false.`);
+  }
+
+  text(raw: Json, key: string, path: string, fallback: string, max: number, what: string): string {
+    return this.field(raw, key, path, fallback, (v): v is string => typeof v === 'string' && v.length <= max, `${what} must be text of at most ${max} characters.`);
+  }
+
+  /** A nested object, or an empty one (all defaults) when missing or not an object. */
+  object(raw: Json, key: string, path: string): Json {
+    const value = raw[key];
+    if (value === undefined) return {};
+    if (isObject(value)) return value;
+    this.issue(path, `${pathName(path)} must be an object.`);
+    return {};
+  }
+}
+
+/** A field named by its path (“pageNumbers.show”), for the few messages with no plainer name. */
+const pathName = (path: string) => `“${path}”`;
+
+const PAPERS = INK_PAPERS.types.map((p) => p.id);
+const TRIMS = PAPERBACK_TRIMS.trims.map((t) => t.id);
+
+function readMix(value: unknown): SudokuLevelMix | string {
+  if (!isObject(value)) return 'choose easy, medium, hard or expert, or a mix of them';
+  const mix: SudokuLevelMix = {};
+  let total = 0;
+  for (const [level, percent] of Object.entries(value)) {
+    if (!SUDOKU_LEVELS.includes(level as SudokuDifficulty)) return `“${level}” is not a level; mix easy, medium, hard and expert`;
+    if (!isWhole(percent, 0, 100)) return 'each level in the mix must be a whole percentage from 0 to 100';
+    if (percent > 0) mix[level as SudokuDifficulty] = percent;
+    total += percent;
+  }
+  if (total !== 100) return `the difficulty mix must add up to 100%; it adds up to ${total}%`;
+  return mix;
+}
+
+function readSection(r: Reader, raw: unknown, i: number): SectionSpec | null {
+  const at = `sections[${i}]`;
+  if (!isObject(raw)) {
+    r.issue(at, `Section ${i + 1} must be an object.`);
+    return null;
+  }
+  const type = raw.type;
+  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze') {
+    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku or maze.`);
+    return null;
+  }
+  const d = defaultSection(type);
+  const name = `Section ${i + 1} (${SECTION_TITLES[type]})`;
+  const common = {
+    count: r.field(raw, 'count', `${at}.count`, d.count, (v): v is number => isWhole(v, 1, BOOK_LIMITS.puzzlesPerSection), `${name}: the puzzle count must be a whole number from 1 to ${BOOK_LIMITS.puzzlesPerSection}.`),
+    perPage: r.field(raw, 'perPage', `${at}.perPage`, d.perPage, (v): v is PuzzlesPerPage => PUZZLES_PER_PAGE.includes(v as PuzzlesPerPage), `${name}: puzzles per page must be 1, 2 or 4.`),
+    title: r.text(raw, 'title', `${at}.title`, d.title, BOOK_LIMITS.sectionTitle, `${name}: the title`),
+  };
+
+  if (type === 'sudoku') {
+    const ds = d as SudokuSectionSpec;
+    let difficulty: SudokuSectionSpec['difficulty'] = ds.difficulty;
+    if (typeof raw.difficulty === 'string' && SUDOKU_LEVELS.includes(raw.difficulty as SudokuDifficulty)) difficulty = raw.difficulty as SudokuDifficulty;
+    else if (raw.difficulty !== undefined) {
+      const mix = readMix(raw.difficulty);
+      if (typeof mix === 'string') r.issue(`${at}.difficulty`, `${name}: ${mix}.`);
+      else difficulty = mix;
+    }
+    const order = r.oneOf(raw, 'order', `${at}.order`, ds.order, ['as-generated', 'easiest-first'] as const, `${name}: the order must be “as-generated” or “easiest-first”.`);
+    return { type, ...common, difficulty, order };
+  }
+
+  if (type === 'maze') {
+    const audience = r.oneOf(raw, 'audience', `${at}.audience`, (d as MazeSectionSpec).audience, MAZE_AUDIENCES, `${name}: choose kids or adults.`);
+    const difficulty = r.oneOf(raw, 'difficulty', `${at}.difficulty`, (d as MazeSectionSpec).difficulty, MAZE_LEVELS, `${name}: choose easy, medium or hard.`);
+    const level = mazeLevel(audience, difficulty);
+    const { minSize } = MAZE_LIMITS;
+    const size = r.field(
+      raw,
+      'size',
+      `${at}.size`,
+      level.size,
+      (v): v is MazeSectionSpec['size'] => isObject(v) && isWhole(v.cols, minSize, MAX_MAZE_SIZE) && isWhole(v.rows, minSize, MAX_MAZE_SIZE),
+      `${name}: the maze size must be whole numbers from ${minSize} to ${MAX_MAZE_SIZE}, as { cols, rows }.`,
+    );
+    return {
+      type,
+      ...common,
+      audience,
+      difficulty,
+      size: { cols: size.cols, rows: size.rows },
+      algorithm: r.oneOf(raw, 'algorithm', `${at}.algorithm`, level.algorithm, MAZE_ALGORITHMS, `${name}: choose backtracker, wilson or prim paths.`),
+      endpoints: r.oneOf(raw, 'endpoints', `${at}.endpoints`, level.endpoints, MAZE_ENDPOINTS, `${name}: Start and Finish must be “corners” or “farthest”.`),
+    };
+  }
+
+  const dw = d as WordSearchSectionSpec;
+  let words: WordSource = dw.words;
+  if (raw.words !== undefined) {
+    const w = isObject(raw.words) ? raw.words : {};
+    if (w.source === 'themes') {
+      const ok = Array.isArray(w.themes) && w.themes.length >= 1 && w.themes.length <= BOOK_LIMITS.themes && w.themes.every((t) => typeof t === 'string' && THEME_ID.test(t));
+      if (ok) words = { source: 'themes', themes: [...(w.themes as string[])] };
+      else r.issue(`${at}.words.themes`, `${name}: choose 1 to ${BOOK_LIMITS.themes} word lists.`);
+    } else if (w.source === 'custom') {
+      const { customWords, customWordLength } = BOOK_LIMITS;
+      const ok = Array.isArray(w.list) && w.list.length >= 1 && w.list.length <= customWords && w.list.every((t) => typeof t === 'string' && t.length <= customWordLength);
+      if (ok) words = { source: 'custom', list: [...(w.list as string[])] };
+      else r.issue(`${at}.words.list`, `${name}: a word list holds 1 to ${customWords} words of up to ${customWordLength} characters.`);
+    } else r.issue(`${at}.words`, `${name}: the words come from theme lists or your own list.`);
+  }
+  const { min, max } = BOOK_LIMITS.words;
+  return {
+    type,
+    ...common,
+    words,
+    wordsPerPuzzle: r.field(raw, 'wordsPerPuzzle', `${at}.wordsPerPuzzle`, dw.wordsPerPuzzle, (v): v is number => isWhole(v, min, max), `${name}: words per puzzle must be a whole number from ${min} to ${max}.`),
+    gridSize: r.field(raw, 'gridSize', `${at}.gridSize`, dw.gridSize, (v): v is number => isWhole(v, MIN_GRID_SIZE, MAX_GRID_SIZE), `${name}: the grid size must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}.`),
+    difficulty: r.oneOf(raw, 'difficulty', `${at}.difficulty`, dw.difficulty, Object.keys(wordSearchPresets) as WordSearchDifficulty[], `${name}: choose easy, medium or hard.`),
+    answerStyle: r.oneOf(raw, 'answerStyle', `${at}.answerStyle`, dw.answerStyle, WORD_SEARCH_ANSWER_STYLES, `${name}: the answer style must be “line” or “capsule”.`),
+  };
+}
+
+/** Brings an older spec up to the current version; null (with an issue) when it can't. */
+function migrate(r: Reader, raw: Json): Json | null {
+  const version = raw.specVersion ?? BOOK_SPEC_VERSION;
+  if (!isWhole(version, 1, Number.MAX_SAFE_INTEGER)) {
+    r.issue('specVersion', 'The spec version must be a whole number from 1.');
+    return null;
+  }
+  if (version > BOOK_SPEC_VERSION) {
+    r.issue('specVersion', `This book was saved by a newer version of the book builder (version ${version}). Reload the page and try again.`);
+    return null;
+  }
+  let spec = raw;
+  for (let v = version; v < BOOK_SPEC_VERSION; v++) {
+    const step = SPEC_MIGRATIONS[v];
+    if (!step) throw new Error(`No BookSpec migration from version ${v}.`);
+    spec = step(spec);
+  }
+  return spec;
+}
+
+/** Reads any JSON value as a BookSpec: defaults for missing fields, an issue (and the default) for each bad one. */
+export function validateBookSpec(input: unknown): { spec: BookSpec; issues: SpecIssue[] } {
+  const r = new Reader();
+  const d = defaultBookSpec();
+  if (!isObject(input)) {
+    r.issue('', 'A book spec must be a JSON object.');
+    return { spec: d, issues: r.issues };
+  }
+  const raw = migrate(r, input);
+  if (!raw) return { spec: d, issues: r.issues };
+
+  const pageNumbers = r.object(raw, 'pageNumbers', 'pageNumbers');
+  const frontMatter = r.object(raw, 'frontMatter', 'frontMatter');
+  const solutions = r.object(raw, 'solutions', 'solutions');
+  const { min, max } = SOLUTIONS_PER_PAGE;
+  const spec: BookSpec = {
+    specVersion: BOOK_SPEC_VERSION,
+    seed: r.field(raw, 'seed', 'seed', d.seed, (v): v is number => isWhole(v, 0, UINT32_MAX), `The book seed must be a whole number from 0 to ${UINT32_MAX}.`),
+    title: r.text(raw, 'title', 'title', d.title, BOOK_LIMITS.title, 'The title'),
+    subtitle: r.text(raw, 'subtitle', 'subtitle', d.subtitle, BOOK_LIMITS.subtitle, 'The subtitle'),
+    author: r.text(raw, 'author', 'author', d.author, BOOK_LIMITS.author, 'The author'),
+    trim: r.field(raw, 'trim', 'trim', d.trim, (v): v is string => TRIMS.includes(v as string), `“${String(raw.trim)}” is not a KDP paperback trim size.`),
+    paper: r.oneOf(raw, 'paper', 'paper', d.paper, PAPERS, `Choose one of KDP’s ink and paper types: ${PAPERS.join(', ')}.`),
+    bleed: r.bool(raw, 'bleed', 'bleed', d.bleed),
+    margins: r.oneOf(raw, 'margins', 'margins', d.margins, ['minimum', 'recommended'] as const, 'Margins must be “minimum” or “recommended”.'),
+    largePrint: r.bool(raw, 'largePrint', 'largePrint', d.largePrint),
+    pageNumbers: {
+      show: r.bool(pageNumbers, 'show', 'pageNumbers.show', d.pageNumbers.show),
+      position: r.oneOf(pageNumbers, 'position', 'pageNumbers.position', d.pageNumbers.position, ['outside', 'centre'] as const, 'Page numbers go on the outside edge or in the centre.'),
+    },
+    frontMatter: {
+      title: r.bool(frontMatter, 'title', 'frontMatter.title', d.frontMatter.title),
+      copyright: r.bool(frontMatter, 'copyright', 'frontMatter.copyright', d.frontMatter.copyright),
+      belongsTo: r.bool(frontMatter, 'belongsTo', 'frontMatter.belongsTo', d.frontMatter.belongsTo),
+      howToPlay: r.bool(frontMatter, 'howToPlay', 'frontMatter.howToPlay', d.frontMatter.howToPlay),
+    },
+    numbering: r.oneOf(raw, 'numbering', 'numbering', d.numbering, ['global', 'per-section'] as const, 'Numbering must be “global” or “per-section”.'),
+    solutions: {
+      include: r.bool(solutions, 'include', 'solutions.include', d.solutions.include),
+      perPage: r.field(solutions, 'perPage', 'solutions.perPage', d.solutions.perPage, (v): v is number => isWhole(v, min, max), `Solutions per page must be a whole number from ${min} to ${max}.`),
+    },
+    startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
+    credit: r.bool(raw, 'credit', 'credit', d.credit),
+    sections: d.sections,
+  };
+
+  if (raw.sections !== undefined) {
+    if (!Array.isArray(raw.sections) || raw.sections.length === 0) {
+      r.issue('sections', 'A book needs at least one puzzle section.');
+    } else {
+      if (raw.sections.length > BOOK_LIMITS.sections) r.issue('sections', `A book holds at most ${BOOK_LIMITS.sections} sections.`);
+      const sections = raw.sections.slice(0, BOOK_LIMITS.sections).flatMap((s, i) => readSection(r, s, i) ?? []);
+      if (sections.length > 0) spec.sections = sections;
+    }
+  }
+  return { spec, issues: r.issues };
+}
+
+/** "word search", "sudoku", "maze": a section's type in a sentence. */
+export const typeName = (type: PuzzleKind): string => TYPE_NAMES[type];

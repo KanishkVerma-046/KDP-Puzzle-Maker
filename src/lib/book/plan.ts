@@ -16,6 +16,9 @@ import type { PuzzleKind } from '@lib/workers/protocol';
  */
 
 export const PUZZLES_PER_PAGE = [1, 2, 4] as const;
+/** What to say about blank pages: KDP gives no number for "excessive", so neither do we. */
+export const BLANK_PAGES_NOTE =
+  'KDP can reject a book with too many blank pages and doesn’t say how many is too many, so keep them to the ones your layout needs.';
 export type PuzzlesPerPage = (typeof PUZZLES_PER_PAGE)[number];
 /** Solutions per page, inclusive. */
 export const SOLUTIONS_PER_PAGE = { min: 4, max: 9 } as const;
@@ -43,6 +46,8 @@ export interface BookPlanInput {
   frontMatter: FrontMatter;
   /** Each puzzle section, and the solutions, start on a right-hand (odd) page. */
   startOnRight: boolean;
+  /** A solutions section after the puzzles. Default true. */
+  solutions?: boolean;
   trim: TrimSize;
   paper: InkPaperId;
 }
@@ -110,7 +115,7 @@ function checkSection(section: PlanSection, index: number): void {
 }
 
 /** Lays out the book page by page. Throws on impossible input; KDP limit problems come back as issues. */
-export function planBook({ sections, frontMatter, startOnRight, trim, paper }: BookPlanInput): BookPlan {
+export function planBook({ sections, frontMatter, startOnRight, solutions = true, trim, paper }: BookPlanInput): BookPlan {
   if (sections.length === 0) throw new Error('A book needs at least one puzzle section.');
   sections.forEach(checkSection);
 
@@ -142,7 +147,7 @@ export function planBook({ sections, frontMatter, startOnRight, trim, paper }: B
     const fill = items(s.count, s.perPage);
     blocks.push({ kind: 'puzzles', type: s.type, section, ...fill, ...range(fill.pages) });
   });
-  sections.forEach((s, section) => {
+  if (solutions) sections.forEach((s, section) => {
     if (section === 0) toRightHand('solutions', 0);
     const fill = items(s.count, s.solutionsPerPage);
     blocks.push({ kind: 'solutions', type: s.type, section, ...fill, ...range(fill.pages) });

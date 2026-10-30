@@ -36,3 +36,6 @@ private/
 
 # Python bytecode (skill scripts)
 __pycache__/
+
+# Wrangler local state (wrangler pages dev)
+.wrangler/

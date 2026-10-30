@@ -1062,3 +1062,21 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     columns didn't fit a phone.
   - Public-repo audit (report only, no history changed): see the T18 report; the owner
     decides between rewriting this repo's history and publishing a fresh repo.
+- Public repo: history rewrite (owner, 30 October 2026):
+  - Option (a): a one-time `git filter-repo` rewrite, pushed to a new repository rather than
+    force-pushed over the old one, so the removed files never exist on the repo that goes
+    public. The old repo is renamed `KDP-Puzzle-Maker-archive` and stays private; the new
+    one has the original name, so `site.repoUrl` is unchanged. Backups (bundle and mirror,
+    old history) sit outside the project in `KDP Puzzle Maker backups/`.
+  - Removed from every commit: the product plan and keyword map at all their paths
+    (`kdp-puzzle-book-generator-plan.md`, `.md.pdf` and `Puzzle Site Keyword Map.html` at
+    the root before T1, then `docs/product-plan.md`, `docs/product-plan.pdf`,
+    `docs/keyword-map.html`) and all of `.agents/`. All 50 commits survived (none emptied).
+    The plan and map now live in `private/` (gitignored); `.agents/` stays on disk, ignored,
+    with `skills-lock.json` still tracked as the record of sources.
+  - Author and committer email on every commit: the GitHub no-reply address
+    (`ID+login@users.noreply.github.com`), also this repo's local `user.email`.
+  - Verified on the rewrite: no commit touches a removed path, no blob or commit carries the
+    old email, gitleaks finds nothing (it found nothing before either), and check, test,
+    build, check:links and check:seo pass; CI passed on the new repo.
+  - Consent wording covering the EEA, the UK and Switzerland stays as written in T18.

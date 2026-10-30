@@ -16,8 +16,9 @@ npm test
 npm run build
 ```
 
-Agent skills used in this repo are vendored in `.agents/skills/`. Claude Code reads them
-through junctions in `.claude/skills/` (gitignored). After a fresh clone on Windows, create
+Agent skills are optional and not in Git: `.agents/` is gitignored, and `skills-lock.json`
+records each skill's source. Once they are installed in `.agents/skills/`, Claude Code reads
+them through junctions in `.claude/skills/` (also gitignored). On Windows, create
 `.claude\skills` and run in PowerShell:
 
 ```powershell

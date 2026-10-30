@@ -18,9 +18,12 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       line in `src/lib/puzzles/LICENSE`; a test keeps them equal), `owner.email`, `domain`,
       `governingLaw`. A test fails if the site is indexable while any is still in
       [square brackets].
-- [ ] Decide on the public-repo audit (T18 report): publish this repo after a history
-      rewrite, or a fresh repo from a clean snapshot. Then make it public. The Contact page's
-      "open an issue" links and the footer's licence links only work once it is.
+- [x] Decide on the public-repo audit (T18 report): history rewritten and pushed to a new
+      repository (30 October 2026; `docs/decisions.md`).
+- [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
+      Zone, Change visibility. The Contact page's "open an issue" links and the footer's
+      licence links only work once it is. Leave `KDP-Puzzle-Maker-archive` private (it still
+      holds the old history with the private files); delete it once you no longer need it.
 - [ ] Edit everything marked `reviewed: false`, then set it to `true`:
   - Tool guides and FAQs: `src/content/tool-guides/` `word-search-maker.mdx`,
     `sudoku-generator.mdx`, `maze-generator.mdx`, `kdp-spine-calculator.mdx`,

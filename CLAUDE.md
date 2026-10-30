@@ -67,15 +67,14 @@ src/styles/global.css   design tokens (@theme), base styles, print CSS, utilitie
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs (PDF metrics)
-docs/                   kdp-rules.md, engines.md, book.md, seo-map.md, backlog.md, launch.md, decisions.md
-private/                product plan, keyword map (gitignored, local only, never published)
-.agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
+docs/                   kdp-rules, engines, book, seo-map, backlog, launch, decisions · private/: plan, keyword map
+.agents/skills/         agent skills, local only (gitignored, like private/; sources in skills-lock.json)
 ```
 Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.
 
 ## Skills and MCP usage
 
-- `tailwind-4-docs` (re-sync if > 1 week old). Load only relevant skills. UI extending a pattern:
+- `tailwind-4-docs` (re-sync if > 1 week old, `--accept-docs-license`). Load only relevant skills. UI extending a pattern:
   `frontend-design` (with DESIGN.md); new layouts or visual changes add `impeccable`,
   `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`. UI done: `web-design-guidelines`, fix findings.
 - Engines/libraries: `superpowers:test-driven-development`; bugs `systematic-debugging`; done:
@@ -189,13 +188,13 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
   `blocklist.ts` tiers, 50–100 word lists; brand, and the `site.ts` placeholders (a test blocks `indexable`).
 - Owner: the 500-puzzle book on a real phone (device, browser, seconds per stage, finished or crashed).
-- Repo private: owner picks a history rewrite or a fresh public repo (T18 audit); /contact issue links need it public.
+- Repo private (history rewritten; old repo `-archive`): owner makes it public (`docs/launch.md`); /contact links need it.
 
 ## Gotchas
 
 - Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are
   excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
-- `tailwind-4-docs/references/docs-source.txt` is `skip-worktree` (re-sync: `--accept-docs-license`).
+- Skill links: `.claude/skills/` junctions into local `.agents/skills/` (CONTRIBUTING.md).
   `nvm use` (nvm-windows) is global. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.

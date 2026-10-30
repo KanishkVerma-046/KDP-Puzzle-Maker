@@ -23,21 +23,16 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# per-machine symlinks into .agents/skills
+# agent skills: local only (installed per machine from skills-lock.json), and the
+# per-machine links into them
+.agents/
 .factory/
 .kilocode/
-
-# Impeccable: per-machine engine binary (fetched by `npx impeccable update`, checked against
-# engine-checksums.txt) and Codex hook config
-.agents/skills/impeccable/scripts/bin/
 .codex/
-
-# Tailwind docs snapshot (source-available license, keep local only)
-.agents/skills/tailwind-4-docs/references/docs/
-.agents/skills/tailwind-4-docs/references/docs-index.tsx
-
-# Claude Code skill links (junctions into .agents/skills, per machine)
 .claude/skills/
+
+# private planning files (product plan, keyword map): local only, never published
+private/
 
 # Python bytecode (skill scripts)
 __pycache__/

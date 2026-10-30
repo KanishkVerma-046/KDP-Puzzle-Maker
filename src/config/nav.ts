@@ -65,7 +65,7 @@ export const trimSizesGuide: NavLink = {
 };
 
 /**
- * KDP calculators (T9, T9b, T9c, T9d). Slugs from docs/keyword-map.html. Keep the order:
+ * KDP calculators (T9, T9b, T9c, T9d). Slugs from private/keyword-map.html. Keep the order:
  * pages destructure the spine and cover calculators from the front. The page count
  * planner has no page of its own; it sits in the hub.
  */

@@ -1,6 +1,6 @@
 # SEO map
 
-Which page targets which search terms. Source: the keyword map (`docs/keyword-map.html`,
+Which page targets which search terms. Source: the keyword map (`private/keyword-map.html`,
 its `DATA` and `PAGES` arrays). T16b set this up; T17 and every page task after it follow it.
 
 **One rule above the rest: each lead keyword belongs to exactly one page.** Two pages never

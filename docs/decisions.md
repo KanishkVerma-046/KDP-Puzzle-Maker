@@ -122,7 +122,7 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   have no slash. URLs are locked once published; changing one needs a 301. At build
   time `Astro.url.pathname` ends in `.html`, so canonical URLs and the header's current
   page go through `routePath()` (`src/config/routes.ts`).
-- No PRODUCT.md: CLAUDE.md, DESIGN.md and `docs/product-plan.md` hold the product context.
+- No PRODUCT.md: CLAUDE.md, DESIGN.md and `private/product-plan.md` hold the product context.
 - Interactive tools are Preact islands (architecture, before T8b). Generators, calculators
   and the book builder are Preact components with `@preact/signals` for state, added with
   `astro add preact` (@astrojs/preact 6, Preact 11). Rules:

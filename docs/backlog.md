@@ -1,7 +1,7 @@
 # Backlog
 
 The build order from T16b on, then ideas agreed for later. Order set by the owner on
-29 October 2026 from the keyword map (`docs/keyword-map.html`): seasonal pages first
+29 October 2026 from the keyword map (`private/keyword-map.html`): seasonal pages first
 (Thanksgiving is 26 November; "christmas word search" passes 10,000 searches a month), and
 the site is still noindex. Page targets and lead keywords: `docs/seo-map.md`. Decisions
 behind each task: `docs/decisions.md`.

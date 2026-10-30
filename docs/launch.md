@@ -30,12 +30,12 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
   - Book front matter: `src/content/book/how-to-play.json`
   - About and legal pages: `src/content/info/` `about.mdx` (rewrite in your own words),
     `contact.mdx`, `privacy.mdx`, `terms.mdx`, `cookies.mdx` (have the last three reviewed)
-  - Word lists: `data/wordlists/*.json` (6 lists), and write 50–100 more (plan §9)
+  - Word lists: `data/wordlists/*.json` (6 lists), and write 50–100 more (product plan §9)
   - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts`
 - [ ] Phone test on the deployed preview: the 500-puzzle book on a real phone. Note the
       device, browser, the seconds for "Making puzzles" and "Building pages", and whether it
       finished or crashed.
-- [ ] Publish your own sample book on KDP and order a printed proof (plan §9). Check it
+- [ ] Publish your own sample book on KDP and order a printed proof (product plan §9). Check it
       against KDP's Print Previewer and on paper.
 
 ### Claude Code
@@ -61,7 +61,7 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       self-publishing communities, following each one's self-promotion rules), Product Hunt,
       and KDP YouTubers who review tools.
 
-### Later: AdSense (plan §7)
+### Later: AdSense (product plan §7)
 
 - [ ] Apply only after 2–3 months of steady traffic and with 10–15 guides published.
 - [ ] Owner: when approved, set `site.adsensePublisherId`, and choose a Google-certified

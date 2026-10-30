@@ -4,7 +4,7 @@
 
 Free, open-source browser site making print-ready KDP puzzle book interiors (word search, sudoku,
 mazes) as one PDF, plus generators, KDP calculators and guides. AdSense only; puzzles free for
-any use. Full plan: `docs/product-plan.md` (don't re-read).
+any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 
 ## Working rules
 
@@ -67,7 +67,8 @@ src/styles/global.css   design tokens (@theme), base styles, print CSS, utilitie
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs (PDF metrics)
-docs/                   product plan, kdp-rules.md, engines.md, seo-map.md, backlog.md, launch.md, keyword-map.html
+docs/                   kdp-rules.md, engines.md, book.md, seo-map.md, backlog.md, launch.md, decisions.md
+private/                product plan, keyword map (gitignored, local only, never published)
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
 Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.

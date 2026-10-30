@@ -2,6 +2,7 @@ import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { navLink } from '@config/nav';
+import { FEATURE_CONDITIONS, featureCondition } from '@config/site';
 import { fillKdpValues, nbspUnits } from '@lib/kdp';
 
 /*
@@ -109,8 +110,17 @@ const info = defineCollection({
     description: text.pipe(z.string().max(160)),
     /** One or two sentences under the H1 (plain text). */
     intro: text,
-    /** The page's main points (trusted HTML: links), in an "In short" box above the body. Leave out for none. */
-    summary: z.array(text).default([]),
+    /**
+     * The page's main points (trusted HTML: links), in an "In short" box above the body. Leave
+     * out for none. A point given as `{ text, when }` shows only while that site feature is on
+     * (`analytics`, `ads`) or off (`no-analytics`, `no-ads`), as `<SiteFeature>` does in the body.
+     */
+    summary: z
+      .array(z.union([text, z.object({ text, when: z.enum(FEATURE_CONDITIONS) })]))
+      .default([])
+      .transform((points) =>
+        points.flatMap((point) => (typeof point === 'string' ? [point] : featureCondition(point.when) ? [point.text] : [])),
+      ),
     /** YYYY-MM-DD, shown as "Last updated". */
     updated: z.coerce.date(),
     /** True once the owner has edited the copy (legal pages: once reviewed). */

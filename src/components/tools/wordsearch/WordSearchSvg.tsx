@@ -38,7 +38,7 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
         )}
       </g>
       <rect x={frame.x} y={frame.y} width={frame.width} height={frame.height} fill="none" class="stroke-paper-ink" stroke-width={frame.strokeWidth} />
-      <g style={{ fontKerning: 'none', fontVariantNumeric: 'tabular-nums' }}>
+      <g class="tabular-nums [font-kerning:none]">
         {texts.map((t, i) => (
           <text
             key={i}

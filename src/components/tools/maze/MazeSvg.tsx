@@ -56,7 +56,7 @@ export function MazeSvg({ page, label, class: className }: MazeSvgProps) {
           ))}
         </g>
       ))}
-      <g style={{ fontKerning: 'none', fontVariantNumeric: 'tabular-nums' }}>
+      <g class="tabular-nums [font-kerning:none]">
         {texts.map((t, i) => (
           <text key={i} x={t.x} y={t.y} font-size={t.size} font-weight={FONT_WEIGHTS[t.font]} font-family={previewFontFamily(t.font)} class={paperFill(t.shade)}>
             {t.text}

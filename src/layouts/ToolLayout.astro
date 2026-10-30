@@ -55,7 +55,7 @@ const hasGuide = Astro.slots.has('guide');
 const hasRelated = Astro.slots.has('related');
 ---
 
-<BaseLayout title={metaTitle} description={description} jsonLd={jsonLd}>
+<BaseLayout title={metaTitle} heading={title} description={description} jsonLd={jsonLd}>
   <div class="page-gutter pt-6 pb-20 sm:pt-8">
     <header class="max-w-reading">
       <Breadcrumbs items={breadcrumbs} />

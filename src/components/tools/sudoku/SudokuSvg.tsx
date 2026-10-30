@@ -38,7 +38,7 @@ export function SudokuSvg({ page, label, class: className }: SudokuSvgProps) {
           <rect key={`f${i}`} x={f.x} y={f.y} width={f.width} height={f.height} stroke-width={f.strokeWidth} stroke-linejoin="miter" />
         ))}
       </g>
-      <g style={{ fontKerning: 'none', fontVariantNumeric: 'tabular-nums' }}>
+      <g class="tabular-nums [font-kerning:none]">
         {texts.map((t, i) => (
           <text
             key={i}

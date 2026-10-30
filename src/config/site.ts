@@ -7,7 +7,10 @@ export interface SiteConfig {
   name: string;
   /** One-line description: home page meta description and social cards. */
   description: string;
-  /** Canonical origin, no trailing slash. Used for sitemap and canonical URLs. */
+  /**
+   * Canonical origin, no trailing slash: canonical URLs, the sitemap, robots.txt, Open Graph,
+   * structured data and security.txt. Derived from `domain` (the pages.dev address until it is set).
+   */
   url: string;
   /** Public source repository. */
   repoUrl: string;
@@ -21,6 +24,14 @@ export interface SiteConfig {
    * pre-launch deploy stays out of search results. Set true at launch.
    */
   indexable: boolean;
+  /**
+   * Cloudflare Web Analytics site token (docs/launch.md says where to find it). While null no
+   * analytics script loads and /privacy says there are none; set, production builds load the
+   * beacon, the CSP allows it and /privacy describes it.
+   */
+  cloudflareAnalyticsToken: string | null;
+  /** The Google Search Console HTML-tag value (the `content` of google-site-verification), or null. */
+  searchConsoleVerification: string | null;
   /** Byline for guides (Article JSON-LD). */
   author: { type: 'Organization' | 'Person'; name: string; url: string };
   /**
@@ -30,32 +41,55 @@ export interface SiteConfig {
    * indexable with one left.
    */
   owner: { name: string; email: string };
-  /** The custom domain, once bought (T18b). Until then `url` stays the pages.dev address. */
+  /** The custom domain without https://, e.g. "example.com". `url` follows it once it is set. */
   domain: string;
   /** Whose law governs the Terms (“the laws of …”): the owner's choice, ideally with advice. */
   governingLaw: string;
 }
 
+/** True for a value still in [square brackets]: an owner detail not decided yet. */
+export const isPlaceholder = (value: string): boolean => /^\[[^\]]*\]$/.test(value);
+
+/** The Cloudflare Pages address: the canonical origin until the custom domain is set. */
+export const PAGES_DEV_URL = 'https://kdp-puzzle-maker.pages.dev';
+
+// TODO(owner): the domain you bought, e.g. 'example.com' (docs/launch.md). Everything that
+// names the site's address follows it.
+const domain = '[DOMAIN]';
+const url = isPlaceholder(domain) ? PAGES_DEV_URL : `https://${domain}`;
+
 export const site: SiteConfig = {
   name: 'Puzzle Book Maker',
   description:
     'Free, open-source puzzle book maker for Amazon KDP. Make print-ready word search, sudoku and maze interiors in your browser.',
-  url: 'https://kdp-puzzle-maker.pages.dev',
+  url,
   repoUrl: 'https://github.com/KanishkVerma-046/KDP-Puzzle-Maker',
   adsensePublisherId: null,
+  // The launch switch: true only on the owner's go-ahead (docs/launch.md).
   indexable: false,
+  cloudflareAnalyticsToken: null,
+  searchConsoleVerification: null,
   // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
-  author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://kdp-puzzle-maker.pages.dev' },
+  author: { type: 'Organization', name: 'Puzzle Book Maker', url },
   // TODO(owner): your name and the public contact address (docs/launch.md).
   owner: { name: '[YOUR NAME]', email: '[CONTACT EMAIL]' },
-  // TODO(owner, T18b): the domain; then set `url` to it.
-  domain: '[DOMAIN]',
+  domain,
   // TODO(owner): the governing law for /terms, e.g. a country or state (have it reviewed).
   governingLaw: '[GOVERNING LAW]',
 };
 
-/** True for a value still in [square brackets]: an owner detail not decided yet. */
-export const isPlaceholder = (value: string): boolean => /^\[[^\]]*\]$/.test(value);
+/** What the site runs, from the values above: the legal pages and the CSP follow these. */
+export const siteFeatures = {
+  analytics: site.cloudflareAnalyticsToken !== null,
+  ads: site.adsensePublisherId !== null,
+} as const;
+
+/** A condition on a site feature: legal copy shown only while it is on (`ads`) or off (`no-ads`). */
+export type FeatureCondition = 'analytics' | 'no-analytics' | 'ads' | 'no-ads';
+export const FEATURE_CONDITIONS = ['analytics', 'no-analytics', 'ads', 'no-ads'] as const satisfies readonly FeatureCondition[];
+
+export const featureCondition = (when: FeatureCondition): boolean =>
+  when.startsWith('no-') ? !siteFeatures[when.slice(3) as keyof typeof siteFeatures] : siteFeatures[when as keyof typeof siteFeatures];
 
 /** Every owner detail still a placeholder, by name. */
 export const sitePlaceholders = (): string[] =>
@@ -68,12 +102,13 @@ export const sitePlaceholders = (): string[] =>
     .filter(([, value]) => isPlaceholder(value))
     .map(([name]) => name);
 
-/** The Organization JSON-LD (home and About pages), for the site's home URL. No logo until the brand is chosen. */
-export const organizationJsonLd = (url: string) => ({
+/** The Organization JSON-LD (home and About pages), for the site's home URL; the logo is the 512 px icon. */
+export const organizationJsonLd = (home: string) => ({
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: site.name,
-  url,
+  url: home,
+  logo: new URL('/icon-512.png', home).href,
   sameAs: [site.repoUrl],
 });
 

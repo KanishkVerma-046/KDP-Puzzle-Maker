@@ -7,6 +7,7 @@ updated: 2026-10-30
 reviewed: false
 ---
 
+import SiteFeature from '@components/SiteFeature.astro';
 import StorageTable from '@components/StorageTable.astro';
 
 ## What the site stores today \{#today}
@@ -19,14 +20,40 @@ device only, and are never sent anywhere:
 To remove them, clear this site’s data in your browser’s settings. The tools still work
 without them; you just start from the defaults.
 
-## When ads are added \{#ads}
+<SiteFeature when="no-ads">
 
-{/* TODO(owner, AdSense): list the consent tool's and Google's cookies here when ads go live. */}
+## When ads are added \{#ads}
 
 We plan to add Google AdSense later. Google’s ads use cookies, so from then on this page will
 list them, and visitors in the European Economic Area, the UK and Switzerland will be asked
-for consent before any are set. Analytics, when it is turned on, will be Cloudflare Web
-Analytics, which uses no cookies.
+for consent before any are set.
+
+</SiteFeature>
+
+<SiteFeature when="ads">
+
+## Ads \{#ads}
+
+{/* TODO(owner, AdSense): list the consent tool's and Google's cookies here, and update the date. A test fails while this marker remains and ads are on. */}
+
+The site shows ads from Google AdSense, which use cookies. Visitors in the European Economic
+Area, the UK and Switzerland are asked for consent before any are set.
+
+</SiteFeature>
+
+<SiteFeature when="analytics">
+
+Page views are counted with Cloudflare Web Analytics, which uses no cookies and stores
+nothing in your browser.
+
+</SiteFeature>
+
+<SiteFeature when="no-analytics">
+
+There are no analytics today. If Cloudflare Web Analytics is turned on, it uses no cookies
+either.
+
+</SiteFeature>
 
 The [privacy policy](/privacy#advertising) has the details, and the
 [terms of use](/terms) cover the rest.

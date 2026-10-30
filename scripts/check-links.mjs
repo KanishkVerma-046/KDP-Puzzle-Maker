@@ -8,10 +8,10 @@ import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const dist = join(root, 'dist');
-// Node strips the types itself; nav.ts has no imports, so it loads without Vite.
+// Node strips the types itself; nav.ts and site.ts have no imports, so they load without Vite.
 const { allNavLinks } = await import(pathToFileURL(join(root, 'src/config/nav.ts')).href);
-const siteTs = readFileSync(join(root, 'src/config/site.ts'), 'utf8');
-const siteOrigin = new URL(/\burl: '([^']+)'/.exec(siteTs)[1]).origin;
+const { site } = await import(pathToFileURL(join(root, 'src/config/site.ts')).href);
+const siteOrigin = new URL(site.url).origin;
 
 const plannedPaths = new Set(
   allNavLinks.filter((link) => link.status === 'planned').map((link) => link.href.split('#')[0]),

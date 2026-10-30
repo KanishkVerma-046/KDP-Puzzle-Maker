@@ -1080,3 +1080,76 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     old email, gitleaks finds nothing (it found nothing before either), and check, test,
     build, check:links and check:seo pass; CI passed on the new repo.
   - Consent wording covering the EEA, the UK and Switzerland stays as written in T18.
+- Production settings (T18b, 30 October 2026):
+  - One place for launch values: `src/config/site.ts`. `domain` (placeholder) drives `url`
+    (`PAGES_DEV_URL` until it is set) and `author.url`; `indexable`, `cloudflareAnalyticsToken`,
+    `searchConsoleVerification` and `adsensePublisherId` (all off). `siteFeatures` (analytics,
+    ads) is what the legal pages and the CSP follow. Tests: indexable needs every placeholder
+    filled and `url` on the domain; token, verification and publisher ID formats.
+  - Indexing switch (`src/config/indexing.ts`, tested both ways): `pageNoindex` (site-wide
+    before launch, per-page exceptions after) and `robotsTxt` (allow all; the sitemap line
+    only once indexable). check:seo checks the build against both.
+  - Legal pages render from the settings: `<SiteFeature when="analytics | no-analytics | ads |
+    no-ads">` in the MDX body and `{ text, when }` points in the info `summary`. The ads
+    branches are drafts marked `TODO(owner, AdSense)`; a test fails while those markers remain
+    and ads are on. The "Last updated" date is the owner's to change when a setting goes live.
+  - Analytics: Cloudflare Web Analytics with the token in site.ts (`Analytics.astro`,
+    production builds only), not Pages' automatic injection, which our CSP would block and the
+    privacy page wouldn't know about (`docs/launch.md` describes both).
+  - Icons: one source, `src/assets/brand/mark.svg` (currentColor); `npm run icons`
+    (`scripts/gen-icons.mjs`, resvg) writes favicon.svg (dark variant by media query),
+    favicon.ico (one 32 px PNG inside), apple-touch-icon (180), icon-192/512 and a maskable
+    512 to `public/`. `GridMark.astro` inlines the same file (`markParts`, brand.ts). The
+    manifest (`site.webmanifest.ts`) is built from site.ts, `display: browser` (a website, not
+    an app). Colours outside CSS: `BRAND_COLORS` (brand.ts), tested against global.css. The
+    Organization JSON-LD now has `logo` (icon-512).
+  - Open Graph images: made after the build from the built HTML (`ogImages` integration,
+    `src/lib/og/card.ts`, `src/config/og.ts`), so the title is the page's real H1 and the
+    drawing is an SVG the site already renders (the maker previews, the home hero, the
+    compact cover and spread diagrams, a fan of three pages for the builder; the brand mark
+    for pages without one). Tailwind classes in those SVGs become plain CSS (`svgClassCss`,
+    colours from global.css); fonts are the PDF TTFs (Geist; mono text renders in Geist).
+    The build fails on a missing drawing, an H1 that won't fit 4 lines, or an image over
+    150 KB (they are 21–88 KB). Pages outside the sitemap use the home image. `heading` on
+    BaseLayout is the H1; og:image:alt repeats it; og:title keeps the full branded title (T17);
+    twitter:card is summary_large_image. check:seo checks each sitemap page's image (own file,
+    1200 × 630, size, alt = H1).
+  - CSP: Astro 7's `security.csp` (a `<meta>` per page, hashes of the scripts and styles it
+    emits), configured from `astroCsp(siteFeatures)` (`src/config/headers.ts`): `default-src
+    'self'`, `img-src 'self' data:`, `font-src`, `connect-src`, `worker-src` and
+    `manifest-src 'self'`, `frame-src`/`object-src 'none'`, `base-uri`/`form-action 'self'`;
+    no 'unsafe-inline' or 'unsafe-eval'. Analytics adds its two hosts. A `<meta>` can't carry
+    frame-ancestors, so `_headers` adds `frame-ancestors 'none'` (and X-Frame-Options DENY);
+    browsers enforce both policies. What it took: ThemeScript's code moved to
+    `theme-script.js` (imported raw, hashed with `Astro.csp.insertScriptHash`); the header
+    menu script is now an Astro-processed script (hashed by Astro); `inlineStylesheets:
+    'never'` (Astro's CSP missed EmbeddedTool's inlined scoped style inside MDX); no Shiki
+    (`syntaxHighlight: false`; no code blocks in the copy); the SVG previews' `style`
+    attribute became classes; PrintPages' `@page` rule moved from a run-time `<style>` to a
+    constructed stylesheet (CSSOM isn't restricted). Rule from now on: no `style="…"` in
+    server-rendered HTML and no `<style>`/`<script>` elements created at run time; Preact
+    `style` props on client-only elements are fine (they go through the CSSOM).
+  - Known exception: the style guide's static ProgressBar demo is server-rendered with a
+    `style` attribute (its fill width), so the style guide (noindex, not a tool) logs one CSP
+    report. Real tools render progress bars only in the browser.
+  - Ads mode (`ads: true`): adds Google's ad hosts to script-src and frame-src, `https:` to
+    img-src and connect-src, and `'unsafe-inline'` for style attributes only (AdSense sets
+    them). Google publishes no fixed host list: test it in the browser console with real ads.
+  - `_headers` (written by the `launchFiles` integration, `headersFile()`): nosniff,
+    strict-origin-when-cross-origin, a Permissions-Policy of 13 features no page uses (only
+    names browsers recognise: an unknown one logs a console error), X-Frame-Options, the
+    frame-ancestors CSP. Cache: `/_astro/*` a year, immutable; icons, manifest and /og/* a
+    day; HTML gets no Cache-Control from us, keeping Pages' `public, max-age=0,
+    must-revalidate` (a value on `/*` would be joined with each path's own).
+  - `ads.txt` only while `adsensePublisherId` is set (Google's line, `pub-` without `ca-`,
+    certification ID f08c47fec0942fa0, checked in AdSense help). `/.well-known/security.txt`
+    (RFC 9116): contact `owner.email`, or the Contact page with a TODO while it is a
+    placeholder; Expires a year from the build, so each deploy renews it.
+  - Measured: every tool under the CSP, locally (`wrangler pages dev`, which applies
+    `_headers`) and on the deployed site, in headless Chrome: new puzzle (worker), preview,
+    large-print preview font, PDF download, print (print media render), book export; no CSP
+    violation, console error or failed request outside the style guide demo. Deployed: all 14
+    sitemap URLs 200 without redirect, canonical equal to the URL, headers present, icons,
+    manifest and the 14 OG images 200. Unknown URLs return a real 404; the literal `/404`
+    returns 200 (Pages serves the built 404.html there like any file; noindex; a fix needs a
+    Pages Function, which the static-only rule excludes).

@@ -5,13 +5,22 @@ description: How this site handles your data. Puzzles and PDFs are made in your 
 intro: The short version is that this site has no accounts and no server of its own, so there is very little to say. Here is all of it.
 summary:
   - No accounts and no server. Puzzles and PDFs are made in your browser and never uploaded.
-  - No cookies, ads or analytics today. Your browser keeps your theme and drafts, on your device only.
-  - When ads are added, visitors in the EEA, the UK and Switzerland will be asked for consent first.
+  - text: No cookies and no ads. Your browser keeps your theme and drafts, on your device only.
+    when: no-ads
+  - text: No analytics either. Nothing counts or follows your visits.
+    when: no-analytics
+  - text: Page views are counted with Cloudflare Web Analytics, which sets no cookies and doesn’t follow you around the web.
+    when: analytics
+  - text: When ads are added, visitors in the EEA, the UK and Switzerland will be asked for consent first.
+    when: no-ads
+  - text: Ads are shown by Google AdSense. Visitors in the EEA, the UK and Switzerland are asked for consent before any ad cookies are set.
+    when: ads
 updated: 2026-10-30
 reviewed: false
 ---
 
 import ContactEmail from '@components/ContactEmail.astro';
+import SiteFeature from '@components/SiteFeature.astro';
 import StorageTable from '@components/StorageTable.astro';
 import { site } from '@config/site';
 
@@ -53,21 +62,46 @@ your IP address, the page requested, your browser’s user agent and the time. C
 handles these under its own [privacy policy](https://www.cloudflare.com/privacypolicy/). We
 don’t use them to identify anyone.
 
+{/* TODO(owner, AdSense): say which scripts Google's ads load when ads go live. */}
+
+<SiteFeature when="no-analytics">
+
 The site loads no third-party scripts, fonts or trackers. Everything it needs, including
 its fonts, comes from its own address.
 
+</SiteFeature>
+
+<SiteFeature when="analytics">
+
+Apart from Cloudflare’s analytics script (see [Analytics](#analytics)), the site loads no
+third-party scripts, fonts or trackers. Everything else it needs, including its fonts, comes
+from its own address.
+
+</SiteFeature>
+
 ## Analytics \{#analytics}
 
-There are no analytics on the site today. We plan to turn on Cloudflare Web Analytics to
-count page views. It sets no cookies, stores nothing in your browser and doesn’t
-fingerprint visitors: it records which pages are viewed, the referring site, and the
-browser, device type and country, in aggregate. This section will say when it is on.
+<SiteFeature when="analytics">
 
-{/* TODO(T18b): when Cloudflare Web Analytics is on, change "plan to" to "use" and update the date. */}
+We use Cloudflare Web Analytics to count page views. It sets no cookies, stores nothing in
+your browser and doesn’t fingerprint visitors: it records which pages are viewed, the
+referring site, and the browser, device type and country, in aggregate. Cloudflare handles
+this data under its [privacy policy](https://www.cloudflare.com/privacypolicy/).
+
+</SiteFeature>
+
+<SiteFeature when="no-analytics">
+
+There are no analytics on the site today. If we turn on Cloudflare Web Analytics to count
+page views, this section will say so. It sets no cookies, stores nothing in your browser and
+doesn’t fingerprint visitors: it records which pages are viewed, the referring site, and the
+browser, device type and country, in aggregate.
+
+</SiteFeature>
+
+<SiteFeature when="no-ads">
 
 ## Advertising (not active yet) \{#advertising}
-
-{/* TODO(owner, AdSense): rewrite this section when ads go live: name the consent tool, link to its settings, update the date. */}
 
 There are no ads on the site yet. We plan to add Google AdSense later to pay for the site.
 When we do:
@@ -82,6 +116,27 @@ When we do:
 - Ads appear around the tools on the site, never inside the PDFs you download.
 
 This page will be updated before the first ad appears.
+
+</SiteFeature>
+
+<SiteFeature when="ads">
+
+## Advertising \{#advertising}
+
+{/* TODO(owner, AdSense): rewrite this section when ads go live: name the consent tool, link to its settings, update the date. A test fails while this marker remains and ads are on. */}
+
+The site shows ads from Google AdSense, which pay for it:
+
+- Google and its partners use cookies and similar technology to show ads and measure them,
+  and may personalise ads based on your visits to this and other sites. Google explains this
+  in [how Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites).
+- Visitors in the European Economic Area, the UK and Switzerland are asked for consent
+  through a Google-certified consent tool before any ad cookies are set, and can change their
+  choice at any time.
+- Anyone can turn off personalised ads in Google’s [My Ad Center](https://myadcenter.google.com/).
+- Ads appear around the tools on the site, never inside the PDFs you download.
+
+</SiteFeature>
 
 ## Email and GitHub \{#contact}
 

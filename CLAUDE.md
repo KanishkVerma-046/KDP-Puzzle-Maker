@@ -8,27 +8,25 @@ any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 
 ## Working rules
 
-- One task at a time (checklist). Done: run checks, update this file, commit, stop and report
-  (what changed, decisions needed, next task). Wait for "next".
-- Subagents: max one, never in parallel, only to save context. Write code yourself.
+- One task at a time (checklist). Done: run checks, update this file, commit, stop, report (what changed, decisions
+  needed, next task); wait for "next". Subagents: max one, never in parallel, only to save context; write code yourself.
 - Keep this file current (rules, conventions, status; no history; references in `docs/`); hard cap 200 lines.
 
 ## Reference docs
 
 - `docs/engines.md` before work in `src/lib/puzzles`, `workers` or `pdf` (output changes:
   `CHANGELOG.md`); `docs/book.md` before `src/lib/book` or the builder; `docs/kdp-rules.md`.
-- `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16).
+- `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16, T18b).
 - `docs/launch.md`: what's left before and after launch (owner and Claude Code tasks); tick items off there.
 
 ## Constraints (non-negotiable)
 
 - 100% static: Astro + Tailwind 4 + TypeScript (strict) on Cloudflare Pages. No backend, database, accounts, payments or secrets.
-- No AI in puzzle generation. Every puzzle is algorithmic with a seeded RNG (mulberry32):
-  same seed, identical output. Never `Math.random()` in `src/lib`.
+- No AI in puzzle generation: every puzzle is algorithmic, seeded RNG (mulberry32), same seed same output; never `Math.random()` in `src/lib`.
 - Engines live in `src/lib/puzzles`: no DOM dependencies, run in Web Workers, later shipped
   as an MIT npm package. App is AGPL-3.0. Word lists and guides are CC BY 4.0.
-- PDFs: pdf-lib, vector drawing, embedded SIL OFL fonts. No raster puzzles.
-- Guide text, FAQs, headings are static HTML; JS only for tools (islands); pages work without JS.
+- PDFs: pdf-lib, vector drawing, embedded SIL OFL fonts, no raster puzzles. Guide text, FAQs, headings are
+  static HTML; JS only for tools (islands); pages work without JS.
 - All KDP rules live in ONE module (`src/lib/kdp`) with tests. Everything free, commercial use too.
 - Ads: `<AdSlot type>` reserves space, never prints, never between settings and actions or
   over a preview; off while `site.adsensePublisherId` is null. No pop-ups or PDF ads.
@@ -36,27 +34,27 @@ any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 
 ## Stack and versions
 
-- Node 24.22.1 LTS (`.nvmrc`), npm 11. astro 7.4.2, tailwindcss + @tailwindcss/vite 4.3.3, typescript
-  6.0.3, vitest 5.0.5, @astrojs/check 0.9.12, @astrojs/sitemap 3.7, @astrojs/preact 6.1 + preact 11 +
-  @preact/signals 2.11, @astrojs/mdx 8.1 + @astrojs/markdown-satteri 0.4, pdf-lib 1.17.1 +
-  @pdf-lib/fontkit 1.1.1; dev: @testing-library/preact 3.2, happy-dom 21. Geist woff2 via Fonts API
-  (local). No linter. Browser floor = Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+).
+- Node 24.22.1 LTS (`.nvmrc`), npm 11; exact versions in `package.json`: astro 7.4 (sitemap, preact, mdx, satteri),
+  Tailwind 4.3, TypeScript 6.0, vitest 5, preact 11 + signals 2.11, pdf-lib 1.17.1 + fontkit 1.1.1, resvg-js 2.6 (icons,
+  OG images); dev: testing-library, happy-dom. Geist woff2 via the Fonts API (local). No linter. Browser floor =
+  Tailwind 4's (Safari 16.4+, Chrome 111+, Firefox 128+).
 
 ## Commands
 
-`npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`,
-`npm run build`, `npm run check:links` (after a build; warns on planned routes), `npm run check:seo`
-(after a build; any problem fails). CI runs `npm ci`, check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
+`npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`, `npm run build`,
+`npm run check:links` / `check:seo` (after a build; links warn on planned routes; SEO fails on any problem). CI: `npm ci`,
+check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`). Mark edited: `npm run icons`.
 
 ## Folder map
 
 ```
-src/config/             site.ts (name, URL, ads, owner placeholders), nav.ts, routes.ts, storage.ts, licences.ts
+src/config/             site.ts (launch values, owner placeholders), indexing, headers (CSP, _headers), og, brand,
+                        well-known, nav, routes, sitemap, storage, licences · integrations/: launch-files, og-images
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, renderBook, preflight
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
-src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy)
+src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy); lists: data/wordlists/
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/; shell/;
@@ -64,9 +62,8 @@ src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; g
 src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout, PageLayout
 src/content/            tool-guides/, guides/, hubs/, pages/, info/ (MDX, CC BY 4.0; content.config.ts); book/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
-src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
-data/wordlists/         hand-written themed word lists (CC BY 4.0)
-scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs (PDF metrics)
+src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside · brand/mark.svg
+scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs, gen-icons.mjs
 docs/                   kdp-rules, engines, book, seo-map, backlog, launch, decisions · private/: plan, keyword map
 .agents/skills/         agent skills, local only (gitignored, like private/; sources in skills-lock.json)
 ```
@@ -78,9 +75,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   `frontend-design` (with DESIGN.md); new layouts or visual changes add `impeccable`,
   `design-taste-frontend`, `ui-taste`, `ui-ux-pro-max`. UI done: `web-design-guidelines`, fix findings.
 - Engines/libraries: `superpowers:test-driven-development`; bugs `systematic-debugging`; done:
-  `verification-before-completion`; reviews `code-review`, `simplify`; PDFs via PyMuPDF.
-- Browser checks: puppeteer-core + axe-core + lighthouse in the scratchpad (never the project)
-  against `astro preview`, or `claude-in-chrome`. MCP: `astro-docs`. Copy: `docs/seo-map.md`.
+  `verification-before-completion`; reviews `code-review`, `simplify`; PDFs via PyMuPDF. MCP: `astro-docs`.
+- Browser checks: puppeteer-core + axe-core + lighthouse in the scratchpad (never the project) against
+  `astro preview` (`npx wrangler pages dev dist` applies `_headers`), or `claude-in-chrome`. Copy: `docs/seo-map.md`.
 
 ## Conventions
 
@@ -123,9 +120,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF
-  writer, makers · T14–T15b book engine, export · T16–T17 builder, home, SEO · T18 legal, About, licence
-- [ ] **T18b ← current** Production settings: domain, indexing switch (owner), analytics, icons, headers, ads.txt
-- [ ] T19 Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
+  writer, makers · T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch pages, settings
+- [ ] **T19 ← current** Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
 - [ ] T21 Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
 - [ ] T23 KDP cover template generator · T24 builder page preview · then `docs/backlog.md`
 
@@ -137,9 +133,9 @@ eyebrows, no third-party logos (factual name mentions are fine). Tokens in `glob
 `@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
 theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previews. Utilities:
 `page-gutter`, `touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
-- `/styleguide` shows every component in every state (noindex). Tools are Preact islands with
-  `@preact/signals`; tool UI lives once in `src/components/ui`; page-level pieces stay `.astro`.
-  ids are explicit props (no `useId`); a Field and its control share one `.tsx` tree.
+- `/styleguide` shows every component in every state (noindex). Islands: Preact + `@preact/signals`; tool UI
+  lives once in `src/components/ui`, page-level pieces stay `.astro`; ids are explicit props (no `useId`);
+  a Field and its control share one `.tsx` tree.
 
 ## Tool pages (pattern from T9; calculators and generators)
 
@@ -181,14 +177,18 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   guides, planned routes out of the sitemap (`src/config/sitemap.ts`). Copy: curly ’ (tested).
 - Site pages (`content/info/`, PageLayout): `exempt` in the SEO map. Storage only via `@config/storage`
   (policy pages list it); built pages' licence wording is checked (`@config/licences`).
+- Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt
+  and legal copy (`<SiteFeature when>`) follow them; check:seo checks the build. CSP: no `style="…"` in server
+  HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call `Astro.csp.insertScriptHash`.
+  Sitemap pages pass their H1 as BaseLayout `heading` (OG image from the built page, `src/config/og.ts`).
 
 ## Pending decisions
 
 - Owner (full list: `docs/launch.md`): edit every `reviewed: false` file (tool guides, hub, guide, home,
   `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
-  `blocklist.ts` tiers, 50–100 word lists; brand, and the `site.ts` placeholders (a test blocks `indexable`).
-- Owner: the 500-puzzle book on a real phone (device, browser, seconds per stage, finished or crashed).
-- Repo private (history rewritten; old repo `-archive`): owner makes it public (`docs/launch.md`); /contact links need it.
+  `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics token, Search
+  Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book on a real phone; make
+  the repo public (history rewritten; the old `-archive` repo stays private; /contact links need it).
 
 ## Gotchas
 

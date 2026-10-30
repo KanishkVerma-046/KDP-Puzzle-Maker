@@ -1,0 +1,14 @@
+---
+import { featureCondition, type FeatureCondition } from '@config/site';
+
+/**
+ * Legal copy that follows what the site actually runs (`siteFeatures`, src/config/site.ts):
+ * its content renders only while the feature is on (`analytics`, `ads`) or off
+ * (`no-analytics`, `no-ads`). In MDX, leave a blank line inside the tags so Markdown works.
+ */
+interface Props {
+  when: FeatureCondition;
+}
+---
+
+{featureCondition(Astro.props.when) && <slot />}

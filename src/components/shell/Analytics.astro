@@ -1,0 +1,13 @@
+---
+import { CLOUDFLARE_ANALYTICS } from '@config/headers';
+import { site } from '@config/site';
+
+/**
+ * Cloudflare Web Analytics: cookieless, so no consent banner. Only in production builds and
+ * only once `site.cloudflareAnalyticsToken` is set; the CSP allows it then (src/config/headers.ts)
+ * and /privacy describes it (<SiteFeature when="analytics">).
+ */
+const token = import.meta.env.PROD ? site.cloudflareAnalyticsToken : null;
+---
+
+{token && <script is:inline defer src={CLOUDFLARE_ANALYTICS.beacon} data-cf-beacon={JSON.stringify({ token })} />}

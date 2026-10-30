@@ -1,17 +1,25 @@
 ---
 import '@styles/global.css';
 import { Font } from 'astro:assets';
+import { getEntry } from 'astro:content';
 import JsonLd from '@components/JsonLd.astro';
+import Analytics from '@components/shell/Analytics.astro';
 import SiteFooter from '@components/shell/SiteFooter.astro';
 import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
+import { BRAND_COLORS } from '@config/brand';
+import { pageNoindex } from '@config/indexing';
+import { OG_DEFAULT_PATH, OG_SIZE, ogImagePath } from '@config/og';
 import { routePath } from '@config/routes';
 import { site } from '@config/site';
+import { countGuides, sitemapFilter } from '@config/sitemap';
 import { pageTitle } from './page-title';
 
 interface Props {
   /** Page title; the site name is appended when it fits (`pageTitle`). Omit on the home page. */
   title?: string;
+  /** The page's H1: its Open Graph image shows it, and og:image:alt repeats it. */
+  heading?: string;
   description?: string;
   /** Canonical path, defaults to the current path. */
   canonicalPath?: string;
@@ -25,6 +33,7 @@ interface Props {
 
 const {
   title,
+  heading,
   description = site.description,
   canonicalPath = routePath(Astro.url.pathname),
   noindex: noindexProp = false,
@@ -32,12 +41,18 @@ const {
   article,
 } = Astro.props;
 
-const noindex = noindexProp || !site.indexable;
+const noindex = pageNoindex({ indexable: site.indexable, page: noindexProp });
 const fullTitle = pageTitle(title, site.name);
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url).href;
 
-// Browser chrome colours; these mirror the light and dark --color-canvas tokens.
-const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
+// Pages in the sitemap have their own image (made after the build, src/integrations/og-images.ts);
+// the rest (404, the style guide, a thin /guides) show the home page's.
+const ownImage = !noindexProp && heading !== undefined && sitemapFilter(countGuides())(canonical);
+const home = await getEntry('pages', 'home');
+const ogImage = {
+  url: new URL(ogImagePath(ownImage ? canonicalPath : OG_DEFAULT_PATH), Astro.site ?? Astro.url).href,
+  alt: ownImage ? heading : home!.data.title,
+};
 ---
 
 <!doctype html>
@@ -50,9 +65,13 @@ const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)" />
+    {site.searchConsoleVerification && <meta name="google-site-verification" content={site.searchConsoleVerification} />}
+    <meta name="theme-color" content={BRAND_COLORS.canvas.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={BRAND_COLORS.canvas.dark} media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <meta property="og:type" content={article ? 'article' : 'website'} />
@@ -69,7 +88,12 @@ const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="en_US" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage.url} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(OG_SIZE.width)} />
+    <meta property="og:image:height" content={String(OG_SIZE.height)} />
+    <meta property="og:image:alt" content={ogImage.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
 
@@ -78,6 +102,7 @@ const themeColor = { light: '#fafafa', dark: '#0a0a0a' };
 
     {jsonLd && <JsonLd data={jsonLd} />}
     <slot name="head" />
+    <Analytics />
 
     {
       /*

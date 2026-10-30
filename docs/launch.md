@@ -13,11 +13,26 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
 ### Owner
 
 - [ ] Choose the brand name and buy the domain. Add it to the Cloudflare Pages project
-      `kdp-puzzle-maker` as a custom domain.
+      `kdp-puzzle-maker` as a custom domain (Workers & Pages, the project, Custom domains,
+      Set up a custom domain). Then set `domain` in `src/config/site.ts` (no `https://`):
+      canonical URLs, the sitemap, robots.txt, Open Graph tags and images, structured data
+      and security.txt all follow it on the next build.
+- [ ] Redirect the pages.dev address to the domain, so only one host is ever indexed:
+      Cloudflare dashboard, Bulk Redirects (account level: pages.dev isn't your zone, so
+      zone Redirect Rules can't match it). New list with one entry: source
+      `kdp-puzzle-maker.pages.dev`, target `https://<domain>`, 301, with "Preserve query
+      string", "Subpath matching" and "Preserve path suffix" on; then a Bulk Redirect rule
+      that uses the list. Leave "Include subdomains" off, so preview deployments
+      (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable. This can't live in
+      `_redirects`: Pages redirects can't match on the host name.
+- [ ] HSTS for the domain: SSL/TLS, Edge Certificates, HTTP Strict Transport Security.
+      Start with max-age 6 months without "include subdomains" or "preload"; both are hard
+      to undo. (pages.dev is already HSTS-preloaded, as is every `.dev` domain.) Also turn
+      on "Always Use HTTPS" there.
 - [ ] Fill in the placeholders in `src/config/site.ts`: `owner.name` (also the copyright
-      line in `src/lib/puzzles/LICENSE`; a test keeps them equal), `owner.email`, `domain`,
-      `governingLaw`. A test fails if the site is indexable while any is still in
-      [square brackets].
+      line in `src/lib/puzzles/LICENSE`; a test keeps them equal), `owner.email` (also the
+      `security.txt` contact), `domain`, `governingLaw`. A test fails if the site is
+      indexable while any is still in [square brackets].
 - [x] Decide on the public-repo audit (T18 report): history rewritten and pushed to a new
       repository (30 October 2026; `docs/decisions.md`).
 - [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
@@ -43,23 +58,50 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
 
 ### Claude Code
 
-- [ ] **T18b** production settings: the domain in `site.url` and `site.author.url`, a
-      redirect from the pages.dev address to the domain, Cloudflare Web Analytics (then
-      update the Analytics section of `/privacy`), favicons and social images (`og:image`,
-      the Organization logo), security and cache headers (`public/_headers`), and
-      `ads.txt` scaffolding (empty until AdSense).
-- [ ] Flip the switch: `site.indexable = true` (owner's go-ahead). Then check
-      `robots.txt`, the sitemap and that no page has `noindex` except 404 and the style guide.
+- [x] **T18b** production settings (30 October 2026): launch values in `site.ts`, the
+      indexing switch, Cloudflare Web Analytics wiring, icons and manifest, Open Graph
+      images, security and cache headers with a CSP, `ads.txt` and `security.txt`
+      (`docs/decisions.md`, T18b). The steps only you can do are under "Owner" above and
+      below.
+- [ ] Flip the switch: `site.indexable = true` (owner's go-ahead; a test refuses it while
+      any `site.ts` placeholder, the domain included, remains). `check:seo` then confirms
+      robots.txt names the sitemap and only pages outside the sitemap (404, the style
+      guide, a thin /guides) keep `noindex`.
 - [ ] Rebuild and deploy; run `check:links` and `check:seo` against the build.
+
+### Cloudflare Web Analytics (owner, before or at launch)
+
+Two ways to turn it on. We use the first:
+
+1. **Token in `site.ts` (chosen).** Cloudflare dashboard, Analytics & Logs, Web Analytics,
+   Add a site, enter the domain, choose the manual (JavaScript snippet) setup. The snippet
+   holds `data-cf-beacon='{"token": "…"}'`: copy the 32-character token into
+   `cloudflareAnalyticsToken` in `src/config/site.ts`, change `updated` in
+   `src/content/info/privacy.mdx` and `cookies.mdx` to the day it goes live, rebuild and
+   deploy. From then on, production builds load the beacon, the CSP allows exactly its two
+   hosts, and `/privacy` and `/cookies` describe it (they render from the setting).
+2. **Pages automatic setup.** Workers & Pages, the project, Metrics, Web Analytics,
+   Enable: Cloudflare injects the beacon into every page on the next deployment. Simpler
+   (no token), but the site doesn't know about it: our CSP blocks the injected script
+   (it isn't in the policy), and `/privacy` would still say there are no analytics. Don't
+   use it, and never both (page views would count twice).
+
+The beacon is cookieless and stores nothing in the browser, so it needs no consent banner.
 
 ## Right after launch
 
 ### Owner
 
-- [ ] Google Search Console: verify the domain (DNS record in Cloudflare), submit
-      `/sitemap-index.xml`, and inspect a few URLs to confirm they render without JavaScript.
-- [ ] Bing Webmaster Tools: verify (or import from Search Console) and submit the sitemap.
+- [ ] Google Search Console: add the domain property and verify it with the DNS TXT
+      record in Cloudflare (verifies every host and protocol at once). If you'd rather use
+      the HTML tag, put its `content` value in `searchConsoleVerification` in `site.ts`
+      and deploy. Then submit `/sitemap-index.xml` and inspect a few URLs to confirm they
+      render without JavaScript.
+- [ ] Bing Webmaster Tools: import the site from Search Console (simplest; no code), or
+      verify with Bing's DNS record, and submit the sitemap.
 - [ ] Cloudflare Web Analytics: confirm page views are arriving.
+- [ ] Check a shared link's preview (the Open Graph image) with a social network's card
+      inspector, once the domain is live.
 - [ ] Launch posts, only once pages show up in search: Show HN, Reddit (KDP and
       self-publishing communities, following each one's self-promotion rules), Product Hunt,
       and KDP YouTubers who review tools.
@@ -70,6 +112,8 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
 - [ ] Owner: when approved, set `site.adsensePublisherId`, and choose a Google-certified
       consent tool (CMP) for the EEA, the UK and Switzerland.
 - [ ] Claude Code: load the ad script only after consent (the hook in `BaseLayout.astro`),
-      fill in `ads.txt`, and rewrite the Advertising section of `/privacy` and the "When ads
-      are added" section of `/cookies` (both marked `TODO(owner, AdSense)`), with a new
-      "Last updated" date. Owner reviews the wording.
+      check the CSP's ads mode (`src/config/headers.ts`) in the browser console with real
+      ads, and rewrite the ads branches of `/privacy` and `/cookies` (marked
+      `TODO(owner, AdSense)`; a test fails while they remain and ads are on), with a new
+      "Last updated" date. Owner reviews the wording. `ads.txt` appears by itself once
+      `adsensePublisherId` is set.

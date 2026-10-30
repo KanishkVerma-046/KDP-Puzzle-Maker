@@ -10,7 +10,11 @@
 // guide's "low content books"). Rows marked exempt (About, the legal pages) need no lead
 // keyword, but still may not use another row's. Every built page carries the Amazon
 // disclaimer in its footer, and no built page states a licence that contradicts
-// src/config/licences.ts. Any problem fails the check.
+// src/config/licences.ts. Launch settings (src/config/site.ts) are checked against the build:
+// each sitemap page's own Open Graph image (1200 × 630, under OG_MAX_BYTES, alt = its H1),
+// noindex and robots.txt as the indexing switch says, the _headers file, ads.txt only with a
+// publisher ID, security.txt, the manifest and icons, and the analytics beacon only with a
+// token. Any problem fails the check.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,11 +30,15 @@ if (!existsSync(dist)) {
 }
 
 const TITLE_MAX = Number(/TITLE_MAX = (\d+)/.exec(readFileSync(join(root, 'src/layouts/page-title.ts'), 'utf8'))[1]);
-const siteTs = readFileSync(join(root, 'src/config/site.ts'), 'utf8');
-const origin = new URL(/\burl: '([^']+)'/.exec(siteTs)[1]).origin;
-const disclaimer = /AMAZON_DISCLAIMER =\s*'([^']+)'/.exec(siteTs)[1];
-// Node strips the types itself; licences.ts has no imports, so it loads without Vite.
-const { licenceProblems } = await import(pathToFileURL(join(root, 'src/config/licences.ts')).href);
+// Node strips the types itself; these modules import nothing of ours (or only each other), so
+// they load without Vite.
+const load = (path) => import(pathToFileURL(join(root, path)).href);
+const { licenceProblems } = await load('src/config/licences.ts');
+const { AMAZON_DISCLAIMER: disclaimer, site } = await load('src/config/site.ts');
+const { pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
+const { CLOUDFLARE_ANALYTICS, headersFile } = await load('src/config/headers.ts');
+const { OG_MAX_BYTES, OG_SIZE, ogImagePath } = await load('src/config/og.ts');
+const origin = new URL(site.url).origin;
 
 const decode = (s) =>
   s
@@ -97,6 +105,7 @@ for (const path of paths) {
   const description = decode(/<meta name="description" content="([^"]*)"/.exec(head)?.[1] ?? '');
   const canonical = /<link rel="canonical" href="([^"]*)"/.exec(head)?.[1] ?? '';
   const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1]));
+  const meta = (attr, name) => decode(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`).exec(head)?.[1] ?? '');
   const row = rowFor.get(path);
   const problems = [];
 
@@ -125,6 +134,21 @@ for (const path of paths) {
       }
     }
   }
+  // Social card: the page's own image, made from its H1.
+  const image = new URL(ogImagePath(path), origin).href;
+  if (meta('property', 'og:image') !== image) problems.push(`og:image is “${meta('property', 'og:image')}”, expected “${image}”`);
+  else problems.push(...pngProblems(join(dist, ogImagePath(path))));
+  if (h1s.length > 0 && text(meta('property', 'og:image:alt')) !== h1s[0]) {
+    problems.push(`og:image:alt “${meta('property', 'og:image:alt')}” isn’t the H1`);
+  }
+  if (meta('property', 'og:title') !== title) problems.push('og:title differs from the <title>');
+  if (meta('name', 'twitter:card') !== 'summary_large_image') problems.push('twitter:card isn’t summary_large_image');
+  // The indexing switch: sitemap pages are noindex only before launch.
+  const noindex = /<meta name="robots" content="noindex"/.test(head);
+  if (noindex !== pageNoindex({ indexable: site.indexable, page: false })) {
+    problems.push(noindex ? 'noindex, though the site is indexable' : 'indexable, though the site is noindex until launch');
+  }
+
   const links = linkedPages(html, path);
   if (links.size < MIN_LINKS) {
     problems.push(`main content links to ${links.size} other page(s), needs ${MIN_LINKS}: ${[...links].join(', ') || 'none'}`);
@@ -151,6 +175,31 @@ for (const row of rowFor.values()) {
   else leadOwner.set(fold(row.lead), row.slug);
 }
 
+/** Problems with an Open Graph PNG: missing, not 1200 × 630, or too heavy. */
+function pngProblems(file) {
+  if (!existsSync(file)) return [`no image at ${file}`];
+  const png = readFileSync(file);
+  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  const problems = [];
+  if (width !== OG_SIZE.width || height !== OG_SIZE.height) problems.push(`og image is ${width} × ${height}`);
+  if (png.length > OG_MAX_BYTES) problems.push(`og image is ${png.length} bytes (at most ${OG_MAX_BYTES})`);
+  return problems;
+}
+
+// Launch files, from site.ts.
+const read = (path) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), 'utf8') : null);
+if (read('robots.txt') !== robotsTxt({ indexable: site.indexable, origin })) errors.push('robots.txt doesn’t match the indexing switch');
+if (read('_headers') !== headersFile()) errors.push('_headers isn’t headersFile() (src/config/headers.ts)');
+if ((read('ads.txt') !== null) !== (site.adsensePublisherId !== null)) errors.push('ads.txt must exist exactly when site.adsensePublisherId is set');
+if (!read('.well-known/security.txt')?.includes(`Canonical: ${origin}/.well-known/security.txt`)) {
+  errors.push('security.txt is missing or names another host');
+}
+const manifest = JSON.parse(read('site.webmanifest') ?? '{}');
+if (manifest.name !== site.name) errors.push('site.webmanifest isn’t named from site.ts');
+for (const icon of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', ...(manifest.icons ?? []).map((i) => i.src.slice(1))]) {
+  if (!existsSync(join(dist, icon))) errors.push(`missing icon ${icon}`);
+}
+
 /** A page's visible text, a line per block (paragraph, list item, heading, table row), for the licence check. */
 const blockText = (html) =>
   decode(
@@ -167,6 +216,12 @@ const blockText = (html) =>
 for (const name of readdirSync(dist).filter((n) => n.endsWith('.html'))) {
   const html = readFileSync(join(dist, name), 'utf8');
   if (!text(html).includes(disclaimer)) errors.push(`${name}: no Amazon disclaimer in the footer`);
+  if (html.includes(CLOUDFLARE_ANALYTICS.beacon) !== (site.cloudflareAnalyticsToken !== null)) {
+    errors.push(`${name}: the analytics beacon must load exactly when site.cloudflareAnalyticsToken is set`);
+  }
+  // Pages outside the sitemap (404, the style guide, a thin /guides) are always noindex.
+  const path = name === 'index.html' ? '/' : `/${name.replace(/\.html$/, '')}`;
+  if (!paths.includes(path) && !/<meta name="robots" content="noindex"/.test(html)) errors.push(`${name}: outside the sitemap but not noindex`);
   const body = html.slice(html.indexOf('<body'));
   for (const problem of licenceProblems(blockText(body))) errors.push(`${name}: licence statement ${problem}`);
 }

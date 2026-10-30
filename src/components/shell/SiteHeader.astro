@@ -147,11 +147,11 @@ const menuLink =
   </div>
 </header>
 
-<script is:inline>
+<script>
   // Optional polish for the <details> menus (they open and close without it):
   // Escape closes and returns focus, a click outside closes, one menu at a time.
   (() => {
-    const menus = () => document.querySelectorAll('details[data-menu][open]');
+    const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       menus().forEach((menu) => {
@@ -161,7 +161,7 @@ const menuLink =
     });
     document.addEventListener('click', (event) => {
       menus().forEach((menu) => {
-        if (!menu.contains(event.target)) menu.open = false;
+        if (!menu.contains(event.target as Node)) menu.open = false;
       });
     });
   })();

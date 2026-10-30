@@ -1,0 +1,48 @@
+/*
+ * Open Graph images (1200 × 630 PNG), one per page in the sitemap, made after the build by
+ * src/integrations/og-images.ts from the built pages themselves: each image shows the page's
+ * H1, a drawing the site already renders as SVG, and the site name. Imported by
+ * astro.config.mjs (through the integration), so relative imports only.
+ */
+
+export const OG_SIZE = { width: 1200, height: 630 } as const;
+
+/** Images stay small enough for every social network's fetcher. */
+export const OG_MAX_BYTES = 150 * 1024;
+
+/** Where a page's image is served: /og/index.png for the home page, /og/<slug>.png otherwise. */
+export const ogImagePath = (path: string): string => `/og/${path === '/' ? 'index' : path.replace(/^\//, '')}.png`;
+
+/** The image pages outside the sitemap (404, the style guide) point to: the home page's. */
+export const OG_DEFAULT_PATH = '/';
+
+/**
+ * A drawing, taken from a built page: the first <svg> on `page` whose opening tag contains
+ * `match`. The build fails if it isn't there, so a renamed class can't drop a drawing quietly.
+ */
+export interface OgSvgSource {
+  page: string;
+  match: string;
+}
+
+/** One drawing, or a fan of printed pages. Pages not listed get the brand mark. */
+export type OgDrawing = { kind: 'single'; source: OgSvgSource; paper: boolean } | { kind: 'fan'; sources: OgSvgSource[] };
+
+// The printable-page previews carry PAPER_SVG's `grayscale` class; the first is the puzzle page.
+const wordSearchPage: OgSvgSource = { page: '/word-search-maker', match: 'grayscale' };
+const sudokuPage: OgSvgSource = { page: '/sudoku-generator', match: 'grayscale' };
+const mazePage: OgSvgSource = { page: '/maze-generator', match: 'grayscale' };
+const coverDiagram: OgSvgSource = { page: '/kdp-cover-calculator', match: 'cover-diagram-compact-title' };
+const spreadDiagram: OgSvgSource = { page: '/kdp-trim-sizes', match: 'margin-diagram-compact-title' };
+
+export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
+  '/': { kind: 'single', source: { page: '/', match: 'viewBox="0 0 340 440"' }, paper: true },
+  '/word-search-maker': { kind: 'single', source: wordSearchPage, paper: true },
+  '/sudoku-generator': { kind: 'single', source: sudokuPage, paper: true },
+  '/maze-generator': { kind: 'single', source: mazePage, paper: true },
+  '/book-builder': { kind: 'fan', sources: [sudokuPage, mazePage, wordSearchPage] },
+  '/kdp-cover-calculator': { kind: 'single', source: coverDiagram, paper: false },
+  '/kdp-spine-calculator': { kind: 'single', source: coverDiagram, paper: false },
+  '/kdp-trim-sizes': { kind: 'single', source: spreadDiagram, paper: false },
+  '/kdp-calculators': { kind: 'single', source: spreadDiagram, paper: false },
+};

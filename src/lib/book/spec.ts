@@ -9,6 +9,7 @@ import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
+import { BOOK_DEFAULTS } from './defaults';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
 
 /*
@@ -169,7 +170,7 @@ export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
 export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
 export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
 export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
-  const common = { id, variant: 0, count: 50, perPage: 1 as PuzzlesPerPage, title: SECTION_TITLES[type] };
+  const common = { id, variant: 0, count: 50, perPage: BOOK_DEFAULTS.perPage, title: SECTION_TITLES[type] };
   switch (type) {
     case 'wordsearch':
       return {
@@ -195,17 +196,17 @@ export function defaultBookSpec(): BookSpec {
     title: 'Puzzle Book',
     subtitle: '',
     author: '',
-    trim: '8.5x11',
-    paper: 'black-white',
+    trim: BOOK_DEFAULTS.trim,
+    paper: BOOK_DEFAULTS.paper,
     bleed: false,
     margins: 'recommended',
     largePrint: false,
     largePrintAnswers: 'compact',
     pageNumbers: { show: true, position: 'outside' },
-    frontMatter: { title: true, copyright: true, belongsTo: true, howToPlay: true },
+    frontMatter: { ...BOOK_DEFAULTS.frontMatter },
     numbering: 'global',
-    solutions: { include: true, perPage: 4 },
-    startOnRight: true,
+    solutions: { include: true, perPage: BOOK_DEFAULTS.solutionsPerPage },
+    startOnRight: BOOK_DEFAULTS.startOnRight,
     frontMatterNumbers: false,
     copyrightCredit: false,
     copyrightText: DEFAULT_COPYRIGHT_TEXT,

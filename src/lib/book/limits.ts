@@ -2,11 +2,13 @@ import { thumbnailBoxes, type Box } from '@lib/pdf/fit';
 import { MAX_MAZE_SIZE } from '@lib/puzzles/maze/limits';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { MAZE_LIMITS } from '@lib/tools/maze';
+import type { PuzzleKind } from '@lib/workers/protocol';
+import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { fitPuzzleSlot, fitSolutionSlot, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
-import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
+import { fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
 import type { WordLists } from './sections';
-import type { BookSpec, SectionSpec } from './spec';
+import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
 
 /*
  * What the book builder may offer for a laid-out book: the puzzles per page, grid and
@@ -128,4 +130,18 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
     spec.sections.every((_, s) => fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok),
   );
   return { unknown: false, sections, solutionsPerPage };
+}
+
+/**
+ * Solutions per page for a new section of `type` with `count` puzzles on `trim`: the book
+ * default, or the largest count below it that fits, as auto-fit leaves a new book of that
+ * one section (tested). The page count planner starts its sections from it.
+ */
+export function defaultSolutionsPerPage(type: PuzzleKind, trim: string, count: number): number {
+  const fallback = BOOK_DEFAULTS.solutionsPerPage;
+  const puzzles = Math.min(Math.max(Math.trunc(count) || 1, 1), BOOK_PLAN_LIMITS.puzzlesPerSection);
+  const spec: BookSpec = { ...defaultBookSpec(), trim, sections: [{ ...defaultSection(type), count: puzzles }] };
+  const { unknown, solutionsPerPage: fits } = bookLimits(layoutBook(spec));
+  if (unknown || fits.length === 0 || fits.includes(fallback)) return fallback;
+  return [...fits].reverse().find((n) => n <= fallback) ?? fits[0]!;
 }

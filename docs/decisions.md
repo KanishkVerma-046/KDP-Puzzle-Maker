@@ -992,3 +992,17 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     widths; builder desktop 100/100/100; builder mobile performance 93–99 over seven runs
     (median 95; the low ones are cold first runs, LCP the intro paragraph), accessibility and
     best practices 100. SEO 66 everywhere, only for the pre-launch noindex.
+- Planner defaults and the "kdp calculator" owner (owner, 30 October 2026):
+  - The page count planner starts from the book builder's defaults, from one module
+    (`BOOK_DEFAULTS`, `src/lib/book/defaults.ts`; `defaultBookSpec` reads it too): 8.5 × 11,
+    black ink on white, every front matter page on ("This book belongs to" too, which the
+    planner used to leave off), right-hand starts, 1 puzzle and 4 solutions a page. Where 4
+    don't fit, the largest count that does (`defaultSolutionsPerPage`, limits.ts: what
+    auto-fit leaves a new one-section book with; word search on 5 × 8, 5.06 × 7.81,
+    5.25 × 8, 5.5 × 8.5 and 8.25 × 6 gets 2). New sections and URL sections without a count
+    get it; a trim change keeps the visitor's choice. The planner's section counts (100 word
+    searches to start, 50 for a new section) stay its own. The hub's worked example now uses
+    4 solutions a page for all three sections (86 pages, 2 blank).
+  - Cost: the planner island now imports the builder's layout and fit code, from 31 to
+    63 KB gzipped in all (lazy, `client:visible`, chunks shared with the builder).
+  - "kdp calculator" stays with the hub (`/kdp-calculators`), not the cover calculator.

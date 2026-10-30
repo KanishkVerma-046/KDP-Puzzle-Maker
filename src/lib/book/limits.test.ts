@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { PAPERBACK_TRIMS } from '@lib/kdp';
+import { autoFit } from '@lib/tools/builder';
 import { loadWordLists } from '@lib/wordlists/catalog';
+import { BOOK_DEFAULTS } from './defaults';
 import { layoutBook } from './layout';
-import { bookLimits } from './limits';
+import { bookLimits, defaultSolutionsPerPage } from './limits';
 import { PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE } from './plan';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
 
@@ -93,5 +96,31 @@ describe('bookLimits', () => {
     expect(unmeasured.sections[0]!.perPage).toEqual([...PUZZLES_PER_PAGE]);
     const notLoaded = bookLimits(layoutBook(book(MIXED)), {});
     expect(notLoaded.sections[0]!.maxGrid).toBe(MAX_GRID_SIZE);
+  });
+});
+
+describe('defaultSolutionsPerPage', () => {
+  it('is the book default where it fits', () => {
+    expect(defaultSolutionsPerPage('wordsearch', '8.5x11', 100)).toBe(BOOK_DEFAULTS.solutionsPerPage);
+    expect(defaultSolutionsPerPage('sudoku', '5x8', 50)).toBe(BOOK_DEFAULTS.solutionsPerPage);
+  });
+
+  it('falls back to the largest count that fits', () => {
+    expect(defaultSolutionsPerPage('wordsearch', '5x8', 50)).toBe(2);
+  });
+
+  it('reads any count, even one the planner will refuse', () => {
+    expect(defaultSolutionsPerPage('maze', '6x9', 0)).toBe(defaultSolutionsPerPage('maze', '6x9', 1));
+    expect(defaultSolutionsPerPage('maze', '6x9', 9999)).toBe(defaultSolutionsPerPage('maze', '6x9', 500));
+  });
+
+  it.each(PAPERBACK_TRIMS.trims.map((t) => t.id))('is what auto-fit leaves a new book of one section with (%s)', (trim) => {
+    for (const type of ['wordsearch', 'sudoku', 'maze'] as const) {
+      for (const count of [50, 400]) {
+        const spec = book([{ ...defaultSection(type), count }], { trim });
+        const fitted = autoFit(spec, bookLimits(layoutBook(spec))).spec;
+        expect(defaultSolutionsPerPage(type, trim, count), `${type}, ${count}`).toBe(fitted.solutions.perPage);
+      }
+    }
   });
 });

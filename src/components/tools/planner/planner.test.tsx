@@ -71,7 +71,7 @@ describe('page count planner island', () => {
     expect(document.activeElement?.id).toBe('plan-s4-type');
     expect(status()).toContain('Section 4 added: word search (section 4).');
     fireEvent.input(counts()[3]!, { target: { value: '10' } });
-    expect(window.location.search).toContain('.w10-1-6');
+    expect(window.location.search).toContain('.w10-1-4');
   });
 
   it('removes a section, focusing the one that took its place', () => {
@@ -109,7 +109,7 @@ describe('page count planner island', () => {
     expect(total()).toBeLessThanOrEqual(start);
     expect(window.location.search).toContain('plan-right=off');
     fireEvent.click(screen.getByLabelText('“This book belongs to” page'));
-    expect(window.location.search).toContain('plan-front=tcbh');
+    expect(window.location.search).toContain('plan-front=tch');
   });
 
   it('shows a KDP limit problem with the limits and hides the calculator links', () => {

@@ -52,6 +52,7 @@ import { calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
 export const [spineCalculator, coverCalculator, marginCalculator] = kdpCalculators;
 export const example = calculatePlan(PLANNER_EXAMPLE).plan;
 export const exampleTrim = getTrim(PLANNER_EXAMPLE.trim).label;
+export const exampleSolutions = PLANNER_EXAMPLE.sections[0].solutionsPerPage;
 
 ## The calculators \{#calculators}
 
@@ -117,8 +118,9 @@ leaves the call to you.
 
 ### Example: a mixed puzzle book
 
-Fifty word searches two to a page, fifty sudoku four to a page and twenty mazes, on an
-{exampleTrim} page, come to {example.totalPages} pages, {example.blankPages} of them blank:
+Fifty word searches two to a page, fifty sudoku four to a page and twenty mazes, with
+{exampleSolutions} solutions to a page (the book builder’s default), on an {exampleTrim} page,
+come to {example.totalPages} pages, {example.blankPages} of them blank:
 
 <PlanExample />
 

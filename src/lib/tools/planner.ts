@@ -1,3 +1,5 @@
+import { BOOK_DEFAULTS } from '@lib/book/defaults';
+import { defaultSolutionsPerPage } from '@lib/book/limits';
 import {
   BOOK_PLAN_LIMITS,
   planBook,
@@ -42,14 +44,12 @@ interface PuzzleTypeInfo {
   label: string;
   /** One letter in the URL. */
   letter: string;
-  /** Solutions per page for a new section of this type. */
-  solutionsPerPage: number;
 }
 
 export const PUZZLE_TYPES: Record<PuzzleKind, PuzzleTypeInfo> = {
-  wordsearch: { label: 'Word search', letter: 'w', solutionsPerPage: 6 },
-  sudoku: { label: 'Sudoku', letter: 's', solutionsPerPage: 6 },
-  maze: { label: 'Maze', letter: 'm', solutionsPerPage: 4 },
+  wordsearch: { label: 'Word search', letter: 'w' },
+  sudoku: { label: 'Sudoku', letter: 's' },
+  maze: { label: 'Maze', letter: 'm' },
 };
 const TYPE_ORDER = Object.keys(PUZZLE_TYPES) as PuzzleKind[];
 const TYPE_FROM_LETTER = new Map(TYPE_ORDER.map((type) => [PUZZLE_TYPES[type].letter, type]));
@@ -58,12 +58,21 @@ const TYPE_FROM_LETTER = new Map(TYPE_ORDER.map((type) => [PUZZLE_TYPES[type].le
 export const PLANNER_LIMITS = BOOK_PLAN_LIMITS;
 const NEW_SECTION_COUNT = '50';
 
+/**
+ * A section with the book builder's defaults (src/lib/book/defaults.ts): one puzzle a page,
+ * and its solutions per page, or the largest count that fits the trim.
+ */
+function newSection(id: number, type: PuzzleKind, count: string, trim: string): PlannerSection {
+  return { id, type, count, perPage: BOOK_DEFAULTS.perPage, solutionsPerPage: defaultSolutionsPerPage(type, trim, Number(count)) };
+}
+
+/** The book builder's defaults, with 100 word searches. */
 export const PLANNER_DEFAULTS: PlannerSettings = {
-  sections: [{ id: 1, type: 'wordsearch', count: '100', perPage: 1, solutionsPerPage: 6 }],
-  frontMatter: { title: true, copyright: true, belongsTo: false, howToPlay: true },
-  startOnRight: true,
-  trim: '8.5x11',
-  paper: 'black-white',
+  sections: [newSection(1, 'wordsearch', '100', BOOK_DEFAULTS.trim)],
+  frontMatter: { ...BOOK_DEFAULTS.frontMatter },
+  startOnRight: BOOK_DEFAULTS.startOnRight,
+  trim: BOOK_DEFAULTS.trim,
+  paper: BOOK_DEFAULTS.paper,
   units: 'in',
 };
 
@@ -71,9 +80,9 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
 export const PLANNER_EXAMPLE: PlannerSettings = {
   ...PLANNER_DEFAULTS,
   sections: [
-    { id: 1, type: 'wordsearch', count: '50', perPage: 2, solutionsPerPage: 6 },
-    { id: 2, type: 'sudoku', count: '50', perPage: 4, solutionsPerPage: 9 },
-    { id: 3, type: 'maze', count: '20', perPage: 1, solutionsPerPage: 4 },
+    { ...newSection(1, 'wordsearch', '50', PLANNER_DEFAULTS.trim), perPage: 2 },
+    { ...newSection(2, 'sudoku', '50', PLANNER_DEFAULTS.trim), perPage: 4 },
+    newSection(3, 'maze', '20', PLANNER_DEFAULTS.trim),
   ],
 };
 
@@ -109,20 +118,19 @@ const SECTION_TOKEN = /^([a-z])(\d{1,4})(?:-(\d+))?(?:-(\d+))?$/;
 const isPerPage = (n: number): n is PuzzlesPerPage => (PUZZLES_PER_PAGE as readonly number[]).includes(n);
 const isSolutionsPerPage = (n: number) => n >= SOLUTIONS_PER_PAGE.min && n <= SOLUTIONS_PER_PAGE.max;
 
-function parseSections(value: string | null): PlannerSection[] {
+function parseSections(value: string | null, trim: string): PlannerSection[] {
   const sections: PlannerSection[] = [];
   for (const token of (value ?? '').split('.')) {
     const match = SECTION_TOKEN.exec(token);
     const type = match && TYPE_FROM_LETTER.get(match[1]!);
     if (!match || !type || sections.length === PLANNER_LIMITS.sections) continue;
-    const perPage = Number(match[3] ?? 1);
+    const perPage = Number(match[3] ?? NaN);
     const solutions = Number(match[4] ?? NaN);
+    const section = newSection(sections.length + 1, type, String(Number(match[2])), trim);
     sections.push({
-      id: sections.length + 1,
-      type,
-      count: String(Number(match[2])),
-      perPage: isPerPage(perPage) ? perPage : 1,
-      solutionsPerPage: isSolutionsPerPage(solutions) ? solutions : PUZZLE_TYPES[type].solutionsPerPage,
+      ...section,
+      perPage: isPerPage(perPage) ? perPage : section.perPage,
+      solutionsPerPage: isSolutionsPerPage(solutions) ? solutions : section.solutionsPerPage,
     });
   }
   return sections.length > 0 ? sections : PLANNER_DEFAULTS.sections;
@@ -143,13 +151,14 @@ const frontParam = (front: FrontMatter): string =>
 /** Reads the plan from a query string. Unknown or invalid values quietly fall back to the defaults. */
 export function parsePlannerSearch(search: string): PlannerSettings {
   const params = new URLSearchParams(search);
-  const trim = params.get(PLANNER_PARAMS.trim) ?? '';
+  const param = params.get(PLANNER_PARAMS.trim) ?? '';
+  const trim = TRIM_IDS.has(param) ? param : PLANNER_DEFAULTS.trim;
   const units = params.get(PLANNER_PARAMS.units);
   return {
-    sections: parseSections(params.get(PLANNER_PARAMS.sections)),
+    sections: parseSections(params.get(PLANNER_PARAMS.sections), trim),
     frontMatter: parseFront(params.get(PLANNER_PARAMS.front)),
     startOnRight: params.get(PLANNER_PARAMS.right) !== 'off',
-    trim: TRIM_IDS.has(trim) ? trim : PLANNER_DEFAULTS.trim,
+    trim,
     paper: paperFromParam(params.get(PLANNER_PARAMS.paper)) ?? PLANNER_DEFAULTS.paper,
     units: units === 'mm' || units === 'in' ? units : PLANNER_DEFAULTS.units,
   };
@@ -212,15 +221,12 @@ export function calculatePlan(settings: PlannerSettings): PlannerOutcome {
   };
 }
 
-/** A new section at the end: the first type not used yet, 50 puzzles, one per page. */
-export function addSection(sections: readonly PlannerSection[]): PlannerSection[] {
+/** A new section at the end: the first type not used yet, 50 puzzles, the book defaults for `trim`. */
+export function addSection(sections: readonly PlannerSection[], trim: string): PlannerSection[] {
   if (sections.length >= PLANNER_LIMITS.sections) return [...sections];
   const type = TYPE_ORDER.find((t) => !sections.some((s) => s.type === t)) ?? TYPE_ORDER[0]!;
   const id = Math.max(0, ...sections.map((s) => s.id)) + 1;
-  return [
-    ...sections,
-    { id, type, count: NEW_SECTION_COUNT, perPage: 1, solutionsPerPage: PUZZLE_TYPES[type].solutionsPerPage },
-  ];
+  return [...sections, newSection(id, type, NEW_SECTION_COUNT, trim)];
 }
 
 /** Removes a section; a book always keeps one. */

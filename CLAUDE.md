@@ -184,8 +184,6 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 - Owner, before AdSense: edits every tool guide and FAQ (book builder too), the hub, the home page
   (`content/pages/home.mdx`, sections in `pages/index.astro`), `content/book/how-to-play.json`
   (reviewed: true); reviews both `wordsearch/blocklist.ts` tiers; writes 50–100 word lists (plan §9).
-- Owner: should the page count planner use 4 solutions a page too (it uses 6)? Is it OK for the
-  hub, not the cover calculator, to lead with "kdp calculator" (`docs/seo-map.md`)?
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 - Owner, on the deployed preview: the 500-puzzle book on a real phone (device, browser, seconds
   for "Making puzzles" and "Building pages", finished or crashed). Needs a deploy of T16b.

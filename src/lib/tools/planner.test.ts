@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getTrim, pageLimitsFor, spineWidth } from '@lib/kdp';
+import { BOOK_DEFAULTS } from '@lib/book/defaults';
 import { BOOK_PLAN_LIMITS, planBook } from '@lib/book/plan';
+import { defaultBookSpec } from '@lib/book/spec';
 import { formatWidth, parseBookSearch } from './book';
 import {
   addSection,
@@ -52,7 +54,7 @@ describe('parsePlannerSearch and plannerSearch', () => {
       units: 'mm',
     });
     expect(plannerSearch(value)).toBe(
-      '?plan-sections=w100-1-6&plan-trim=8.5x11&plan-paper=white&plan-front=tb&plan-right=off&plan-units=mm',
+      '?plan-sections=w100-1-4&plan-trim=8.5x11&plan-paper=white&plan-front=tb&plan-right=off&plan-units=mm',
     );
     expect(plannerSearch(settings({ frontMatter: { title: false, copyright: false, belongsTo: false, howToPlay: false } }))).toContain(
       'plan-front=none',
@@ -78,13 +80,20 @@ describe('parsePlannerSearch and plannerSearch', () => {
   it('falls back quietly, one value at a time', () => {
     const value = parsePlannerSearch('?plan-sections=w50-3-12.x9-1-6.m-1-4.s12345-1-6.s7&plan-trim=nope&plan-paper=gold&plan-right=maybe&plan-front=tz');
     expect(value.sections.map(({ type, count, perPage, solutionsPerPage }) => [type, count, perPage, solutionsPerPage])).toEqual([
-      ['wordsearch', '50', 1, 6],
-      ['sudoku', '7', 1, 6],
+      ['wordsearch', '50', 1, BOOK_DEFAULTS.solutionsPerPage],
+      ['sudoku', '7', 1, BOOK_DEFAULTS.solutionsPerPage],
     ]);
     expect(value).toMatchObject({ trim: PLANNER_DEFAULTS.trim, paper: PLANNER_DEFAULTS.paper, startOnRight: true });
     expect(value.frontMatter).toEqual({ title: true, copyright: false, belongsTo: false, howToPlay: false });
     expect(parsePlannerSearch('?plan-sections=zzz').sections).toEqual(PLANNER_DEFAULTS.sections);
     expect(parsePlannerSearch('').sections).toEqual(PLANNER_DEFAULTS.sections);
+  });
+
+  it('gives a section without its numbers the book defaults for the trim', () => {
+    const at = (trim: string) => parsePlannerSearch(`?plan-sections=w50.s50&plan-trim=${trim}`).sections.map((s) => [s.perPage, s.solutionsPerPage]);
+    expect(at('8.5x11')).toEqual([[1, 4], [1, 4]]);
+    // 4 word search answers don't fit a 5 × 8 page: the largest count that does.
+    expect(at('5x8')).toEqual([[1, 2], [1, 4]]);
   });
 
   it('keeps a count outside the allowed range so its error shows', () => {
@@ -142,13 +151,14 @@ describe('section list', () => {
 
   it('adds a section with the first unused type and a fresh id', () => {
     const one = PLANNER_DEFAULTS.sections;
-    expect(addSection(one).at(-1)).toMatchObject({ id: 2, type: 'sudoku', count: '50', perPage: 1 });
-    expect(addSection(list()).at(-1)).toMatchObject({ id: 4, type: 'wordsearch' });
+    expect(addSection(one, '8.5x11').at(-1)).toMatchObject({ id: 2, type: 'sudoku', count: '50', perPage: 1, solutionsPerPage: 4 });
+    expect(addSection(list(), '8.5x11').at(-1)).toMatchObject({ id: 4, type: 'wordsearch', solutionsPerPage: 4 });
+    expect(addSection(list(), '5x8').at(-1)).toMatchObject({ id: 4, type: 'wordsearch', solutionsPerPage: 2 });
   });
 
   it(`adds nothing past ${PLANNER_LIMITS.sections} sections`, () => {
     let sections = list();
-    for (let i = 0; i < 10; i++) sections = addSection(sections);
+    for (let i = 0; i < 10; i++) sections = addSection(sections, '8.5x11');
     expect(sections).toHaveLength(PLANNER_LIMITS.sections);
   });
 
@@ -182,10 +192,10 @@ describe('wording', () => {
     expect(plan.blocks.map((b) => blockText(b, value.sections))).toEqual([
       { pages: 'Page 1', label: 'Title page' },
       { pages: 'Page 2', label: 'Copyright page' },
-      { pages: 'Page 3', label: 'How to play: word search' },
-      { pages: 'Page 4', label: 'How to play: sudoku' },
-      { pages: 'Page 5', label: 'How to play: maze' },
-      { pages: 'Page 6', label: 'Blank, so the word search section starts on a right-hand page' },
+      { pages: 'Page 3', label: '“This book belongs to” page' },
+      { pages: 'Page 4', label: 'How to play: word search' },
+      { pages: 'Page 5', label: 'How to play: sudoku' },
+      { pages: 'Page 6', label: 'How to play: maze' },
       { pages: 'Pages 7–31', label: 'Word search: 50 puzzles, 2 per page' },
       { pages: 'Page 32', label: 'Blank, so the sudoku section starts on a right-hand page' },
       { pages: 'Pages 33–45', label: 'Sudoku: 50 puzzles, 4 per page (the last page has 2)' },
@@ -226,10 +236,10 @@ describe('wording', () => {
       'Page plan: 86\u00A0pages, 8.5\u00A0× 11\u00A0in, black ink, cream paper',
       'Page 1: Title page',
       'Page 2: Copyright page',
-      'Page 3: How to play: word search',
-      'Page 4: How to play: sudoku',
-      'Page 5: How to play: maze',
-      'Page 6: Blank, so the word search section starts on a right-hand page',
+      'Page 3: “This book belongs to” page',
+      'Page 4: How to play: word search',
+      'Page 5: How to play: sudoku',
+      'Page 6: How to play: maze',
       'Pages 7–31: Word search: 50 puzzles, 2 per page',
       'Page 32: Blank, so the sudoku section starts on a right-hand page',
       'Pages 33–45: Sudoku: 50 puzzles, 4 per page (the last page has 2)',
@@ -238,7 +248,7 @@ describe('wording', () => {
       'Pages 67–75: Word search solutions: 6 per page (the last page has 2)',
       'Pages 76–81: Sudoku solutions: 9 per page (the last page has 5)',
       'Pages 82–86: Maze solutions: 4 per page',
-      'Blank pages: 3',
+      'Blank pages: 2',
       `Spine width: ${formatWidth(spineWidth(86, 'black-cream'), 'in')}`,
       `https://example.com/kdp-calculators${MIXED_QUERY}#page-count-planner`,
     ]);
@@ -256,7 +266,7 @@ describe('wording', () => {
   it('announces the total, blanks and spine, or the problem', () => {
     const value = mixed();
     expect(plannerAnnouncement(calculatePlan(value), value)).toBe(
-      `86\u00A0pages, 3 of them blank. Spine width ${formatWidth(spineWidth(86, 'black-cream'), 'in')}.`,
+      `86\u00A0pages, 2 of them blank. Spine width ${formatWidth(spineWidth(86, 'black-cream'), 'in')}.`,
     );
     const bad = { ...value, sections: [{ ...value.sections[0]!, count: '' }] };
     expect(plannerAnnouncement(calculatePlan(bad), bad)).toBe('Enter the number of puzzles.');
@@ -274,12 +284,25 @@ describe('calculatorLinks', () => {
   });
 });
 
+describe('PLANNER_DEFAULTS', () => {
+  it('starts from the book builder’s defaults', () => {
+    const spec = defaultBookSpec();
+    expect(PLANNER_DEFAULTS).toMatchObject({ trim: spec.trim, paper: spec.paper, startOnRight: spec.startOnRight, frontMatter: spec.frontMatter });
+    expect(PLANNER_DEFAULTS.sections).toEqual([{ id: 1, type: 'wordsearch', count: '100', perPage: 1, solutionsPerPage: spec.solutions.perPage }]);
+  });
+});
+
 describe('PLANNER_EXAMPLE', () => {
   it('is the mixed book the hub describes: 50 word searches, 50 sudoku, 20 mazes', () => {
     expect(PLANNER_EXAMPLE.sections.map((s) => [s.type, s.count])).toEqual([
       ['wordsearch', '50'],
       ['sudoku', '50'],
       ['maze', '20'],
+    ]);
+    expect(PLANNER_EXAMPLE.sections.map((s) => [s.perPage, s.solutionsPerPage])).toEqual([
+      [2, BOOK_DEFAULTS.solutionsPerPage],
+      [4, BOOK_DEFAULTS.solutionsPerPage],
+      [1, BOOK_DEFAULTS.solutionsPerPage],
     ]);
     const plan = planOf(PLANNER_EXAMPLE);
     expect(plan.issues).toEqual([]);

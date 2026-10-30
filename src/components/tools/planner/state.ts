@@ -77,7 +77,7 @@ export const state = {
   },
 
   add() {
-    const next = addSection(sections.value);
+    const next = addSection(sections.value, settings.value.trim);
     if (next.length === sections.value.length) return;
     const added = next.at(-1)!;
     setSections(next, `Section ${next.length} added: ${sectionName(next, next.length - 1).toLowerCase()}.`, sectionIds(added.id).type);

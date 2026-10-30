@@ -258,6 +258,13 @@ list isn't loaded, everything is offered (`unknown`). Property-tested against `l
 on five trims and print sizes: an offered value never comes back as a fit issue, and the
 next size up does. `autoFit` (`src/lib/tools/builder.ts`) uses it after each change.
 
+Defaults live in `BOOK_DEFAULTS` (`src/lib/book/defaults.ts`): trim, paper, front matter,
+right-hand starts, 1 puzzle and 4 solutions a page. `defaultBookSpec` and the page count
+planner both read it. `defaultSolutionsPerPage(type, trim, count)` is the default, or the
+largest count below it that fits a default section of that type (what `autoFit` leaves a
+new one-section book with; tested on every trim). The planner gives it to each new section
+and to a URL section without its own count; a later trim change keeps what the visitor has.
+
 ## Generation plan (`planJobs`)
 
 `planJobs(layout, { wordLists })` returns `{ ok, bookSeed, items, sections, issues }`, from

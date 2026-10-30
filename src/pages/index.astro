@@ -4,7 +4,7 @@ import FAQ from '@components/FAQ.astro';
 import RelatedTools from '@components/RelatedTools.astro';
 import Button from '@components/ui/Button';
 import { bookBuilder, kdpCalculators, kdpCalculatorsHub, puzzleMakers, trimSizesGuide } from '@config/nav';
-import { site } from '@config/site';
+import { organizationJsonLd, site } from '@config/site';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { layoutBook } from '@lib/book/layout';
 import { SAMPLE_THEMES, sampleBook } from '@lib/tools/builder';
@@ -67,8 +67,7 @@ const makers = [
 const home = new URL('/', Astro.site ?? Astro.url).href;
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: home, description },
-  // No logo until the brand is chosen (CLAUDE.md, pending decisions).
-  { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: home, sameAs: [site.repoUrl] },
+  organizationJsonLd(home),
 ];
 
 const textLink =

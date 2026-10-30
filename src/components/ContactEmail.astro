@@ -1,0 +1,16 @@
+---
+import { isPlaceholder, site } from '@config/site';
+
+/** The owner's contact address as a mailto link, or the placeholder as plain text until it is set (site.ts). */
+const { email } = site.owner;
+---
+
+{
+  isPlaceholder(email) ? (
+    <span>{email}</span>
+  ) : (
+    <a href={`mailto:${email}`} translate="no" class="wrap-anywhere">
+      {email}
+    </a>
+  )
+}

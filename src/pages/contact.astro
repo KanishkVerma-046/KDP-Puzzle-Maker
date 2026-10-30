@@ -1,0 +1,11 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PageLayout from '@layouts/PageLayout.astro';
+
+// Copy: src/content/info/contact.mdx.
+const entry = await getEntry('info', 'contact');
+if (!entry) throw new Error('Missing page copy: src/content/info/contact.mdx');
+---
+
+<PageLayout entry={entry} link={navLink('/contact')} pageType="ContactPage" />

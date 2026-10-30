@@ -23,6 +23,17 @@ export interface SiteConfig {
   indexable: boolean;
   /** Byline for guides (Article JSON-LD). */
   author: { type: 'Organization' | 'Person'; name: string; url: string };
+  /**
+   * Who runs the site: the About, Contact and Privacy pages, and the copyright line in
+   * src/lib/puzzles/LICENSE (a test keeps the two in step). A value in [square brackets] is a
+   * placeholder (`isPlaceholder`): pages show it as it is, and a test fails while the site is
+   * indexable with one left.
+   */
+  owner: { name: string; email: string };
+  /** The custom domain, once bought (T18b). Until then `url` stays the pages.dev address. */
+  domain: string;
+  /** Whose law governs the Terms (“the laws of …”): the owner's choice, ideally with advice. */
+  governingLaw: string;
 }
 
 export const site: SiteConfig = {
@@ -35,7 +46,36 @@ export const site: SiteConfig = {
   indexable: false,
   // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
   author: { type: 'Organization', name: 'Puzzle Book Maker', url: 'https://kdp-puzzle-maker.pages.dev' },
+  // TODO(owner): your name and the public contact address (docs/launch.md).
+  owner: { name: '[YOUR NAME]', email: '[CONTACT EMAIL]' },
+  // TODO(owner, T18b): the domain; then set `url` to it.
+  domain: '[DOMAIN]',
+  // TODO(owner): the governing law for /terms, e.g. a country or state (have it reviewed).
+  governingLaw: '[GOVERNING LAW]',
 };
+
+/** True for a value still in [square brackets]: an owner detail not decided yet. */
+export const isPlaceholder = (value: string): boolean => /^\[[^\]]*\]$/.test(value);
+
+/** Every owner detail still a placeholder, by name. */
+export const sitePlaceholders = (): string[] =>
+  Object.entries({
+    'owner.name': site.owner.name,
+    'owner.email': site.owner.email,
+    domain: site.domain,
+    governingLaw: site.governingLaw,
+  })
+    .filter(([, value]) => isPlaceholder(value))
+    .map(([name]) => name);
+
+/** The Organization JSON-LD (home and About pages), for the site's home URL. No logo until the brand is chosen. */
+export const organizationJsonLd = (url: string) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url,
+  sameAs: [site.repoUrl],
+});
 
 /** In the footer of every page and in the README: the site has no tie to Amazon. */
 export const AMAZON_DISCLAIMER =

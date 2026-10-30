@@ -5,6 +5,7 @@
 @source not "../../docs";
 @source not "../../DESIGN.md";
 @source not "../../CHANGELOG.md";
+@source not "../lib/puzzles/README.md";
 
 /*
  * Theme: <html data-theme="light|dark"> forces a mode; no attribute follows the

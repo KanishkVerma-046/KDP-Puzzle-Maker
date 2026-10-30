@@ -1026,3 +1026,39 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     and on /sudoku-generator and /kdp-trim-sizes at 1280px. Lighthouse mobile at 375px:
     performance 98–100, accessibility and best practices 100; desktop 100/100/100 on both.
     SEO 66 everywhere, only for the pre-launch noindex.
+- Launch pages and documents (T18, 30 October 2026; T18b split off by the owner):
+  - Pages: `/about`, `/contact`, `/privacy`, `/terms`, `/cookies`, copy in `src/content/info/`
+    (collection `info`), drawn by `PageLayout` (breadcrumbs, H1, intro, last updated, an
+    optional "In short" box, Prose; no ads, no sidebar). JSON-LD: WebPage (AboutPage,
+    ContactPage) + BreadcrumbList; About adds the Organization (`organizationJsonLd`, now in
+    `site.ts`, shared with the home page). Live in `nav.ts` (footer About group), so in the
+    sitemap. SEO map: status `exempt` (no lead keyword; check:seo still needs one H1, unique
+    title and description, 2 links, no other page's lead).
+  - All five are `reviewed: false` drafts. The legal pages describe only what the code does
+    today, checked against it: no cookies; three localStorage items (`src/config/storage.ts`,
+    the single list both policy pages render; a test fails on browser storage used any other
+    way, or on sessionStorage, IndexedDB or cookies); settings and seed in the URL, typed words
+    never; no third-party requests (fonts and word lists are same-origin); hosting by
+    Cloudflare. Analytics (Cloudflare Web Analytics) and AdSense are described as planned, in
+    sections marked `TODO(T18b)` and `TODO(owner, AdSense)`. Consent: EEA, UK and Switzerland
+    (Google's CMP requirement covers all three). Drafts are flagged in `docs/launch.md`, not
+    on the pages.
+  - Owner details are placeholders in `site.ts` (`owner.name`, `owner.email`, `domain`,
+    `governingLaw`, all `[IN BRACKETS]`), shown as they are on the pages. `isPlaceholder`;
+    a test fails if `site.indexable` is true while any remains. The contact email is a
+    mailto only once it is real (`ContactEmail.astro`). Terms leave governing law to the owner.
+  - Engine licence: `src/lib/puzzles/LICENSE` (MIT, copyright `site.owner.name`; a test keeps
+    them equal) and a README there. The engines import nothing outside the folder, so it can
+    be copied as is. Statements now agree everywhere: app AGPL-3.0, engines MIT, guides and
+    word lists CC BY 4.0, generated puzzles free for any use (`LICENCES`,
+    `src/config/licences.ts`). check:seo runs `licenceProblems` on every built page's text
+    (a line per block; clauses read separately; a licence name belongs to the part named
+    before it: engines, guides/word lists, generated puzzles, then the app/code/site; fonts
+    and icons skipped) and fails on a contradiction, "MIT (planned)", or a limit or credit
+    requirement on generated puzzles. It runs after the build because CI tests before it.
+  - Measured (preview build): axe 0 violations on all five at 375px, light and dark, no
+    horizontal overflow. Lighthouse mobile at 375px: 100/100/100 on all five; SEO 66, only
+    `is-crawlable` (the pre-launch noindex). The storage list is stacked, not a table: three
+    columns didn't fit a phone.
+  - Public-repo audit (report only, no history changed): see the T18 report; the owner
+    decides between rewriting this repo's history and publishing a fresh repo.

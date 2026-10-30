@@ -47,11 +47,13 @@ export const mainNav: NavLink[] = [
   guidesIndex,
 ];
 
+/** The site's own pages (T18, src/content/info), in the footer's About group. */
 export const footerNav: NavLink[] = [
-  { label: 'About', href: '/about', status: 'planned' },
-  { label: 'Privacy', href: '/privacy', status: 'planned' },
-  { label: 'Terms', href: '/terms', status: 'planned' },
-  { label: 'Contact', href: '/contact', status: 'planned' },
+  { label: 'About', href: '/about', status: 'live' },
+  { label: 'Contact', href: '/contact', status: 'live' },
+  { label: 'Privacy', href: '/privacy', status: 'live' },
+  { label: 'Terms', href: '/terms', status: 'live' },
+  { label: 'Cookies', href: '/cookies', status: 'live' },
 ];
 
 /** The trim sizes guide (T9c); the margin and gutter calculator sits in its #margins section. */

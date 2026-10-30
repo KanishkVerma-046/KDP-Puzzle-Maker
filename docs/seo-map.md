@@ -39,7 +39,9 @@ owns which lead keyword. A new page passes it from its first build: there is no 
 
 ## Pages
 
-Status: **live** (built), **planned** (in the plan), **new** (added by the keyword map).
+Status: **live** (built), **planned** (in the plan), **new** (added by the keyword map),
+**exempt** (built, in the sitemap, no lead keyword: About and the legal pages; the check
+still gives them one H1, unique titles and descriptions, two links, and no other page's lead).
 Slugs are ours; where the keyword map differs, the note says so.
 
 | Page (our slug) | Lead keyword | Secondary keywords | Status | Task | Notes |
@@ -73,6 +75,11 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/dot-to-dot-printables` | dot to dot printables | free dot to dot printables, extreme dot to dot printables, dot to dot printables for adults, dot to dot printables 1-100, free dot to dot printables 1-1000 pdf | planned | Later | |
 | `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | planned | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | planned | Later | |
+| `/about` | — | — | exempt | T18 | Who built the site and why. Exempt: no lead keyword. |
+| `/contact` | — | — | exempt | T18 | Email and GitHub issues. Exempt. |
+| `/privacy` | — | — | exempt | T18 | Privacy policy. Exempt. |
+| `/terms` | — | — | exempt | T18 | Terms of use, including the terms for generated puzzles. Exempt. |
+| `/cookies` | — | — | exempt | T18 | Cookie policy. Exempt. |
 
 Pages with no lead keyword: `/guides` (an index, noindex below three guides), `/404`,
-`/styleguide` (noindex), and the legal and About pages (T18).
+`/styleguide` (noindex), and the exempt rows above (About, Contact and the legal pages, T18).

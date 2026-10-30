@@ -2,6 +2,7 @@ import { batch, computed, signal } from '@preact/signals';
 import { isAbort, toolError, type ToolError } from '@components/generator/errors';
 import { exportBookPdf, prefetchPdf, saveFile } from '@components/generator/pdf-download';
 import { randomSeed } from '@components/generator/random-seed';
+import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
@@ -37,7 +38,7 @@ export const LAYOUT_DELAY_MS = 200;
 export const UNDO_MS = 10_000;
 /** The page count's live region speaks at most this often. */
 const ANNOUNCE_EVERY_MS = 3000;
-const DRAFT_KEY = 'kpm-book-draft';
+const DRAFT_KEY = STORAGE_KEYS.bookDraft;
 const SAVE_DELAY_MS = 500;
 
 const spec = signal<BookSpec>(sampleBook());

@@ -14,9 +14,13 @@ behind each task: `docs/decisions.md`.
   Amazon; `docs/seo-map.md` assigns one lead keyword per page; an SEO test runs in CI.
 - **T17** On-page SEO pass on every other live page against `docs/seo-map.md`: titles,
   meta descriptions, H1s, first paragraphs, H2s and FAQ questions, internal links.
-- **T18** Launch readiness: Privacy, Terms, About and Contact pages; the consent banner
-  integration point (for AdSense); the final brand and domain (`site.ts`); the switch that
-  removes the site-wide noindex (`site.indexable`; the owner flips it).
+- **T18** Launch pages and documents: Privacy, Terms, Cookies, About and Contact pages;
+  the MIT licence for the puzzle engines; the public-repo audit (report only); the launch
+  checklist (`docs/launch.md`). Split from T18b by the owner on 30 October 2026.
+- **T18b** Production settings: the domain value (`site.ts`) and the pages.dev redirect,
+  the indexing switch (`site.indexable`; the owner says when), Cloudflare Web Analytics,
+  favicons and social images, security and cache headers, `ads.txt` scaffolding. The
+  consent tool itself waits for AdSense approval (`docs/launch.md`).
 - **T19** Thanksgiving and Christmas word search pages (`/thanksgiving-word-search`,
   `/christmas-word-search`): preset pages of the word search maker with their own guide
   content, themed word lists and printable PDFs (kids, adults, hard, answer key).

@@ -1,0 +1,120 @@
+---
+title: Terms of use
+metaTitle: Terms of Use
+description: The terms for using this site and the puzzles you make with it. Generated puzzles and PDFs are free for any use, commercial included, with no credit needed.
+intro: Using the site is free and needs no account. These terms cover what you can do with the puzzles you make, the licences of the site itself, and the limits of what we promise.
+summary:
+  - Puzzles and PDFs you make are free for any use, commercial use included. No credit is required.
+  - Puzzles aren’t guaranteed to be unique to you.
+  - If you sell a book, meeting Amazon KDP’s rules is up to you. Always check a printed proof first.
+  - The site is provided as is, with no warranty.
+updated: 2026-10-30
+reviewed: false
+---
+
+import ContactEmail from '@components/ContactEmail.astro';
+import { site } from '@config/site';
+
+By using {site.name} you agree to these terms. If you don’t agree, please don’t use the
+site.
+
+## Puzzles and PDFs you make \{#your-puzzles}
+
+- **Use them for anything.** Puzzles and PDFs you generate here are free for any purpose,
+  including commercial use: books on Amazon KDP, Etsy printables, classroom materials,
+  newsletters and client work.
+- **No attribution is required.** A mention of the site is appreciated but never needed. The
+  “Made with” line some tools add is optional and can be switched off.
+- **Not guaranteed to be exclusive.** Puzzles come from an algorithm and a seed number, so
+  someone else could, in theory, make an identical puzzle. Don’t rely on a puzzle being yours
+  alone.
+- **Your words are your responsibility.** If you type your own word lists, titles or other
+  text, make sure you have the right to use them.
+
+## Selling books made here \{#selling}
+
+You are the publisher of any book you make, and it is up to you to meet Amazon KDP’s rules
+and those of any other store: content guidelines, metadata, and anything else they ask for.
+
+KDP asks publishers whether their content is AI-generated. The puzzles on this site are
+made by algorithms, not by an AI model; the [book builder’s guide](/book-builder#no-ai)
+explains how. How you answer KDP for your book is your decision.
+
+The tools follow KDP’s published print rules as closely as we can, and the
+[KDP trim sizes guide](/kdp-trim-sizes) shows the numbers they use. But rules change, and
+printing can show problems a screen doesn’t. **Always order and check a printed proof copy
+before you publish.**
+
+## Licences \{#licences}
+
+The site is open source. Each part has its own licence:
+
+<div class="table-scroll" role="region" aria-label="Licences of each part of the site" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Part</th>
+        <th scope="col">Licence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">The website app</th>
+        <td><a href={`${site.repoUrl}/blob/master/LICENSE`}>AGPL-3.0</a></td>
+      </tr>
+      <tr>
+        <th scope="row">The puzzle engines</th>
+        <td><a href={`${site.repoUrl}/blob/master/src/lib/puzzles/LICENSE`}>MIT</a></td>
+      </tr>
+      <tr>
+        <th scope="row">The guides and word lists</th>
+        <td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+      </tr>
+      <tr>
+        <th scope="row">Puzzles and PDFs you make</th>
+        <td>None needed: free for any use</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+The guides and word lists may be reused with credit, as CC BY 4.0 asks. The fonts embedded
+in your PDFs are under the SIL Open Font License, which allows embedding them in documents
+you sell.
+
+## No warranty \{#no-warranty}
+
+The site and everything it makes are provided “as is”, without warranty of any kind,
+express or implied, including fitness for a particular purpose. We don’t promise that the
+site will always be available, error-free, or that its output will be accepted by KDP or
+any other store.
+
+To the extent the law allows, we are not liable for any loss or damage arising from using
+the site or the puzzles and PDFs it makes, including rejected or recalled books, printing
+costs, or lost sales.
+
+## Trademarks \{#trademarks}
+
+This site is not affiliated with or endorsed by Amazon. Kindle Direct Publishing and KDP are
+trademarks of Amazon.com, Inc. or its affiliates, named here only to describe what the tools
+are for.
+
+## Privacy \{#privacy}
+
+The [privacy policy](/privacy) explains what the site does with data. In short: what you
+type stays in your browser.
+
+## Changes to these terms \{#changes}
+
+We may update these terms. When we do, the date at the top changes. Using the site after a
+change means you accept the new terms.
+
+## Governing law \{#governing-law}
+
+{/* TODO(owner): choose the governing law (site.governingLaw in src/config/site.ts) and have these terms reviewed. */}
+
+These terms are governed by the laws of {site.governingLaw}.
+
+## Contact \{#contact}
+
+Questions about these terms: <ContactEmail />.

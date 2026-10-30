@@ -6,6 +6,7 @@ import { createIslandStart, type Island } from '@components/generator/islands';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
+import { STORAGE_KEYS } from '@config/storage';
 import type { Direction, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
@@ -35,7 +36,7 @@ import { loadWordListWords, WORD_LIST_IDS, type WordListInfo } from '@lib/wordli
  * puzzle worker through the shared runner, PDFs in the PDF worker.
  */
 
-const DRAFT_KEY = 'word-search-maker:draft';
+const DRAFT_KEY = STORAGE_KEYS.wordSearchDraft;
 /** Errors under the word list wait for this pause in typing. */
 const SETTLE_MS = 600;
 

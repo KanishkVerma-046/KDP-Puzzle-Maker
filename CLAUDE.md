@@ -18,6 +18,7 @@ any use. Full plan: `docs/product-plan.md` (don't re-read).
 - `docs/engines.md` before work in `src/lib/puzzles`, `workers` or `pdf` (output changes:
   `CHANGELOG.md`); `docs/book.md` before `src/lib/book` or the builder; `docs/kdp-rules.md`.
 - `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16).
+- `docs/launch.md`: what's left before and after launch (owner and Claude Code tasks); tick items off there.
 
 ## Constraints (non-negotiable)
 
@@ -50,7 +51,7 @@ any use. Full plan: `docs/product-plan.md` (don't re-read).
 ## Folder map
 
 ```
-src/config/             site.ts (name, URL, adsensePublisherId: null = off), nav.ts, routes.ts
+src/config/             site.ts (name, URL, ads, owner placeholders), nav.ts, routes.ts, storage.ts, licences.ts
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, renderBook, preflight
@@ -60,13 +61,13 @@ src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, render
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/; shell/;
                         tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
-src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout
-src/content/            tool-guides/, guides/, hubs/, pages/ (MDX, CC BY 4.0; content.config.ts); book/ (JSON)
+src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout, PageLayout
+src/content/            tool-guides/, guides/, hubs/, pages/, info/ (MDX, CC BY 4.0; content.config.ts); book/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside
 data/wordlists/         hand-written themed word lists (CC BY 4.0)
 scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs (PDF metrics)
-docs/                   product plan, kdp-rules.md, engines.md, seo-map.md, backlog.md, keyword-map.html
+docs/                   product plan, kdp-rules.md, engines.md, seo-map.md, backlog.md, launch.md, keyword-map.html
 .agents/skills/         installed agent skills (vendored; junctioned into .claude/skills/)
 ```
 Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config/*`, `@styles/*`.
@@ -121,9 +122,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13
-  PDF writer, makers · T14–T15b book engine, renderer, export · T16–T16b builder, home, SEO map · T17 SEO pass
-- [ ] **T18 ← current** Launch readiness: legal, About, Contact, consent hook, domain, noindex switch (owner)
+- [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF
+  writer, makers · T14–T15b book engine, export · T16–T17 builder, home, SEO · T18 legal, About, licence
+- [ ] **T18b ← current** Production settings: domain, indexing switch (owner), analytics, icons, headers, ads.txt
 - [ ] T19 Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
 - [ ] T21 Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
 - [ ] T23 KDP cover template generator · T24 builder page preview · then `docs/backlog.md`
@@ -178,17 +179,16 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `client:visible`, prefixed URL params). In-article ads only before an h2; sidebar ad on top.
 - Hubs (`src/content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3
   guides, planned routes out of the sitemap (`src/config/sitemap.ts`). Copy: curly ’ (tested).
+- Site pages (`content/info/`, PageLayout): `exempt` in the SEO map. Storage only via `@config/storage`
+  (policy pages list it); built pages' licence wording is checked (`@config/licences`).
 
 ## Pending decisions
 
-- Owner, before AdSense: edits every tool guide and FAQ (book builder too), the hub, the home page
-  (`content/pages/home.mdx`, sections in `pages/index.astro`), `content/book/how-to-play.json`
-  (reviewed: true); reviews both `wordsearch/blocklist.ts` tiers; writes 50–100 word lists (plan §9).
-- Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
-- Owner, on the deployed preview: the 500-puzzle book on a real phone (device, browser, seconds
-  for "Making puzzles" and "Building pages", finished or crashed). Deployed 30 Oct (planner fix).
-- Repo is private: public before launch (home, builder, word search FAQ say open source; the home
-  page says the engines are MIT, README says planned).
+- Owner (full list: `docs/launch.md`): edit every `reviewed: false` file (tool guides, hub, guide, home,
+  `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
+  `blocklist.ts` tiers, 50–100 word lists; brand, and the `site.ts` placeholders (a test blocks `indexable`).
+- Owner: the 500-puzzle book on a real phone (device, browser, seconds per stage, finished or crashed).
+- Repo private: owner picks a history rewrite or a fresh public repo (T18 audit); /contact issue links need it public.
 
 ## Gotchas
 

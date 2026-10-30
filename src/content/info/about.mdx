@@ -1,0 +1,65 @@
+---
+title: About this site
+metaTitle: About
+description: Who built this free, open-source puzzle book maker for Amazon KDP and why, how its puzzles are made by algorithms rather than AI, and where to find the code.
+intro: A free, open-source set of tools for making puzzle books, built by one person and paid for, later, by ads around the tools.
+updated: 2026-10-30
+reviewed: false
+---
+
+import { AMAZON_DISCLAIMER, site } from '@config/site';
+
+{/* TODO(owner): this is a first draft in your voice; rewrite it with your own story before launch. */}
+
+## Who built it \{#who}
+
+I’m {site.owner.name}, and I built {site.name} on my own.
+
+Puzzle books are some of the most popular low content books on Amazon KDP: word searches for
+seniors in large print, sudoku collections, maze books for kids. Making one by hand is slow.
+Every puzzle has to be generated, laid out to KDP’s exact page size and margins, numbered,
+and matched with an answer at the back. The tools that do this well usually cost money, and
+many free puzzle sites only allow personal use, which rules out selling the result.
+
+I wanted one place that does the whole job for free, gets KDP’s print rules right, and lets
+you sell what you make. That is this site.
+
+## Free, and open source \{#open-source}
+
+Everything here is free: no account, no watermark, no paid tier. The puzzles and PDFs you
+make are yours to use for anything, commercial use included, with no credit required. The
+[terms of use](/terms) put that in writing.
+
+The code is public on <a href={site.repoUrl}>GitHub</a>, so anyone can read exactly how it
+works, report a problem or suggest an improvement. The app is AGPL-3.0, the puzzle engines
+are MIT, so other developers can use them in their own projects, and the guides and word
+lists are CC BY 4.0.
+
+Running the site costs little, because it has no server: the pages are static files and
+your browser does all the work. Ads will be added around the tools later to cover the costs.
+They will never appear inside the tools or in your PDFs.
+
+## How the puzzles are made \{#how}
+
+Every puzzle comes from an algorithm and a seed number, not from an AI model. The word
+search places your words by rules, fills the rest with letters, then checks the grid so no
+word turns up a second time by accident and no rude words hide in the filler. Each sudoku is checked to have exactly one solution, and graded
+by the solving techniques it needs. Each maze has exactly one path from start to finish.
+The same settings and seed always make the same puzzles, so a book can be made again
+exactly.
+
+All of it runs in your browser. Nothing you type is uploaded; the
+[privacy policy](/privacy) has the details.
+
+## Where to start \{#start}
+
+The [book builder](/book-builder) makes a whole puzzle book interior as one print-ready PDF.
+For a single page, try the [word search maker](/word-search-maker), the
+[sudoku generator](/sudoku-generator) or the [maze generator](/maze-generator). The
+[KDP calculators](/kdp-calculators) work out spine width, cover size and margins.
+
+Questions, bugs and ideas are welcome on the [contact page](/contact).
+
+## Not affiliated with Amazon \{#amazon}
+
+{AMAZON_DISCLAIMER}

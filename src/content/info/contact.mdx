@@ -1,0 +1,34 @@
+---
+title: Contact
+metaTitle: Contact
+description: How to reach the person behind this site by email, and how to report a bug or suggest a feature for the puzzle makers and book builder on GitHub.
+intro: There is no contact form, because the site has no server to send one. Email works, and so does GitHub.
+updated: 2026-10-30
+reviewed: false
+---
+
+import ContactEmail from '@components/ContactEmail.astro';
+import { site } from '@config/site';
+
+## Email \{#email}
+
+Write to <ContactEmail />. Questions about using the tools, privacy, the terms, or a book you
+are making are all welcome. Replies may take a few days.
+
+## Report a bug or suggest a feature \{#github}
+
+The code is open source, so bugs and ideas are tracked in public on GitHub. Before you open a
+new one, check the <a href={`${site.repoUrl}/issues`}>existing issues</a>; then
+<a href={`${site.repoUrl}/issues/new`}>open an issue</a>. For a bug, say which tool you used,
+your browser and device, and the settings (the page address holds most of them). You need a
+free GitHub account to post.
+
+Ideas for new puzzle types or tools are welcome there too. If you’d rather not use GitHub,
+email works just as well.
+
+## Before you write \{#before}
+
+Many answers are already on the site: each tool page ends with a guide and its frequently
+asked questions, and the [book builder](/book-builder) and
+[KDP calculators](/kdp-calculators) cover most questions about KDP’s print rules. What
+happens to your data is in the [privacy policy](/privacy).

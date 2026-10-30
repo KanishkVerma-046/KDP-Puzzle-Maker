@@ -7,10 +7,13 @@
 // map must have its lead keyword in the page's title and H1 (case-insensitive), no two live
 // rows share a lead, and no title or H1 holds another row's lead keyword unless it sits inside
 // the page's own (the home page's "create low content books for free" holds the planned
-// guide's "low content books"). Every built page carries the Amazon disclaimer in its footer.
-// Any problem fails the check.
+// guide's "low content books"). Rows marked exempt (About, the legal pages) need no lead
+// keyword, but still may not use another row's. Every built page carries the Amazon
+// disclaimer in its footer, and no built page states a licence that contradicts
+// src/config/licences.ts. Any problem fails the check.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const DESCRIPTION = { min: 120, max: 160 };
 const MIN_LINKS = 2;
@@ -26,6 +29,8 @@ const TITLE_MAX = Number(/TITLE_MAX = (\d+)/.exec(readFileSync(join(root, 'src/l
 const siteTs = readFileSync(join(root, 'src/config/site.ts'), 'utf8');
 const origin = new URL(/\burl: '([^']+)'/.exec(siteTs)[1]).origin;
 const disclaimer = /AMAZON_DISCLAIMER =\s*'([^']+)'/.exec(siteTs)[1];
+// Node strips the types itself; licences.ts has no imports, so it loads without Vite.
+const { licenceProblems } = await import(pathToFileURL(join(root, 'src/config/licences.ts')).href);
 
 const decode = (s) =>
   s
@@ -60,6 +65,8 @@ const rows = readFileSync(join(root, 'docs/seo-map.md'), 'utf8')
     return { slug: cells[0].replace(/`/g, ''), lead: cells[1], status: cells[3] };
   });
 const pageRows = rows.filter((row) => !row.slug.includes('#'));
+/** Rows with a lead keyword: every status but exempt. */
+const leadRows = pageRows.filter((row) => row.status !== 'exempt');
 const rowFor = new Map(pageRows.map((row) => [row.slug, row]));
 
 /**
@@ -101,15 +108,18 @@ for (const path of paths) {
   const expected = new URL(path, origin).href;
   if (canonical !== expected) problems.push(`canonical is “${canonical}”, expected “${expected}”`);
   if (!row) problems.push('no row in docs/seo-map.md');
-  else if (row.status !== 'live') problems.push(`docs/seo-map.md says “${row.status}”, but the page is in the sitemap`);
-  else {
-    const lead = fold(row.lead);
-    if (!fold(title).includes(lead)) problems.push(`title lacks the lead keyword “${row.lead}”`);
-    if (h1s.length > 0 && !fold(h1s[0]).includes(lead)) problems.push(`H1 lacks the lead keyword “${row.lead}”`);
+  else if (row.status !== 'live' && row.status !== 'exempt') {
+    problems.push(`docs/seo-map.md says “${row.status}”, but the page is in the sitemap`);
+  } else {
+    const lead = row.status === 'live' ? fold(row.lead) : null;
+    if (lead !== null) {
+      if (!fold(title).includes(lead)) problems.push(`title lacks the lead keyword “${row.lead}”`);
+      if (h1s.length > 0 && !fold(h1s[0]).includes(lead)) problems.push(`H1 lacks the lead keyword “${row.lead}”`);
+    }
     // Cannibalisation: another page's lead keyword in this title or H1, outside this page's own.
-    for (const other of pageRows) {
+    for (const other of leadRows) {
       const theirs = fold(other.lead);
-      if (other === row || lead.includes(theirs)) continue;
+      if (other === row || lead?.includes(theirs)) continue;
       for (const [kind, value] of [['title', title], ['H1', h1s[0] ?? '']]) {
         if (fold(value).includes(theirs)) problems.push(`${kind} uses “${other.lead}”, the lead keyword of ${other.slug}`);
       }
@@ -130,19 +140,35 @@ for (const path of paths) {
   results.push({ path, lead: row?.lead ?? '', status: problems.length === 0 ? 'pass' : 'FAIL', title: title.length, description: description.length, links: links.size });
 }
 
-// Live rows must be real pages in the sitemap, each with a lead keyword of its own.
+// Live and exempt rows must be real pages in the sitemap; live ones each with a lead keyword of its own.
 const leadOwner = new Map();
 for (const row of rowFor.values()) {
-  if (row.status !== 'live') continue;
-  if (!paths.includes(row.slug)) errors.push(`docs/seo-map.md: ${row.slug} is live but not in the sitemap`);
+  if (row.status !== 'live' && row.status !== 'exempt') continue;
+  if (!paths.includes(row.slug)) errors.push(`docs/seo-map.md: ${row.slug} is ${row.status} but not in the sitemap`);
+  if (row.status === 'exempt') continue;
   const owner = leadOwner.get(fold(row.lead));
   if (owner) errors.push(`docs/seo-map.md: ${row.slug} and ${owner} both lead with “${row.lead}”`);
   else leadOwner.set(fold(row.lead), row.slug);
 }
 
-// The disclaimer on every built page (noindex ones too).
+/** A page's visible text, a line per block (paragraph, list item, heading, table row), for the licence check. */
+const blockText = (html) =>
+  decode(
+    html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/<\/(?:p|li|h[1-6]|tr|dd|dt|caption|figcaption|summary)>/g, '\n')
+      .replace(/<[^>]+>/g, ' '),
+  );
+
+// On every built page (noindex ones too): the disclaimer, and no licence statement that
+// contradicts src/config/licences.ts (the app AGPL-3.0, engines MIT, guides and word lists
+// CC BY 4.0, generated puzzles free for any use).
 for (const name of readdirSync(dist).filter((n) => n.endsWith('.html'))) {
-  if (!text(readFileSync(join(dist, name), 'utf8')).includes(disclaimer)) errors.push(`${name}: no Amazon disclaimer in the footer`);
+  const html = readFileSync(join(dist, name), 'utf8');
+  if (!text(html).includes(disclaimer)) errors.push(`${name}: no Amazon disclaimer in the footer`);
+  const body = html.slice(html.indexOf('<body'));
+  for (const problem of licenceProblems(blockText(body))) errors.push(`${name}: licence statement ${problem}`);
 }
 
 // Which page owns which lead keyword, with the measurements.

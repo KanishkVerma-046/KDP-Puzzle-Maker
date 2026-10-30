@@ -1,0 +1,106 @@
+---
+title: Privacy policy
+metaTitle: Privacy Policy
+description: How this site handles your data. Puzzles and PDFs are made in your browser and never uploaded, there are no accounts, and no cookies are set today.
+intro: The short version is that this site has no accounts and no server of its own, so there is very little to say. Here is all of it.
+summary:
+  - No accounts and no server. Puzzles and PDFs are made in your browser and never uploaded.
+  - No cookies, ads or analytics today. Your browser keeps your theme and drafts, on your device only.
+  - When ads are added, visitors in the EEA, the UK and Switzerland will be asked for consent first.
+updated: 2026-10-30
+reviewed: false
+---
+
+import ContactEmail from '@components/ContactEmail.astro';
+import StorageTable from '@components/StorageTable.astro';
+import { site } from '@config/site';
+
+## Who runs this site \{#who}
+
+{site.name} is run by {site.owner.name}. For anything about your privacy, email <ContactEmail />.
+The [About page](/about) says more about who built it and why.
+
+## What happens to what you type \{#your-content}
+
+Nothing leaves your device. The puzzle makers, the [book builder](/book-builder) and the
+calculators run as code in your browser: the puzzles are generated there and the PDF is
+built there, then saved straight to your computer. The words, titles and settings you type
+are never sent to us or to anyone else. There is no account to make and no server that could
+store them.
+
+Some tools put their settings and the puzzle’s seed number in the page address, so a
+bookmark or a shared link opens the same puzzle. The words you type never go in the
+address. The book builder can also save its settings as a file; that file is downloaded to
+your device and only read back by your browser when you open it.
+
+## What your browser stores \{#browser-storage}
+
+To save you retyping, the site keeps a few things in your browser’s local storage. They
+stay on your device, are never sent anywhere, and are not cookies:
+
+<StorageTable />
+
+They stay until you clear them. To remove them, clear this site’s data in your browser’s
+settings (often under “Cookies and site data” or “Site settings”). Private or incognito
+windows forget them when you close the window. The [cookie policy](/cookies) lists the same
+items.
+
+## Hosting \{#hosting}
+
+The site is hosted by Cloudflare (Cloudflare Pages). Like any web host, Cloudflare receives
+the technical details of each request to deliver the page and protect the site from attacks:
+your IP address, the page requested, your browser’s user agent and the time. Cloudflare
+handles these under its own [privacy policy](https://www.cloudflare.com/privacypolicy/). We
+don’t use them to identify anyone.
+
+The site loads no third-party scripts, fonts or trackers. Everything it needs, including
+its fonts, comes from its own address.
+
+## Analytics \{#analytics}
+
+There are no analytics on the site today. We plan to turn on Cloudflare Web Analytics to
+count page views. It sets no cookies, stores nothing in your browser and doesn’t
+fingerprint visitors: it records which pages are viewed, the referring site, and the
+browser, device type and country, in aggregate. This section will say when it is on.
+
+{/* TODO(T18b): when Cloudflare Web Analytics is on, change "plan to" to "use" and update the date. */}
+
+## Advertising (not active yet) \{#advertising}
+
+{/* TODO(owner, AdSense): rewrite this section when ads go live: name the consent tool, link to its settings, update the date. */}
+
+There are no ads on the site yet. We plan to add Google AdSense later to pay for the site.
+When we do:
+
+- Google and its partners will use cookies and similar technology to show ads and measure
+  them, and may personalise ads based on your visits to this and other sites. Google explains
+  this in [how Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites).
+- Visitors in the European Economic Area, the UK and Switzerland will be asked for consent
+  through a Google-certified consent tool before any ad cookies are set, and can change
+  their choice at any time.
+- Anyone can turn off personalised ads in Google’s [My Ad Center](https://myadcenter.google.com/).
+- Ads appear around the tools on the site, never inside the PDFs you download.
+
+This page will be updated before the first ad appears.
+
+## Email and GitHub \{#contact}
+
+If you email us, we use your address and message only to reply, and keep them only as long
+as that needs. If you report a bug or suggest a feature on <a href={site.repoUrl}>GitHub</a>, what you
+post there is public and GitHub’s own privacy statement applies.
+
+## Children \{#children}
+
+The site collects no personal information from anyone, children included. Teachers and
+parents can use the puzzle makers with a class or at home without sharing any details.
+
+## Your rights \{#rights}
+
+Because we hold no personal data from using the site, there is nothing for us to look up,
+correct or delete, apart from emails you send us. Ask about those at any time. If you are in
+the EEA or the UK you also have the right to complain to your data protection authority.
+
+## Changes to this policy \{#changes}
+
+When this policy changes, the date at the top changes with it. The [terms of use](/terms)
+cover everything else about using the site.

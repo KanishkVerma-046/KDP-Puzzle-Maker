@@ -1,0 +1,23 @@
+---
+import { BROWSER_STORAGE } from '@config/storage';
+
+/**
+ * What the site keeps in the browser (src/config/storage.ts), for the Privacy and Cookies
+ * pages. Use inside Prose. A stacked list rather than a table: the keys are long, and three
+ * columns don't fit a phone.
+ */
+---
+
+<dl class="not-prose divide-y divide-border rounded-md border border-border bg-surface">
+  {
+    BROWSER_STORAGE.map((item) => (
+      <div class="flex flex-col gap-1 p-4">
+        <dt class="text-body-md">
+          <code translate="no">{item.key}</code>
+        </dt>
+        <dd class="text-body-md text-ink">{item.holds}.</dd>
+        <dd class="text-body-md text-mute">{item.when}</dd>
+      </div>
+    ))
+  }
+</dl>

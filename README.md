@@ -19,7 +19,7 @@ printed proof copy before publishing.
 
 - [Astro](https://astro.build) (static output) + [Tailwind CSS 4](https://tailwindcss.com) + TypeScript (strict)
 - [Vitest](https://vitest.dev) for tests
-- [pdf-lib](https://pdf-lib.js.org) for vector PDFs with embedded SIL OFL fonts (coming soon)
+- [pdf-lib](https://pdf-lib.js.org) for vector PDFs with embedded SIL OFL fonts
 - Hosted on Cloudflare Pages. No backend, database or secrets.
 
 ## Getting started
@@ -50,16 +50,20 @@ Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublish
 | Part | License |
 | :--- | :------ |
 | Website app (this repo) | [AGPL-3.0](LICENSE) |
-| Puzzle engines (`src/lib/puzzles`, to be published on npm) | MIT (planned) |
+| Puzzle engines (`src/lib/puzzles`, an npm package later) | [MIT](src/lib/puzzles/LICENSE) |
 | Word lists (`data/wordlists`) and guide content (`src/content`) | CC BY 4.0 |
 | Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
+
+The full terms for generated puzzles, and the site's privacy and cookie policies, are on the
+site: `/terms`, `/privacy` and `/cookies`.
 
 ### Third-party assets
 
 - Icons: a few icons from [Lucide](https://lucide.dev) (ISC licence, © Lucide Icons and
   Contributors), copied into `src/components/ui/Icon.tsx`.
-- Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font
-  Licence 1.1), in `src/assets/fonts/` with `OFL.txt`.
+- Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) and
+  [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) (SIL Open Font
+  Licence 1.1), in `src/assets/fonts/` and `src/assets/fonts-pdf/`, each with its `OFL.txt`.
 
 ## Contributing
 

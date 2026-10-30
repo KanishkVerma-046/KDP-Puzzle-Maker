@@ -1,0 +1,17 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import { organizationJsonLd } from '@config/site';
+import PageLayout from '@layouts/PageLayout.astro';
+
+// Copy: src/content/info/about.mdx.
+const entry = await getEntry('info', 'about');
+if (!entry) throw new Error('Missing page copy: src/content/info/about.mdx');
+---
+
+<PageLayout
+  entry={entry}
+  link={navLink('/about')}
+  pageType="AboutPage"
+  jsonLd={[organizationJsonLd(new URL('/', Astro.site).href)]}
+/>

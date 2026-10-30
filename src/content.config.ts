@@ -92,4 +92,30 @@ const pages = defineCollection({
   schema: toolGuideSchema,
 });
 
-export const collections = { toolGuides, guides, hubs, pages };
+/*
+ * The site's own pages (T18): About, Contact, Privacy, Terms and Cookies, rendered with
+ * PageLayout. One MDX file each, named after its slug; the body is the page. Each starts as
+ * a draft for the owner to rewrite (legal pages: to have reviewed), so `reviewed` stays
+ * false until then.
+ */
+const info = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/info' }),
+  schema: z.object({
+    /** The H1. */
+    title: text,
+    /** The <title>, before the site name. */
+    metaTitle: text,
+    /** Meta description: 120–160 characters (check:seo). */
+    description: text.pipe(z.string().max(160)),
+    /** One or two sentences under the H1 (plain text). */
+    intro: text,
+    /** The page's main points (trusted HTML: links), in an "In short" box above the body. Leave out for none. */
+    summary: z.array(text).default([]),
+    /** YYYY-MM-DD, shown as "Last updated". */
+    updated: z.coerce.date(),
+    /** True once the owner has edited the copy (legal pages: once reviewed). */
+    reviewed: z.boolean(),
+  }),
+});
+
+export const collections = { toolGuides, guides, hubs, pages, info };

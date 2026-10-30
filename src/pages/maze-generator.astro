@@ -29,10 +29,12 @@ const sample = made.map((item) => {
   return item.result;
 });
 
+/** The tool's own name: breadcrumb and WebApplication name (the H1 carries the lead keyword). */
+const toolName = 'Maze generator';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: title,
+  name: toolName,
   url: new URL(path, Astro.site).href,
   description,
   applicationCategory: 'DesignApplication',
@@ -49,7 +51,7 @@ const related = [...puzzleMakers.filter((link) => link.href !== path), bookBuild
   title={title}
   metaTitle={metaTitle}
   description={description}
-  breadcrumbs={[{ label: 'Maze generator', href: path }]}
+  breadcrumbs={[{ label: toolName, href: path }]}
   jsonLd={jsonLd}
   settingsTitle="Your mazes"
   previewTitle="Preview"

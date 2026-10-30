@@ -5,6 +5,7 @@ import { isLive, type NavLink } from '@config/nav';
  * Related tools for a tool page's `related` slot: name, link and one line each. Also the
  * calculator cards inside the hub's prose (`columns={2}`, which fits the reading width).
  * A `planned` link (page not built yet) gets a card that says "Coming soon" and no link.
+ * `data-related` lets check:seo count the links in a page's copy, not these cards.
  */
 interface Props {
   links: NavLink[];
@@ -13,7 +14,7 @@ interface Props {
 const { links, columns = 3 } = Astro.props;
 ---
 
-<ul class:list={['not-prose grid gap-4 sm:grid-cols-2', columns === 3 && 'lg:grid-cols-3']}>
+<ul class:list={['not-prose grid gap-4 sm:grid-cols-2', columns === 3 && 'lg:grid-cols-3']} data-related>
   {
     links.map((link) =>
       !isLive(link) ? (

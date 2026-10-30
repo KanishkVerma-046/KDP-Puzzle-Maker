@@ -1,15 +1,16 @@
 ---
-title: Sudoku generator
-metaTitle: Free Sudoku Generator, Printable PDF with Answers
-description: Free sudoku generator for commercial use. Make printable sudoku from easy to expert, up to 6 per page, with an answer page. Download a PDF or print.
-intro: Choose a difficulty from easy to expert and how many puzzles go on a page, then download a printable PDF with its answer page. Free for any use, including books you sell.
+title: Free sudoku generator for commercial use
+metaTitle: Free Sudoku Generator for Commercial Use
+description: Free sudoku generator for commercial use. Make sudoku from easy to expert, 1 to 6 per page, as a printable PDF with answers. No sign-up, no watermark.
+intro: This free sudoku generator for commercial use makes puzzles from easy to expert, each rated by the techniques it needs and with exactly one solution. Choose how many go on a page, then download a printable PDF with its answer page, ready for books you sell.
 reviewed: false
 faq:
-  - question: Is this sudoku generator free for commercial use?
+  - question: Can I sell books made with this sudoku generator?
     answer: >-
-      <p>Yes. There is no sign-up, no watermark and no paid tier. You can sell the puzzles,
-      put them in a KDP book or hand them out in class, and no credit is needed. The small
-      “Made with” line at the foot of the page is a switch you can turn off.</p>
+      <p>Yes. The puzzles are free for commercial use: sell them in a KDP book or anywhere
+      else, or hand them out in class. There is no sign-up, no watermark, no paid tier and no
+      credit to add. The small “Made with” line at the foot of the page is a switch you can
+      turn off.</p>
   - question: Does every puzzle have exactly one solution?
     answer: >-
       <p>Yes. Each puzzle is checked twice before you see it: a solver that works like a person
@@ -26,11 +27,17 @@ faq:
       <p>Yes. Choose 1, 2, 4 or 6 under <strong>Puzzles per page</strong>. Each puzzle gets a
       number, and the answer page shows every solution with the same numbers. Sizes that would
       make the digits too small to read are greyed out, with a note saying why.</p>
-  - question: Does the PDF include the answers?
+  - question: Is this a sudoku generator with answers?
     answer: >-
       <p>Yes, with <strong>Answer page</strong> on. The given digits are in bold black and
       the ones you fill in are grey, so the answers are easy to check. Turn on
       <strong>Show solution</strong> to see that page in the preview first.</p>
+  - question: Can the sudoku generator make a PDF?
+    answer: >-
+      <p>Yes. <strong>Download PDF</strong> gives a vector PDF, sharp at any size, with the
+      fonts embedded and the answer page after the puzzles. Choose Letter or A4 to print at
+      home, or one of KDP’s book sizes for a book interior. <strong>Print</strong> sends the
+      page straight to your printer instead.</p>
   - question: Can I make the same puzzles again later?
     answer: >-
       <p>Yes. The puzzles come from their settings and the number under
@@ -56,7 +63,7 @@ import { MIN_CLUES } from '@lib/puzzles';
 
 export const counts = `${SUDOKU_SHEET_COUNTS.slice(0, -1).join(', ')} or ${SUDOKU_SHEET_COUNTS.at(-1)}`;
 
-## How to make printable sudoku \{#how-to}
+## How to use the sudoku generator \{#how-to}
 
 1. **Choose the difficulty.** Easy, medium, hard or expert. Each level names the techniques
    it needs, so you know what solvers are in for.
@@ -103,7 +110,7 @@ Fewer clues do not by themselves make a puzzle harder. Easy puzzles keep
 an expert one can have the same number of givens. Under the preview, each puzzle lists the
 techniques its solve used, easiest first, and the hardest step it needed.
 
-## One solution, no guessing \{#one-solution}
+## Answers you can trust: one solution, no guessing \{#one-solution}
 
 A good sudoku has exactly one answer, and you can reach it by logic alone. The generator
 makes sure of both. It fills a complete grid, then removes clues one at a time (in mirrored
@@ -145,13 +152,16 @@ club meeting. Some ideas:
 Choose your book’s trim size under **KDP book sizes** and the generator lays the page out
 inside KDP’s margins for that size. For a whole book, with many puzzles, numbered pages, a
 title page and a solutions section, use the [KDP puzzle book maker](/book-builder): it
-makes the whole interior as one PDF. The [KDP trim sizes guide](/kdp-trim-sizes) explains
-margins and the gutter, and the [KDP calculators](/kdp-calculators) work out your page
-count and spine width.
+makes the whole interior as one PDF. The guide to [KDP book sizes](/kdp-trim-sizes)
+explains each trim, its margins and the gutter, and the [KDP calculators](/kdp-calculators)
+work out your page count and spine width.
 
-## Commercial use \{#commercial-use}
+## Free for commercial use \{#commercial-use}
 
 Puzzles you make here are free for any use, commercial use included. Sell them on KDP,
 print them for a market stall or put them in a paid newsletter. There is no attribution to
 add and no licence to buy. The “Made with” credit line is optional: on by default for
-Letter and A4, off for book sizes, and you can switch it off whenever you like.
+Letter and A4, off for book sizes, and you can switch it off whenever you like. The
+[word search maker](/word-search-maker) and the
+[free maze generator for commercial use](/maze-generator) work the same way, so one book
+can mix all three.

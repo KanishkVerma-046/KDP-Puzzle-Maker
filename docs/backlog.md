@@ -47,3 +47,7 @@ behind each task: `docs/decisions.md`.
 - PDF worker size: shrink the PDF chunk, mainly fontkit (~341 KB gzipped).
 - Maze sheets: Start/Finish beside the maze instead of above/below, for bigger mazes on
   multi-up sheets.
+- Word search with clues: a clue per word (the solver finds the answer, then the word),
+  for "word search maker with clues" (380 searches a month). Claimed nowhere until built (T17).
+- Word search with a hidden message: the unused letters spell a phrase, read in order,
+  for "word search maker with hidden message". Claimed nowhere until built (T17).

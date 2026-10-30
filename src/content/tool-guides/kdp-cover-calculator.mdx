@@ -1,16 +1,33 @@
 ---
-title: KDP cover size calculator
-metaTitle: KDP Cover Calculator for Full Paperback Cover Size
-description: Free KDP cover calculator. Get the full paperback cover size with spine and bleed in inches, mm and pixels, with a to-scale layout of the safe zones.
-intro: Pick your trim size, page count and paper to get the full wrap-around cover size of a KDP paperback in inches, millimetres and pixels, with a to-scale layout of the panels, safe zones and barcode box.
+title: KDP cover calculator
+metaTitle: KDP Cover Calculator with Spine Width
+description: Free KDP cover calculator for paperbacks. Get the full cover size with spine width and bleed in inches, mm and pixels, and its safe zones drawn to scale.
+intro: This KDP cover calculator gives the full wrap-around cover size of a paperback from your trim size, page count and paper, in inches, millimetres and pixels, with a to-scale layout of the panels, safe zones and barcode box.
 reviewed: false
 faq:
-  - question: How do I work out the cover size for a KDP paperback?
+  - question: How do I calculate KDP cover dimensions?
     answer: >-
       <p>Width is bleed + back cover + spine + front cover + bleed, and height is bleed + trim
       height + bleed. The bleed is {coverBleed} in, the back and front covers are each your trim
       width, and the spine depends on your page count and paper. The calculator above adds it up
       for any trim size.</p>
+  - question: Does the KDP cover calculator include the spine width?
+    answer: >-
+      <p>Yes. The spine is your page count times your paper’s factor ({spinePerPageWhite} in per
+      page for white paper, {spinePerPageCream} in for cream), and the result shows it with the
+      full cover size. For the spine on its own, with the rule for spine text, use the
+      <a href="/kdp-spine-calculator">KDP spine calculator</a>.</p>
+  - question: Is this the Amazon KDP cover calculator?
+    answer: >-
+      <p>No. It is an independent calculator, built from the rules on KDP’s help pages, and it
+      isn’t made or endorsed by Amazon. KDP has its own cover calculator and template
+      generator. Enter the same trim size, page count and paper in both and the sizes should
+      match; the section on checking against the KDP cover template above says how.</p>
+  - question: Where do I get a KDP cover template?
+    answer: >-
+      <p>From KDP’s own template generator, linked in the guide above: it makes a template file for your
+      exact trim size, page count and paper, with the spine, bleed and barcode area marked.
+      Check its full size and spine against this calculator before you design on it.</p>
   - question: How many pixels should my KDP cover be?
     answer: >-
       <p>KDP asks for at least {coverMinImageDpi} DPI, so multiply the full cover size in inches
@@ -45,7 +62,7 @@ import { COVER, COVER_TEMPLATE_URL, formatLength, formatPages, inkPaperPhrase, K
 import { formatWidth } from '@lib/tools/book';
 import { calculateCover, formatSize } from '@lib/tools/cover';
 
-export const [spineCalculator] = kdpCalculators;
+export const [spineCalculator, , marginCalculator, pagePlanner] = kdpCalculators;
 export const cover = (trim, pages, paper) => {
   const outcome = calculateCover({ trim, pages: String(pages), paper, units: 'in' });
   if (!outcome.ok) throw new Error(outcome.message);
@@ -64,7 +81,7 @@ the spine in the middle and the front cover on the right. Around all of it runs 
 that the printer trims off. You upload it as a single PDF, so its size has to match your book
 exactly: the trim size sets the two covers, and the page count and paper set the spine between them.
 
-## The cover size formula
+## KDP cover dimensions: the formula \{#the-cover-size-formula}
 
 Width = bleed + back cover + spine + front cover + bleed. Height = bleed + trim height + bleed.
 The bleed is {kdp.coverBleed} in on every outside edge, and the back and front covers are each the
@@ -138,7 +155,7 @@ KDP’s minimum for cover images.
 - **Artwork under the barcode box.** KDP’s box covers it, so keep that corner plain.
 - **Uploading only the front cover.** A paperback needs the whole wrap in one file.
 
-## Checking against KDP’s cover template
+## Checking against the KDP cover template \{#checking-against-kdps-cover-template}
 
 KDP has its own <a href={COVER_TEMPLATE_URL}>cover calculator and template generator</a>. It asks
 for the same details as this calculator and makes a template for your exact book. To check one
@@ -150,7 +167,7 @@ against the other:
 4. Design on KDP’s template, keeping text inside the safe zones and clear of the barcode box.
 5. Order a printed proof before you publish and check the spine against the folds.
 
-## Cover size chart
+## KDP cover size chart \{#cover-size-chart}
 
 Full cover sizes for common puzzle book trims, from the same KDP rules as the calculator:
 
@@ -158,10 +175,12 @@ Full cover sizes for common puzzle book trims, from the same KDP rules as the ca
 
 ## Next steps
 
-The <a href={spineCalculator.href}>spine width calculator</a> covers the spine on its own, with the
-spine text rule. The <a href={trimSizesGuide.href}>KDP trim sizes guide</a> lists every trim with its
-page limits and margins, and the <a href={bookBuilder.href}>book builder</a> makes a whole puzzle
-interior as one print-ready PDF.
+The <a href={spineCalculator.href}>KDP spine calculator</a> covers the spine on its own, with the
+spine text rule. The guide to <a href={trimSizesGuide.href}>KDP book sizes</a> lists every trim with
+its page limits, and its <a href={marginCalculator.href}>KDP margins calculator</a> sets the interior
+margins for your page count. The <a href={pagePlanner.href}>page count planner</a> adds up a puzzle
+book’s pages before you size the cover, and the <a href={bookBuilder.href}>KDP puzzle book maker</a>
+makes the whole interior as one print-ready PDF.
 
 Checked against KDP’s help pages on {kdp.verifiedOn}:
 <a href={SOURCES.cover}>Create a paperback cover</a>,

@@ -1,15 +1,22 @@
 ---
-title: Maze generator
-metaTitle: Free Maze Generator for Kids and Adults, Printable PDF
-description: Free maze generator for commercial use. Make printable mazes for kids or adults, easy to hard, up to 6 per page, with answers. Download a PDF or print.
-intro: Choose who the maze is for, a difficulty and a size, then download a printable PDF with its answer page. Every maze has exactly one solution, and it’s free for any use, including books you sell.
+title: Free maze generator for commercial use
+metaTitle: Free Maze Generator for Commercial Use
+description: Free maze generator for commercial use. Make random mazes for kids or adults, easy to hard, up to 6 per page, as a printable PDF with the answers.
+intro: This free maze generator for commercial use makes a new random maze for kids or adults in a moment. Choose a difficulty and a size, then download a printable PDF with its answer page. Every maze has exactly one solution, ready for books you sell.
 reviewed: false
 faq:
-  - question: Is this maze generator free for commercial use?
+  - question: Can I sell mazes made with this maze generator?
     answer: >-
-      <p>Yes. There is no sign-up, no watermark and no paid tier. You can sell the mazes, put
-      them in a KDP book or hand them out in class, and no credit is needed. The small “Made
-      with” line at the foot of the page is a switch you can turn off.</p>
+      <p>Yes. The mazes are free for commercial use: sell them in a KDP book or anywhere else,
+      or hand them out in class. There is no sign-up, no watermark, no paid tier and no credit
+      to add. The small “Made with” line at the foot of the page is a switch you can turn
+      off.</p>
+  - question: Is it a random maze generator?
+    answer: >-
+      <p>Yes. Every maze is carved at random from a seed number, and
+      <strong>New mazes</strong> picks a new seed for a fresh set each time. The randomness is
+      repeatable, though: the same settings and seed give the same maze again, which is how a
+      saved link brings a sheet back.</p>
   - question: Does every maze have exactly one solution?
     answer: >-
       <p>Yes. Every maze is a perfect maze: there are no loops and no closed-off areas, so
@@ -41,7 +48,7 @@ faq:
     answer: >-
       <p>Yes. Choose your book’s trim size under <strong>KDP book sizes</strong> and the page
       is laid out inside KDP’s margins for that size. For a whole book of mazes with a
-      solutions section, use the <a href="/book-builder">book builder</a>.</p>
+      solutions section, use the <a href="/book-builder">KDP puzzle book maker</a>.</p>
   - question: Does it work on a phone or offline?
     answer: >-
       <p>It works on any modern phone, tablet or computer. Mazes are made on your device, so
@@ -61,7 +68,7 @@ export const adultsOnLetter = perPageAllowed({ ...MAZE_DEFAULTS, audience: 'adul
 export const kidsLargest = sizeLimit(MAZE_DEFAULTS, 1);
 export const adultsLargest = sizeLimit({ ...MAZE_DEFAULTS, audience: 'adults' }, 1);
 
-## How to make printable mazes \{#how-to}
+## How to use the maze generator \{#how-to}
 
 1. **Choose who it’s for.** Kids or Adults. This sets how small the squares may get, so a
    kids’ maze always prints big enough to draw in.
@@ -80,7 +87,7 @@ export const adultsLargest = sizeLimit({ ...MAZE_DEFAULTS, audience: 'adults' },
 Mazes appear almost at once, even six to a page. Changing a setting makes them again, and
 New mazes gives a fresh set with the same settings.
 
-## Difficulty and the Kids setting \{#difficulty}
+## A maze generator for kids and adults \{#difficulty}
 
 Difficulty in a maze comes mostly from its size: more squares mean more turns to follow
 and more wrong turnings to try. Each level starts from a range of sizes and a kind of path.
@@ -106,7 +113,7 @@ These are general suggestions, not rules: many young children enjoy an easy kids
 older children often like medium or hard at the kids’ size, and confident solvers can take
 the adults’ hard mazes. Print one and see how it goes.
 
-## Three kinds of paths \{#algorithms}
+## Three ways to carve a random maze \{#algorithms}
 
 Under **Advanced**, you can choose how the maze is carved. All three make perfect mazes;
 they differ in how the paths branch, which changes how a maze feels to solve.
@@ -161,13 +168,16 @@ Keep the answer page for checking, or switch it off before you print.
 Choose your book’s trim size under **KDP book sizes** and the maker lays the page out
 inside KDP’s margins for that size. For a whole book, with many mazes, numbered pages, a
 title page and a solutions section, use the [KDP puzzle book maker](/book-builder): it
-makes the whole interior as one PDF. The [KDP trim sizes guide](/kdp-trim-sizes) explains
-margins and the gutter, and the [KDP calculators](/kdp-calculators) work out your page
-count and spine width.
+makes the whole interior as one PDF. The guide to [KDP book sizes](/kdp-trim-sizes)
+explains each trim, its margins and the gutter, and the [KDP calculators](/kdp-calculators)
+work out your page count and spine width.
 
-## Commercial use \{#commercial-use}
+## Free for commercial use \{#commercial-use}
 
 Mazes you make here are free for any use, commercial use included. Sell them on KDP, print
 them for a market stall or put them in a paid newsletter. There is no attribution to add
 and no licence to buy. The “Made with” credit line is optional: on by default for Letter
-and A4, off for book sizes, and you can switch it off whenever you like.
+and A4, off for book sizes, and you can switch it off whenever you like. The
+[word search maker](/word-search-maker) and the
+[free sudoku generator for commercial use](/sudoku-generator) work the same way, so one
+book can mix all three.

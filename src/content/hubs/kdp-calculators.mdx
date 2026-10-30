@@ -1,8 +1,8 @@
 ---
 title: KDP calculators
-metaTitle: KDP Calculators for Spine Width, Cover Size, Margins and Page Count
+metaTitle: Free KDP Calculators for Paperbacks
 description: Free KDP calculators for paperback puzzle books. Plan your page count, then get the margins, spine width and full cover size for your trim and paper.
-intro: Free calculators for every number a KDP paperback needs, in the order you need them. Start with the page count planner, then work out the margins, the spine and the cover.
+intro: A free KDP calculator for every number a paperback needs, in the order you need them. Start with the page count planner, then work out the margins, the spine and the cover.
 published: 2026-10-26
 updated: 2026-10-26
 reviewed: false
@@ -10,6 +10,12 @@ related:
   - /kdp-trim-sizes
   - /book-builder
 faq:
+  - question: Does each KDP calculator match KDP’s own numbers?
+    answer: >-
+      <p>They use the numbers on KDP’s help pages, last checked on {verifiedOn}: the page limits,
+      margins and gutter bands, spine factors and cover bleed, all from one set of rules shared
+      by every calculator and the book maker. They are independent tools, not made or endorsed by
+      Amazon, so compare the final cover size with KDP’s own template before you design.</p>
   - question: How many pages does a KDP paperback need?
     answer: >-
       <p>At least {minPages} for black ink; standard colour ink needs more. The most depends on
@@ -44,7 +50,7 @@ import EmbeddedTool from '@components/guides/EmbeddedTool.astro';
 import RelatedTools from '@components/RelatedTools.astro';
 import PagePlanner from '@components/tools/planner/PagePlanner';
 import PlanExample from '@components/tools/planner/PlanExample.astro';
-import { bookBuilder, kdpCalculators } from '@config/nav';
+import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
 import { SOLUTIONS_PER_PAGE } from '@lib/book/plan';
 import { getTrim, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
 import { calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
@@ -54,10 +60,12 @@ export const example = calculatePlan(PLANNER_EXAMPLE).plan;
 export const exampleTrim = getTrim(PLANNER_EXAMPLE.trim).label;
 export const exampleSolutions = PLANNER_EXAMPLE.sections[0].solutionsPerPage;
 
-## The calculators \{#calculators}
+## Which KDP calculator you need \{#calculators}
 
 Each one works in your browser, takes your trim size and page count, and gives the numbers KDP
-checks when you upload your files.
+checks when you upload your files. To make the interior itself, the
+<a href={bookBuilder.href}>KDP puzzle book maker</a> uses the same rules and sizes the whole book
+for you.
 
 <RelatedTools links={[...kdpCalculators, bookBuilder]} columns={2} />
 
@@ -70,10 +78,11 @@ Most of these numbers depend on the one before, so work through them in this ord
 2. **Fix the final page count.** Answer keys, how-to-play pages and blank pages all count.
    KDP needs at least {kdp.minPages} pages and an even total.
 3. **Set the margins.** The gutter grows with the page count, so use the
-   <a href={marginCalculator.href}>margin calculator</a> on the final number.
-4. **Work out the spine.** The <a href={spineCalculator.href}>spine width calculator</a> takes
+   <a href={marginCalculator.href}>KDP margins calculator</a> on the final number. The guide to
+   <a href={trimSizesGuide.href}>KDP book sizes</a> beside it lists every trim with its page limits.
+4. **Work out the spine.** The <a href={spineCalculator.href}>KDP spine calculator</a> takes
    the page count and the paper. Spine text needs at least {kdp.spineTextMinPages} pages.
-5. **Size the cover.** The <a href={coverCalculator.href}>cover size calculator</a> adds the
+5. **Size the cover.** The <a href={coverCalculator.href}>KDP cover calculator</a> adds the
    front, spine, back and bleed into one canvas for your trim.
 6. **Order a proof.** A printed proof copy shows what no calculator can: how the margins, the
    grid lines and the spine look on paper.

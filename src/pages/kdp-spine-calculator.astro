@@ -19,10 +19,12 @@ if (!guide) throw new Error('Missing tool guide: src/content/tool-guides/kdp-spi
 const { Content } = await render(guide);
 const { title, metaTitle, description, intro, faq } = guide.data;
 
+/** The tool's own name: breadcrumb and WebApplication name (the H1 carries the lead keyword). */
+const toolName = 'Spine width calculator';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: title,
+  name: toolName,
   url: new URL(path, Astro.site).href,
   description,
   applicationCategory: 'DesignApplication',
@@ -41,7 +43,7 @@ const related = [...kdpCalculators.filter((link) => link.href !== path), bookBui
   description={description}
   breadcrumbs={[
     kdpCalculatorsHub,
-    { label: 'Spine width calculator', href: path },
+    { label: toolName, href: path },
   ]}
   jsonLd={jsonLd}
   settingsTitle="Your book"

@@ -7,9 +7,10 @@ import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
 import { routePath } from '@config/routes';
 import { site } from '@config/site';
+import { pageTitle } from './page-title';
 
 interface Props {
-  /** Page title; the site name is appended. Omit on the home page. */
+  /** Page title; the site name is appended when it fits (`pageTitle`). Omit on the home page. */
   title?: string;
   description?: string;
   /** Canonical path, defaults to the current path. */
@@ -32,7 +33,7 @@ const {
 } = Astro.props;
 
 const noindex = noindexProp || !site.indexable;
-const fullTitle = title ? `${title} | ${site.name}` : site.name;
+const fullTitle = pageTitle(title, site.name);
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url).href;
 
 // Browser chrome colours; these mirror the light and dark --color-canvas tokens.

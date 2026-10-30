@@ -1006,3 +1006,23 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - Cost: the planner island now imports the builder's layout and fit code, from 31 to
     63 KB gzipped in all (lazy, `client:visible`, chunks shared with the builder).
   - "kdp calculator" stays with the hub (`/kdp-calculators`), not the cover calculator.
+- On-page SEO pass (T17):
+  - Titles: when " | site name" would take a title past 59 characters, the layout leaves it
+    off (`pageTitle`, `src/layouts/page-title.ts`; owner's choice, 30 October 2026). Only
+    `/sudoku-generator` needs it today ("Free Sudoku Generator for Commercial Use" is 40, 60
+    with the name). The rule keeps working whatever brand name is chosen.
+  - Tool pages: the H1 (`title` frontmatter) carries the lead keyword, while the breadcrumb
+    and the WebApplication name keep the tool's plain name (`toolName` in each page).
+  - Renamed headings keep their old ids (`\{#old-id}`), so existing `#anchors` still work.
+  - check:seo has no pending list: any problem fails CI. New: every sitemap page links to at
+    least 2 other sitemap pages from its copy (not the breadcrumbs, contents or related-tool
+    cards, which carry `data-related`), no two live rows share a lead, and no title or H1
+    holds another row's lead unless it sits inside the page's own. It prints the owner table.
+  - Copy stays `reviewed: false`. No claim we can't back: no "with clues" or "hidden message"
+    (both in `docs/backlog.md`), no template of our own on the cover page until T23, and the
+    word search FAQ says the code is AGPL open source without the planned MIT engine licence.
+    The hub doesn't use "kdp printing cost calculator": it has no printing cost tool.
+  - Measured (preview build): axe 0 violations on the seven pages at 375px, light and dark,
+    and on /sudoku-generator and /kdp-trim-sizes at 1280px. Lighthouse mobile at 375px:
+    performance 98–100, accessibility and best practices 100; desktop 100/100/100 on both.
+    SEO 66 everywhere, only for the pre-launch noindex.

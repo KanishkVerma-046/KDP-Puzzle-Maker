@@ -38,10 +38,12 @@ const [sampleItem] = await runJobNow({
 if (sampleItem?.type !== 'item' || sampleItem.kind !== 'wordsearch') throw new Error('The sample word search could not be made.');
 const sample = sampleItem.result;
 
+/** The tool's own name: breadcrumb and WebApplication name (the H1 carries the lead keyword). */
+const toolName = 'Word search maker';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: title,
+  name: toolName,
   url: new URL(path, Astro.site).href,
   description,
   applicationCategory: 'DesignApplication',
@@ -58,7 +60,7 @@ const related = [...puzzleMakers.filter((link) => link.href !== path), bookBuild
   title={title}
   metaTitle={metaTitle}
   description={description}
-  breadcrumbs={[{ label: 'Word search maker', href: path }]}
+  breadcrumbs={[{ label: toolName, href: path }]}
   jsonLd={jsonLd}
   settingsTitle="Your puzzle"
   previewTitle="Preview"

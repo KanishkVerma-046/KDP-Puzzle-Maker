@@ -1,11 +1,11 @@
 ---
-title: Word search maker
-metaTitle: Free Word Search Maker with Answer Key, Printable PDF
-description: Free word search maker and generator. Type your words or pick a theme, choose easy to hard or large print, and download a printable PDF with an answer key.
-intro: Type your own words or start from a theme, choose the difficulty and page size, and download a printable PDF with its answer key. Free for any use, including books you sell.
+title: Free word search maker
+metaTitle: Free Word Search Maker with Answer Key
+description: Free word search maker with an answer key. Type your own words or pick a theme, choose easy to hard or large print, then download a printable PDF.
+intro: This free word search maker turns your own words, or a ready-made theme, into a printable PDF with its answer key. Choose the difficulty and page size; every puzzle is free for any use, including books you sell.
 reviewed: false
 faq:
-  - question: Is this word search maker really free?
+  - question: Is this word search maker free, with no sign-up?
     answer: >-
       <p>Yes. There is no sign-up, no watermark and no paid tier. Everything runs in your
       browser, and the puzzles you make are yours to use however you like.</p>
@@ -14,11 +14,22 @@ faq:
       <p>Yes. You can print them, sell them, put them in a KDP puzzle book or hand them out in
       class. No credit is needed. The small “Made with” line at the foot of the page is a
       switch, and you can turn it off.</p>
-  - question: Does it make an answer key?
+  - question: Can I make a word search with an answer key?
     answer: >-
       <p>Yes. With <strong>Answer page</strong> on, the PDF has a second page with every word
       marked in grey and its letters in bold. Turn on <strong>Show answers</strong> to see it in
       the preview first.</p>
+  - question: Is it a good word search maker for kids?
+    answer: >-
+      <p>Yes. Choose <strong>Easy</strong> and every word reads left to right or top to bottom,
+      the way children read. Keep the list to eight to twelve short words in a 10 × 10 or
+      12 × 12 grid, and turn on large print for bigger letters. The classroom section below has
+      more tips.</p>
+  - question: Is this an open source word search maker?
+    answer: >-
+      <p>Yes. The site’s code is open source under the AGPL-3.0 licence, so anyone can read how
+      a puzzle is made or run their own copy. Each puzzle comes from an algorithm and a seed
+      number, not an AI model.</p>
   - question: How many words can I put in one puzzle?
     answer: >-
       <p>There is no fixed limit, but every word needs room in the grid and in the word list
@@ -53,7 +64,7 @@ import { LARGE_PRINT_MIN_FONT_PT, WORD_SEARCH_STYLES } from '@lib/pdf/fit';
 import { KDP_VALUES } from '@lib/kdp';
 import { MIN_GRID_SIZE, MAX_GRID_SIZE } from '@lib/puzzles';
 
-## How to make a word search \{#how-to}
+## How to use the word search maker \{#how-to}
 
 1. **Pick a theme or type your words.** Choose a theme to fill in a ready-made list, or type
    your own: one word or phrase per line. Phrases are fine (“ice cream” is hidden as
@@ -105,7 +116,7 @@ learning to read. Bigger letters need more room, so the grid size slider stops s
 note under it tells you the largest grid your page holds. On a small trim, a 12 × 12 or
 13 × 13 grid with a short word list usually works best.
 
-## Using it in a classroom \{#classroom}
+## A word search maker for teachers and kids \{#classroom}
 
 Type this week’s spelling or vocabulary words and print one copy per student. A few
 things help:
@@ -126,15 +137,17 @@ Choose your book’s trim size under **KDP book sizes** and the maker lays the p
 inside KDP’s margins for that size, at a page count where the gutter is smallest. For a
 whole book, with many puzzles, numbered pages, a title page and a solutions section, use
 the [KDP puzzle book maker](/book-builder): it makes the whole interior as one PDF. The
-[KDP trim sizes guide](/kdp-trim-sizes) explains margins and the gutter, and the
-[KDP calculators](/kdp-calculators) work out your page count and spine width.
+guide to [KDP book sizes](/kdp-trim-sizes) explains each trim, its margins and the gutter,
+and the [KDP calculators](/kdp-calculators) work out your page count and spine width.
 
-## Commercial use \{#commercial-use}
+## Free for commercial use \{#commercial-use}
 
 Puzzles you make here are free for any use, commercial use included. Sell them on KDP,
 print them for a market stall, or add them to a paid newsletter. There is no attribution
 to add and no licence to buy. The “Made with” credit line is optional, on by default for
-Letter and A4 and off for book sizes; switch it off whenever you like.
+Letter and A4 and off for book sizes; switch it off whenever you like. The same goes for
+the [free sudoku generator for commercial use](/sudoku-generator) and the
+[maze generator](/maze-generator), so one book can mix all three.
 
 ## Tips for good word lists \{#tips}
 

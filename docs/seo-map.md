@@ -10,25 +10,32 @@ term already listed here, move it in this file first.
 
 ## On-page rules
 
-- **Title tag**: under about 60 characters in all (the layout adds " | " and the site name),
-  lead keyword near the start.
+- **Title tag**: at most 59 characters in all, lead keyword near the start. The layout adds
+  " | " and the site name when they fit, and leaves them off when they don't (`pageTitle`,
+  `src/layouts/page-title.ts`): the lead keyword matters more than the brand.
 - **Meta description**: about 140–155 characters (the test allows 120–160), plain and
   specific, with the lead keyword once.
 - **H1**: contains the lead keyword in natural wording. One H1 per page.
 - **First paragraph**: mentions the lead keyword naturally in its first sentence or two.
 - **H2s and FAQ questions** use secondary keywords where they read naturally. No keyword
   stuffing, no lists of keywords, nothing written for crawlers rather than people.
-- **Internal links** use descriptive anchor text ("KDP cover calculator", not "click here"),
-  and every page links to at least 2–3 related pages.
+- **Internal links** use descriptive anchor text, the target's lead keyword where it reads
+  naturally ("KDP cover calculator", not "click here"), and every page's copy links to 2–4
+  related pages. Each maker guide links to the book builder ("KDP puzzle book maker") and the
+  trim sizes guide ("KDP book sizes"); each calculator links to the other calculators and the
+  builder.
 - **Structured data** stays as built (WebApplication, Article, FAQPage, BreadcrumbList,
   WebSite, Organization) and matches the visible content.
 
 The SEO check (`npm run check:seo`, after a build, in CI) tests the measurable parts on
-every page in the sitemap: one H1, the title length, the description length, a canonical
-URL, no shared titles or descriptions, and, for each **live** row below, the lead keyword in
-the title and the H1 (case-insensitive). Rows whose page hasn't had its on-page pass yet are
-listed in the script's `PENDING` set with the task that fixes them; the check fails when a
-pending page already passes, so the list only shrinks.
+every page in the sitemap, and any problem fails it: one H1, the title length, the
+description length, a canonical URL, no shared titles or descriptions, and links to at least
+two other pages in the sitemap from the main content (breadcrumbs, contents and the
+related-tool cards don't count). For each **live** row below: the lead keyword in the title
+and the H1 (case-insensitive), no other live row with the same lead, and no title or H1
+holding another row's lead keyword, unless it sits inside the page's own lead (the home
+page's "create low content books for free" holds "low content books"). It prints which page
+owns which lead keyword. A new page passes it from its first build: there is no pending list.
 
 ## Pages
 
@@ -39,14 +46,14 @@ Slugs are ours; where the keyword map differs, the note says so.
 | --- | --- | --- | --- | --- | --- |
 | `/` | create low content books for free | free KDP tools, low content book maker, printable puzzles | live | T16b | Map: the builder at `/`. Ours keeps the home page for the whole site and gives the builder its own page. The three secondaries are the owner's, not from `DATA`. |
 | `/book-builder` | kdp puzzle book maker | amazon kdp puzzle book, kdp interiors, free puzzle book maker, KDP puzzle book generator, word search puzzle book, sudoku puzzle book | live | T16b | Map lists these under "home". "word search puzzle book" and "sudoku puzzle book" are mostly shoppers, so they are secondary phrases in one guide section, never a heading. |
-| `/word-search-maker` | word search maker | word search maker free, free word search maker, word search puzzle maker, word search maker printable, word search maker with answer key, word search maker for kids, word search maker for teachers, custom word search maker | live | T17 | Head term is Hard: the long tail (answer key, kids, teachers) carries it first. |
-| `/sudoku-generator` | free sudoku generator for commercial use | sudoku generator, sudoku generator printable, sudoku generator pdf, sudoku generator with answers | live | T17 | |
-| `/maze-generator` | free maze generator for commercial use | maze generator, random maze generator, maze generator for kids, maze generator printable, maze generator free commercial use | live | T17 | |
-| `/kdp-cover-calculator` | kdp cover calculator | amazon kdp cover calculator, kdp cover size calculator, kdp cover dimensions calculator, kdp cover template, kdp cover template generator, kdp book cover template, kdp paperback cover template | live | T17, T23 | The template terms become real when T23 adds the downloadable template to this page. "kdp calculator" moved to the hub (below). |
-| `/kdp-spine-calculator` | kdp spine calculator | amazon kdp spine calculator, kdp cover calculator spine width | live | T17 | Map: spine width inside the cover calculator. Ours is a separate page; the cover calculator links to it. |
-| `/kdp-calculators` | kdp calculator | kdp printing cost calculator (until the royalty calculator ships) | live | T17 | Not in the map. The hub owns "kdp calculator" (map: the cover calculator; owner confirmed 30 October 2026), so the cover calculator doesn't lead with it. |
-| `/kdp-trim-sizes` | kdp book sizes | kdp trim sizes, kdp sizes, kdp print sizes, kdp template, kdp book template, kdp interior template, kdp templates free download | live | T17 | The template terms wait for the blank interior template (Later). |
-| `/kdp-trim-sizes#margins` | kdp margins (section H2, not a page lead) | kdp margins for 6x9 book, kdp margins for 8.5 x 11, kdp margins and bleed, kdp margins calculator, kdp margins template | live | T17 | Map: "/kdp-trim-sizes#margins". A section of the trim sizes guide, with the margin calculator in it. |
+| `/word-search-maker` | word search maker | free word search maker, word search maker free, word search maker with answer key, word search maker for kids, word search maker for teachers, word search maker printable, open source word search maker, word search puzzle maker, custom word search maker | live | T17 | Head term is Hard: the long tail carries it first (title "with Answer Key", H2 "for teachers and kids", FAQs on free, answer key, kids, open source). Not claimed until built: "with clues", "with hidden message" (`docs/backlog.md`). "printable word search" stays out of headings (planned hub). |
+| `/sudoku-generator` | free sudoku generator for commercial use | sudoku generator, sudoku generator printable, sudoku generator pdf, sudoku generator with answers | live | T17 | The plan's pitch. The title is the lead alone (60 characters with the site name). FAQs: selling books, answers, PDF. No heading uses "printable sudoku" terms (T20's page). |
+| `/maze-generator` | free maze generator for commercial use | maze generator, random maze generator, maze generator for kids, maze generator printable, maze generator free commercial use | live | T17 | H2s "for kids and adults", "random maze"; FAQs: selling mazes, random. "printable mazes for kids" stays out (T22's page). |
+| `/kdp-cover-calculator` | kdp cover calculator | amazon kdp cover calculator, kdp cover size calculator, kdp cover dimensions calculator, kdp cover calculator spine width, kdp cover template, kdp cover template generator, kdp book cover template, kdp paperback cover template | live | T17, T23 | Until T23 adds our template, the page covers checking against KDP's own template and promises none. "kdp calculator" belongs to the hub (below). |
+| `/kdp-spine-calculator` | kdp spine calculator | amazon kdp spine calculator, book spine calculator, KDP spine width | live | T17 | Map: spine width inside the cover calculator. Ours is a separate page; the cover calculator links to it. |
+| `/kdp-calculators` | kdp calculator | — | live | T17 | Not in the map. The hub owns "kdp calculator" (map: the cover calculator; owner confirmed 30 October 2026), so the cover calculator doesn't lead with it. "kdp pricing calculator", "kdp royalty calculator" and "kdp printing cost calculator" wait for the royalty calculator. |
+| `/kdp-trim-sizes` | kdp book sizes | kdp trim sizes, kdp sizes, kdp print sizes, kdp template, kdp book template, kdp interior template, kdp templates free download | live | T17 | H1 "KDP book sizes and trim sizes". The template terms wait for the blank interior template (Later). |
+| `/kdp-trim-sizes#margins` | kdp margins (section H2, not a page lead) | kdp margins for 6x9 book, kdp margins for 8.5 x 11, kdp margins and bleed, kdp margins calculator, kdp gutter size, kdp margins template | live | T17 | Map: "/kdp-trim-sizes#margins". A section of the trim sizes guide, with the margin calculator in it (H3 "KDP margins calculator"; FAQs for 6x9 and 8.5 x 11). |
 | `/thanksgiving-word-search` | thanksgiving word search | thanksgiving word search printable, thanksgiving word search for kids, thanksgiving word search answers, thanksgiving word search pdf, thanksgiving word search hard, thanksgiving word search for adults | planned | T19 | Thanksgiving is 26 November 2026. |
 | `/christmas-word-search` | christmas word search | christmas word search printable, free printable christmas word search, christmas word search free printable pdf, christmas word search for kids, christmas word search hard, christmas word search for adults, christmas word search answer key | planned | T19 | Over 10,000 searches a month. |
 | `/printable-sudoku` | sudoku printable | sudoku puzzles printable, printable sudoku, free printable sudoku, sudoku printable pdf, printable sudoku puzzles 4 per page, sudoku printable with answers, printable sudoku for kids, sudoku printable sheets | planned | T20 | Subpages below take the level terms. |

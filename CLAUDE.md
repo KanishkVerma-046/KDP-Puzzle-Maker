@@ -45,7 +45,7 @@ any use. Full plan: `docs/product-plan.md` (don't re-read).
 
 `npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`,
 `npm run build`, `npm run check:links` (after a build; warns on planned routes), `npm run check:seo`
-(after a build; `PENDING` list only shrinks). CI runs `npm ci`, check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
+(after a build; any problem fails). CI runs `npm ci`, check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`).
 
 ## Folder map
 
@@ -122,9 +122,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13
-  PDF writer, makers · T14–T15b book engine, renderer, export · T16–T16b builder, home, SEO map
-- [ ] **T17 ← current** On-page SEO pass on every other live page (`docs/seo-map.md`)
-- [ ] T18 Launch readiness: legal, About, Contact, consent hook, domain, noindex switch (owner)
+  PDF writer, makers · T14–T15b book engine, renderer, export · T16–T16b builder, home, SEO map · T17 SEO pass
+- [ ] **T18 ← current** Launch readiness: legal, About, Contact, consent hook, domain, noindex switch (owner)
 - [ ] T19 Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
 - [ ] T21 Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
 - [ ] T23 KDP cover template generator · T24 builder page preview · then `docs/backlog.md`
@@ -149,7 +148,8 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `{name}` tokens, other numbers from code. Logic in `src/lib/tools/<tool>.ts` (pure, tested):
   URL parse/serialize (invalid → default quietly), messages naming limits. Calculators:
   `createCalculatorState`, `book.ts`, `BookFields`. Islands share `state.ts` signals; errors
-  after a typing pause or blur; a polite sr-only status; `<noscript>` note; JSON-LD WebApplication.
+  after a typing pause or blur; a polite sr-only status; `<noscript>` note; JSON-LD WebApplication
+  (name and breadcrumb = the page's `toolName`; the H1 `title` carries the lead keyword).
 
 ## Generators (pattern from T11–T13)
 
@@ -186,7 +186,9 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   (reviewed: true); reviews both `wordsearch/blocklist.ts` tiers; writes 50–100 word lists (plan §9).
 - Brand and domain unchosen (`site.ts`; url = pages.dev). Launch: `indexable: true`.
 - Owner, on the deployed preview: the 500-puzzle book on a real phone (device, browser, seconds
-  for "Making puzzles" and "Building pages", finished or crashed). Needs a deploy of T16b.
+  for "Making puzzles" and "Building pages", finished or crashed). Deployed 30 Oct (planner fix).
+- Repo is private: public before launch (home, builder, word search FAQ say open source; the home
+  page says the engines are MIT, README says planned).
 
 ## Gotchas
 

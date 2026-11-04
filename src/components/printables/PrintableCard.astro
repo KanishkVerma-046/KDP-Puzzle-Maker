@@ -1,0 +1,112 @@
+---
+import { Button } from '@components/ui/Button';
+import { Icon } from '@components/ui/Icon';
+import {
+  difficultyLabel,
+  PAGE_SIZE_LABELS,
+  printablePdfPath,
+  printablePinPath,
+  printablePreviewPath,
+  type PrintablePageSizeId,
+  type PrintableSet,
+} from '@lib/printables/sets';
+import { pinterestShareUrl } from '@lib/printables/share';
+
+/**
+ * One printable set (T19): a preview of its first page, what it is, and its PDFs as plain
+ * download links (no JS), plus a "Save to Pinterest" link built from Pinterest's share URL
+ * (a plain link: no Pinterest script, nothing for the CSP to allow). `id` is the set's id,
+ * so a pin links back to its card.
+ */
+interface Props {
+  set: PrintableSet;
+  /** Each PDF's size in bytes, by page size. */
+  sizes: Partial<Record<PrintablePageSizeId, number>>;
+  /** The page's absolute URL (the pin links back to this card). */
+  pageUrl: string;
+  /** The first card's image loads at once; the rest when scrolled near. */
+  eager?: boolean;
+}
+
+const { set, sizes, pageUrl, eager = false } = Astro.props;
+const site = Astro.site ?? Astro.url;
+const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
+const grid = `${set.gridSize} × ${set.gridSize}`;
+const answers = set.puzzles === 1 ? 'on its own page' : 'at the back';
+const pin = pinterestShareUrl({
+  url: `${pageUrl}#${set.id}`,
+  media: new URL(printablePinPath(set), site).href,
+  description: `${set.description} Free printable PDF with the answer key.`,
+});
+const previewAlt = `First page of the ${set.title.charAt(0).toLowerCase()}${set.title.slice(1)}: a ${grid} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`;
+---
+
+<article id={set.id} class="flex scroll-mt-6 flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={`${set.id}-title`}>
+  <div class="overflow-hidden rounded-sm border border-border bg-paper">
+    <img
+      src={printablePreviewPath(set)}
+      alt={previewAlt}
+      width="612"
+      height="792"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding="async"
+      class="block h-auto w-full"
+    />
+  </div>
+  <div class="flex flex-1 flex-col gap-3">
+    <h3 id={`${set.id}-title`} class="text-heading-md text-ink">{set.title}</h3>
+    <p class="text-body-md text-body">{set.description}</p>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-sm">
+      <dt class="text-mute">Level</dt>
+      <dd class="text-ink">{difficultyLabel(set)}{set.largePrint && ', large print'}</dd>
+      <dt class="text-mute">Grid</dt>
+      <dd class="text-ink">{grid}</dd>
+      <dt class="text-mute">Puzzles</dt>
+      <dd class="text-ink">{set.puzzles === 1 ? '1 puzzle' : `${set.puzzles} puzzles`}</dd>
+      <dt class="text-mute">For</dt>
+      <dd class="text-ink">{set.audience}</dd>
+    </dl>
+    <p class="flex items-center gap-2 text-body-sm text-ink">
+      <Icon name="check" size={16} class="shrink-0" />
+      <span>Includes answer key <span class="text-mute">{answers}</span></span>
+    </p>
+  </div>
+  <div class="flex flex-col gap-3">
+    <div role="group" aria-labelledby={`${set.id}-download`} class="flex flex-col gap-2">
+      <p id={`${set.id}-download`} class="text-label-sm text-ink">
+        Download PDF<span class="sr-only">: {set.title}</span>
+      </p>
+      <div class="flex flex-wrap gap-2">
+        {
+          set.pageSizes.map((size) => (
+            <Button
+              href={printablePdfPath(set, size)}
+              download={`${set.id}-${size}.pdf`}
+              variant="secondary"
+              size="md"
+              leadingIcon="download"
+              type="application/pdf"
+            >
+              <span>
+                <span class="sr-only">{set.title}, </span>
+                {PAGE_SIZE_LABELS[size]}
+                <span class="sr-only"> PDF</span>
+                {sizes[size] !== undefined && <span class="text-mute tabular-nums"> · {kb(sizes[size])}</span>}
+              </span>
+            </Button>
+          ))
+        }
+      </div>
+    </div>
+    <a
+      href={pin}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-body-sm text-link underline underline-offset-2 hover:decoration-2 focus-visible:focus-ring"
+    >
+      Save to Pinterest<span class="sr-only">: {set.title} (opens Pinterest in a new tab)</span>
+      <Icon name="external" size={14} class="shrink-0" />
+    </a>
+  </div>
+</article>

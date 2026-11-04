@@ -1,0 +1,25 @@
+{
+  "id": "thanksgiving-word-search-adults",
+  "page": "/thanksgiving-word-search",
+  "type": "wordsearch",
+  "title": "Thanksgiving word search for adults",
+  "puzzleTitle": "Thanksgiving Word Search",
+  "description": "A Thanksgiving word search for adults: 16 words from the table and the season on a 15 × 15 grid, across, down and diagonally.",
+  "audience": "Adults",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 16,
+  "wordLists": [
+    "thanksgiving"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1102,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

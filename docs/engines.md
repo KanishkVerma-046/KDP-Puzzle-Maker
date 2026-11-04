@@ -31,6 +31,11 @@ the MIT npm package). Everything is exported from `@lib/puzzles` (`index.ts`).
 - Algorithm changes that alter output bump `outputVersion` and get a `CHANGELOG.md`
   entry. Old algorithms are not kept; the book builder will warn when a saved preset's
   version differs.
+- The freeze at launch also covers the site's printable sets (`src/content/printables`,
+  T19): their PDFs are downloads at stable URLs, so the puzzles each set's fixed seed makes
+  are golden (`src/lib/printables/printables.test.ts`, a fingerprint per set). After launch,
+  an engine or word list change that alters one needs a new set id (a new URL), never a new
+  puzzle behind an old one.
 
 ## RNG (`rng.ts`)
 

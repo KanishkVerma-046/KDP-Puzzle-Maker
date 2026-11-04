@@ -1,0 +1,14 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Christmas word search printables (T19): free PDFs from the printable sets in src/content/printables,
+ * made at build time. Copy and the list of sets: src/content/printable-pages/christmas-word-search.mdx.
+ */
+const entry = await getEntry('printablePages', 'christmas-word-search');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/christmas-word-search.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/christmas-word-search')]} />

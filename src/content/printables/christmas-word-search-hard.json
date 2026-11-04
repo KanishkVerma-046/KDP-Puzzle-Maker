@@ -1,0 +1,25 @@
+{
+  "id": "christmas-word-search-hard",
+  "page": "/christmas-word-search",
+  "type": "wordsearch",
+  "title": "Hard Christmas word search",
+  "puzzleTitle": "Hard Christmas Word Search",
+  "description": "A hard Christmas word search: 24 words hidden in all eight directions, backwards too, on a 20 × 20 grid full of near misses.",
+  "audience": "Adults",
+  "difficulty": "hard",
+  "gridSize": 20,
+  "wordsPerPuzzle": 24,
+  "wordLists": [
+    "christmas"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1203,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

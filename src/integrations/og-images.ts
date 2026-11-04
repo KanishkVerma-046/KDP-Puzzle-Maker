@@ -4,7 +4,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { Resvg } from '@resvg/resvg-js';
 import type { AstroIntegration } from 'astro';
 import { markParts } from '../config/brand';
-import { OG_DRAWINGS, OG_MAX_BYTES, ogImagePath } from '../config/og';
+import { OG_DRAWINGS, OG_MAX_BYTES, ogImagePath, type OgSvgSource } from '../config/og';
 import { site } from '../config/site';
 import { CARD, cardSvg, findSvg, lightTokens, normaliseFonts, pageHeading, wrapTitle } from '../lib/og/card';
 
@@ -42,7 +42,12 @@ export function ogImages(): AstroIntegration {
         const semibold = fontkit.create(await readFile(FONT_FILES[2]!));
         const measure = (line: string, size: number) =>
           (semibold.layout(line).advanceWidth / semibold.unitsPerEm) * size - size * 0.02 * Math.max(0, line.length - 1);
-        const svgFrom = (source: { page: string; match: string }) => {
+        const svgFrom = async (source: OgSvgSource) => {
+          if ('file' in source) {
+            const svg = await readFile(new URL(source.file.slice(1), dir), 'utf8').catch(() => null);
+            if (!svg) throw new Error(`Open Graph: no built file ${source.file} (src/config/og.ts).`);
+            return svg.replace(/^<\?xml[^>]*>\s*/, '');
+          }
           const svg = findSvg(pages.get(source.page) ?? '', source.match);
           if (!svg) throw new Error(`Open Graph: no <svg> containing ${source.match} on ${source.page} (src/config/og.ts).`);
           return normaliseFonts(svg);
@@ -63,7 +68,7 @@ export function ogImages(): AstroIntegration {
             host: new URL(site.url).host,
             mark,
             tokens,
-            drawing: spec ? { spec, svgs: spec.kind === 'single' ? [svgFrom(spec.source)] : spec.sources.map(svgFrom) } : null,
+            drawing: spec ? { spec, svgs: await Promise.all(spec.kind === 'single' ? [svgFrom(spec.source)] : spec.sources.map(svgFrom)) } : null,
           });
           const png = new Resvg(svg, {
             font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Geist' },

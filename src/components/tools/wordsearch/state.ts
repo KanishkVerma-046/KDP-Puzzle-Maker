@@ -29,6 +29,7 @@ import {
   type WordSearchMakerSettings,
 } from '@lib/tools/wordsearch';
 import { loadWordListWords, WORD_LIST_IDS, type WordListInfo } from '@lib/wordlists';
+import { loadWordList } from '@lib/wordlists/load';
 
 /*
  * State shared by the word search maker’s three islands (settings, actions, preview): one
@@ -148,7 +149,16 @@ function run() {
   }
   settings.value = parsed;
   const theme = parsed.theme;
-  if (theme && theme !== WORD_SEARCH_DEFAULTS.theme) void loadWordListWords(theme).then((list) => (wordsText.value = list.join('\n')));
+  // A theme from the link (?theme=christmas, as the printable pages send) brings its words and,
+  // unless the link names a title, the theme's own title, as picking the theme does.
+  if (theme && theme !== WORD_SEARCH_DEFAULTS.theme) {
+    void loadWordList(theme).then((list) =>
+      batch(() => {
+        wordsText.value = list.words.join('\n');
+        if (!params.has('title') && settings.value.theme === theme) settings.value = { ...settings.value, title: list.title };
+      }),
+    );
+  }
 
   let first = true;
   effect(() => {

@@ -21,14 +21,9 @@ behind each task: `docs/decisions.md`.
   analytics token, Search Console value), Cloudflare Web Analytics, icons and manifest,
   an Open Graph image per page, security and cache headers with a CSP, `ads.txt` and
   `security.txt`. The consent tool itself waits for AdSense approval (`docs/launch.md`).
-- **T19** Thanksgiving and Christmas word search pages (`/thanksgiving-word-search`,
-  `/christmas-word-search`): preset pages of the word search maker with their own guide
-  content, themed word lists and printable PDFs (kids, adults, hard, answer key).
-- **Pinterest pins for the printable pages (T19–T22)**: a 1000 × 1500 pin image per
-  printable page, made after the build like the Open Graph images
-  (`src/integrations/og-images.ts`, `src/lib/og/card.ts`): the page's H1, the printable
-  page itself large, the site name. Pinterest otherwise takes the landscape og:image, so
-  the tall pin needs its own hook (a `data-pin-media` image or a Save link; decide in T19).
+- **T19** (done) Printable sets, the Thanksgiving and Christmas word search pages, holiday
+  word lists, book builder presets, and a 1000 × 1500 Pinterest pin per set with a plain
+  "Save to Pinterest" link (`docs/decisions.md`, T19).
 - **T20** Printable sudoku pages (`/printable-sudoku`, lead "sudoku printable"): the main
   page plus easy, medium, hard and blank-grid pages, 4 per page layouts, answer keys.
 - **T21** Large print word search page (`/large-print-word-search`, lead "large print word

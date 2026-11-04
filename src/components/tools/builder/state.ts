@@ -8,6 +8,7 @@ import { bookFileName, bookThemeIds } from '@lib/book/export';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
+import { bookPreset, presetFromSearch, type BookPreset } from '@lib/book/presets';
 import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS, parseSpec, serializeSpec, type BookSpec, type SectionSpec } from '@lib/book/spec';
 import {
@@ -66,6 +67,8 @@ const fileError = signal<ToolError | null>(null);
 const restored = signal(false);
 /** "Start over" is waiting for its confirm. */
 const confirmReset = signal(false);
+/** A preset from the link (?preset=) waiting for "Use this book", because the visitor has a draft of their own. */
+const pendingPreset = signal<BookPreset | null>(null);
 /** The copyright preview's {year}: the build's on the first render (so hydration matches), then the visitor's. */
 const year = signal(new Date().getUTCFullYear());
 
@@ -163,6 +166,19 @@ function announcePages(current: ReturnType<typeof preflightBook>): void {
   else announceTimer = setTimeout(say, wait);
 }
 
+/** Opens a preset as the book (it then saves as the draft, like any change). */
+function usePreset(preset: BookPreset): void {
+  clearTimeout(layoutTimer);
+  batch(() => {
+    spec.value = preset.spec;
+    restored.value = false;
+    exportError.value = null;
+  });
+  saveDraft();
+  run(false);
+  status.value = `Opened ${preset.name}. Change anything you like.`;
+}
+
 function saveDraft(): void {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -236,6 +252,7 @@ export const state = {
   fileError,
   restored,
   confirmReset,
+  pendingPreset,
   year,
   exporting,
   progress,
@@ -271,6 +288,32 @@ export const state = {
       restored.value = true;
       run(false);
     }
+    // A preset link (?preset=christmas) opens that book; over a different draft, it asks first.
+    const preset = bookPreset(presetFromSearch(location.search));
+    if (!preset) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('preset');
+    // The question is asked once: a reload keeps whatever the visitor chose.
+    history.replaceState(history.state, '', url);
+    if (parsed?.ok && serializeSpec(parsed.spec) !== serializeSpec(preset.spec)) pendingPreset.value = preset;
+    else usePreset(preset);
+  },
+
+  /** "Use this book": the waiting preset replaces the visitor's draft. */
+  acceptPreset(): void {
+    const preset = pendingPreset.value;
+    if (!preset) return;
+    pendingPreset.value = null;
+    usePreset(preset);
+    pendingFocus.value = 'builder-book';
+  },
+
+  /** "Keep my book": the preset goes away. */
+  declinePreset(): void {
+    const preset = pendingPreset.value;
+    pendingPreset.value = null;
+    if (preset) status.value = `Kept your book; ${preset.name} wasn’t opened.`;
+    pendingFocus.value = 'builder-book';
   },
 
   /** First interaction: load the PDF code in the background. */

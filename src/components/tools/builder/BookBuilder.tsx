@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { Button } from '@components/ui/Button';
+import { Callout } from '@components/ui/Callout';
 import { Checkbox } from '@components/ui/Checkbox';
 import { Field } from '@components/ui/Field';
 import { Icon } from '@components/ui/Icon';
@@ -52,6 +53,26 @@ const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = 
  * of it (scroll padding in global.css). State and timing: ./state.ts; logic:
  * @lib/tools/builder and @lib/book.
  */
+/** A preset link over a draft of the visitor's own: open the preset, or keep the draft (no browser dialog). */
+function PresetNotice() {
+  const preset = state.pendingPreset.value;
+  if (!preset) return null;
+  const name = preset.name.replace(/^the /, '');
+  return (
+    <Callout tone="info" title={`Replace your book with the ${name}?`} live>
+      <p>You followed a link to the {name}. Opening it replaces the book you were working on; download your settings first if you want to keep them.</p>
+      <div class="mt-3 flex flex-wrap gap-3">
+        <Button id="builder-use-preset" size="sm" onClick={state.acceptPreset}>
+          Open the {name}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={state.declinePreset}>
+          Keep my book
+        </Button>
+      </div>
+    </Callout>
+  );
+}
+
 export default function BookBuilder({ themes, initialLists, buildYear }: BookBuilderProps) {
   state.init({ themes, initialLists, buildYear });
   useEffect(state.start, []);
@@ -67,6 +88,7 @@ export default function BookBuilder({ themes, initialLists, buildYear }: BookBui
   return (
     <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm}>
       <SummaryBar />
+      <PresetNotice />
       <BookPart />
       <SectionsPart />
       <FrontPart />

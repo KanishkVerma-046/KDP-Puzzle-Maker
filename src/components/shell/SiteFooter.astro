@@ -1,11 +1,12 @@
 ---
 import GridMark from '@components/shell/GridMark.astro';
-import { footerNav, isLive, mainNav, puzzleMakers } from '@config/nav';
+import { footerNav, isLive, mainNav, printablePages, puzzleMakers } from '@config/nav';
 import { AMAZON_DISCLAIMER, site } from '@config/site';
 
 // Only built pages; a group with none left is dropped.
 const groups = [
   { title: 'Puzzle makers', links: puzzleMakers.filter(isLive) },
+  { title: 'Printables', links: printablePages.filter(isLive) },
   { title: 'Tools and guides', links: mainNav.filter(isLive) },
   { title: 'About', links: [...footerNav.filter(isLive), { label: 'GitHub', href: site.repoUrl }] },
 ].filter((group) => group.links.length > 0);
@@ -13,7 +14,7 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer border-t border-border bg-canvas">
-  <div class="page-gutter grid gap-10 py-16 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+  <div class="page-gutter grid gap-10 py-16 md:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]">
     <div class="max-w-xs">
       <a href="/" class="inline-flex min-h-touch items-center gap-2 text-ink">
         <GridMark size={20} />

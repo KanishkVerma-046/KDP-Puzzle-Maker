@@ -13,6 +13,9 @@ Policy (see `docs/engines.md`):
 - outputVersion values freeze at the first public launch; before that, golden tests may
   be updated.
 
+Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
+these versions at launch; see `docs/engines.md`.
+
 ## Word search
 
 ### outputVersion 1 (2026-10-25)

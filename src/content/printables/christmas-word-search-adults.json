@@ -1,0 +1,25 @@
+{
+  "id": "christmas-word-search-adults",
+  "page": "/christmas-word-search",
+  "type": "wordsearch",
+  "title": "Christmas word search for adults",
+  "puzzleTitle": "Christmas Word Search",
+  "description": "A Christmas word search for adults: 16 festive words on a 15 × 15 grid, across, down and diagonally.",
+  "audience": "Adults",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 16,
+  "wordLists": [
+    "christmas"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1202,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

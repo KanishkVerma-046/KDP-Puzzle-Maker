@@ -1,0 +1,25 @@
+{
+  "id": "christmas-word-search-kids",
+  "page": "/christmas-word-search",
+  "type": "wordsearch",
+  "title": "Christmas word search for kids",
+  "puzzleTitle": "Christmas Word Search",
+  "description": "An easy Christmas word search for kids: 10 short, simple words, read across and down only, on a 12 × 12 grid.",
+  "audience": "Kids",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "christmas-kids"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1201,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -82,6 +82,12 @@ export function wordListProblems(raw: unknown, fileId: string): string[] {
       problems.push(`"${display}" is on the blocklist`);
     }
   }
+  // A word inside another (SNOW in SNOWMAN) would be found twice in every grid holding both.
+  for (const [word, display] of seen) {
+    for (const [other, otherDisplay] of seen) {
+      if (other !== word && other.includes(word)) problems.push(`"${display}" is inside "${otherDisplay}"; keep one of them`);
+    }
+  }
   return problems;
 }
 

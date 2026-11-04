@@ -18,12 +18,10 @@ export const OG_DEFAULT_PATH = '/';
 
 /**
  * A drawing, taken from a built page: the first <svg> on `page` whose opening tag contains
- * `match`. The build fails if it isn't there, so a renamed class can't drop a drawing quietly.
+ * `match`, or a built SVG file (`file`, such as a printable's preview). The build fails if it
+ * isn't there, so a renamed class can't drop a drawing quietly.
  */
-export interface OgSvgSource {
-  page: string;
-  match: string;
-}
+export type OgSvgSource = { page: string; match: string } | { file: string };
 
 /** One drawing, or a fan of printed pages. Pages not listed get the brand mark. */
 export type OgDrawing = { kind: 'single'; source: OgSvgSource; paper: boolean } | { kind: 'fan'; sources: OgSvgSource[] };
@@ -45,4 +43,7 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/kdp-spine-calculator': { kind: 'single', source: coverDiagram, paper: false },
   '/kdp-trim-sizes': { kind: 'single', source: spreadDiagram, paper: false },
   '/kdp-calculators': { kind: 'single', source: spreadDiagram, paper: false },
+  // Printable pages: their first set's preview, the puzzle page as it prints (T19).
+  '/christmas-word-search': { kind: 'single', source: { file: '/printables/christmas-word-search-kids.svg' }, paper: true },
+  '/thanksgiving-word-search': { kind: 'single', source: { file: '/printables/thanksgiving-word-search-kids.svg' }, paper: true },
 };

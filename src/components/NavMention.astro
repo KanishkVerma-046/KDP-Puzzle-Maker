@@ -1,0 +1,19 @@
+---
+import { isLive, navLink } from '@config/nav';
+
+/**
+ * A mention of another page in copy: a link once the page is live, plain text (with
+ * "coming soon") while it's planned, so copy can name a page before it ships without a
+ * dead link. The link turns on by itself when nav.ts marks the page live.
+ */
+interface Props {
+  href: string;
+  /** The anchor text; defaults to the page's nav label in lower case. */
+  text?: string;
+}
+const { href, text } = Astro.props;
+const link = navLink(href);
+const label = text ?? link.label.charAt(0).toLowerCase() + link.label.slice(1);
+---
+
+{isLive(link) ? <a href={link.href}>{label}</a> : <>{label} (coming soon)</>}

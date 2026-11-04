@@ -1,0 +1,25 @@
+{
+  "id": "christmas-word-search-large-print",
+  "page": "/christmas-word-search",
+  "type": "wordsearch",
+  "title": "Large print Christmas word search",
+  "puzzleTitle": "Christmas Word Search",
+  "description": "A large print Christmas word search: 12 words, across and down, with every letter at 16 pt or more.",
+  "audience": "All ages",
+  "difficulty": "easy",
+  "gridSize": 13,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "christmas"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 1204,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

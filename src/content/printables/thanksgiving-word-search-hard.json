@@ -1,0 +1,25 @@
+{
+  "id": "thanksgiving-word-search-hard",
+  "page": "/thanksgiving-word-search",
+  "type": "wordsearch",
+  "title": "Hard Thanksgiving word search",
+  "puzzleTitle": "Hard Thanksgiving Word Search",
+  "description": "A hard Thanksgiving word search: 22 words in all eight directions, backwards included, on an 18 × 18 grid.",
+  "audience": "Adults",
+  "difficulty": "hard",
+  "gridSize": 18,
+  "wordsPerPuzzle": 22,
+  "wordLists": [
+    "thanksgiving"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1103,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

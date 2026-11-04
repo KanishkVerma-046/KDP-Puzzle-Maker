@@ -103,7 +103,8 @@ const DAY = 86_400;
  * (`public, max-age=0, must-revalidate`) revalidates it on every visit, and a Cache-Control
  * on /* would be joined with each path's own value. Hashed build files (scripts, styles,
  * fonts, the PDF fonts and word lists under /_astro/) are immutable; the files with fixed
- * names (icons, manifest, social images) are cached for a day.
+ * names (icons, manifest, social images, the printables' PDFs, previews and pins) are cached
+ * for a day: their URLs are stable, and a deploy can change what they hold.
  */
 export function headersFile(): string {
   const rules: [string, string[]][] = [
@@ -118,7 +119,7 @@ export function headersFile(): string {
       ],
     ],
     ['/_astro/*', [`Cache-Control: public, max-age=${YEAR}, immutable`]],
-    ...['/og/*', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icon-*', '/site.webmanifest'].map(
+    ...['/og/*', '/printables/*', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icon-*', '/site.webmanifest'].map(
       (path): [string, string[]] => [path, [`Cache-Control: public, max-age=${DAY}`]],
     ),
   ];

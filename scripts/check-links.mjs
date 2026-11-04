@@ -1,6 +1,6 @@
 // Internal link checker: run after `astro build` (`npm run check:links`, and in CI).
 // Crawls every HTML page in dist/ and fails on any internal link, asset or #anchor that
-// doesn't resolve. Links to routes marked 'planned' in src/config/nav.ts are listed as
+// doesn't resolve, including our URLs inside an external link's query (Pinterest's share links). Links to routes marked 'planned' in src/config/nav.ts are listed as
 // warnings instead (guide copy may link ahead); so is a 'planned' route that now exists.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -84,7 +84,19 @@ for (const [route, { html }] of pages) {
       note(failures, `${attr}="${value}": not a valid URL`, route);
       continue;
     }
-    if (url.origin !== siteOrigin) continue; // external
+    if (url.origin !== siteOrigin) {
+      // External links can carry our URLs in their query (Pinterest's share link: the page
+      // and the pin image). Those must resolve like any link.
+      for (const [name, param] of url.searchParams) {
+        if (!param.startsWith(siteOrigin)) continue;
+        const target = new URL(param);
+        const file = fileFor(decodeURIComponent(target.pathname));
+        const fragment = decodeURIComponent(target.hash.slice(1));
+        if (!file) note(failures, `${target.pathname} (the ${name} of a link to ${url.host}): no such page or file`, route);
+        else if (fragment && !idsByFile.get(file)?.has(fragment)) note(failures, `${target.pathname}#${fragment} (the ${name} of a link to ${url.host}): no element with id "${fragment}"`, route);
+      }
+      continue;
+    }
     const path = decodeURIComponent(url.pathname);
     const shown = `${path}${url.hash}`;
     if (path !== '/' && path.endsWith('/')) {

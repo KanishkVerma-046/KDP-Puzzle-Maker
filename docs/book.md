@@ -159,6 +159,23 @@ would make a different book from the one saved. Not JSON, no `specVersion` or `s
 over 1 MB or a newer version: refused with one sentence. The builder's download
 (`<pdf name>-settings.json`) and "Load settings" use these; it's also the plan's saved presets.
 
+### Presets (`presets.ts`, T19)
+
+Ready-made books the builder opens from a link, `/book-builder?preset=<id>`. Only the ids in
+the typed registry are accepted (`isBookPresetId`); anything else is ignored. Each is an
+ordinary spec (validated, a fresh copy each call), and a test lays each out with no blocking
+issues from word lists that exist.
+
+| Id | Book | Sections |
+|---|---|---|
+| `christmas` | "Christmas Word Search", seed 1225 | 60 word searches, 15 × 15, 15 words, medium, themes christmas and winter-holidays |
+| `thanksgiving` | "Thanksgiving Word Search", seed 1126 | 40 word searches, 15 × 15, 15 words, medium, theme thanksgiving |
+
+The builder (`state.start`): with no draft, the preset opens at once (and becomes the draft);
+over a draft that differs from it, an inline notice asks first ("Open the … book" or "Keep my
+book"). The `preset` parameter is then removed from the address, so a reload keeps what the
+visitor chose. The holiday printable pages link here from their sellers' section.
+
 ## Layout (`layoutBook`)
 
 `layoutBook(spec, { wordLists })` returns `{ spec, plan, pageCount, margins, pageSize,

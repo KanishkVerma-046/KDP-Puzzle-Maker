@@ -37,7 +37,11 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       repository (30 October 2026; `docs/decisions.md`).
 - [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
       Zone, Change visibility. The Contact page's "open an issue" links and the footer's
-      licence links only work once it is. Leave `KDP-Puzzle-Maker-archive` private (it still
+      licence links only work once it is. Before you do, decide whether to strip
+      `.wrangler/` from history (commits bdbd20c and fafd1f4): it holds no Cloudflare account
+      data, but its dev bundle files name your Windows user folder and this project's folder
+      path (`docs/decisions.md`, the `.wrangler/` audit). Claude Code can do it with
+      git filter-repo on request. Leave `KDP-Puzzle-Maker-archive` private (it still
       holds the old history with the private files); delete it once you no longer need it.
 - [ ] Edit everything marked `reviewed: false`, then set it to `true`:
   - Tool guides and FAQs: `src/content/tool-guides/` `word-search-maker.mdx`,
@@ -48,7 +52,12 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
   - Book front matter: `src/content/book/how-to-play.json`
   - About and legal pages: `src/content/info/` `about.mdx` (rewrite in your own words),
     `contact.mdx`, `privacy.mdx`, `terms.mdx`, `cookies.mdx` (have the last three reviewed)
-  - Word lists: `data/wordlists/*.json` (6 lists), and write 50–100 more (product plan §9)
+  - Printable pages (T19): `src/content/printable-pages/` `christmas-word-search.mdx`,
+    `thanksgiving-word-search.mdx` (guide, FAQ, card copy), and the set titles and
+    descriptions in `src/content/printables/*.json`
+  - Word lists: `data/wordlists/*.json` (11 lists: the 6 starters and T19's christmas,
+    christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids), and write 50–100 more
+    (product plan §9)
   - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts`
 - [ ] Phone test on the deployed preview: the 500-puzzle book on a real phone. Note the
       device, browser, the seconds for "Making puzzles" and "Building pages", and whether it

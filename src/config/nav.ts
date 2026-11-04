@@ -24,6 +24,31 @@ export const puzzleMakers: NavLink[] = [
   { label: 'Maze', href: '/maze-generator', status: 'live', description: 'Mazes for kids and adults, easy to hard, 1 to 6 per page, with the solution.' },
 ];
 
+/**
+ * Ready-made printables (T19–T22): pages of free puzzle PDFs to download, from the printable
+ * sets in src/content/printables. Holiday pages first; the large print page is T21's.
+ */
+export const printablePages: NavLink[] = [
+  {
+    label: 'Christmas word search',
+    href: '/christmas-word-search',
+    status: 'live',
+    description: 'Free Christmas word search PDFs for kids and adults, easy to hard, with answer keys.',
+  },
+  {
+    label: 'Thanksgiving word search',
+    href: '/thanksgiving-word-search',
+    status: 'live',
+    description: 'Free Thanksgiving word search PDFs for kids and adults, with answer keys.',
+  },
+  {
+    label: 'Large print word search',
+    href: '/large-print-word-search',
+    status: 'planned',
+    description: 'Word searches with big, clear letters at 16 pt or more, for easier reading.',
+  },
+];
+
 export const bookBuilder: NavLink = {
   label: 'Book builder',
   href: '/book-builder',
@@ -99,6 +124,7 @@ export const kdpCalculators: NavLink[] = [
 /** Every link above (some twice). */
 export const allNavLinks: NavLink[] = [
   ...puzzleMakers,
+  ...printablePages,
   bookBuilder,
   kdpCalculatorsHub,
   ...mainNav,

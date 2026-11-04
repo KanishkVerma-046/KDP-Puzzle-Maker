@@ -56,7 +56,7 @@ describe('headersFile (Cloudflare Pages _headers)', () => {
 
   it('caches hashed build files for a year and the fixed-name files for a day', () => {
     expect(rule('/_astro/*')).toEqual(['Cache-Control: public, max-age=31536000, immutable']);
-    for (const path of ['/og/*', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/site.webmanifest']) {
+    for (const path of ['/og/*', '/printables/*', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/site.webmanifest']) {
       expect(rule(path)).toEqual(['Cache-Control: public, max-age=86400']);
     }
   });

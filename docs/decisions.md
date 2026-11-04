@@ -1153,3 +1153,87 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     manifest and the 14 OG images 200. Unknown URLs return a real 404; the literal `/404`
     returns 200 (Pages serves the built 404.html there like any file; noindex; a fix needs a
     Pages Function, which the static-only rule excludes).
+
+- Owner decisions after T18b (4 November 2026):
+  - The literal `/404` returning 200 is accepted: unknown URLs return a real 404, and `/404`
+    itself is noindex and linked from nowhere.
+  - Cloudflare Web Analytics by token in `site.ts` (not Pages' automatic injection): confirmed.
+  - The CSP's ads mode is tested in the browser when AdSense approves the site (already on
+    the launch checklist).
+- `.wrangler/` in history (audit, 4 November 2026): commit bdbd20c added Wrangler's local state
+  from `wrangler pages dev` (22 files) and fafd1f4 removed it. Contents: empty miniflare
+  metadata databases (cache, D1, KV, R2: one empty alarm table each), a local trace store of
+  215 requests to `localhost:8788` from our own headless Chrome and curl on 30 October
+  (method, URL, status, user agent, nothing else), and the dev bundle's shim and middleware
+  files, whose import paths name the Windows user folder and the project's folder. No account
+  ID, email, API token or anything else that identifies the Cloudflare account, so history
+  was left alone, as agreed. The owner may still want it stripped before the repo goes public
+  (the local folder path is the only personal detail): `docs/launch.md`.
+- Printable sets (T19, 4 November 2026):
+  - A set is a JSON file in `src/content/printables/<id>.json` (type, title, audience,
+    difficulty preset, grid size, words per puzzle, word lists in rotation, puzzle count,
+    per page, answers, large print, seed, date, page sizes), checked by a hand-written
+    validator (`src/lib/printables/sets.ts`) like the word lists, loaded at build time by
+    `catalog.ts` (`import.meta.glob`). Not an Astro collection: the endpoints, pages and
+    Vitest all read it the same way, and a bad file fails the build with every problem listed.
+  - Files are made in Node at build time by static endpoints (`src/pages/printables/[file]
+    .pdf.ts`, `.svg.ts`, `.png.ts`), not an integration: endpoints run in Vite with the path
+    aliases, so they use the makers' own code (`runJobNow`, the PDF writer). `build.ts`
+    makes each set once per build (memoized) for the endpoints and the page that shows it.
+    URLs: `/printables/<id>-letter.pdf`, `-a4.pdf`, `<id>.svg`, `<id>-pin.png`. Nothing is
+    committed; the sitemap leaves them out (endpoints aren't pages).
+  - Seeds: puzzle N is job item `puzzle-N`, seeded `deriveSeed(seed, 'puzzle-N')`, as in the
+    makers. Words: each puzzle takes `wordsPerPuzzle` from its list as a pool (`wordCount`).
+  - PDFs: `exportPrintablePack` (`src/lib/pdf/printable-pack.ts`): every puzzle page, then
+    the answers. Single puzzles get a full answer page (what `exportPrintable` draws); packs
+    get an answer key, 4 thumbnails to a page under an "Answer key" heading, labelled "Puzzle
+    N" to match "Puzzle N: Christmas" on the puzzle page; the last key page keeps the full
+    page's cell size. Credit line on Letter and A4 (as in the makers); metadata title (the
+    set's), subject (its description), author, producer and creator (the site). The fixed
+    `date` makes the bytes identical on every build (tested, and three builds hashed the same).
+  - Previews: the makers' page model (`wordSearchPage`, now with `puzzleNumber`) written as a
+    standalone SVG with every glyph's outline from the PDF TTFs (`preview.ts`): an `<img>`
+    can't use the page's web fonts, so each glyph is one `<path>` in `<defs>` placed by
+    `<use>`. 36–70 KB raw, 8–12 KB gzipped. resvg's own text-to-path output was tried
+    first; it writes every letter as its own long path.
+  - Pins: 1000 × 1500 PNG (`pin.ts`, resvg, at most 400 KB; 124–165 KB): mark and site name,
+    the set's title, a facts line, the puzzle page on paper. "Save to Pinterest" is a plain
+    link to Pinterest's share URL (url = the card's anchor, media = the pin, description), no
+    Pinterest script, so the CSP needs nothing. check:links now checks our URLs inside an
+    external link's query (the pin image and the card anchor).
+  - Pages: `PrintablesLayout` with a `printablePages` MDX entry (guide frontmatter plus
+    `sets`, `setsTitle`, `setsIntro`, `makeYourOwn`, `sellers`). Cards (`PrintableCard`):
+    preview (the first eager with high priority, the rest lazy), title, description, level,
+    grid, puzzles, audience, "Includes answer key", Letter and A4 downloads as plain links
+    with their sizes under a "Download PDF" label, the Pinterest link. JSON-LD:
+    CollectionPage with an ItemList of DigitalDocuments (the PDFs), plus BreadcrumbList and
+    FAQPage. OG image: the first set's preview (`OgSvgSource` may now be a built `file`).
+    `/printables/*` is cached a day.
+  - `NavMention` names a planned page in copy as text ("… (coming soon)") and becomes a link
+    once nav.ts marks it live; the Christmas copy uses it for T21's large print page, and the
+    related cards show it as "Coming soon", so nothing links to a 404.
+  - Word lists: christmas (44), christmas-kids (26, at most 8 letters), winter-holidays (35),
+    thanksgiving (46), thanksgiving-kids (25), `reviewed: false`. New validator rule for
+    every list: no word inside another word of the same list (SNOW and SNOWMAN would be
+    found twice); the six starter lists already passed.
+  - Sets: Christmas kids (easy, 12 × 12, 10 words), adults (medium, 15 × 15, 16), hard
+    (20 × 20, 24, all eight directions), large print (easy, 13 × 13, 12), a pack of 10
+    (15 × 15, 15 each, Christmas and winter holiday lists alternating); Thanksgiving kids,
+    adults, hard (18 × 18, 22) and a pack of 6. Similarity of the two guides (5-word runs,
+    holiday names masked): 0.6% of the bodies, 3.5% with the frontmatter, which shares the
+    FAQ topics the task asked for.
+  - Book presets: `src/lib/book/presets.ts`, a typed registry (`christmas`: 60 word searches
+    from christmas and winter-holidays; `thanksgiving`: 40). `/book-builder?preset=<id>`
+    opens one; unknown ids are ignored. Without a draft it opens at once; over a different
+    draft an inline notice asks ("Open the … book" / "Keep my book"), never a browser dialog.
+    The parameter is removed from the address either way, so a reload doesn't ask again.
+  - Maker fix found in the deployed check: a theme from the link (`?theme=christmas`) loaded
+    the list's words but kept the title "Animals"; it now takes the theme's title too, unless
+    the link names one (tested).
+  - Measured: build 14.1–15.9 s before, 20.6–21.2 s after (about 6 s more, three runs each);
+    `dist/printables` 2.4 MB (PDFs 20–31 KB single, 54–90 KB packs). Pages: 70 KB first load
+    at 375 px (two previews), 92–101 KB with every preview, uncompressed. Lighthouse at 375
+    and 1280 px: performance, accessibility and best practices 100, SEO 69 only for the
+    pre-launch noindex. axe: 0 violations at both widths, light and dark. Without JS every
+    preview loads and every download returns 200. Deployed: both pages, all 36 files and the
+    OG images 200; `/printables/*` with `max-age=86400`.

@@ -54,13 +54,14 @@ src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pur
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, renderBook, preflight
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
+src/lib/printables/     printable sets: sets.ts (validator, paths), catalog, generate, preview, pin, build.ts (Node)
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy); lists: data/wordlists/
 src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
-src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools; generator/; guides/; shell/;
-                        tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
-src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout, PageLayout
-src/content/            tool-guides/, guides/, hubs/, pages/, info/ (MDX, CC BY 4.0; content.config.ts); book/ (JSON)
+src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools, NavMention; generator/; guides/; shell/;
+                        printables/; tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
+src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLayout, GuideLayout, PageLayout, PrintablesLayout
+src/content/            tool-guides/, guides/, hubs/, printable-pages/, pages/, info/ (MDX, CC BY 4.0); book/, printables/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside · brand/mark.svg
 scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs, gen-icons.mjs
@@ -81,49 +82,41 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 ## Conventions
 
-- TypeScript strict; `import type` for types (verbatimModuleSyntax). Tests colocated
-  `src/**/*.test.{ts,tsx}` (node; Preact: `// @vitest-environment happy-dom`). Golden values
-  (fixed seed → exact output): never edit to make a test pass.
-- Engines: pure `generateX({ ...options, seed })` → plain data, plus `verifyX(result)`;
-  clear errors on impossible input; RNG via `createRng`/`fork`. Details: `docs/engines.md`.
-- All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort);
-  never call engines from pages or components (build-time samples: `runJobNow`); page code
-  imports engine values from leaf modules, never barrels (`engine-imports.test.ts`). Items:
-  `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`, not `@lib/pdf`.
-- Book: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with paths) is
-  the builder's state, draft and settings file (no URL). Seeds use stable section ids
-  (`<id>-p17`, `<id>-v1-p17` after a reroll), shown numbers use position. `layoutBook` (never
-  throws) follows `planBook`; `renderBook` draws each slot from `fitPuzzleSlot`/`fitSolutionSlot`.
-  `createPdfClient().exportBook(spec, …)` runs all of it in the PDF worker (docs/book.md).
+- TypeScript strict; `import type` for types (verbatimModuleSyntax). Tests colocated `src/**/*.test.{ts,tsx}` (node;
+  Preact: `// @vitest-environment happy-dom`). Golden values (fixed seed → exact output): never edit to make a test pass.
+- Engines: pure `generateX({ ...options, seed })` → plain data + `verifyX(result)`; clear errors; RNG `createRng`/`fork`.
+- All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort); never call engines from
+  pages or components (build time: `runJobNow`); page code imports engine values from leaf modules, never barrels
+  (`engine-imports.test.ts`). Items: `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`.
+- Book: one `BookSpec` (versioned JSON; `validateBookSpec` fills defaults, issues with paths) is the builder's state,
+  draft and settings file (no URL but `?preset=`). Seeds use stable section ids (`<id>-p17`, `<id>-v1-p17` after a
+  reroll), shown numbers use position. `layoutBook` (never throws) follows `planBook`; `renderBook` draws each slot from
+  `fitPuzzleSlot`/`fitSolutionSlot`. `createPdfClient().exportBook(spec, …)` runs all of it in the PDF worker (docs/book.md).
 - Output versioning (`outputVersion`, `_V1`, `CHANGELOG.md`): `docs/engines.md`; frozen at launch (goldens may change before).
 - 2-space indent, single quotes, LF endings (`.gitattributes`). Commits: `type: summary (Tn)`.
 - All KDP numbers come from `src/lib/kdp`; never hard-code them elsewhere. Rules change:
   update `data.ts` (with `verifiedOn`) and `docs/kdp-rules.md` together.
-- Units: inches in the KDP module (`contentBox()` also returns points); PDF points (×72) only in
-  `src/lib/pdf`, via `@lib/kdp` helpers. Shown values take a no-break space: `withUnit`,
-  `formatPages`, `formatDimensions`, `formatLength`; prose, frontmatter: `nbspUnits` (`unitSpaces`).
-- PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`,
-  text ≥ 7 pt, DeviceGray). Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`,
-  `fitAnswerThumbnail`; no fonts needed) is the layout it draws. Tests: `__tests__/harness.ts`.
-  PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads only when large
-  print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
-- Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black.
-  Large print: Atkinson only, all text ≥ 16 pt but the credit line and compact answer grids
-  (`largePrintAnswers: 'compact'`, ≥ 12 pt; labels stay 16). The harness enforces both.
-  16 pt is our standard (`src/lib/pdf`): copy says “our large-print standard”, never KDP’s.
-- URLs are locked once published (changes need a 301). No trailing slash (`trailingSlash:
-  'never'`, `build.format: 'file'`): `/word-search-maker`. `routePath()` gives the current path
-  (at build `Astro.url.pathname` ends in `.html`). Slugs in `src/config/nav.ts` with `status`
-  (`live` when a page ships); header, footer, 404 list live routes; RelatedTools shows planned
-  ones as "Coming soon"; copy may link to planned routes (check:links warns).
+- Units: inches in the KDP module (`contentBox()` also returns points); PDF points (×72) only in `src/lib/pdf`, via
+  `@lib/kdp` helpers. Shown values take a no-break space: `withUnit`, `formatPages`, `formatDimensions`, `formatLength`;
+  prose, frontmatter: `nbspUnits` (`unitSpaces`).
+- PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`, text ≥ 7 pt, DeviceGray).
+  Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`, `fitAnswerThumbnail`; no fonts needed) is the layout
+  it draws. Tests: `__tests__/harness.ts`. PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads
+  only when large print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
+- Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black. Large print: Atkinson only,
+  all text ≥ 16 pt but the credit line and compact answer grids (`largePrintAnswers: 'compact'`, ≥ 12 pt; labels stay 16).
+  The harness enforces both. 16 pt is our standard (`src/lib/pdf`): copy says “our large-print standard”, never KDP’s.
+- URLs are locked once published (changes need a 301). No trailing slash (`trailingSlash: 'never'`, `build.format:
+  'file'`): `/word-search-maker`. `routePath()` gives the current path (at build `Astro.url.pathname` ends in `.html`).
+  Slugs in `src/config/nav.ts` with `status` (`live` when a page ships); header, footer, 404 list live routes; RelatedTools
+  shows planned ones as "Coming soon"; copy names planned pages with `NavMention` (a link once live, no dead links).
 
 ## Task checklist
 
-- [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF
-  writer, makers · T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch pages, settings
-- [ ] **T19 ← current** Thanksgiving + Christmas word search pages · T20 printable sudoku (levels, blank, 4/page)
-- [ ] T21 Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
-- [ ] T23 KDP cover template generator · T24 builder page preview · then `docs/backlog.md`
+- [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
+  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19 printable sets, holiday pages
+- [ ] **T20 ← current** printable sudoku (levels, blank, 4/page) · T21 Large print word search page (seniors)
+- [ ] T22 Printable mazes for kids (+ age pages) · T23 KDP cover template · T24 builder page preview · `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -139,34 +132,40 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Tool pages (pattern from T9; calculators and generators)
 
-- `src/pages/<slug>.astro` (slug in `nav.ts`) fills ToolLayout's slots; actions md pills,
-  primary first; no ads in the tool. Copy: `src/content/tool-guides/<slug>.mdx` (title,
-  metaTitle, description, intro, faq, reviewed; body = guide); KDP numbers via `KDP_VALUES` /
-  `{name}` tokens, other numbers from code. Logic in `src/lib/tools/<tool>.ts` (pure, tested):
-  URL parse/serialize (invalid → default quietly), messages naming limits. Calculators:
-  `createCalculatorState`, `book.ts`, `BookFields`. Islands share `state.ts` signals; errors
-  after a typing pause or blur; a polite sr-only status; `<noscript>` note; JSON-LD WebApplication
-  (name and breadcrumb = the page's `toolName`; the H1 `title` carries the lead keyword).
+- `src/pages/<slug>.astro` (slug in `nav.ts`) fills ToolLayout's slots; actions md pills, primary first; no ads in the
+  tool. Copy: `src/content/tool-guides/<slug>.mdx` (title, metaTitle, description, intro, faq, reviewed; body = guide);
+  KDP numbers via `KDP_VALUES` / `{name}` tokens, other numbers from code. Logic in `src/lib/tools/<tool>.ts` (pure,
+  tested): URL parse/serialize (invalid → default quietly), messages naming limits. Calculators: `createCalculatorState`,
+  `book.ts`, `BookFields`. Islands share `state.ts` signals; errors after a typing pause or blur; a polite sr-only status;
+  `<noscript>` note; JSON-LD WebApplication (name and breadcrumb = `toolName`; the H1 `title` carries the lead keyword).
 
 ## Generators (pattern from T11–T13)
 
-- Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state
-  changes only after all three mount (`createIslandStart`), so hydration matches the HTML.
-- `src/components/generator/`: `createPuzzleRunner` (cached per seed + item, 300 ms debounce,
-  aborts, `slow` → ProgressBar with Stop), `pdf-download` (worker prefetched on first interaction),
-  `toolError`, `SeedField`, `GeneratorActions`, `PrintPages`, `syncUrl`, `SkipToDownload`, `loadPreviewFont`.
-- Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested
-  against the PDF drawing; texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from
-  fit checks. Multi-up sheets (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page.
-  Build-time sample (`runJobNow`) is the no-JS view and first render. URL: settings + seed, never typed words.
+- Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state changes only after all three
+  mount (`createIslandStart`), so hydration matches the HTML.
+- `src/components/generator/`: `createPuzzleRunner` (cached per seed + item, 300 ms debounce, aborts, `slow` →
+  ProgressBar with Stop), `pdf-download` (worker prefetched on first interaction), `toolError`, `SeedField`,
+  `GeneratorActions`, `PrintPages`, `syncUrl`, `SkipToDownload`, `loadPreviewFont`.
+- Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;
+  texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from fit checks. Multi-up sheets
+  (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and
+  first render. URL: settings + seed, never typed words.
+
+## Printable sets (T19; T20–T22 reuse it)
+
+- A set = `src/content/printables/<id>.json` (type, engine preset, grid, words, lists, puzzles, answers, seed, date,
+  Letter/A4), validated by `src/lib/printables/sets.ts`. Static endpoints `src/pages/printables/[file].{pdf,svg,png}.ts`
+  make the PDFs (`exportPrintablePack`: puzzles, then answer pages or a key), the preview SVG (page model, glyph outlines)
+  and the 1000 × 1500 pin via `build.ts` (Node, once per build). Fixed seed + `date` = byte-identical files; goldens in
+  `printables.test.ts` freeze at launch. Pages: `PrintablesLayout` + `content/printable-pages/<slug>.mdx`, `PrintableCard`.
 
 ## Book builder (T16, `/book-builder`; copy `tool-guides/book-builder.mdx`)
 
-- One island (`components/tools/builder`) in a static shell; first render = `sampleBook()` with
-  its lists as props. Each change: `layoutBook` after 200 ms, then `autoFit` to `bookLimits`
-  (announced); never offer a value fit checks refuse. Issues sit by their field (`fieldForPath`;
-  ids `builderId`, `sectionId`; logic `src/lib/tools/builder.ts`) and in the review. Summary
-  bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
+- One island (`components/tools/builder`) in a static shell; first render = `sampleBook()` with its lists as props.
+  Each change: `layoutBook` after 200 ms, then `autoFit` to `bookLimits` (announced); never offer a value fit checks
+  refuse. Issues sit by their field (`fieldForPath`; ids `builderId`, `sectionId`; logic `src/lib/tools/builder.ts`)
+  and in the review. Summary bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
+  `?preset=<id>` (`lib/book/presets.ts`, known ids only) opens a preset, asking inline first over a different draft.
 
 ## Guides (GuideLayout, from T9c)
 
@@ -184,11 +183,11 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Pending decisions
 
-- Owner (full list: `docs/launch.md`): edit every `reviewed: false` file (tool guides, hub, guide, home,
+- Owner (full list: `docs/launch.md`): edit every `reviewed: false` file (tool guides, hub, guide, home, printable pages,
   `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
   `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics token, Search
   Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book on a real phone; make
-  the repo public (history rewritten; the old `-archive` repo stays private; /contact links need it).
+  the repo public (first decide on stripping `.wrangler/` from history; the old `-archive` repo stays private).
 
 ## Gotchas
 
@@ -198,3 +197,4 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `nvm use` (nvm-windows) is global. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.
+- Vitest caches `import.meta.glob` results: after adding a word list or set, `rm -rf node_modules/.vitest-cache`.

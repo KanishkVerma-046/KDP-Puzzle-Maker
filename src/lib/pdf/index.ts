@@ -83,3 +83,5 @@ export {
   renderPrintable,
 } from './printable';
 export type { PrintableInput, PrintableKind, PrintableLayout, PrintableOptions, PrintablePageSize } from './printable';
+export { ANSWER_KEY_HEADING, answerKeyLabel, answerKeyPages, exportPrintablePack, printablePackFonts, renderPrintablePack } from './printable-pack';
+export type { PackPage, PrintablePackAnswers, PrintablePackOptions, PrintablePackPuzzle } from './printable-pack';

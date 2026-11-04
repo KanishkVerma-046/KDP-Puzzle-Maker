@@ -55,6 +55,8 @@ export interface WordSearchPageOptions {
   credit: boolean | null;
   mode: PuzzleMode;
   answerStyle?: WordSearchAnswerStyle;
+  /** One of several puzzles (a printable pack): "Puzzle 3: Christmas". */
+  puzzleNumber?: number;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -74,11 +76,11 @@ export function svgPath(commands: readonly PathCommand[], height: number): strin
 /** The page the PDF draws for this puzzle (page 1 puzzle, page 2 answer), or why it doesn't fit. */
 export function wordSearchPage(
   result: WordSearchResult,
-  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE }: WordSearchPageOptions,
+  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber }: WordSearchPageOptions,
 ): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
   const page = mode === 'answer' ? 2 : 1;
   const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });
-  const fit = fitWordSearch(printable.box, wordSearchSpec(result), { largePrint, mode, ...(title && { title }) });
+  const fit = fitWordSearch(printable.box, wordSearchSpec(result), { largePrint, mode, ...(title && { title }), ...(puzzleNumber !== undefined && { puzzleNumber }) });
   if (!fit.ok) return { ok: false, error: fit.error };
   const { layout } = fit;
   const { height } = printable.size;

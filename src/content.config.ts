@@ -85,6 +85,27 @@ const hubs = defineCollection({
 });
 
 /*
+ * Printable pages (T19–T22: /christmas-word-search, …): free puzzle PDFs to download, from
+ * the printable sets in src/content/printables (src/lib/printables). The same frontmatter as
+ * a guide, plus the sets the page offers (in order), the heading over their cards, and two
+ * calls to action: make your own in a maker, and build a book for KDP. The body is the guide.
+ */
+const cta = z.object({ title: text, text, label: text, href: z.string().startsWith('/') });
+const printablePages = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/printable-pages' }),
+  schema: guideSchema.extend({
+    /** Printable set ids (src/content/printables/<id>.json), in display order. */
+    sets: z.array(z.string()).min(1),
+    /** The H2 over the cards. */
+    setsTitle: text,
+    /** One or two sentences under it. */
+    setsIntro: text,
+    makeYourOwn: cta,
+    sellers: cta,
+  }),
+});
+
+/*
  * Copy for pages that are neither tools nor guides (the home page, T16b): the same
  * frontmatter as a tool guide; the page lays the body sections out itself.
  */
@@ -128,4 +149,4 @@ const info = defineCollection({
   }),
 });
 
-export const collections = { toolGuides, guides, hubs, pages, info };
+export const collections = { toolGuides, guides, hubs, printablePages, pages, info };

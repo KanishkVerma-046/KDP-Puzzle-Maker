@@ -50,6 +50,10 @@ describe('wordListProblems', () => {
     );
   });
 
+  it('refuses a word inside another word of the list', () => {
+    expect(wordListProblems({ ...good, words: ['Snow', 'Snowman', 'Cat'] }, 'pets')).toEqual(['"Snow" is inside "Snowman"; keep one of them']);
+  });
+
   it('allows grid-only blocklist words inside longer words', () => {
     expect(wordListProblems({ ...good, words: ['Glass', 'Grape', 'Class'] }, 'pets')).toEqual([]);
   });
@@ -62,12 +66,22 @@ describe('wordListProblems', () => {
 describe('starter word lists', () => {
   const lists = loadWordLists();
 
-  it('has the six starter lists, each valid, 20–30 words, not yet reviewed', () => {
-    expect(lists.map((l) => l.id).sort()).toEqual(['animals', 'garden', 'kitchen', 'ocean', 'sports', 'weather']);
+  const STARTER = ['animals', 'garden', 'kitchen', 'ocean', 'sports', 'weather'];
+  const HOLIDAY = ['christmas', 'christmas-kids', 'thanksgiving', 'thanksgiving-kids', 'winter-holidays'];
+
+  it('has the six starter lists (20–30 words) and the holiday lists (25–50, T19), none reviewed yet', () => {
+    expect(lists.map((l) => l.id).sort()).toEqual([...STARTER, ...HOLIDAY].sort());
     for (const list of lists) {
-      expect(list.words.length, list.id).toBeGreaterThanOrEqual(20);
-      expect(list.words.length, list.id).toBeLessThanOrEqual(30);
+      const [min, max] = HOLIDAY.includes(list.id) ? [25, 50] : [20, 30];
+      expect(list.words.length, list.id).toBeGreaterThanOrEqual(min);
+      expect(list.words.length, list.id).toBeLessThanOrEqual(max);
       expect(list.reviewed, list.id).toBe(false);
+    }
+  });
+
+  it('keeps the holiday kids’ lists to short, simple words', () => {
+    for (const list of lists.filter((l) => HOLIDAY.includes(l.id) && l.audience === 'kids')) {
+      for (const word of list.words) expect(word.replace(/\P{L}/gu, '').length, `${list.id}: ${word}`).toBeLessThanOrEqual(8);
     }
   });
 
@@ -89,8 +103,10 @@ describe('starter word lists', () => {
   it('every list makes a puzzle at every difficulty without warnings, at the preset’s largest size', () => {
     for (const list of lists) {
       for (const [difficulty, preset] of Object.entries(wordSearchPresets)) {
+        // Long lists are pools: a puzzle takes up to 20 of their words (as the book builder does).
         const result = generateWordSearch({
           words: list.words,
+          ...(list.words.length > 20 && { wordCount: 20 }),
           size: Math.max(preset.size.max, 15),
           directions: preset.directions,
           filler: preset.filler,

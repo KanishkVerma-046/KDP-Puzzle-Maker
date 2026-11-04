@@ -1,0 +1,25 @@
+{
+  "id": "thanksgiving-word-search-pack",
+  "page": "/thanksgiving-word-search",
+  "type": "wordsearch",
+  "title": "Thanksgiving word search pack (6 puzzles)",
+  "puzzleTitle": "Thanksgiving Word Search",
+  "description": "6 Thanksgiving word searches in one PDF, 15 words each on a 15 × 15 grid, with the answer key at the back.",
+  "audience": "All ages",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 15,
+  "wordLists": [
+    "thanksgiving"
+  ],
+  "puzzles": 6,
+  "perPage": 1,
+  "answers": 4,
+  "largePrint": false,
+  "seed": 1104,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

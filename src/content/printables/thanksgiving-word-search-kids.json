@@ -1,0 +1,25 @@
+{
+  "id": "thanksgiving-word-search-kids",
+  "page": "/thanksgiving-word-search",
+  "type": "wordsearch",
+  "title": "Thanksgiving word search for kids",
+  "puzzleTitle": "Thanksgiving Word Search",
+  "description": "An easy Thanksgiving word search for kids: 10 short words, read across and down only, on a 12 × 12 grid.",
+  "audience": "Kids",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "thanksgiving-kids"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1101,
+  "date": "2026-11-04",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

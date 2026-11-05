@@ -4,6 +4,7 @@ import { Icon } from '@components/ui/Icon';
 import {
   difficultyLabel,
   PAGE_SIZE_LABELS,
+  printablePuzzlePages,
   printablePdfPath,
   printablePinPath,
   printablePreviewPath,
@@ -13,7 +14,7 @@ import {
 import { pinterestShareUrl } from '@lib/printables/share';
 
 /**
- * One printable set (T19): a preview of its first page, what it is, and its PDFs as plain
+ * One printable set (T19, T20): a preview of its first page, what it is, and its PDFs as plain
  * download links (no JS), plus a "Save to Pinterest" link built from Pinterest's share URL
  * (a plain link: no Pinterest script, nothing for the CSP to allow). `id` is the set's id,
  * so a pin links back to its card.
@@ -30,15 +31,36 @@ interface Props {
 
 const { set, sizes, pageUrl, eager = false } = Astro.props;
 const site = Astro.site ?? Astro.url;
-const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
-const grid = `${set.gridSize} × ${set.gridSize}`;
-const answers = set.puzzles === 1 ? 'on its own page' : 'at the back';
+const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
+const lowerFirst = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
+const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+const blank = set.type === 'sudoku-blank';
+const level = difficultyLabel(set);
+const pages = printablePuzzlePages(set);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The facts list: the level, how many, and for whom. */
+type Fact = [term: string, value: string];
+const counts: Fact[] =
+  set.type === 'wordsearch'
+    ? [['Grid', `${set.gridSize} × ${set.gridSize}`], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]]
+    : blank
+      ? [['Per page', plural(set.perPage, 'grid', 'grids')], ['Pages', plural(pages, 'page', 'pages')]]
+      : [['Per page', plural(set.perPage, 'puzzle', 'puzzles')], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]];
+const facts: Fact[] = [...(level ? [['Level', `${level}${set.largePrint ? ', large print' : ''}`] as Fact] : []), ...counts, ['For', set.audience]];
+// Answers: a word search on its own page or at the back; a sudoku answer sheet after each one-sheet set, else at the back.
+const answers = set.type === 'wordsearch' ? (set.puzzles === 1 ? 'on its own page' : 'at the back') : pages === 1 ? 'on page 2' : 'at the back';
 const pin = pinterestShareUrl({
   url: `${pageUrl}#${set.id}`,
   media: new URL(printablePinPath(set), site).href,
-  description: `${set.description} Free printable PDF with the answer key.`,
+  description: blank ? `${set.description} Free printable PDF.` : `${set.description} Free printable PDF with the answer key.`,
 });
-const previewAlt = `First page of the ${set.title.charAt(0).toLowerCase()}${set.title.slice(1)}: a ${grid} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`;
+const previewAlt =
+  set.type === 'wordsearch'
+    ? `First page of the ${lowerFirst(set.title)}: a ${set.gridSize} × ${set.gridSize} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`
+    : blank
+      ? `The ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'an empty 9 × 9 grid' : `${NUMBER_WORDS[set.perPage]} empty 9 × 9 grids`} under a title line.`
+      : `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'a 9 × 9 sudoku grid with its given digits' : `${NUMBER_WORDS[set.perPage]} 9 × 9 sudoku grids with their given digits`}.`;
 ---
 
 <article id={set.id} class="flex scroll-mt-6 flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={`${set.id}-title`}>
@@ -58,19 +80,25 @@ const previewAlt = `First page of the ${set.title.charAt(0).toLowerCase()}${set.
     <h3 id={`${set.id}-title`} class="text-heading-md text-ink">{set.title}</h3>
     <p class="text-body-md text-body">{set.description}</p>
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-sm">
-      <dt class="text-mute">Level</dt>
-      <dd class="text-ink">{difficultyLabel(set)}{set.largePrint && ', large print'}</dd>
-      <dt class="text-mute">Grid</dt>
-      <dd class="text-ink">{grid}</dd>
-      <dt class="text-mute">Puzzles</dt>
-      <dd class="text-ink">{set.puzzles === 1 ? '1 puzzle' : `${set.puzzles} puzzles`}</dd>
-      <dt class="text-mute">For</dt>
-      <dd class="text-ink">{set.audience}</dd>
+      {
+        facts.map(([term, value]) => (
+          <>
+            <dt class="text-mute">{term}</dt>
+            <dd class="text-ink">{value}</dd>
+          </>
+        ))
+      }
     </dl>
-    <p class="flex items-center gap-2 text-body-sm text-ink">
-      <Icon name="check" size={16} class="shrink-0" />
-      <span>Includes answer key <span class="text-mute">{answers}</span></span>
-    </p>
+    {
+      !blank && (
+        <p class="flex items-center gap-2 text-body-sm text-ink">
+          <Icon name="check" size={16} class="shrink-0" />
+          <span>
+            Includes answer key <span class="text-mute">{answers}</span>
+          </span>
+        </p>
+      )
+    }
   </div>
   <div class="flex flex-col gap-3">
     <div role="group" aria-labelledby={`${set.id}-download`} class="flex flex-col gap-2">

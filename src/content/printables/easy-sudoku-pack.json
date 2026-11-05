@@ -1,0 +1,19 @@
+{
+  "id": "easy-sudoku-pack",
+  "page": "/printable-sudoku/easy",
+  "type": "sudoku",
+  "title": "Easy sudoku pack (24 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "Six sheets of easy sudoku, four to a page, numbered 1 to 24, with all six answer sheets at the back.",
+  "audience": "Beginners and kids",
+  "difficulty": "easy",
+  "puzzles": 24,
+  "perPage": 4,
+  "largePrint": false,
+  "seed": 2204,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

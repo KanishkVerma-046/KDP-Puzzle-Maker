@@ -20,7 +20,8 @@ import BaseLayout from '@layouts/BaseLayout.astro';
  *
  * Order: breadcrumbs, H1, intro, the cards (preview, facts, Letter and A4 downloads, a
  * Pinterest link), "make your own" in the maker, an in-article ad before the guide, the
- * guide (MDX body), the sellers' call to the book builder, related pages, FAQ. Everything
+ * guide (MDX body), the sellers' call to the book builder (when the entry has one), related
+ * pages, FAQ. Everything
  * works without JavaScript: downloads are plain links and previews are images (the first
  * loads at once, the rest lazily).
  *
@@ -121,11 +122,19 @@ const jsonLd = {
         </Prose>
       </div>
 
-      <section aria-labelledby="sellers-title" class="rounded-lg border border-border bg-surface p-6 sm:p-8">
-        <h2 id="sellers-title" class="scroll-mt-6 text-heading-md text-ink">{sellers.title}</h2>
-        <p class="mt-2 max-w-reading text-body-md text-body">{sellers.text}</p>
-        <Button href={sellers.href} variant="secondary" size="md" class="mt-5" trailingIcon="chevronRight">{sellers.label}</Button>
-      </section>
+      {
+        sellers && (
+          <section aria-labelledby="sellers-title" class="rounded-lg border border-border bg-surface p-6 sm:p-8">
+            <h2 id="sellers-title" class="scroll-mt-6 text-heading-md text-ink">
+              {sellers.title}
+            </h2>
+            <p class="mt-2 max-w-reading text-body-md text-body">{sellers.text}</p>
+            <Button href={sellers.href} variant="secondary" size="md" class="mt-5" trailingIcon="chevronRight">
+              {sellers.label}
+            </Button>
+          </section>
+        )
+      }
 
       {
         links.length > 0 && (

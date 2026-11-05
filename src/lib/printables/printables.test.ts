@@ -1,26 +1,51 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { isLive, printablePages } from '@config/nav';
+import { allNavLinks, isLive } from '@config/nav';
 import { site } from '@config/site';
-import { createDocument, printableLayout, renderPrintablePack, type PrintablePackPuzzle } from '@lib/pdf';
+import { createDocument, printableLayout, renderPrintablePack, SUDOKU_STYLES, type DrawnElement, type PackPage } from '@lib/pdf';
 import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
+import { verifySudoku, verifyWordSearch } from '@lib/puzzles';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
-import { verifyWordSearch } from '@lib/puzzles';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { printableFiles, ttfGlyphs } from './build';
 import { printableSets } from './catalog';
-import { printablePackOptions, printablePdf, printablePuzzles, printableSetFonts } from './generate';
+import { printableContent, printablePackOptions, printablePdf, printableSetFonts, type PrintableContent } from './generate';
 import { PIN_MAX_BYTES, PIN_SIZE } from './pin';
 import { pageSvg } from './preview';
-import { printablePdfPath, printableSetProblems, PRINTABLE_PAGE_SIZES, type PrintableSet } from './sets';
+import {
+  difficultyLabel,
+  printablePageCount,
+  printablePdfPath,
+  printableSetProblems,
+  sudokuLevelOf,
+  PRINTABLE_PAGE_SIZES,
+  type PrintableSet,
+  type SudokuSet,
+  type WordSearchSet,
+} from './sets';
 
 const fonts = loadFontBytes();
 const lists = new Map(loadWordLists().map((l) => [l.id, l]));
 const counts = new Map([...lists].map(([id, l]) => [id, l.words.length]));
 const sets = printableSets();
+const wordSearchSets = sets.filter((s): s is WordSearchSet => s.type === 'wordsearch');
+const sudokuSets = sets.filter((s): s is SudokuSet => s.type === 'sudoku');
+const onPage = (page: string) => sets.filter((s) => s.page === page);
 
-const good: PrintableSet = {
+/*
+ * Each set's puzzles, made once for the whole file: the goldens below pin them to their
+ * seeds, so the other tests share one copy instead of regenerating (which slowed the full
+ * suite enough to time out unrelated PDF tests).
+ */
+const made = new Map<string, Promise<PrintableContent>>();
+const contentOf = (set: PrintableSet): Promise<PrintableContent> => {
+  let content = made.get(set.id);
+  if (!content) made.set(set.id, (content = printableContent(set, lists)));
+  return content;
+};
+
+const good: WordSearchSet = {
   id: 'test-set',
   page: '/christmas-word-search',
   type: 'wordsearch',
@@ -41,60 +66,103 @@ const good: PrintableSet = {
   pageSizes: ['letter', 'a4'],
 };
 
+const goodSudoku: SudokuSet = {
+  id: 'test-set',
+  page: '/printable-sudoku',
+  type: 'sudoku',
+  title: 'Test set',
+  puzzleTitle: 'Sudoku',
+  description: 'A test set.',
+  audience: 'All',
+  difficulty: ['easy', 'hard'],
+  puzzles: 8,
+  perPage: 4,
+  largePrint: false,
+  seed: 1,
+  date: '2026-11-05',
+  pageSizes: ['letter'],
+};
+
 /** Single capital letters drawn on a page, in drawing order: the grid's letters. */
-const gridLetters = (texts: { kind: string; text?: string }[]) =>
-  texts.filter((e) => e.kind === 'text' && /^[A-Z]$/.test(e.text!)).map((e) => e.text!);
+const gridLetters = (texts: readonly DrawnElement[]) => texts.filter((e) => e.kind === 'text' && /^[A-Z]$/.test(e.text)).map((e) => (e.kind === 'text' ? e.text : ''));
+/** Digits drawn on a page, in drawing order: each grid's cells, row by row. */
+const gridDigits = (elements: readonly DrawnElement[]) => elements.flatMap((e) => (e.kind === 'text' && /^[1-9]$/.test(e.text) ? [Number(e.text)] : []));
+const strokes = (elements: readonly DrawnElement[]) => elements.filter((e) => e.kind === 'path').map((e) => e.bbox);
+/** "Puzzle N" labels and numbered headings ("Puzzle 3: Sudoku · Easy", "Solution 3: …"). */
+const labels = (elements: readonly DrawnElement[]) => elements.flatMap((e) => (e.kind === 'text' && /^(Puzzle|Solution) \d+/.test(e.text) ? [e.text] : []));
 
 describe('printableSetProblems', () => {
-  it('accepts a well-formed set', () => {
+  it('accepts well-formed sets of every type', () => {
     expect(printableSetProblems(good, 'test-set', counts)).toEqual([]);
+    expect(printableSetProblems(goodSudoku, 'test-set', counts)).toEqual([]);
+    const blank = { ...goodSudoku, type: 'sudoku-blank', difficulty: undefined, seed: undefined, perPage: 6, puzzles: 12 };
+    expect(printableSetProblems(blank, 'test-set', counts)).toEqual([]);
   });
 
   it('names every problem', () => {
     const problems = printableSetProblems(
-      { ...good, id: 'x', type: 'sudoku', gridSize: 30, wordLists: ['nope', 'christmas-kids'], wordsPerPuzzle: 30, puzzles: 0, perPage: 2, answers: 12, seed: -1, date: '4 Nov', pageSizes: ['letter', 'letter'] },
+      { ...good, id: 'x', type: 'crossword', gridSize: 30, wordLists: ['nope'], wordsPerPuzzle: 30, puzzles: 0, perPage: 2, answers: 12, seed: -1, date: '4 Nov', pageSizes: ['letter', 'letter'] },
       'test-set',
       counts,
     );
     expect(problems).toEqual([
       'id "x" does not match the file name "test-set.json"',
-      'type must be "wordsearch", got "sudoku"',
-      'gridSize must be a whole number from 10 to 25',
-      'word list "nope" doesn\'t exist (data/wordlists/nope.json)',
-      'word list "christmas-kids" has 26 words, fewer than wordsPerPuzzle (30)',
+      'type must be "wordsearch", "sudoku", "sudoku-blank", got "crossword"',
       'puzzles must be a whole number from 1 to 50',
-      'perPage must be 1: a word search takes a whole page',
-      'answers must be "pages" or answers per page, 1 to 9',
-      'seed must be a whole number from 0 to 4294967295',
       'date must be a day as YYYY-MM-DD',
       'pageSizes must list letter and/or a4, each once',
     ]);
+    expect(
+      printableSetProblems({ ...good, gridSize: 30, wordLists: ['nope', 'christmas-kids'], wordsPerPuzzle: 30, perPage: 2, answers: 12, seed: -1 }, 'test-set', counts),
+    ).toEqual([
+      'gridSize must be a whole number from 10 to 25',
+      'word list "nope" doesn\'t exist (data/wordlists/nope.json)',
+      'word list "christmas-kids" has 26 words, fewer than wordsPerPuzzle (30)',
+      'perPage must be 1: a word search takes a whole page',
+      'answers must be "pages" or answers per page, 1 to 9',
+      'seed must be a whole number from 0 to 4294967295',
+    ]);
+    expect(printableSetProblems({ ...goodSudoku, perPage: 5, difficulty: ['easy', 'easy'] }, 'test-set', counts)).toEqual([
+      'perPage must be 1, 2, 3, 4, 6, got "5"',
+      'difficulty must be easy, medium, hard or expert, or a list of different ones',
+    ]);
+    expect(printableSetProblems({ ...goodSudoku, puzzles: 6, difficulty: ['easy', 'medium', 'hard', 'expert'] }, 'test-set', counts)).toEqual([
+      'puzzles (6) must fill whole sheets of 4',
+      'puzzles (6) must split evenly between the 4 levels',
+    ]);
+    expect(printableSetProblems({ ...goodSudoku, type: 'sudoku-blank', perPage: 3 }, 'test-set', counts)).toEqual(['perPage must be 1, 2, 4, 6, got "3"']);
+  });
+
+  it('runs the levels in even blocks and names them in order', () => {
+    expect(Array.from({ length: 8 }, (_, i) => sudokuLevelOf(goodSudoku, i))).toEqual(['easy', 'easy', 'easy', 'easy', 'hard', 'hard', 'hard', 'hard']);
+    expect(difficultyLabel(goodSudoku)).toBe('Easy and hard');
+    expect(difficultyLabel({ ...goodSudoku, difficulty: ['easy', 'medium', 'hard'] })).toBe('Easy, medium and hard');
+    expect(difficultyLabel(good)).toBe('Easy');
   });
 });
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(9);
-    const live = new Set(printablePages.filter(isLive).map((l) => l.href));
+    expect(sets.length).toBe(29);
+    const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
       expect(set.pageSizes, set.id).toEqual([...PRINTABLE_PAGE_SIZES]);
     }
   });
 
-  it('give every page kids, adults and hard sets and a pack, and Christmas a large-print one', () => {
-    const byPage = (page: string) => sets.filter((s) => s.page === page);
+  it('give every holiday page kids, adults and hard sets and a pack, and Christmas a large-print one', () => {
     for (const page of ['/christmas-word-search', '/thanksgiving-word-search']) {
-      const ids = byPage(page).map((s) => s.id.replace(/^.*-word-search-/, ''));
+      const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, ''));
       expect(ids).toEqual(expect.arrayContaining(['kids', 'adults', 'hard', 'pack']));
     }
-    expect(byPage('/christmas-word-search').find((s) => s.largePrint)).toBeDefined();
+    expect(onPage('/christmas-word-search').find((s) => s.largePrint)).toBeDefined();
     expect(sets.find((s) => s.id === 'christmas-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack')!.puzzles).toBe(6);
   });
 
   it('read across and down only for kids, every direction when hard', () => {
-    for (const set of sets) {
+    for (const set of wordSearchSets) {
       if (set.audience === 'Kids') expect(wordSearchPresets[set.difficulty].directions, set.id).toEqual(['E', 'S']);
       if (set.difficulty === 'hard') {
         expect(wordSearchPresets.hard.directions).toHaveLength(8);
@@ -102,70 +170,168 @@ describe('the printable sets', () => {
       }
     }
   });
+
+  it('give each sudoku level page one, 4 and 6 per page and a 24-puzzle pack, 4 per page (T20)', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const page = onPage(`/printable-sudoku/${level}`) as SudokuSet[];
+      const shape = (s: SudokuSet) => `${s.puzzles}/${s.perPage}`;
+      expect(page.map(shape), level).toEqual(expect.arrayContaining(['4/1', '4/4', '6/6', '24/4']));
+      for (const set of page) {
+        const levels = Array.isArray(set.difficulty) ? set.difficulty : [set.difficulty];
+        expect(levels.every((l) => (level === 'hard' ? l === 'hard' || l === 'expert' : l === level)), set.id).toBe(true);
+      }
+    }
+    // Expert puzzles live on the hard page.
+    const hard = onPage('/printable-sudoku/hard') as SudokuSet[];
+    expect(hard.filter((s) => difficultyLabel(s)!.includes('xpert')).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('give the hub a sampler of three levels on one sheet, a mixed 4-per-page pack and a large print set (T20)', () => {
+    const hub = onPage('/printable-sudoku') as SudokuSet[];
+    const sampler = hub.find((s) => s.perPage === 3)!;
+    expect(sampler).toMatchObject({ puzzles: 3, difficulty: ['easy', 'medium', 'hard'] });
+    const pack = hub.find((s) => s.perPage === 4)!;
+    expect(new Set(pack.difficulty).size).toBeGreaterThan(1);
+    expect(hub.find((s) => s.largePrint)).toMatchObject({ perPage: 1 });
+  });
+
+  it('give the blank page 1, 2, 4 and 6 grids a page (T20)', () => {
+    const blank = onPage('/printable-sudoku/blank');
+    expect(blank.every((s) => s.type === 'sudoku-blank')).toBe(true);
+    expect(blank.map((s) => s.perPage).sort()).toEqual([1, 2, 4, 6]);
+  });
 });
 
+/** Checks every page of a pack: guards, the credit line, puzzles first, answers mirroring and matching them. */
+function checkPages(set: PrintableSet, content: PrintableContent, pages: PackPage[]) {
+  for (const { page, content: area, box } of pages) {
+    expect(elementProblems(page.elements, area, { largePrint: set.largePrint })).toEqual([]);
+    expect(elementProblems(page.elements.filter((e) => e.role !== 'credit'), box, { largePrint: set.largePrint })).toEqual([]);
+    expect(page.elements.filter((e) => e.role === 'credit'), 'the credit line').toHaveLength(1);
+  }
+  expect(pages).toHaveLength(printablePageCount(set));
+  const puzzlePages = pages.filter((p) => p.mode === 'puzzle');
+  const answerPages = pages.filter((p) => p.mode === 'answer');
+  // The answers come last.
+  expect(pages.slice(puzzlePages.length).every((p) => p.mode === 'answer')).toBe(true);
+  for (const p of puzzlePages) expect(p.page.elements.some((e) => e.role === 'answer')).toBe(false);
+
+  if (content.type === 'sudoku-blank') {
+    expect(answerPages).toEqual([]);
+    for (const p of puzzlePages) {
+      expect(gridDigits(p.page.elements), 'a blank grid holds no digits').toEqual([]);
+      expect(p.page.elements.filter((e) => e.kind === 'text' && e.role !== 'credit').map((e) => (e.kind === 'text' ? e.text : ''))).toEqual([set.puzzleTitle]);
+    }
+    return;
+  }
+
+  const order = content.puzzles.map((_, i) => i);
+  expect(puzzlePages.flatMap((p) => p.puzzles)).toEqual(order);
+  expect(answerPages.flatMap((p) => p.puzzles)).toEqual(order);
+
+  if (content.type === 'sudoku') {
+    const { puzzles } = content;
+    expect(answerPages).toHaveLength(puzzlePages.length);
+    puzzlePages.forEach((p, k) => {
+      const a = answerPages[k]!;
+      // The answer sheet mirrors its puzzle sheet: the same puzzles, grid lines and labels in the same places.
+      expect(a.puzzles).toEqual(p.puzzles);
+      const outside = (els: readonly DrawnElement[]) => strokes(els);
+      expect(outside(a.page.elements)).toEqual(outside(p.page.elements));
+      expect(labels(a.page.elements)).toEqual(labels(p.page.elements).map((l) => (set.perPage === 1 ? l.replace(/^Puzzle/, 'Solution') : l)));
+      // Puzzle sheets show the givens; answer sheets every cell of each puzzle's own solution.
+      expect(gridDigits(p.page.elements)).toEqual(p.puzzles.flatMap((i) => puzzles[i]!.result.puzzle.filter(Boolean)));
+      expect(gridDigits(a.page.elements)).toEqual(a.puzzles.flatMap((i) => puzzles[i]!.result.solution));
+      const filled = a.page.elements.filter((e) => e.role === 'answer').length;
+      expect(filled).toBe(a.puzzles.reduce((n, i) => n + puzzles[i]!.result.puzzle.filter((d) => d === 0).length, 0));
+    });
+    // Puzzle N on the sheets is the Nth puzzle of the pack.
+    if (set.perPage > 1) {
+      expect(puzzlePages.flatMap((p) => labels(p.page.elements).map((l) => Number(/\d+/.exec(l)![0])))).toEqual(order.map((i) => i + 1));
+    }
+    if (set.perPage === 1 && set.puzzles > 1) expect(labels(puzzlePages[1]!.page.elements)[0]).toMatch(/^Puzzle 2: /);
+    return;
+  }
+
+  const { puzzles } = content;
+  for (const p of answerPages) {
+    // Each answer shows its puzzle's own grid, letter for letter, with one mark per word.
+    expect(gridLetters(p.page.elements)).toEqual(p.puzzles.flatMap((i) => puzzles[i]!.result.grid.flat()));
+    const marks = p.page.elements.filter((e) => e.role === 'answer').length;
+    expect(marks).toBe(p.puzzles.reduce((sum, i) => sum + puzzles[i]!.result.placements.length, 0));
+  }
+  for (const p of puzzlePages) expect(gridLetters(p.page.elements)).toEqual(puzzles[p.puzzles[0]!]!.result.grid.flat());
+}
+
 describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
-  it('makes valid puzzles with every word placed', { timeout: 30_000 }, async () => {
-    const puzzles = await printablePuzzles(set, lists);
-    expect(puzzles).toHaveLength(set.puzzles);
-    for (const { result } of puzzles) {
-      expect(verifyWordSearch(result).problems).toEqual([]);
-      expect(result.placements).toHaveLength(set.wordsPerPuzzle);
-      expect(result.grid).toHaveLength(set.gridSize);
-      expect(result.warnings).toEqual([]);
+  it('makes valid puzzles', { timeout: 60_000 }, async () => {
+    const content = await contentOf(set);
+    if (set.type === 'wordsearch') {
+      if (content.type !== 'wordsearch') throw new Error(content.type);
+      expect(content.puzzles).toHaveLength(set.puzzles);
+      for (const { result } of content.puzzles) {
+        expect(verifyWordSearch(result).problems).toEqual([]);
+        expect(result.placements).toHaveLength(set.wordsPerPuzzle);
+        expect(result.grid).toHaveLength(set.gridSize);
+        expect(result.warnings).toEqual([]);
+      }
+    } else if (set.type === 'sudoku') {
+      if (content.type !== 'sudoku') throw new Error(content.type);
+      expect(content.puzzles).toHaveLength(set.puzzles);
+      content.puzzles.forEach(({ result, level }, i) => {
+        // One solution, solvable by logic, rated at its run's level (verifySudoku re-rates it).
+        expect(verifySudoku(result).problems).toEqual([]);
+        expect(result.rating.difficulty).toBe(sudokuLevelOf(set, i));
+        expect(level.toLowerCase()).toBe(sudokuLevelOf(set, i));
+      });
+      expect(new Set(content.puzzles.map((p) => p.result.puzzle.join(''))).size, 'no puzzle twice').toBe(set.puzzles);
+    } else {
+      expect(content).toEqual({ type: 'sudoku-blank' });
     }
   });
 
-  it('draws pages that pass every check, with answers that match the puzzles', { timeout: 60_000 }, async () => {
-    const puzzles = await printablePuzzles(set, lists);
+  it('draws pages that pass every check, with answers that mirror and match the puzzles', { timeout: 60_000 }, async () => {
+    const content = await contentOf(set);
     for (const pageSize of set.pageSizes) {
       const doc = await createDocument({ title: set.title, author: site.name, fonts, record: true });
-      const pages = renderPrintablePack(doc, printablePackOptions(set, puzzles, pageSize));
-      for (const { page, content, box } of pages) {
-        expect(elementProblems(page.elements, content, { largePrint: set.largePrint }), `${pageSize}`).toEqual([]);
-        expect(elementProblems(page.elements.filter((e) => e.role !== 'credit'), box, { largePrint: set.largePrint })).toEqual([]);
-        expect(page.elements.filter((e) => e.role === 'credit'), 'the credit line').toHaveLength(1);
-      }
-      const puzzlePages = pages.filter((p) => p.mode === 'puzzle');
-      const answerPages = pages.filter((p) => p.mode === 'answer');
-      expect(puzzlePages.map((p) => p.puzzles)).toEqual(puzzles.map((_, i) => [i]));
-      // The answers come last and cover every puzzle once, in order.
-      expect(pages.slice(puzzlePages.length).every((p) => p.mode === 'answer')).toBe(true);
-      expect(answerPages.flatMap((p) => p.puzzles)).toEqual(puzzles.map((_, i) => i));
-      for (const p of puzzlePages) expect(p.page.elements.some((e) => e.role === 'answer')).toBe(false);
-      for (const p of answerPages) {
-        // Each answer shows its puzzle's own grid, letter for letter, with one mark per word.
-        const letters = gridLetters(p.page.elements);
-        const expected = p.puzzles.flatMap((i) => puzzles[i]!.result.grid.flat());
-        expect(letters).toEqual(expected);
-        const marks = p.page.elements.filter((e) => e.role === 'answer').length;
-        expect(marks).toBe(p.puzzles.reduce((sum, i) => sum + puzzles[i]!.result.placements.length, 0));
-      }
-      for (const p of puzzlePages) expect(gridLetters(p.page.elements)).toEqual(puzzles[p.puzzles[0]!]!.result.grid.flat());
-      if (set.answers !== 'pages') expect(answerPages).toHaveLength(Math.ceil(set.puzzles / set.answers));
+      checkPages(set, content, renderPrintablePack(doc, printablePackOptions(set, content, pageSize)));
     }
   });
 
   it('exports PDFs with embedded fonts, the page size, metadata, and the same bytes every time', { timeout: 60_000 }, async () => {
     for (const pageSize of set.pageSizes) {
-      const first = await printablePdf(set, await printablePuzzles(set, lists), pageSize, fonts);
-      const again = await printablePdf(set, await printablePuzzles(set, lists), pageSize, fonts);
+      const content = await contentOf(set);
+      const first = await printablePdf(set, content, pageSize, fonts);
+      const again = await printablePdf(set, content, pageSize, fonts);
       expect(Buffer.from(again).equals(Buffer.from(first)), 'byte-identical').toBe(true);
       const pdf = await inspectPdf(first);
       const size = printableLayout(pageSize, { page: 1, credit: true, largePrint: set.largePrint }).size;
-      const pageCount = set.puzzles + (set.answers === 'pages' ? set.puzzles : Math.ceil(set.puzzles / set.answers));
-      expect(pdfProblems(pdf, Array.from({ length: pageCount }, () => size))).toEqual([]);
+      expect(pdfProblems(pdf, Array.from({ length: printablePageCount(set) }, () => size))).toEqual([]);
       expect(pdf.fonts.length).toBe(printableSetFonts(set).length);
       expect(pdf).toMatchObject({ title: set.title, subject: set.description, author: site.name, producer: site.name, creator: site.name });
     }
   });
 });
 
+describe('large print sudoku', () => {
+  it('keeps every digit and heading at 16 pt or more (the harness checks it page by page)', async () => {
+    const set = sudokuSets.find((s) => s.largePrint)!;
+    const content = await contentOf(set);
+    const doc = await createDocument({ title: set.title, author: site.name, fonts, record: true });
+    const pages = renderPrintablePack(doc, printablePackOptions(set, content, 'letter'));
+    const sizes = pages.flatMap((p) => p.page.elements.flatMap((e) => (e.kind === 'text' && e.role !== 'credit' ? [e.size] : [])));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+    expect(SUDOKU_STYLES.largePrint.minDigitSize).toBe(16);
+  });
+});
+
 describe('preview and pin', () => {
-  const set = sets.find((s) => s.id === 'christmas-word-search-kids')!;
+  const set = wordSearchSets.find((s) => s.id === 'christmas-word-search-kids')!;
 
   it('draws the makers’ page model: one glyph per letter, placed as the PDF places it', async () => {
-    const [puzzle] = await printablePuzzles(set, lists);
+    const content = await contentOf(set);
+    if (content.type !== 'wordsearch') throw new Error(content.type);
+    const [puzzle] = content.puzzles;
     const page = wordSearchPage(puzzle!.result, { pageSize: 'letter', largePrint: false, title: puzzle!.title, credit: null, mode: 'puzzle' });
     if (!page.ok) throw new Error(page.error);
     const svg = pageSvg(page.page, ttfGlyphs, { title: 'Test' });
@@ -190,12 +356,33 @@ describe('preview and pin', () => {
     expect(Object.keys(files.pdfs)).toEqual(['letter', 'a4']);
     expect(printablePdfPath(set, 'a4')).toBe('/printables/christmas-word-search-kids-a4.pdf');
   });
+
+  it.each(['sudoku-sampler', 'hard-sudoku-4-per-page', 'easy-sudoku-1-per-page', 'blank-sudoku-6-per-page'])(
+    '%s: the preview is the first PDF page: its lines, frames and digits, labels included',
+    { timeout: 30_000 },
+    async (id) => {
+      const files = await printableFiles(id);
+      const doc = await createDocument({ title: 'T', author: site.name, fonts, record: true });
+      const [first] = renderPrintablePack(doc, printablePackOptions(files.set, files.content, 'letter'));
+      const els = first!.page.elements;
+      const lines = els.filter((e) => e.kind === 'path').length;
+      // Each sudoku line is one <line>; each grid frame one <rect> (plus the paper's).
+      const svgLines = (files.preview.match(/<line /g) ?? []).length;
+      const svgRects = (files.preview.match(/<rect /g) ?? []).length - 1;
+      expect(svgLines + svgRects).toBe(lines);
+      const glyphs = els.reduce((n, e) => n + (e.kind === 'text' ? e.text.replace(/ /g, '').length : 0), 0);
+      expect((files.preview.match(/<use /g) ?? []).length).toBe(glyphs);
+      expect(files.preview.length).toBeLessThan(80_000);
+      expect(files.pin.length).toBeLessThan(PIN_MAX_BYTES);
+    },
+  );
 });
 
 /*
- * Golden fingerprints: each set's puzzles (grid and placements) for its fixed seed. The
- * files are offered for download, so once the site launches these freeze with the engines'
- * outputVersion (docs/engines.md); before that they may be updated for intended changes.
+ * Golden fingerprints: each set's puzzles (word search: grid and placements; sudoku: givens
+ * and solution) for its fixed seed. The files are offered for download, so once the site
+ * launches these freeze with the engines' outputVersion (docs/engines.md); before that they
+ * may be updated for intended changes.
  */
 const GOLDEN: Record<string, string> = {
   'christmas-word-search-adults': 'a29e54202fbebd63',
@@ -203,19 +390,40 @@ const GOLDEN: Record<string, string> = {
   'christmas-word-search-kids': '7d558e55c8e31b11',
   'christmas-word-search-large-print': '3c1679ecdbacdc73',
   'christmas-word-search-pack': '3e886794f56f8b5e',
+  'easy-sudoku-1-per-page': '61d6994b6f6b36e0',
+  'easy-sudoku-4-per-page': 'b0357a5985eb0d2a',
+  'easy-sudoku-6-per-page': '9197bc7971222182',
+  'easy-sudoku-pack': '066856c98eb62c33',
+  'expert-sudoku-1-per-page': '46d033911665df44',
+  'hard-and-expert-sudoku-6-per-page': '51022121f4da7cf3',
+  'hard-and-expert-sudoku-pack': 'f63f9f73b254d922',
+  'hard-sudoku-1-per-page': '8021bbdcc205ed40',
+  'hard-sudoku-4-per-page': '0d24bf1cdffd59cd',
+  'medium-sudoku-1-per-page': 'd3c901bffa074f3f',
+  'medium-sudoku-4-per-page': '607105362eada35e',
+  'medium-sudoku-6-per-page': '2a610194243dd90a',
+  'medium-sudoku-pack': '225f19011fc522a0',
+  'sudoku-4-per-page': '4e866ab3a0349ed6',
+  'sudoku-large-print': 'c5dade48d78f33fa',
+  'sudoku-sampler': 'e2e747bf0b915d18',
   'thanksgiving-word-search-adults': '901cdb2d0bf39f46',
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',
   'thanksgiving-word-search-pack': '890adc4d9e8cc3df',
 };
 
+const fingerprint = (content: PrintableContent): string => {
+  const data =
+    content.type === 'wordsearch'
+      ? content.puzzles.map((p) => [p.title, p.result.grid, p.result.placements])
+      : content.type === 'sudoku'
+        ? content.puzzles.map((p) => [p.level, p.result.puzzle, p.result.solution])
+        : [];
+  return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 16);
+};
+
 describe('golden puzzles', () => {
-  it.each(sets.map((s) => [s.id, s] as const))('%s', { timeout: 30_000 }, async (id, set) => {
-    const puzzles: PrintablePackPuzzle[] = await printablePuzzles(set, lists);
-    const hash = createHash('sha256')
-      .update(JSON.stringify(puzzles.map((p) => [p.title, p.result.grid, p.result.placements])))
-      .digest('hex')
-      .slice(0, 16);
-    expect(hash).toBe(GOLDEN[id]);
+  it.each(sets.filter((s) => s.type !== 'sudoku-blank').map((s) => [s.id, s] as const))('%s', { timeout: 60_000 }, async (id, set) => {
+    expect(fingerprint(await printableContent(set, lists))).toBe(GOLDEN[id]);
   });
 });

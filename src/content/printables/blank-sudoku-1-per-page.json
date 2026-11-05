@@ -1,0 +1,17 @@
+{
+  "id": "blank-sudoku-1-per-page",
+  "page": "/printable-sudoku/blank",
+  "type": "sudoku-blank",
+  "title": "Blank sudoku grid, one per page",
+  "puzzleTitle": "Blank sudoku grid",
+  "description": "One empty 9 × 9 grid filling the page: big enough to copy a puzzle from a newspaper or to teach at the board.",
+  "audience": "Teachers, clubs and puzzle setters",
+  "puzzles": 1,
+  "perPage": 1,
+  "largePrint": false,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

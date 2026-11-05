@@ -1,0 +1,108 @@
+---
+title: Hard sudoku printables, expert puzzles included
+metaTitle: Hard Sudoku Printable PDFs, Expert Puzzles Too
+description: Hard sudoku printable PDFs and expert sheets for solvers who use full candidates, 1, 4 or 6 a page or a pack of 24, each with one logical solution.
+intro: These hard sudoku printables are for solvers who already keep candidates in every square. Each one needs a pattern that spans more than one row or column, and the expert sheets go further still, yet none of them ever needs a guess.
+published: 2026-11-05
+updated: 2026-11-05
+reviewed: false
+sets:
+  - hard-sudoku-1-per-page
+  - hard-sudoku-4-per-page
+  - hard-and-expert-sudoku-6-per-page
+  - expert-sudoku-1-per-page
+  - hard-and-expert-sudoku-pack
+setsTitle: Hard and expert sudoku sheets
+setsIntro: Five sets, hard first. One per page is the usual choice at this level, because full candidate notes need big squares; the expert sets are labelled on every puzzle.
+makeYourOwn:
+  title: Need a harder challenge every day?
+  text: The sudoku generator opens at the hard level. Switch to expert for the toughest band, and each puzzle lists the hardest step its solve needed.
+  label: Get new puzzles
+  href: /sudoku-generator?level=hard
+related:
+  - /printable-sudoku
+  - /printable-sudoku/medium
+  - /sudoku-generator
+  - /book-builder
+faq:
+  - question: What is the difference between hard and expert?
+    answer: >-
+      <p>Both need patterns across several rows or columns. Expert puzzles need at least one of
+      the largest: a pattern that links three rows or columns at once, or a wing, where three
+      squares with few candidates pinch a digit out of a square they all see. On the mixed
+      sheets, every puzzle’s label names its level.</p>
+  - question: Do hard puzzles need guessing?
+    answer: >-
+      <p>Never. Each puzzle was solved by logic alone before it was kept, and checked to have
+      exactly one solution. If you reach a point where only a guess seems possible, a pattern
+      is waiting somewhere in your candidates.</p>
+  - question: Should I print one per page or four?
+    answer: >-
+      <p>One per page if you write every candidate: the squares are much bigger. Four or six
+      per page suit solvers who track candidates in their head or only note pairs.</p>
+  - question: How can I check a step without seeing the whole answer?
+    answer: >-
+      <p>Fold the answer sheet so only the row you are working on shows, or cover it with a
+      strip of paper. The answer sheets mirror the puzzle sheets, so the row is in the same
+      place.</p>
+---
+
+import { TECHNIQUE_NAMES, techniqueList } from '@lib/tools/sudoku';
+import { printableSet } from '@lib/printables/catalog';
+
+export const pack = printableSet('hard-and-expert-sudoku-pack');
+export const xWing = TECHNIQUE_NAMES.xWing;
+export const swordfish = TECHNIQUE_NAMES.swordfish;
+
+## What hard and expert puzzles need \{#techniques}
+
+Every hard puzzle here needs at least one {techniqueList('hard')}, on top of the singles,
+pairs and pointing that medium puzzles use. Triples extend the pair idea to three squares
+and three digits. The others are fish and chains: a candidate whose positions in two rows
+(or two columns) are tied together, so whichever way it falls, some squares lose it.
+
+Expert puzzles need at least one {techniqueList('expert')}. A {swordfish.toLowerCase()} is the three-row
+cousin of the {xWing}; the two wings look for squares with two or three candidates that see
+each other and squeeze one digit out of a square they both see.
+
+The pack is {pack.puzzles} puzzles, the first half hard and the second half expert, so it
+works as a course: finish the hard sheets before you turn the page.
+
+## A worked tip: the {xWing} \{#tip}
+
+Pick a digit, say 3, and look along every row for one where 3 has exactly two candidate
+squares. Suppose row 2 allows 3 only in columns 4 and 8, and row 7 allows it only in the
+same two columns. The 3 of row 2 is in column 4 or 8, and so is the 3 of row 7, and they
+can’t share a column. So between them they fill columns 4 and 8. Every other 3 candidate
+in those two columns can be crossed out.
+
+The four squares make a rectangle; that is the shape to look for. Check one digit at a
+time, rows first, then columns, and you will find an {xWing} far more often than you expect.
+
+## Working through the expert sheets \{#expert}
+
+Expert puzzles reward a routine. Fill in every candidate first, then sweep the grid in the
+same order each time: singles, then pairs and pointing, then triples, then one digit at a
+time for fish, and only then the squares with two or three candidates for wings. Most of an
+expert solve is still easy moves; the hard step is usually one or two moments in the middle.
+When you find it, note which pattern it was in the margin. After a few sheets you will start
+to see where each kind tends to hide.
+
+## Who these puzzles suit \{#who}
+
+Hard and expert sheets are for confident solvers who have outgrown medium, for puzzle club
+members who like comparing methods, and for anyone who wants one long puzzle a day rather
+than several quick ones. If medium puzzles still slow you down, [medium printable
+sudoku](/printable-sudoku/medium) is the better place to practise first.
+
+## Stuck on a hard puzzle? \{#stuck}
+
+- **Recheck your candidates.** A wrong candidate is the usual culprit. Compare every square
+  against its row, column and box before looking for anything clever.
+- **Hunt one digit at a time.** Fish patterns appear when you study a single digit across
+  the whole grid; shade its candidates lightly if it helps.
+- **Look at squares with two candidates.** Wings and chains are built from them.
+- **Take a break.** A fresh look often finds the pair you passed over.
+
+For other levels, the [sudoku printables](/printable-sudoku) page has a sampler and a large
+print set.

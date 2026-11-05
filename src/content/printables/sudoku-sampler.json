@@ -1,0 +1,23 @@
+{
+  "id": "sudoku-sampler",
+  "page": "/printable-sudoku",
+  "type": "sudoku",
+  "title": "Sudoku sampler: one easy, one medium, one hard",
+  "puzzleTitle": "Sudoku sampler",
+  "description": "Three sudoku on one sheet, one at each level, so you can find yours: easy at the top left, medium beside it, hard below. Solutions on page 2.",
+  "audience": "Anyone new to our levels",
+  "difficulty": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "puzzles": 3,
+  "perPage": 3,
+  "largePrint": false,
+  "seed": 2101,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

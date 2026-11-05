@@ -51,6 +51,11 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
   - Printable pages (T19): `src/content/printable-pages/` `christmas-word-search.mdx`,
     `thanksgiving-word-search.mdx` (guide, FAQ, card copy), and the set titles and
     descriptions in `src/content/printables/*.json`
+  - Printable sudoku pages (T20): `src/content/printable-pages/printable-sudoku.mdx` (hub,
+    with the seller block) and `printable-sudoku/` `easy.mdx`, `medium.mdx`, `hard.mdx`,
+    `blank.mdx` (guide, FAQ, card copy); the 20 sudoku and blank-grid sets' titles,
+    descriptions and audiences in `src/content/printables/`; the new paragraph in
+    `tool-guides/sudoku-generator.mdx` (classroom section)
   - Word lists: `data/wordlists/*.json` (11 lists: the 6 starters and T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids), and write 50–100 more
     (product plan §9)

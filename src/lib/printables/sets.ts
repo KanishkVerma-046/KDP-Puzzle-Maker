@@ -1,14 +1,21 @@
-import { MAX_SEED } from '@lib/tools/generator';
+import { BLANK_SUDOKU_SHEET_COUNTS, PRINTABLE_SHEET_COUNTS, type PrintableSheetCount, type SheetCount } from '@lib/pdf/fit';
+import type { SudokuDifficulty } from '@lib/puzzles';
+import { DIFFICULTIES as SUDOKU_DIFFICULTIES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import type { WordSearchDifficulty } from '@lib/puzzles/wordsearch/presets';
+import { MAX_SEED } from '@lib/tools/generator';
 
 /*
- * Printable sets (T19): ready-made puzzles the site offers as instant PDF downloads, one
+ * Printable sets (T19, T20): ready-made puzzles the site offers as instant PDF downloads, one
  * JSON file each in src/content/printables/<id>.json. A set fixes everything that makes
  * its puzzles (type, engine settings, word lists, seed) and its files (page sizes, answer
  * layout, the PDF date), so every build makes byte-identical files. The build makes each
- * set's PDFs, a preview of its first puzzle and a Pinterest pin image (build.ts); pages
+ * set's PDFs, a preview of its first page and a Pinterest pin image (build.ts); pages
  * show them with PrintableCard. Checked with hand-written rules, like the word lists.
+ *
+ * Three types: word search (one puzzle a page), sudoku (sheets of 1, 2, 3, 4 or 6, answer
+ * sheets mirroring them at the back) and blank sudoku grids (1, 2, 4 or 6 empty grids a
+ * page, no answers).
  */
 
 export const PRINTABLE_PAGE_SIZES = ['letter', 'a4'] as const;
@@ -16,10 +23,13 @@ export type PrintablePageSizeId = (typeof PRINTABLE_PAGE_SIZES)[number];
 
 export const PAGE_SIZE_LABELS: Record<PrintablePageSizeId, string> = { letter: 'Letter', a4: 'A4' };
 
-const DIFFICULTIES: readonly WordSearchDifficulty[] = ['easy', 'medium', 'hard'];
+export const PRINTABLE_TYPES = ['wordsearch', 'sudoku', 'sudoku-blank'] as const;
+export type PrintableType = (typeof PRINTABLE_TYPES)[number];
+
+const WORD_SEARCH_DIFFICULTIES: readonly WordSearchDifficulty[] = ['easy', 'medium', 'hard'];
 
 export const PRINTABLE_LIMITS = {
-  /** Puzzles in one PDF. */
+  /** Puzzles (or blank grids) in one PDF. */
   maxPuzzles: 50,
   /** Answer key thumbnails per page. */
   maxAnswersPerPage: 9,
@@ -29,20 +39,32 @@ export const PRINTABLE_LIMITS = {
   descriptionMax: 200,
 } as const;
 
-export interface PrintableSet {
+interface SetCommon {
   /** The file name without .json; the files are /printables/<id>-letter.pdf and so on. */
   id: string;
   /** The page that offers the set ("/christmas-word-search"). */
   page: string;
-  type: 'wordsearch';
   /** The card's heading and the PDF's title ("Christmas word search for kids"). */
   title: string;
-  /** The heading printed on a single puzzle's page ("Christmas Word Search"). Packs use each list's title. */
+  /**
+   * The heading printed on the pages: a single word search's title ("Christmas Word Search"),
+   * a sudoku sheet's heading before its level ("Sudoku"), the blank grids' title line.
+   */
   puzzleTitle: string;
   /** One sentence: the card, the PDF's subject and the pin's description. */
   description: string;
   /** Who it's for, as the card says it ("Kids", "Adults"). */
   audience: string;
+  /** Puzzles in the PDF (blank sets: grids). */
+  puzzles: number;
+  largePrint: boolean;
+  /** YYYY-MM-DD: the PDFs' creation date, fixed so every build makes the same bytes. */
+  date: string;
+  pageSizes: PrintablePageSizeId[];
+}
+
+export interface WordSearchSet extends SetCommon {
+  type: 'wordsearch';
   /** The engine preset: directions and filler. */
   difficulty: WordSearchDifficulty;
   /** Square grid, rows = columns. */
@@ -50,42 +72,74 @@ export interface PrintableSet {
   wordsPerPuzzle: number;
   /** Word list ids, used in rotation: puzzle N takes list N mod the count. */
   wordLists: string[];
-  puzzles: number;
   /** Puzzles on each page: word searches take a whole page. */
   perPage: 1;
   /** 'pages': a full answer page per puzzle; a number: an answer key with that many to a page. */
   answers: 'pages' | number;
-  largePrint: boolean;
   /** The job seed: puzzle N is seeded deriveSeed(seed, 'puzzle-N'), as in the makers. */
   seed: number;
-  /** YYYY-MM-DD: the PDFs' creation date, fixed so every build makes the same bytes. */
-  date: string;
-  pageSizes: PrintablePageSizeId[];
 }
+
+export interface SudokuSet extends SetCommon {
+  type: 'sudoku';
+  /**
+   * One level, or several in runs: the puzzles split evenly between them in this order
+   * (["easy", "medium", "hard"] over 24 puzzles: 8 of each).
+   */
+  difficulty: SudokuDifficulty | SudokuDifficulty[];
+  /** Puzzles on each sheet; `puzzles` fills whole sheets. */
+  perPage: PrintableSheetCount;
+  seed: number;
+}
+
+export interface BlankSudokuSet extends SetCommon {
+  type: 'sudoku-blank';
+  /** Grids on each page; `puzzles` fills whole pages. */
+  perPage: SheetCount;
+}
+
+export type PrintableSet = WordSearchSet | SudokuSet | BlankSudokuSet;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= max;
 const isWhole = (value: unknown, min: number, max: number): value is number => Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/**
- * Everything wrong with a parsed set file, in order; empty when it passes. `lists` gives
- * each known word list's word count, so a set can't name a missing list or ask for more
- * words than a list has.
- */
-export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>): string[] {
-  if (!isRecord(raw)) return ['a printable set must be a JSON object'];
+/** Fields every type has. */
+function commonProblems(raw: Record<string, unknown>, fileId: string): string[] {
   const problems: string[] = [];
-  const { maxPuzzles, maxAnswersPerPage, minWords, maxWords, titleMax, descriptionMax } = PRINTABLE_LIMITS;
+  const { maxPuzzles, titleMax, descriptionMax } = PRINTABLE_LIMITS;
   if (raw.id !== fileId) problems.push(`id "${String(raw.id)}" does not match the file name "${fileId}.json"`);
   if (!ID.test(fileId)) problems.push(`the file name "${fileId}" must be lowercase letters, digits and single hyphens`);
   if (typeof raw.page !== 'string' || !/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(raw.page)) problems.push('page must be a site path such as "/christmas-word-search"');
-  if (raw.type !== 'wordsearch') problems.push(`type must be "wordsearch", got "${String(raw.type)}"`);
+  if (!(PRINTABLE_TYPES as readonly unknown[]).includes(raw.type)) problems.push(`type must be ${PRINTABLE_TYPES.map((t) => `"${t}"`).join(', ')}, got "${String(raw.type)}"`);
   for (const key of ['title', 'puzzleTitle', 'audience'] as const) {
     if (!isText(raw[key], titleMax)) problems.push(`${key} must be text of 1 to ${titleMax} characters`);
   }
   if (!isText(raw.description, descriptionMax)) problems.push(`description must be text of 1 to ${descriptionMax} characters`);
-  if (!DIFFICULTIES.includes(raw.difficulty as WordSearchDifficulty)) problems.push(`difficulty must be easy, medium or hard, got "${String(raw.difficulty)}"`);
+  if (!isWhole(raw.puzzles, 1, maxPuzzles)) problems.push(`puzzles must be a whole number from 1 to ${maxPuzzles}`);
+  if (typeof raw.largePrint !== 'boolean') problems.push('largePrint must be true or false');
+  if (typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date) || Number.isNaN(Date.parse(`${raw.date}T00:00:00Z`))) {
+    problems.push('date must be a day as YYYY-MM-DD');
+  }
+  const sizes = raw.pageSizes;
+  if (
+    !Array.isArray(sizes) ||
+    sizes.length === 0 ||
+    new Set(sizes).size !== sizes.length ||
+    !sizes.every((s) => (PRINTABLE_PAGE_SIZES as readonly unknown[]).includes(s))
+  ) {
+    problems.push(`pageSizes must list ${PRINTABLE_PAGE_SIZES.join(' and/or ')}, each once`);
+  }
+  return problems;
+}
+
+const seedProblem = (raw: Record<string, unknown>): string[] => (isWhole(raw.seed, 0, MAX_SEED) ? [] : [`seed must be a whole number from 0 to ${MAX_SEED}`]);
+
+function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<string, number>): string[] {
+  const problems: string[] = [];
+  const { maxAnswersPerPage, minWords, maxWords } = PRINTABLE_LIMITS;
+  if (!WORD_SEARCH_DIFFICULTIES.includes(raw.difficulty as WordSearchDifficulty)) problems.push(`difficulty must be easy, medium or hard, got "${String(raw.difficulty)}"`);
   if (!isWhole(raw.gridSize, MIN_GRID_SIZE, MAX_GRID_SIZE)) problems.push(`gridSize must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}`);
   if (!isWhole(raw.wordsPerPuzzle, minWords, maxWords)) problems.push(`wordsPerPuzzle must be a whole number from ${minWords} to ${maxWords}`);
   if (!Array.isArray(raw.wordLists) || raw.wordLists.length === 0 || !raw.wordLists.every((id) => typeof id === 'string')) {
@@ -99,25 +153,45 @@ export function printableSetProblems(raw: unknown, fileId: string, lists: Readon
       }
     }
   }
-  if (!isWhole(raw.puzzles, 1, maxPuzzles)) problems.push(`puzzles must be a whole number from 1 to ${maxPuzzles}`);
   if (raw.perPage !== 1) problems.push('perPage must be 1: a word search takes a whole page');
   if (raw.answers !== 'pages' && !isWhole(raw.answers, 1, maxAnswersPerPage)) {
     problems.push(`answers must be "pages" or answers per page, 1 to ${maxAnswersPerPage}`);
   }
-  if (typeof raw.largePrint !== 'boolean') problems.push('largePrint must be true or false');
-  if (!isWhole(raw.seed, 0, MAX_SEED)) problems.push(`seed must be a whole number from 0 to ${MAX_SEED}`);
-  if (typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date) || Number.isNaN(Date.parse(`${raw.date}T00:00:00Z`))) {
-    problems.push('date must be a day as YYYY-MM-DD');
+  return [...problems, ...seedProblem(raw)];
+}
+
+/** Puzzles that fill whole sheets of `perPage`. */
+function sheetProblems(raw: Record<string, unknown>, counts: readonly number[], what: string): string[] {
+  if (!counts.includes(raw.perPage as number)) return [`perPage must be ${counts.join(', ')}, got "${String(raw.perPage)}"`];
+  if (isWhole(raw.puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) && raw.puzzles % (raw.perPage as number) !== 0) {
+    return [`puzzles (${raw.puzzles}) must fill whole ${what} of ${String(raw.perPage)}`];
   }
-  const sizes = raw.pageSizes;
-  if (
-    !Array.isArray(sizes) ||
-    sizes.length === 0 ||
-    new Set(sizes).size !== sizes.length ||
-    !sizes.every((s) => (PRINTABLE_PAGE_SIZES as readonly unknown[]).includes(s))
-  ) {
-    problems.push(`pageSizes must list ${PRINTABLE_PAGE_SIZES.join(' and/or ')}, each once`);
+  return [];
+}
+
+function sudokuProblems(raw: Record<string, unknown>): string[] {
+  const problems = sheetProblems(raw, PRINTABLE_SHEET_COUNTS, 'sheets');
+  const levels = Array.isArray(raw.difficulty) ? raw.difficulty : [raw.difficulty];
+  if (levels.length === 0 || !levels.every((l) => SUDOKU_DIFFICULTIES.includes(l as SudokuDifficulty)) || new Set(levels).size !== levels.length) {
+    problems.push('difficulty must be easy, medium, hard or expert, or a list of different ones');
+  } else if (isWhole(raw.puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) && raw.puzzles % levels.length !== 0) {
+    problems.push(`puzzles (${raw.puzzles}) must split evenly between the ${levels.length} levels`);
   }
+  return [...problems, ...seedProblem(raw)];
+}
+
+/**
+ * Everything wrong with a parsed set file, in order; empty when it passes. `lists` gives
+ * each known word list's word count, so a set can't name a missing list or ask for more
+ * words than a list has. Whether the pages fit (large print on a 6-up sheet) is the
+ * renderer's to say: a set that doesn't fit fails the build with its message.
+ */
+export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>): string[] {
+  if (!isRecord(raw)) return ['a printable set must be a JSON object'];
+  const problems = commonProblems(raw, fileId);
+  if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists));
+  else if (raw.type === 'sudoku') problems.push(...sudokuProblems(raw));
+  else if (raw.type === 'sudoku-blank') problems.push(...sheetProblems(raw, BLANK_SUDOKU_SHEET_COUNTS, 'pages'));
   return problems;
 }
 
@@ -136,8 +210,34 @@ export const printablePinPath = (set: Pick<PrintableSet, 'id'>): string => `/pri
 /** The PDF's creation date (midnight UTC on the set's day). */
 export const printableDate = (set: Pick<PrintableSet, 'date'>): Date => new Date(`${set.date}T00:00:00Z`);
 
-const DIFFICULTY_LABELS: Record<WordSearchDifficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-export const difficultyLabel = (set: Pick<PrintableSet, 'difficulty'>): string => DIFFICULTY_LABELS[set.difficulty];
+const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A sudoku set's levels in order (one or several). */
+export const sudokuLevels = (set: Pick<SudokuSet, 'difficulty'>): SudokuDifficulty[] => (Array.isArray(set.difficulty) ? [...set.difficulty] : [set.difficulty]);
+
+/** The level of a sudoku set's puzzle `index` (0-based): the puzzles run through the levels in even runs. */
+export function sudokuLevelOf(set: Pick<SudokuSet, 'difficulty' | 'puzzles'>, index: number): SudokuDifficulty {
+  const levels = sudokuLevels(set);
+  return levels[Math.floor(index / (set.puzzles / levels.length))]!;
+}
+
+/** "Easy", "Hard and expert", "Easy, medium and hard"; null for blank grids. */
+export function difficultyLabel(set: PrintableSet): string | null {
+  if (set.type === 'sudoku-blank') return null;
+  const levels = set.type === 'sudoku' ? sudokuLevels(set) : [set.difficulty];
+  const words = levels.map((l, i) => (i === 0 ? capitalise(l) : l));
+  return words.length < 2 ? words[0]! : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+}
 
 /** The job label of puzzle `index` (0-based), as the makers use: its seed is deriveSeed(seed, label). */
 export const printablePuzzleLabel = (index: number): string => `puzzle-${index + 1}`;
+
+/** Pages of puzzles in a set's PDF (sheets for sudoku), before any answers. */
+export const printablePuzzlePages = (set: PrintableSet): number => set.puzzles / set.perPage;
+
+/** All pages in a set's PDF: puzzles, then answers (none for blank grids). */
+export function printablePageCount(set: PrintableSet): number {
+  if (set.type === 'sudoku-blank') return printablePuzzlePages(set);
+  if (set.type === 'sudoku') return 2 * printablePuzzlePages(set);
+  return set.puzzles + (set.answers === 'pages' ? set.puzzles : Math.ceil(set.puzzles / set.answers));
+}

@@ -1,0 +1,19 @@
+{
+  "id": "medium-sudoku-pack",
+  "page": "/printable-sudoku/medium",
+  "type": "sudoku",
+  "title": "Medium sudoku pack (24 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "A pack of 24 medium sudoku on six sheets, four to a page, with an answer sheet for each sheet at the back.",
+  "audience": "Regular solvers",
+  "difficulty": "medium",
+  "puzzles": 24,
+  "perPage": 4,
+  "largePrint": false,
+  "seed": 2304,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

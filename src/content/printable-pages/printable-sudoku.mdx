@@ -1,0 +1,151 @@
+---
+title: Free sudoku printables with answers
+metaTitle: Sudoku Printable PDFs, Free with Answer Keys
+description: Free sudoku printable PDFs from easy to expert, 1 to 6 puzzles a page, plus large print and blank grids. Every sheet comes with its answers.
+intro: Every sudoku printable on this page is a free PDF, sized for US Letter or A4 and ready for your printer. Try the sampler to find your level, then choose a sheet; the answers are always in the same file, after the puzzles.
+published: 2026-11-05
+updated: 2026-11-05
+reviewed: false
+sets:
+  - sudoku-sampler
+  - sudoku-4-per-page
+  - sudoku-large-print
+setsTitle: Printable sudoku sheets to start with
+setsIntro: A sampler with one puzzle at each of three levels, a pack of 24 that climbs from easy to hard four to a page, and six puzzles in large print. Each picture is the first page as it prints.
+makeYourOwn:
+  title: Make your own sudoku sheets
+  text: The sudoku generator makes new puzzles at any level, 1 to 6 to a page, in a few seconds. Give the sheet your own title, choose Letter, A4 or a KDP book size, and download the PDF with its answer page.
+  label: Open the sudoku generator
+  href: /sudoku-generator
+sellers:
+  title: Make a sudoku book for KDP
+  text: The book builder opens a ready-made sudoku book of 120 puzzles that run from easy to hard, two to a page, with a title page, page numbers and every solution at the back, all inside KDP’s margins. Change any of it, then export the interior as one print-ready PDF.
+  label: Open the sudoku book in the builder
+  href: /book-builder?preset=sudoku
+related:
+  - /sudoku-generator
+  - /book-builder
+  - /maze-generator
+  - /christmas-word-search
+faq:
+  - question: Are these sudoku printables really free?
+    answer: >-
+      <p>Yes. Nothing to sign up for, no email address and no watermark on the puzzles. Each PDF
+      downloads straight away, and you can print it as often as you like.</p>
+  - question: Does each sudoku printable come with answers?
+    answer: >-
+      <p>Yes, free and already in the PDF. After the puzzle sheets come answer
+      sheets laid out exactly like them, so the solution to puzzle 7 sits where puzzle 7
+      did. Given digits are bold; the ones you had to find are grey.</p>
+  - question: Which level should I start with?
+    answer: >-
+      <p>Print the sampler and try all three. If the easy one takes under ten minutes, move up
+      to medium. If the medium one stalls, stay there for a while: it is where most people
+      learn pencil marks. Hard and expert are for solvers who already note candidates in
+      every square.</p>
+  - question: Can I print sudoku puzzles 4 per page?
+    answer: >-
+      <p>Yes. The 24-puzzle pack on this page is four to a page, and each level has a
+      4-per-page sheet of its own. For a different count, the
+      <a href="/sudoku-generator">sudoku generator</a> makes 1, 2, 4 or 6 per page at any level.</p>
+  - question: Can I copy these for a class or sell them?
+    answer: >-
+      <p>Both. Make as many copies as your class or club needs, and sell printed copies if you
+      want to: the puzzles are free for commercial use, with no credit required. For a whole
+      book, the <a href="/book-builder?preset=sudoku">sudoku book preset</a> makes new puzzles
+      for KDP without the small “Made with” line these sheets carry.</p>
+  - question: Why does my printout look smaller than the page?
+    answer: >-
+      <p>Your print dialog is probably set to “Fit to page” or “Shrink oversized pages”. Choose
+      “Actual size” or 100% instead. Each PDF already keeps a margin on every side, so nothing
+      is cut off.</p>
+---
+
+import NavMention from '@components/NavMention.astro';
+import { getTrim } from '@lib/kdp';
+import { LARGE_PRINT_MIN_FONT_PT, SUDOKU_SHEET_COUNTS } from '@lib/pdf/fit';
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { MIN_CLUES } from '@lib/puzzles';
+import { printableSet } from '@lib/printables/catalog';
+import { techniqueList } from '@lib/tools/sudoku';
+
+export const pack = printableSet('sudoku-4-per-page');
+export const large = printableSet('sudoku-large-print');
+export const counts = `${SUDOKU_SHEET_COUNTS.slice(0, -1).join(', ')} or ${SUDOKU_SHEET_COUNTS.at(-1)}`;
+export const trim = getTrim('8.5x11').label;
+
+## Pick a level, or a blank grid \{#levels}
+
+The sheets above are a starting point. Each level has a page of its own, with one puzzle a
+page for room to think, four or six to a page for practice, and a 24-puzzle pack:
+
+- **Easy:** [easy sudoku printables](/printable-sudoku/easy) for beginners, children who
+  read confidently, and anyone who wants a quick, calm puzzle with a cup of tea.
+- **Medium:** [medium printable sudoku](/printable-sudoku/medium), the level where pencil
+  marks start to pay off, for anyone who finds easy puzzles too quick.
+- **Hard and expert:** [hard sudoku printables](/printable-sudoku/hard), with expert sheets
+  on the same page, for solvers who keep candidates in every square and enjoy hunting for
+  patterns.
+- **Blank:** [blank sudoku printable grids](/printable-sudoku/blank), empty 9 × 9 grids to
+  copy a puzzle onto, teach with, or fill with a puzzle of your own.
+
+Not sure? The sampler puts one easy, one medium and one hard puzzle on a single sheet.
+Solve them in that order and stop where it stops being fun: that is your level.
+
+## How our difficulty is rated \{#rating}
+
+Clue counts are a poor guide to difficulty. A puzzle with few givens can fall apart in
+minutes, and one with plenty can hold a single step that takes half an hour to spot. So we
+rate each puzzle by the techniques it needs. A program solves it the way a careful person
+would, always reaching for the simplest move that works, and the puzzle’s level is set by
+the hardest move it had to make:
+
+- **Easy** needs nothing beyond a {techniqueList('easy')}: a digit with only one possible
+  square in a row, column or box, or a square with only one possible digit.
+- **Medium** needs at least one {techniqueList('medium')}.
+- **Hard** needs at least one {techniqueList('hard')}.
+- **Expert** needs at least one {techniqueList('expert')}.
+
+Easy puzzles also keep at least {MIN_CLUES.easy} givens, so there is always an obvious
+place to begin. A puzzle that comes out easier than the level it was made for is thrown
+away, never relabelled, which is why a medium sheet never turns out to be all singles.
+
+## One solution, and never a guess \{#one-solution}
+
+Every puzzle here has exactly one solution, and you can reach it by reasoning alone. The
+rating guarantees the second part: the puzzle was solved from its givens, move by move,
+without trying a digit to see what happens. A separate search then confirms that no other
+grid fits the same givens. If you find yourself guessing, a step has been missed somewhere;
+the answer sheet will show you which square went wrong.
+
+## Large print sudoku \{#large-print}
+
+The large print set keeps every digit and heading at {LARGE_PRINT_MIN_FONT_PT} pt or more,
+our large-print standard, in Atkinson Hyperlegible, a typeface designed for readers with low
+vision. Its {large.puzzles} puzzles sit one to a page in big squares, easy first and then
+medium. Word searches in the same type are on the <NavMention href="/large-print-word-search" /> page.
+
+## Printing tips \{#printing}
+
+- **Match the paper.** Choose Letter in the United States and Canada, A4 almost everywhere
+  else. Both PDFs keep a {HOME_MARGIN_IN} in margin on every edge.
+- **Print at 100%.** “Fit to page” shrinks the grid and the digits with it.
+- **Save the answers.** Puzzle sheets come first and answer sheets last, so print the first
+  half of the pages for solvers and keep the rest for checking. In the {pack.puzzles}-puzzle
+  pack, that means the first {pack.puzzles / pack.perPage} pages.
+- **Black ink is enough.** Everything prints in black and grey, and the grey answer digits
+  read fine on a mono laser printer.
+- **Use a pencil.** Harder levels mean writing candidates small in the corners of squares
+  and rubbing them out later. One per page gives the most room for that.
+
+## Free for any use, classroom copies too \{#free}
+
+There is nothing to buy and nothing to register. Print a sheet for every student, pin one
+to the staff room wall, put a puzzle in your club or church newsletter, or sell printed
+copies at a craft fair. No permission or credit is needed, now or later.
+
+Want puzzles nobody else has? Our
+[free sudoku generator for commercial use](/sudoku-generator) makes new ones at any level,
+{counts} to a page, with the answers. Selling puzzle books? The
+[KDP puzzle book maker](/book-builder) turns 120 of them into a complete {trim} book
+interior, solutions included.

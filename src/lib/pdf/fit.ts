@@ -35,11 +35,12 @@ export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordS
 export { fitSudoku, SUDOKU_STYLES } from './sudoku';
 export { fitAnswerThumbnail, thumbnailBoxes } from './thumbnail';
 export type { ThumbnailSpecs } from './thumbnail';
-export type { SudokuFit, SudokuLayout } from './sudoku';
-export { isSheetCount, SHEET_COUNTS, sheetGrid, sheetPuzzleLabel } from './sheet';
-export type { SheetCount } from './sheet';
-export { fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
-export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
+export { BLANK_SUDOKU } from './sudoku';
+export type { SudokuFit, SudokuGrids, SudokuLayout } from './sudoku';
+export { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, sheetGrid, sheetPuzzleLabel } from './sheet';
+export type { PrintableSheetCount, SheetCount } from './sheet';
+export { BLANK_SUDOKU_SHEET_COUNTS, fitBlankSudokuSheet, fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS, sudokuPackSheets } from './sudoku-sheet';
+export type { SudokuPackSheet, SudokuSheetCount, SudokuSheetFit, SudokuSheetLabels, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
 export { fitMaze, MAZE_STYLES, mazeDrawing, mazeSpec } from './maze';
 export type { SudokuStyle } from './sudoku';
 export type { WordSearchStyle } from './wordsearch';

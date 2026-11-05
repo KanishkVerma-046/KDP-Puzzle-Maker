@@ -213,7 +213,9 @@ const blockText = (html) =>
 // On every built page (noindex ones too): the disclaimer, and no licence statement that
 // contradicts src/config/licences.ts (the app AGPL-3.0, engines MIT, guides and word lists
 // CC BY 4.0, generated puzzles free for any use).
-for (const name of readdirSync(dist).filter((n) => n.endsWith('.html'))) {
+// Nested pages too (/printable-sudoku/easy is printable-sudoku/easy.html).
+const builtPages = readdirSync(dist, { recursive: true }).map((n) => String(n).replace(/\\/g, '/')).filter((n) => n.endsWith('.html'));
+for (const name of builtPages.sort()) {
   const html = readFileSync(join(dist, name), 'utf8');
   if (!text(html).includes(disclaimer)) errors.push(`${name}: no Amazon disclaimer in the footer`);
   if (html.includes(CLOUDFLARE_ANALYTICS.beacon) !== (site.cloudflareAnalyticsToken !== null)) {

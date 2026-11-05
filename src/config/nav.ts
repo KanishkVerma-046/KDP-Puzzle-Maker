@@ -42,10 +42,47 @@ export const printablePages: NavLink[] = [
     description: 'Free Thanksgiving word search PDFs for kids and adults, with answer keys.',
   },
   {
+    label: 'Printable sudoku',
+    href: '/printable-sudoku',
+    status: 'live',
+    description: 'Free sudoku PDFs from easy to expert, 1 to 6 per page, every one with its answers.',
+  },
+  {
     label: 'Large print word search',
     href: '/large-print-word-search',
     status: 'planned',
     description: 'Word searches with big, clear letters at 16 pt or more, for easier reading.',
+  },
+];
+
+/**
+ * The printable sudoku hub's pages (T20), below /printable-sudoku. Linked from the hub, each
+ * other and their copy; the footer lists only the hub.
+ */
+export const sudokuPrintablePages: NavLink[] = [
+  {
+    label: 'Easy sudoku printables',
+    href: '/printable-sudoku/easy',
+    status: 'live',
+    description: 'Easy sudoku for beginners and kids, 1 to 6 per page, with answers.',
+  },
+  {
+    label: 'Medium printable sudoku',
+    href: '/printable-sudoku/medium',
+    status: 'live',
+    description: 'Medium sudoku for regular solvers, 1 to 6 per page, with answers.',
+  },
+  {
+    label: 'Hard sudoku printables',
+    href: '/printable-sudoku/hard',
+    status: 'live',
+    description: 'Hard and expert sudoku, 1 to 6 per page, with every answer sheet.',
+  },
+  {
+    label: 'Blank sudoku grids',
+    href: '/printable-sudoku/blank',
+    status: 'live',
+    description: 'Empty 9 × 9 grids, 1, 2, 4 or 6 per page, to copy, teach or write your own.',
   },
 ];
 
@@ -125,6 +162,7 @@ export const kdpCalculators: NavLink[] = [
 export const allNavLinks: NavLink[] = [
   ...puzzleMakers,
   ...printablePages,
+  ...sudokuPrintablePages,
   bookBuilder,
   kdpCalculatorsHub,
   ...mainNav,

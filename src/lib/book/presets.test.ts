@@ -15,7 +15,19 @@ describe('book presets', () => {
     const layout = layoutBook(preset.spec, { wordLists });
     expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
     expect(layout.pageCount % 2).toBe(0);
-    expect(layout.pageCount).toBeGreaterThan(preset.spec.sections[0]!.count);
+    const [section] = preset.spec.sections;
+    expect(layout.pageCount).toBeGreaterThan(section!.count / section!.perPage);
+  });
+
+  it('sudoku: 120 puzzles on 8.5 × 11, easy to hard, two a page, solutions at the back (T20)', () => {
+    const { spec } = bookPreset('sudoku')!;
+    expect(spec.trim).toBe('8.5x11');
+    expect(spec.solutions.include).toBe(true);
+    expect(spec.sections).toEqual([expect.objectContaining({ type: 'sudoku', count: 120, perPage: 2, difficulty: { easy: 34, medium: 33, hard: 33 }, order: 'easiest-first' })]);
+    const layout = layoutBook(spec, { wordLists });
+    const solutions = layout.pages.filter((p) => p.kind === 'solutions');
+    expect(solutions.length).toBeGreaterThan(0);
+    expect(layout.pages.indexOf(solutions[0]!)).toBeGreaterThan(layout.pages.findLastIndex((p) => p.kind === 'puzzles'));
   });
 
   it('round-trips as a settings file and hands out a fresh copy each time', () => {

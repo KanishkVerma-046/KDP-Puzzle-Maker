@@ -35,7 +35,7 @@ export const isHomeSize = (size: PrintablePageSize): size is keyof typeof HOME_P
 
 export const creditText = (): string => `Made with ${site.name} · ${new URL(site.url).host}`;
 
-const creditFont = (largePrint: boolean): PdfFontId => (largePrint ? 'atkinson-regular' : 'geist-regular');
+export const creditFont = (largePrint: boolean): PdfFontId => (largePrint ? 'atkinson-regular' : 'geist-regular');
 
 export interface PrintableLayout {
   /** Page size in points. */

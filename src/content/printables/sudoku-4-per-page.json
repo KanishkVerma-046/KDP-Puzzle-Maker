@@ -1,0 +1,23 @@
+{
+  "id": "sudoku-4-per-page",
+  "page": "/printable-sudoku",
+  "type": "sudoku",
+  "title": "Printable sudoku puzzles, 4 per page (24 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "24 puzzles on six sheets, four to a page: two sheets of easy, two of medium and two of hard, with every answer sheet at the back.",
+  "audience": "All levels",
+  "difficulty": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "puzzles": 24,
+  "perPage": 4,
+  "largePrint": false,
+  "seed": 2102,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

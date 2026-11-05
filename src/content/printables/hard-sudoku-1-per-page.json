@@ -1,0 +1,19 @@
+{
+  "id": "hard-sudoku-1-per-page",
+  "page": "/printable-sudoku/hard",
+  "type": "sudoku",
+  "title": "Hard sudoku, one per page (4 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "Four hard sudoku, one to a page, with cells large enough for full candidate notes. Each puzzle has its answer page at the back.",
+  "audience": "Experienced solvers",
+  "difficulty": "hard",
+  "puzzles": 4,
+  "perPage": 1,
+  "largePrint": false,
+  "seed": 2401,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

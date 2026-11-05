@@ -1,0 +1,15 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Printable sudoku hub (T20): the sampler, a mixed 4-per-page pack and a large print set,
+ * made at build time from src/content/printables; links to the level and blank pages below
+ * it (src/pages/printable-sudoku/[level].astro). Copy: src/content/printable-pages/printable-sudoku.mdx.
+ */
+const entry = await getEntry('printablePages', 'printable-sudoku');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/printable-sudoku.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/printable-sudoku')]} />

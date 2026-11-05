@@ -1,0 +1,22 @@
+{
+  "id": "sudoku-large-print",
+  "page": "/printable-sudoku",
+  "type": "sudoku",
+  "title": "Large print sudoku (6 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "Six large print sudoku, one to a page, with digits at 16 pt or more in Atkinson Hyperlegible: three easy, then three medium, answers at the back.",
+  "audience": "Seniors and anyone who likes bigger digits",
+  "difficulty": [
+    "easy",
+    "medium"
+  ],
+  "puzzles": 6,
+  "perPage": 1,
+  "largePrint": true,
+  "seed": 2103,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -1,0 +1,105 @@
+---
+title: Medium printable sudoku puzzles
+metaTitle: Medium Printable Sudoku, Free PDFs with Answers
+description: Medium printable sudoku for regular solvers, puzzles that need a step with pencil marks, 1, 4 or 6 a page or a pack of 24, with every answer sheet.
+intro: Medium printable sudoku is the level where scanning alone runs out. Each puzzle here needs at least one step that works with pencil marks, so expect a pause or two, and a satisfying moment when the grid opens up again.
+published: 2026-11-05
+updated: 2026-11-05
+reviewed: false
+sets:
+  - medium-sudoku-1-per-page
+  - medium-sudoku-4-per-page
+  - medium-sudoku-6-per-page
+  - medium-sudoku-pack
+setsTitle: Medium sudoku sheets and a 24-puzzle pack
+setsIntro: One per page leaves space for pencil marks in every square, which this level rewards. Four or six to a page make a compact practice sheet; the pack holds 24.
+makeYourOwn:
+  title: Want more at this level?
+  text: The sudoku generator opens at medium, with the techniques it allows listed beside it, and makes fresh puzzles with their answers whenever you press New puzzles.
+  label: Get new puzzles
+  href: /sudoku-generator?level=medium
+related:
+  - /printable-sudoku
+  - /printable-sudoku/easy
+  - /printable-sudoku/hard
+  - /sudoku-generator
+faq:
+  - question: How is medium different from easy?
+    answer: >-
+      <p>An easy puzzle can always be moved forward by finding one certain digit. A medium
+      puzzle reaches at least one point where no digit is certain yet, and you first have to
+      rule some candidates out. That is why pencil marks start to matter here.</p>
+  - question: What are pencil marks?
+    answer: >-
+      <p>Small digits written in the corner of a square to show which numbers could still go
+      there. Writing all of them takes a few minutes, but it turns the hidden patterns of this
+      level into things you can see.</p>
+  - question: Is a medium puzzle with more clues easier?
+    answer: >-
+      <p>Not necessarily. Our levels come from the hardest step a puzzle needs, so two medium
+      puzzles with different clue counts can feel alike, and the one with more givens can
+      still hold the trickier moment.</p>
+  - question: Can I print the puzzles without the answers?
+    answer: >-
+      <p>Yes. The answers always come after the puzzles, so print only the first page of a
+      single sheet, or the first half of the pages in a pack.</p>
+  - question: I find medium too hard. What should I do?
+    answer: >-
+      <p>Go back to <a href="/printable-sudoku/easy">easy sudoku printables</a> for a few days
+      and practise cross-hatching until it is quick. Most medium stalls are a single missed in
+      a hurry, not a missing technique.</p>
+---
+
+import { bandTechniques, techniqueList } from '@lib/tools/sudoku';
+import { printableSet } from '@lib/printables/catalog';
+
+export const pack = printableSet('medium-sudoku-pack');
+export const [pointing, boxLine, nakedPair, hiddenPair] = bandTechniques('medium');
+
+## What medium puzzles need \{#techniques}
+
+You will use plenty of singles, but each puzzle on this page also needs at least one
+{techniqueList('medium')}. None of these places a digit by itself. Each one removes
+candidates, and the single that was hiding behind them appears:
+
+- **{nakedPair}:** two squares in one row, column or box that can only hold the same two
+  digits. Those two digits must go in those squares, so cross them off everywhere else in
+  that row, column or box.
+- **{hiddenPair}:** the reverse. Two digits that fit in only the same two squares of a
+  unit; any other candidates in those squares can go.
+- **{pointing}:** in a box, a digit whose possible squares all sit in one row or column.
+  It must land on that line inside the box, so it can’t go anywhere else on the line.
+- **{boxLine}:** the same idea turned around. A digit confined to one box within a row or
+  column can be removed from the rest of that box.
+
+## A worked tip: spotting a naked pair \{#tip}
+
+Say the top row has five digits placed and four empty squares. You note the candidates:
+the first blank could be 2 or 6, the second 2 or 6, the third 2, 6 or 9, the fourth 6, 8 or
+9. The first two squares share exactly the pair 2 and 6, so between them they use up both.
+Cross 2 and 6 out of the other two squares: the third square must be 9, and the fourth is
+left with 8. One pair, two digits placed.
+
+The trick is noticing the pair. Scan for squares with only two candidates, then ask whether
+another square in the same row, column or box has the same two.
+
+## Who this level suits \{#who}
+
+Medium is for anyone who finishes easy puzzles comfortably and wants a puzzle that takes a
+little thought, and it is the natural place to learn pencil marks. The {pack.puzzles}-puzzle pack suits a commute or a lunch break: six
+sheets, four puzzles each, every answer sheet at the back.
+
+## Stuck on a medium puzzle? \{#stuck}
+
+- **Write every candidate.** Patterns are invisible until the marks are on the page. Do
+  one box at a time and check each against its row and column.
+- **Look for squares with two candidates.** They are where pairs begin.
+- **Check each box for a line.** If a digit’s candidates in a box all share one row, the
+  pointing rule applies.
+- **Update the marks after each digit.** A placed 6 removes 6 from its row, column and box;
+  forgetting one of those hides the next move.
+
+When medium flows, try [hard sudoku printables](/printable-sudoku/hard), where the patterns
+span several rows at once. If it is a struggle, there is no shame in a week of
+[easy sudoku printables](/printable-sudoku/easy). Every level is on the
+[sudoku printables](/printable-sudoku) page.

@@ -87,6 +87,6 @@ describe('sudokuPage', () => {
 
   it('refuses a page the PDF would refuse', () => {
     expect(sudokuPage(results, { pageSize: '5x8', largePrint: true, title: 'S', credit: null, mode: 'puzzle' })).toMatchObject({ ok: false, error: expect.stringMatching(/doesn’t fit/) });
-    expect(sudokuPage(results.slice(0, 3), { pageSize: 'letter', largePrint: false, title: 'S', credit: null, mode: 'puzzle' }).ok).toBe(false);
+    expect(sudokuPage(results.slice(0, 5), { pageSize: 'letter', largePrint: false, title: 'S', credit: null, mode: 'puzzle' }).ok).toBe(false);
   });
 });

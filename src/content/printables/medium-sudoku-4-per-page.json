@@ -1,0 +1,19 @@
+{
+  "id": "medium-sudoku-4-per-page",
+  "page": "/printable-sudoku/medium",
+  "type": "sudoku",
+  "title": "Medium sudoku, 4 per page",
+  "puzzleTitle": "Sudoku",
+  "description": "Four medium sudoku on one sheet, the size for a lunch break, with the solutions laid out the same way on page 2.",
+  "audience": "Regular solvers",
+  "difficulty": "medium",
+  "puzzles": 4,
+  "perPage": 4,
+  "largePrint": false,
+  "seed": 2302,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

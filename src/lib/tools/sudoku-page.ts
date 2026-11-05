@@ -7,10 +7,14 @@ import {
   SHADES,
   type PdfFontId,
   type PrintablePageSize,
+  PRINTABLE_SHEET_COUNTS,
+  type PrintableSheetCount,
   type PuzzleMode,
+  type SudokuGrids,
   type SudokuLayout,
+  type SudokuSheetLabels,
 } from '@lib/pdf/fit';
-import type { SudokuResult } from '@lib/puzzles';
+import type { SudokuDifficulty } from '@lib/puzzles';
 import { levelLabel } from './sudoku';
 
 /*
@@ -57,7 +61,15 @@ export interface SudokuPageOptions {
   title: string;
   credit: boolean | null;
   mode: PuzzleMode;
+  /**
+   * What the labels say (printable packs and blank grids, T20). Without it the maker's
+   * sheet: the first puzzle's level after the heading, puzzles numbered from 1.
+   */
+  labels?: SudokuSheetLabels;
 }
+
+/** A puzzle to draw: the grids, and (from the maker) the settings that name its level. */
+export type SudokuPagePuzzle = SudokuGrids & { settings?: { difficulty: SudokuDifficulty } };
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const N = 9;
@@ -65,14 +77,17 @@ const BOX = 3;
 
 /** The page the PDF draws for these puzzles (page 1 puzzles, page 2 answers), or why it doesn't fit. */
 export function sudokuPage(
-  results: readonly SudokuResult[],
-  { pageSize, largePrint, title, credit, mode }: SudokuPageOptions,
+  results: readonly SudokuPagePuzzle[],
+  { pageSize, largePrint, title, credit, mode, labels }: SudokuPageOptions,
 ): { ok: true; page: SudokuPage } | { ok: false; error: string } {
   const count = results.length;
-  if (count !== 1 && count !== 2 && count !== 4 && count !== 6) return { ok: false, error: `A sheet holds 1, 2, 4 or 6 puzzles, not ${count}.` };
+  if (!(PRINTABLE_SHEET_COUNTS as readonly number[]).includes(count)) {
+    return { ok: false, error: `A sheet holds ${PRINTABLE_SHEET_COUNTS.join(', ')} puzzles, not ${count}.` };
+  }
   const printable = printableLayout(pageSize, { page: mode === 'answer' ? 2 : 1, credit: credit ?? creditDefault(pageSize), largePrint });
-  const difficultyLabel = levelLabel(results[0]!.settings.difficulty);
-  const fit = fitSudokuSheet(printable.box, { count, mode, largePrint, difficultyLabel, ...(title && { title }) });
+  const level = results[0]!.settings?.difficulty;
+  const sheet = labels ?? (level ? { difficultyLabel: levelLabel(level) } : {});
+  const fit = fitSudokuSheet(printable.box, { count: count as PrintableSheetCount, mode, largePrint, ...sheet, ...(title && { title }) });
   if (!fit.ok) return { ok: false, error: fit.error };
   const { height } = printable.size;
   const flip = (y: number) => round(height - y);
@@ -89,7 +104,7 @@ export function sudokuPage(
 }
 
 /** One puzzle, in the order renderSudoku draws it: heading, digits, thin lines, box lines, frame. */
-function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuResult, mode: PuzzleMode, flip: (y: number) => number, single: boolean) {
+function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuGrids, mode: PuzzleMode, flip: (y: number) => number, single: boolean) {
   const { style, heading, grid, cell, digitSize } = layout;
   if (heading) {
     page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', shade: SHADES.black, role: single ? 'heading' : 'label' });

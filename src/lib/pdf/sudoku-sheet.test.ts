@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addPageOfSize,
+  BLANK_SUDOKU_SHEET_COUNTS,
   createDocument,
+  drawBlankSudokuSheet,
   creditDefault,
   drawSudoku,
   drawSudokuSheet,
@@ -12,6 +14,7 @@ import {
   renderPrintable,
   SUDOKU_SHEET_COUNTS,
   SUDOKU_STYLES,
+  sudokuPackSheets,
   type Box,
   type DrawnElement,
   type SudokuSheetCount,
@@ -66,10 +69,10 @@ describe('sudoku sheets', () => {
     }
   });
 
-  it('refuses counts other than 1, 2, 4 and 6', async () => {
+  it('refuses counts other than 1, 2, 3, 4 and 6', async () => {
     const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
     const page = addPageOfSize(doc, { width: 612, height: 792 });
-    expect(() => drawSudokuSheet(page, { x: 36, y: 36, width: 540, height: 720 }, results.slice(0, 3), { mode: 'puzzle' })).toThrow(/1, 2, 4, 6/);
+    expect(() => drawSudokuSheet(page, { x: 36, y: 36, width: 540, height: 720 }, results.slice(0, 5), { mode: 'puzzle' })).toThrow(/1, 2, 3, 4, 6/);
   });
 
   it('fits these counts per page size (both pages, title and difficulty, default credit line)', () => {
@@ -204,6 +207,102 @@ describe('sudoku sheets', () => {
       const b = await exportPrintable(input);
       expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
       expect(pdfProblems(await inspectPdf(a), [{ width: 612, height: 792 }, { width: 612, height: 792 }])).toEqual([]);
+    }
+  });
+});
+
+/** The outer square of each grid on a page: its frame (a square stroke of 2 pt or more, wider than 50 pt). */
+const frames = (elements: readonly DrawnElement[]) =>
+  elements.filter((e) => e.kind === 'path' && e.stroke && e.stroke.width >= SUDOKU_STYLES.standard.thickLine && Math.abs(e.bbox.width - e.bbox.height) < 1e-6 && e.bbox.width > 50);
+
+/** The side of one grid on a blank sheet of `count`. */
+function blankGridSide(box: Box, count: (typeof BLANK_SUDOKU_SHEET_COUNTS)[number]): number {
+  const fit = fitSudokuSheet(box, { count, mode: 'puzzle', title: 'Blank sudoku grids', unlabelled: true });
+  if (!fit.ok) throw new Error(fit.error);
+  return fit.layout.puzzles[0]!.grid.width;
+}
+
+describe('blank sudoku sheets (T20)', () => {
+  describe.each(['letter', 'a4'] as const)('%s', (pageSize) => {
+    it.each(BLANK_SUDOKU_SHEET_COUNTS)('%i per page: empty grids under the title line, thick and thin lines, guards pass', async (count) => {
+      const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+      const layout = printableLayout(pageSize, { page: 1, credit: true, largePrint: false });
+      const page = addPageOfSize(doc, layout.size);
+      const fit = drawBlankSudokuSheet(page, layout.box, { count, title: 'Blank sudoku grids' });
+      expect(fit.ok).toBe(true);
+      expect(elementProblems(page.elements, layout.box, { largePrint: false })).toEqual([]);
+      // One title line, no digits, no labels.
+      expect(texts(page.elements).map((e) => e.text)).toEqual(['Blank sudoku grids']);
+      expect(digits(page.elements)).toEqual([]);
+      // Per grid: 6 thin lines and 2 thick box lines each way, then the frame; nothing under 0.75 pt.
+      const strokes = page.elements.flatMap((e) => (e.kind === 'path' && e.stroke ? [e.stroke.width] : []));
+      expect(strokes.filter((w) => w === SUDOKU_STYLES.standard.thinLine)).toHaveLength(12 * count);
+      expect(strokes.filter((w) => w === SUDOKU_STYLES.standard.thickLine)).toHaveLength(5 * count);
+      expect(Math.min(...strokes)).toBeGreaterThanOrEqual(0.75);
+      expect(frames(page.elements)).toHaveLength(count);
+      if (!fit.ok) return;
+      const sides = fit.layout.puzzles.map((p) => p.grid.width);
+      expect(Math.max(...sides) - Math.min(...sides)).toBeLessThan(1e-9);
+      // One grid is the ordinary page, its title in its own layout; several have no labels.
+      const own = fit.layout.puzzles.map((p) => p.heading?.text ?? null);
+      expect(own).toEqual(count === 1 ? ['Blank sudoku grids'] : own.map(() => null));
+    });
+  });
+
+  it('gives fewer grids more room: each count draws smaller grids than the one before', () => {
+    const { box } = printableLayout('letter', { page: 1, credit: true, largePrint: false });
+    const sides = BLANK_SUDOKU_SHEET_COUNTS.map((count) => blankGridSide(box, count));
+    for (let i = 1; i < sides.length; i++) expect(sides[i]!).toBeLessThan(sides[i - 1]!);
+  });
+});
+
+describe('pack sheets (T20)', () => {
+  it('number on across sheets, name a shared level in the heading and a mixed one on each label', () => {
+    const levels = ['Easy', 'Easy', 'Easy', 'Easy', 'Hard', 'Hard', 'Expert', 'Expert'];
+    expect(sudokuPackSheets(levels, 4, { numbered: true })).toEqual([
+      { puzzles: [0, 1, 2, 3], labels: { firstNumber: 1, numbered: true, difficultyLabel: 'Easy' } },
+      { puzzles: [4, 5, 6, 7], labels: { firstNumber: 5, numbered: true, puzzleLabels: ['Hard', 'Hard', 'Expert', 'Expert'] } },
+    ]);
+    expect(sudokuPackSheets(['Easy'], 1, { numbered: false })[0]!.labels).toEqual({ firstNumber: 1, numbered: false, difficultyLabel: 'Easy' });
+    expect(() => sudokuPackSheets(levels, 6, { numbered: true })).toThrow(/whole number of sheets/);
+  });
+
+  it('draws the labels it is given on both pages: run-on numbers, a level on each label, numbered single pages', async () => {
+    const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+    const { box } = printableLayout('letter', { page: 1, credit: true, largePrint: false });
+    for (const mode of ['puzzle', 'answer'] as const) {
+      const page = addPageOfSize(doc, { width: 612, height: 792 });
+      drawSudokuSheet(page, box, results.slice(0, 4), { mode, title: 'Sudoku', firstNumber: 5, puzzleLabels: ['Hard', 'Hard', 'Expert', 'Expert'] });
+      expect(texts(page.elements).filter((e) => !/^[1-9]$/.test(e.text)).map((e) => e.text)).toEqual([
+        mode === 'puzzle' ? 'Sudoku' : 'Sudoku: solution',
+        'Puzzle 5 · Hard',
+        'Puzzle 6 · Hard',
+        'Puzzle 7 · Expert',
+        'Puzzle 8 · Expert',
+      ]);
+      const single = addPageOfSize(doc, { width: 612, height: 792 });
+      drawSudokuSheet(single, box, results.slice(0, 1), { mode, title: 'Sudoku', firstNumber: 3, numbered: true, difficultyLabel: 'Easy' });
+      expect(texts(single.elements)[0]!.text).toBe(mode === 'puzzle' ? 'Puzzle 3: Sudoku · Easy' : 'Solution 3: Sudoku · Easy');
+    }
+  });
+
+  it('puts three on a sheet two over one, the third centred, apart and inside the box', async () => {
+    for (const pageSize of ['letter', 'a4'] as const) {
+      const layout = printableLayout(pageSize, { page: 1, credit: true, largePrint: false });
+      const { box } = layout;
+      const fit = fitSudokuSheet(box, { count: 3, mode: 'puzzle', title: 'Sudoku sampler', puzzleLabels: ['Easy', 'Medium', 'Hard'] });
+      if (!fit.ok) throw new Error(fit.error);
+      const [a, b, c] = fit.layout.puzzles.map((p) => p.grid);
+      expect(a!.y).toBeCloseTo(b!.y, 9);
+      expect(c!.y + c!.height).toBeLessThan(a!.y);
+      expect(c!.x + c!.width / 2).toBeCloseTo(box.x + box.width / 2, 6);
+      expect(a!.width).toBeCloseTo(c!.width, 9);
+      expect(c!.y).toBeGreaterThanOrEqual(box.y);
+      const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+      const page = addPageOfSize(doc, layout.size);
+      drawSudokuSheet(page, box, results.slice(0, 3), { mode: 'answer', title: 'Sudoku sampler', puzzleLabels: ['Easy', 'Medium', 'Hard'] });
+      expect(elementProblems(page.elements, box, { largePrint: false })).toEqual([]);
+      expect(digits(page.elements)).toHaveLength(3 * 81);
     }
   });
 });

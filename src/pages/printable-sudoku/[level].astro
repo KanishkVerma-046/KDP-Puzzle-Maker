@@ -1,0 +1,22 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getEntry } from 'astro:content';
+import { navLink, sudokuPrintablePages } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * The printable sudoku hub's pages (T20): /printable-sudoku/easy, /medium, /hard (hard and
+ * expert sets) and /blank, one per entry in nav.ts's sudokuPrintablePages. Copy and sets:
+ * src/content/printable-pages/printable-sudoku/<level>.mdx. Breadcrumbs: Home › Printable
+ * sudoku › Easy.
+ */
+export const getStaticPaths = (() =>
+  sudokuPrintablePages.map((link) => ({ params: { level: link.href.split('/').at(-1)! } }))) satisfies GetStaticPaths;
+
+const { level } = Astro.params;
+const entry = await getEntry('printablePages', `printable-sudoku/${level}`);
+if (!entry) throw new Error(`Missing printable page: src/content/printable-pages/printable-sudoku/${level}.mdx`);
+const crumb = { label: `${level.charAt(0).toUpperCase()}${level.slice(1)}`, href: `/printable-sudoku/${level}` };
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/printable-sudoku'), crumb]} />

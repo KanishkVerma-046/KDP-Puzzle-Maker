@@ -110,6 +110,19 @@ export interface SudokuLayout {
 
 export type SudokuFit = { ok: true; layout: SudokuLayout } | DoesntFit;
 
+/** What a drawing needs from a puzzle: its givens and, for answer mode, the solution. */
+export interface SudokuGrids {
+  /** 81 cells, row-major, 0 = empty. */
+  readonly puzzle: readonly number[];
+  readonly solution: readonly number[];
+}
+
+/** An empty grid (blank sudoku printables): drawn in puzzle mode it is the lines alone. */
+export const BLANK_SUDOKU: SudokuGrids = Object.freeze({
+  puzzle: Object.freeze(Array.from({ length: N * N }, () => 0)),
+  solution: Object.freeze(Array.from({ length: N * N }, () => 0)),
+});
+
 function layout(
   style: SudokuStyle,
   box: Box,
@@ -159,7 +172,7 @@ export function fitSudokuThumbnail(box: Box, { label, largePrint = false, largeP
 }
 
 /** Draws a laid-out sudoku (from fitSudoku, fitSudokuThumbnail or a sheet). */
-export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuResult, mode: PuzzleMode): void {
+export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGrids, mode: PuzzleMode): void {
   const { style, heading, grid, cell, digitSize } = fit;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 

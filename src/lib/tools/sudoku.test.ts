@@ -16,6 +16,7 @@ import {
   sudokuJobItems,
   sudokuSearch,
   TECHNIQUE_NAMES,
+  techniqueList,
   techniquesUsed,
   titleProblem,
 } from './sudoku';
@@ -142,5 +143,13 @@ describe('page words', () => {
     const one = generateSudoku({ difficulty: 'hard', seed: 1 });
     expect(sheetSummary([one])).toBe(`One hard sudoku: ${one.rating.clueCount} clues.`);
     expect(sheetSummary([one, one])).toBe(`2 hard sudoku: puzzle 1, ${one.rating.clueCount} clues; puzzle 2, ${one.rating.clueCount} clues.`);
+  });
+});
+
+describe('techniqueList', () => {
+  it('names a band’s techniques for a sentence, from the rater’s bands', () => {
+    expect(techniqueList('easy')).toBe('hidden single or naked single');
+    expect(techniqueList('expert', 'and')).toBe('swordfish, XY-wing and XYZ-wing');
+    expect(techniqueList('hard').split(', ').length + 1).toBe(SUDOKU_TECHNIQUES.filter((t) => t.band === 'hard').length);
   });
 });

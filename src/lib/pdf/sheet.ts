@@ -17,6 +17,10 @@ export type SheetCount = (typeof SHEET_COUNTS)[number];
 
 export const isSheetCount = (n: number): n is SheetCount => (SHEET_COUNTS as readonly number[]).includes(n);
 
+/** Printable sets may also put three on a sheet (a sampler: two over one); the makers offer SHEET_COUNTS. */
+export const PRINTABLE_SHEET_COUNTS = [1, 2, 3, 4, 6] as const;
+export type PrintableSheetCount = (typeof PRINTABLE_SHEET_COUNTS)[number];
+
 /** Gap between full-size puzzles on a sheet, in points. */
 export const SHEET_GAP = { standard: 18, largePrint: 24 } as const;
 
@@ -52,6 +56,11 @@ export interface SheetCells {
  */
 export function sheetGrid(area: Box, { count, largePrint, labelRoom, columns }: { count: number; largePrint: boolean; labelRoom: number; columns?: number }): Box[] {
   const gap = largePrint ? SHEET_GAP.largePrint : SHEET_GAP.standard;
+  if (count === 3 && columns === undefined) {
+    // Three (a printable sampler, T20): two over one, the 2 × 2 cells with the last one centred.
+    const [a, b, c] = thumbnailBoxes(area, 4, { largePrint, gap, labelRoom });
+    return [a!, b!, { ...c!, x: area.x + (area.width - c!.width) / 2 }];
+  }
   return thumbnailBoxes(area, count, { largePrint, gap, labelRoom, ...(columns !== undefined && { columns }) });
 }
 

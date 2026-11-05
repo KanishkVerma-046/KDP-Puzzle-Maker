@@ -544,6 +544,24 @@ and the book builder's 2- and 4-up puzzle pages use for the whole body (docs/boo
   the grid right under it. Counts that fit both pages (title, difficulty, default credit):
   Letter, A4 and 8.5 × 11 all four (large print 1, 2, 4); 8 × 10 all four (large print 1,
   2); 6 × 9 all four (large print 1); 5 × 8 1, 2, 4 (large print 1). Tested on all six sizes.
+  Sheet labels (`SudokuSheetLabels`, T20): `firstNumber` (a pack's second 4-up sheet starts
+  at "Puzzle 5"), `numbered` (one per page: "Puzzle 3: Sudoku · Easy"), `puzzleLabels` (a
+  level on each label, "Puzzle 2 · Medium", for a sheet that mixes levels) and
+  `unlabelled` (no labels, no room kept for them). `sudokuPackSheets(levels, perPage, {
+  numbered })` splits a pack into sheets with those labels: a sheet of one level names it in
+  the heading, a mixed one on each label. Printables may also put 3 on a sheet
+  (`PRINTABLE_SHEET_COUNTS`): `sheetGrid` lays it two over one, the 2 × 2 cells with the
+  third centred. The makers still offer `SHEET_COUNTS` (1, 2, 4, 6).
+- Blank sudoku sheets (`fitBlankSudokuSheet` / `drawBlankSudokuSheet`, T20): 1, 2, 4 or 6
+  empty grids (`BLANK_SUDOKU`: all zeros) under a title line, unlabelled, drawn by
+  `renderSudoku` in puzzle mode, so lines and guards are the sudoku page's (thin 0.75 pt,
+  box lines and frame 2 pt). No answer page. Tested at every count on Letter and A4.
+- Printable packs (`printable-pack.ts`, `exportPrintablePack`; the site's printable sets,
+  T19–T20): `kind: 'wordsearch'` (each puzzle a page; answers as full pages or a
+  thumbnail key), `'sudoku'` (sheets of `perPage`, a whole number of them; every puzzle
+  sheet, then a mirrored answer sheet for each, in order; `heading` is the page title) and
+  `'sudoku-blank'` (`pages` of `perPage` grids, no answers). `printablePackFonts` lists only
+  the fonts a kind draws (blank grids: the heading and credit fonts).
 - `pageSize`: 'letter' (8.5 × 11 in) or 'a4' (210 × 297 mm), home printing with 0.5 in
   margins all round (`HOME_PAGE_SIZES`, `HOME_MARGIN_IN`; not KDP rules), or a KDP trim id
   (its `contentBox` at the trim's minimum page count, page 1 right-hand, page 2 left).

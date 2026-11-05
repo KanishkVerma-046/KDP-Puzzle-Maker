@@ -1,11 +1,21 @@
 import type { PdfFontId } from '@lib/pdf/fit';
-import type { FontBytes, PrintablePackOptions, PrintablePackPuzzle } from '@lib/pdf';
+import type { FontBytes, PackFontOptions, PrintablePackOptions, PrintablePackPuzzle, SudokuPackPuzzle } from '@lib/pdf';
 import { exportPrintablePack, printablePackFonts } from '@lib/pdf';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { levelLabel } from '@lib/tools/sudoku';
 import type { WordList } from '@lib/wordlists';
 import { runJobNow } from '@lib/workers/run-now';
 import type { JobItem } from '@lib/workers/protocol';
-import { printableDate, printablePuzzleLabel, type PrintablePageSizeId, type PrintableSet } from './sets';
+import {
+  printableDate,
+  printablePuzzleLabel,
+  printablePuzzlePages,
+  sudokuLevelOf,
+  type PrintablePageSizeId,
+  type PrintableSet,
+  type SudokuSet,
+  type WordSearchSet,
+} from './sets';
 
 /*
  * A set's puzzles and PDFs, made in Node at build time with the makers' own code: the
@@ -13,8 +23,16 @@ import { printableDate, printablePuzzleLabel, type PrintablePageSizeId, type Pri
  * renderer. Pure apart from the fonts the caller passes, so tests run it directly.
  */
 
-/** The job items: puzzle N from list N mod the count, a pool of its words (wordsPerPuzzle of them). */
-export function printableJobItems(set: PrintableSet, lists: ReadonlyMap<string, Pick<WordList, 'words'>>): JobItem[] {
+type Lists = ReadonlyMap<string, Pick<WordList, 'title' | 'words'>>;
+
+/** What a set's PDF shows: its puzzles (blank grids have none). */
+export type PrintableContent =
+  | { type: 'wordsearch'; puzzles: PrintablePackPuzzle[] }
+  | { type: 'sudoku'; puzzles: SudokuPackPuzzle[] }
+  | { type: 'sudoku-blank' };
+
+/** Word search job items: puzzle N from list N mod the count, a pool of its words (wordsPerPuzzle of them). */
+function wordSearchJobItems(set: WordSearchSet, lists: Lists): JobItem[] {
   const preset = wordSearchPresets[set.difficulty];
   return Array.from({ length: set.puzzles }, (_, i) => {
     const id = set.wordLists[i % set.wordLists.length]!;
@@ -34,38 +52,77 @@ export function printableJobItems(set: PrintableSet, lists: ReadonlyMap<string, 
   });
 }
 
-/** The set's puzzles with their titles: a single puzzle takes the set's puzzleTitle, a pack each list's title. */
-export async function printablePuzzles(set: PrintableSet, lists: ReadonlyMap<string, Pick<WordList, 'title' | 'words'>>): Promise<PrintablePackPuzzle[]> {
-  const results = await runJobNow({ jobId: set.id, bookSeed: set.seed, items: printableJobItems(set, lists) });
-  return results.map((item, i) => {
-    if (item?.type !== 'item' || item.kind !== 'wordsearch') {
-      throw new Error(`Printable set "${set.id}": puzzle ${i + 1} could not be made${item?.type === 'item-error' ? `: ${item.message}` : ''}.`);
-    }
-    const title = set.puzzles === 1 ? set.puzzleTitle : lists.get(set.wordLists[i % set.wordLists.length]!)!.title;
-    return { result: item.result, title };
-  });
+/** Sudoku job items: puzzle N at its run's level, seeded like the maker's puzzle N. */
+const sudokuJobItems = (set: SudokuSet): JobItem[] =>
+  Array.from({ length: set.puzzles }, (_, i) => ({ kind: 'sudoku', label: printablePuzzleLabel(i), options: { difficulty: sudokuLevelOf(set, i) } }));
+
+/** The job items that make a set's puzzles (none for blank grids). */
+export function printableJobItems(set: PrintableSet, lists: Lists): JobItem[] {
+  if (set.type === 'wordsearch') return wordSearchJobItems(set, lists);
+  if (set.type === 'sudoku') return sudokuJobItems(set);
+  return [];
 }
 
-/** The pack options for a set on a page size (everything but fonts and metadata). */
-export function printablePackOptions(set: PrintableSet, puzzles: readonly PrintablePackPuzzle[], pageSize: PrintablePageSizeId): PrintablePackOptions {
+/**
+ * The set's puzzles. Word search: a single puzzle takes the set's puzzleTitle, a pack each
+ * list's title. Sudoku: each puzzle with its level's label.
+ */
+export async function printableContent(set: PrintableSet, lists: Lists): Promise<PrintableContent> {
+  if (set.type === 'sudoku-blank') return { type: 'sudoku-blank' };
+  const results = await runJobNow({ jobId: set.id, bookSeed: set.seed, items: printableJobItems(set, lists) });
+  const made = results.map((item, i) => {
+    if (item?.type !== 'item' || item.kind !== set.type) {
+      throw new Error(`Printable set "${set.id}": puzzle ${i + 1} could not be made${item?.type === 'item-error' ? `: ${item.message}` : ''}.`);
+    }
+    return item;
+  });
+  if (set.type === 'sudoku') {
+    return {
+      type: 'sudoku',
+      puzzles: made.map((item, i) => {
+        if (item.kind !== 'sudoku') throw new Error('unreachable');
+        return { result: item.result, level: levelLabel(sudokuLevelOf(set, i)) };
+      }),
+    };
+  }
   return {
-    kind: 'wordsearch',
-    puzzles,
-    numbered: set.puzzles > 1,
-    answers: set.answers === 'pages' ? { layout: 'pages' } : { layout: 'key', perPage: set.answers },
-    pageSize,
-    largePrint: set.largePrint,
+    type: 'wordsearch',
+    puzzles: made.map((item, i) => {
+      if (item.kind !== 'wordsearch') throw new Error('unreachable');
+      const title = set.puzzles === 1 ? set.puzzleTitle : lists.get(set.wordLists[i % set.wordLists.length]!)!.title;
+      return { result: item.result, title };
+    }),
   };
 }
 
+const wordSearchAnswers = (set: WordSearchSet) => (set.answers === 'pages' ? ({ layout: 'pages' } as const) : ({ layout: 'key', perPage: set.answers } as const));
+
+/** The pack options for a set on a page size (everything but fonts and metadata). */
+export function printablePackOptions(set: PrintableSet, content: PrintableContent, pageSize: PrintablePageSizeId): PrintablePackOptions {
+  const common = { pageSize, largePrint: set.largePrint };
+  if (set.type === 'wordsearch' && content.type === 'wordsearch') {
+    return { kind: 'wordsearch', ...common, puzzles: content.puzzles, numbered: set.puzzles > 1, answers: wordSearchAnswers(set) };
+  }
+  if (set.type === 'sudoku' && content.type === 'sudoku') {
+    return { kind: 'sudoku', ...common, puzzles: content.puzzles, perPage: set.perPage, heading: set.puzzleTitle, numbered: set.puzzles > 1 };
+  }
+  if (set.type === 'sudoku-blank') {
+    return { kind: 'sudoku-blank', ...common, perPage: set.perPage, pages: printablePuzzlePages(set), heading: set.puzzleTitle };
+  }
+  throw new Error(`Printable set "${set.id}": its content is ${content.type}, not ${set.type}.`);
+}
+
 /** The fonts a set's PDFs need. */
-export const printableSetFonts = (set: PrintableSet): PdfFontId[] =>
-  printablePackFonts({ answers: set.answers === 'pages' ? { layout: 'pages' } : { layout: 'key', perPage: set.answers }, largePrint: set.largePrint, pageSize: 'letter' });
+export function printableSetFonts(set: PrintableSet): PdfFontId[] {
+  const common = { largePrint: set.largePrint, pageSize: 'letter' } as const;
+  const options: PackFontOptions = set.type === 'wordsearch' ? { kind: 'wordsearch', ...common, answers: wordSearchAnswers(set) } : { kind: set.type, ...common };
+  return printablePackFonts(options);
+}
 
 /** The set's PDF on one page size: puzzles, then the answers, with the set's title and description as metadata. */
-export function printablePdf(set: PrintableSet, puzzles: readonly PrintablePackPuzzle[], pageSize: PrintablePageSizeId, fonts: FontBytes): Promise<Uint8Array> {
+export function printablePdf(set: PrintableSet, content: PrintableContent, pageSize: PrintablePageSizeId, fonts: FontBytes): Promise<Uint8Array> {
   return exportPrintablePack({
-    ...printablePackOptions(set, puzzles, pageSize),
+    ...printablePackOptions(set, content, pageSize),
     title: set.title,
     subject: set.description,
     fonts,

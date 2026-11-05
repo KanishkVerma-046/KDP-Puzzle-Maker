@@ -1,0 +1,19 @@
+{
+  "id": "expert-sudoku-1-per-page",
+  "page": "/printable-sudoku/hard",
+  "type": "sudoku",
+  "title": "Expert sudoku, one per page (4 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "Four expert sudoku, the hardest level we make, one to a page with room for every candidate, and the answers at the back.",
+  "audience": "Expert solvers",
+  "difficulty": "expert",
+  "puzzles": 4,
+  "perPage": 1,
+  "largePrint": false,
+  "seed": 2404,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

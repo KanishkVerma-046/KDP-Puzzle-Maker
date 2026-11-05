@@ -1,9 +1,10 @@
 import type { PdfFontId } from '@lib/pdf/fit';
+import type { SudokuPage } from '@lib/tools/sudoku-page';
 import type { WordSearchPage } from '@lib/tools/wordsearch-page';
 
 /*
- * A printable's preview as a standalone SVG file: the makers' page model (wordSearchPage,
- * the PDF's own layout) with every letter drawn from the PDF font's glyph outline. An SVG
+ * A printable's preview as a standalone SVG file: the makers' page model (wordSearchPage or
+ * sudokuPage, the PDF's own layout) with every letter drawn from the PDF font's glyph outline. An SVG
  * shown with <img> can't load the page's web fonts, so text can't stay text; each glyph is
  * one <path> in <defs>, placed with <use>, which keeps the file small (a 15 × 15 page is
  * about 20 KB). The glyphs come from a GlyphSource (build.ts reads the TTFs with fontkit),
@@ -27,8 +28,11 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** A page model: a word search page (one frame, grey answer marks) or a sudoku sheet (lines, frames). */
+export type PreviewPage = WordSearchPage | SudokuPage;
+
 /** The page as an SVG document, white paper, ink in black. `title` names the image for assistive tech. */
-export function pageSvg(page: WordSearchPage, glyphs: GlyphSource, { title }: { title: string }): string {
+export function pageSvg(page: PreviewPage, glyphs: GlyphSource, { title }: { title: string }): string {
   const defs = new Map<string, { ref: string; d: string }>();
   const uses: string[] = [];
   for (const t of page.texts) {
@@ -47,8 +51,8 @@ export function pageSvg(page: WordSearchPage, glyphs: GlyphSource, { title }: { 
       x += g.advance * scale;
     }
   }
-  const { frame } = page;
-  const marks = page.marks.map((m) =>
+  const frames = 'frame' in page ? [page.frame] : page.frames;
+  const marks = ('marks' in page ? page.marks : []).map((m) =>
     m.shape === 'line'
       ? `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke-width="${m.width}" stroke-linecap="round"/>`
       : `<path d="${m.d}" stroke-width="${m.width}" fill="none"/>`,
@@ -59,7 +63,10 @@ export function pageSvg(page: WordSearchPage, glyphs: GlyphSource, { title }: { 
     `<defs>${[...defs.values()].filter((d) => d.d).map((d) => `<path id="${d.ref}" d="${d.d}"/>`).join('')}</defs>`,
     `<rect width="${page.width}" height="${page.height}" fill="#ffffff"/>`,
     marks.length > 0 ? `<g stroke="#666666">${marks.join('')}</g>` : '',
-    `<rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" fill="none" stroke="#000000" stroke-width="${frame.strokeWidth}"/>`,
+    'lines' in page && page.lines.length > 0
+      ? `<g stroke="#000000">${page.lines.map((l) => `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke-width="${l.width}"/>`).join('')}</g>`
+      : '',
+    ...frames.map((f) => `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" fill="none" stroke="#000000" stroke-width="${f.strokeWidth}"/>`),
     `<g fill="#000000">${uses.join('')}</g>`,
     '</svg>',
   ].join('');

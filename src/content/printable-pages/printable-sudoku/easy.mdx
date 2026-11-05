@@ -1,0 +1,108 @@
+---
+title: Easy sudoku printables for beginners
+metaTitle: Easy Sudoku Printable PDFs for Beginners, Free
+description: Easy sudoku printable PDFs for beginners and kids, 1, 4 or 6 puzzles a page or a pack of 24, each one solvable by scanning, answers included.
+intro: These easy sudoku printables are made for first-time solvers. Every puzzle can be finished by spotting the one place a digit can go, with no pencil marks and no guessing, and each PDF ends with its answers.
+published: 2026-11-05
+updated: 2026-11-05
+reviewed: false
+sets:
+  - easy-sudoku-1-per-page
+  - easy-sudoku-4-per-page
+  - easy-sudoku-6-per-page
+  - easy-sudoku-pack
+setsTitle: Easy sudoku sheets and a 24-puzzle pack
+setsIntro: Four ways to print the gentlest level. Big single puzzles are kindest on the eyes; the sheets of four and six suit a lesson or a train ride; the pack lasts for weeks.
+makeYourOwn:
+  title: Finished them all?
+  text: The sudoku generator opens at the easy level and makes as many new puzzles as you need, 1 to 6 to a page, each with its answer page.
+  label: Get new puzzles
+  href: /sudoku-generator?level=easy
+related:
+  - /printable-sudoku
+  - /printable-sudoku/medium
+  - /sudoku-generator
+  - /maze-generator
+faq:
+  - question: What makes a sudoku easy?
+    answer: >-
+      <p>The moves it needs, not the number of clues. An easy puzzle can always be pushed
+      forward by finding a digit that has only one possible square, or a square that can hold
+      only one digit. You never need to keep track of several possibilities at once.</p>
+  - question: Are easy sudoku good for kids?
+    answer: >-
+      <p>Yes, for children who know the digits 1 to 9 well and can stay with a task for a
+      while. Begin with one puzzle per page, so the squares are big, and solve the first few
+      together out loud, saying why each digit goes where it does.</p>
+  - question: Do I need to write pencil marks?
+    answer: >-
+      <p>No. Every square in these puzzles can be filled by looking, so a pen works fine. Some
+      people still like to note a digit that could go in two places; that habit will help when
+      you move up a level.</p>
+  - question: Where are the answers?
+    answer: >-
+      <p>At the end of each PDF. A single sheet has its answers on page 2; the one-per-page set
+      and the pack have them after all the puzzles, each answer sheet laid out like its puzzle
+      sheet. The digits you had to find are printed in grey.</p>
+  - question: When should I move up to medium?
+    answer: >-
+      <p>When you can finish an easy puzzle without stopping to stare at the grid. If you
+      catch yourself looking for something more than the one place a digit can go, you are
+      ready for <a href="/printable-sudoku/medium">medium printable sudoku</a>.</p>
+---
+
+import { MIN_CLUES } from '@lib/puzzles';
+import { bandTechniques, techniqueList } from '@lib/tools/sudoku';
+import { printableSet } from '@lib/printables/catalog';
+
+export const pack = printableSet('easy-sudoku-pack');
+export const [hidden, naked] = bandTechniques('easy');
+
+## What an easy puzzle asks of you \{#techniques}
+
+Our easy level allows only two moves, the {techniqueList('easy')}, and every puzzle on this
+page can be solved from start to finish with them:
+
+- **{hidden}:** a digit that fits in only one square of a row, column or box. The 4 has to
+  go somewhere in the top row; if every other square is blocked, it goes in the last one.
+- **{naked}:** a square that only one digit fits. Look along its row, down its column and
+  around its box; if eight different digits are already there, the ninth is the answer.
+
+Each puzzle also starts with at least {MIN_CLUES.easy} of its 81 squares filled in, so a
+first move is never far away.
+
+## A worked tip: cross-hatching \{#tip}
+
+Cross-hatching is the fastest way to find hidden singles, and it is worth learning
+properly. Choose one digit, say 7, and one box that has no 7 yet. Now look at the two rows
+that run through that box from the boxes beside it: a 7 in either of them rules out that
+whole row inside your box. Do the same with the columns running down through it. Usually
+one or two squares survive; when only one does, write the 7 in.
+
+Then do the same for 7 in every other box before moving to 8. Working one digit at a time
+keeps your eyes on a single shape, and each 7 you place may unlock another box.
+
+## Who these puzzles suit \{#who}
+
+Easy puzzles are for newcomers, for children who have just learned the rules, and for
+experienced solvers who want something relaxing at the end of the day. They also make a
+good warm-up before a harder puzzle, and a calm activity for a waiting room, a hospital
+visit or a quiet corner of a classroom. The {pack.puzzles}-puzzle pack gives a group six
+sheets, so a class can work through it over a few weeks.
+
+## Stuck on an easy puzzle? \{#stuck}
+
+Stalling on an easy puzzle almost always means one single has been missed, not that the
+puzzle needs something cleverer. Try these, in order:
+
+1. **Cross-hatch every digit.** Go from 1 to 9 through every box. It feels slow, but it
+   finds the square you skipped.
+2. **Count the full rows.** A row, column or box with seven or eight digits already in it
+   has only one or two blanks left; check what is missing.
+3. **Check your last entry.** If a digit now appears twice in a row, column or box, rub
+   out back to the last move you were sure of.
+
+When easy starts to feel automatic, move on to
+[medium printable sudoku](/printable-sudoku/medium), or go back to
+[all our sudoku printables](/printable-sudoku) for the sampler, which tries three levels on
+one sheet.

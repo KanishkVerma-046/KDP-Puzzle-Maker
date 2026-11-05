@@ -33,10 +33,10 @@ export function ogImages(): AstroIntegration {
     name: 'og-images',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
+        // Every built page, nested ones too (/printable-sudoku/easy is printable-sudoku/easy.html).
         const pages = new Map<string, string>();
-        for (const name of (await readdir(dir)).filter((n) => n.endsWith('.html'))) {
-          pages.set(pathOfFile(name), await readFile(new URL(name, dir), 'utf8'));
-        }
+        const files = (await readdir(dir, { recursive: true })).map((n) => n.replace(/\\/g, '/')).filter((n) => n.endsWith('.html'));
+        for (const name of files.sort()) pages.set(pathOfFile(name), await readFile(new URL(name, dir), 'utf8'));
         const tokens = lightTokens(await readFile(new URL('src/styles/global.css', root), 'utf8'));
         const { body: mark } = markParts(await readFile(new URL('src/assets/brand/mark.svg', root), 'utf8'));
         const semibold = fontkit.create(await readFile(FONT_FILES[2]!));
@@ -76,7 +76,9 @@ export function ogImages(): AstroIntegration {
             .render()
             .asPng();
           if (png.length > OG_MAX_BYTES) throw new Error(`Open Graph: ${own} is ${png.length} bytes, over ${OG_MAX_BYTES}.`);
-          await writeFile(new URL(own.slice(1), dir), png);
+          const file = new URL(own.slice(1), dir);
+          await mkdir(new URL('./', file), { recursive: true });
+          await writeFile(file, png);
           made.add(own);
         }
         for (const [path, html] of pages) {

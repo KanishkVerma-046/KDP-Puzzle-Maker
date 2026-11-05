@@ -1251,3 +1251,57 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     until T21 marks `/large-print-word-search` live. Accepted.
   - Printables keep the "Made with" credit line; books made from presets don't (book pages
     never carry it). Accepted.
+- Printable sudoku (T20, 5 November 2026):
+  - Pages: `/printable-sudoku` (hub, lead "sudoku printable") and `/printable-sudoku/easy`,
+    `/medium`, `/hard`, `/blank` from one route (`printable-sudoku/[level].astro`, entries
+    `printable-pages/printable-sudoku/<level>.mdx`). Breadcrumbs Home › Printable sudoku ›
+    Easy. nav.ts: the hub joins `printablePages` (the footer's Printables group); the four
+    subpages are their own list, `sudokuPrintablePages` (live, in the sitemap, linked from
+    the copy), kept out of the footer so it doesn't grow by four lines. Expert puzzles sit on
+    the hard page as "Hard and expert" sets, as asked.
+  - Medium's lead is "medium printable sudoku", the natural order of the map's "printable
+    sudoku medium" (the owner's suggested wording); check:seo matches the lead as written.
+    "printable sudoku for kids" moved off the hub to a planned T20b row.
+  - Sets (seeds 2101–2405, date 2026-11-05): each level page one per page (4 puzzles), 4 per
+    page, 6 per page and a 24-puzzle pack 4 per page; the hard page adds expert one per page
+    and mixes hard and expert in its 6-up sheet and pack. Hub: a sampler (easy, medium, hard
+    on one sheet), 24 puzzles 4 per page (two sheets each of easy, medium, hard), large print
+    (6, one per page, easy then medium). Blank: 1, 2, 4 and 6 grids, one page each.
+  - Set model: `PrintableSet` is now a union (`wordsearch`, `sudoku`, `sudoku-blank`).
+    Sudoku `difficulty` is one level or a list run in even blocks (24 over three levels: 8
+    each); `puzzles` must fill whole sheets. Puzzle N is job item `puzzle-N` at its block's
+    level, as in the maker. Puzzles are verified (one solution, re-rated at the right
+    level) and fingerprinted (goldens) like the word searches.
+  - Sampler: three on a sheet, laid out two over one (the 2 × 2 cells, the third centred),
+    allowed for printables only (`PRINTABLE_SHEET_COUNTS`); the maker keeps 1, 2, 4, 6. A
+    mixed sheet names each puzzle's level on its label ("Puzzle 2 · Medium") and only the
+    title in the heading; a sheet of one level keeps "Sudoku · Hard". Numbers run on across
+    a pack's sheets; one-per-page packs number their headings ("Puzzle 3: Sudoku · Easy").
+  - Answers: every puzzle sheet, then a mirrored answer sheet for each (the maker's sheet
+    rule). Tested: same strokes in the same places, same labels, puzzle pages carry only
+    the givens and answer pages every cell of each puzzle's own solution. Blank PDFs have
+    no answers and no digits (tested), and embed only the heading and credit fonts.
+  - Cards: Level, Per page, Puzzles (blank: Per page, Pages), For, and "Includes answer key"
+    (on page 2 for a one-sheet set, else at the back; not on blank grids). `sellers` is now
+    optional in `printablePages`: only the hub has one ("Make a sudoku book for KDP").
+  - Book preset `sudoku`: 8.5 × 11, 120 puzzles, mix 34/33/33 easy/medium/hard, easiest
+    first, 2 per page, solutions at the back; no blocking issues (94 pages).
+  - "Get new puzzles" on each level page opens `/sudoku-generator?level=<level>`. The
+    generator guide links the hub as "printable sudoku"; the hub links back as "free sudoku
+    generator for commercial use". Technique names in the copy come from the rater's bands
+    (`techniqueList`, `TECHNIQUE_NAMES`, new helper tested), never typed.
+  - Fixes found on the way: the OG integration and check:seo's per-page pass read only
+    top-level HTML, so nested pages got no image and the "image no page makes" check missed
+    it; both now walk subfolders. The printables tests regenerated each set up to six times,
+    enough CPU to time out unrelated 5 s PDF tests in the full run; they now make each set
+    once (the goldens pin the puzzles).
+  - Copy (`reviewed: false`), rendered guide words: hub 749, easy 462, medium 484, hard 527,
+    blank 346, plus 4–6 FAQs each. Similarity (5-word runs, level words masked, share of the
+    smaller page): bodies at most 0.7% for any pair, 2.1% with the frontmatter.
+  - Measured: build 17.7–21.2 s before, 31.5–32.0 s after (two runs each, about 12 s more);
+    the 20 new sets add 3.98 MB to `dist/printables` (PDFs 1.1 MB, 11–57 KB each; previews
+    14–46 KB; pins 89–139 KB). Lighthouse at 375 px (all five) and 1280 px (hub):
+    performance, accessibility and best practices 100, SEO 69 only for the pre-launch
+    noindex. axe: 0 violations at 375 and 1280 px, light and dark, on all five. Without JS
+    every preview loads and every download returns 200. Deployed: the five pages, their OG
+    images and all 80 files return 200; PDFs `max-age=86400`.

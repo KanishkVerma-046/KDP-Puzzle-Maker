@@ -87,8 +87,9 @@ const hubs = defineCollection({
 /*
  * Printable pages (T19–T22: /christmas-word-search, …): free puzzle PDFs to download, from
  * the printable sets in src/content/printables (src/lib/printables). The same frontmatter as
- * a guide, plus the sets the page offers (in order), the heading over their cards, and two
- * calls to action: make your own in a maker, and build a book for KDP. The body is the guide.
+ * a guide, plus the sets the page offers (in order), the heading over their cards, and the
+ * calls to action: make your own in a maker, and (optional) build a book for KDP. The body is
+ * the guide. Nested files (printable-pages/printable-sudoku/easy.mdx) have nested ids.
  */
 const cta = z.object({ title: text, text, label: text, href: z.string().startsWith('/') });
 const printablePages = defineCollection({
@@ -101,7 +102,8 @@ const printablePages = defineCollection({
     /** One or two sentences under it. */
     setsIntro: text,
     makeYourOwn: cta,
-    sellers: cta,
+    /** The call to the book builder; pages without one leave it out (T20's level pages). */
+    sellers: cta.optional(),
   }),
 });
 

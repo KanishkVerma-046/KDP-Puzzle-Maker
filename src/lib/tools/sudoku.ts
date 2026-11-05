@@ -67,10 +67,16 @@ export const bandTechniques = (difficulty: SudokuDifficulty): string[] =>
   SUDOKU_TECHNIQUES.filter((t) => t.band === difficulty).map((t) => TECHNIQUE_NAMES[t.name]);
 
 /** "a, b or c" (lower case after the first word of the sentence). */
-function orList(items: readonly string[]): string {
+function orList(items: readonly string[], conjunction: 'or' | 'and' = 'or'): string {
   const lower = items.map((s) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s));
-  return lower.length < 2 ? (lower[0] ?? '') : `${lower.slice(0, -1).join(', ')} or ${lower.at(-1)}`;
+  return lower.length < 2 ? (lower[0] ?? '') : `${lower.slice(0, -1).join(', ')} ${conjunction} ${lower.at(-1)}`;
 }
+
+/**
+ * A band's techniques as words for a sentence, from the rater's bands (printable page copy,
+ * T20): techniqueList('expert') is "swordfish, XY-wing or XYZ-wing".
+ */
+export const techniqueList = (difficulty: SudokuDifficulty, conjunction: 'or' | 'and' = 'or'): string => orList(bandTechniques(difficulty), conjunction);
 
 /** One line per level, from the rater's technique bands. */
 export function levelDescription(difficulty: SudokuDifficulty): string {

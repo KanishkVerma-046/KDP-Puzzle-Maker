@@ -1,10 +1,13 @@
 import { site } from '@config/site';
-import type { WordSearchResult } from '@lib/puzzles';
+import type { SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
 import type { FontBytes, PdfFontId } from './fonts';
 import { layoutHeading, PdfFitError, type PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
-import { creditDefault, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
+import { creditDefault, creditFont, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
+import type { PrintableSheetCount, SheetCount } from './sheet';
+import { SUDOKU_STYLES } from './sudoku';
+import { drawBlankSudokuSheet, drawSudokuSheet, sudokuPackSheets } from './sudoku-sheet';
 import { thumbnailBoxes } from './thumbnail';
 import {
   drawWordSearch,
@@ -15,12 +18,17 @@ import {
 } from './wordsearch';
 
 /*
- * Printable packs: several puzzles in one home-printing PDF, each on its own page, then
- * the answers at the back (the site's ready-made printables, T19). Answers come as full
- * answer pages, one per puzzle in the same order ('pages', what a single printable has),
- * or as an answer key of thumbnails several to a page, each labelled with its puzzle's
- * number ('key'). One puzzle with 'pages' draws exactly what exportPrintable draws.
- * Word search only for now; sudoku and maze sheets join when their printables do (T20, T22).
+ * Printable packs: several puzzles in one home-printing PDF, then the answers at the back
+ * (the site's ready-made printables, T19–T22).
+ *
+ * Word search: each puzzle on its own page. Answers come as full answer pages, one per
+ * puzzle in the same order ('pages', what a single printable has), or as an answer key of
+ * thumbnails several to a page, each labelled with its puzzle's number ('key'). One puzzle
+ * with 'pages' draws exactly what exportPrintable draws.
+ *
+ * Sudoku (T20): sheets of 1, 2, 3, 4 or 6 puzzles (sudoku-sheet.ts), every puzzle sheet
+ * first, then an answer sheet mirroring each one, in the same order; numbers run on across
+ * sheets. Blank sudoku: pages of empty grids under a title line, no answers. Mazes: T22.
  */
 
 export interface PrintablePackPuzzle {
@@ -29,20 +37,51 @@ export interface PrintablePackPuzzle {
   title: string;
 }
 
+export interface SudokuPackPuzzle {
+  result: SudokuResult;
+  /** Its level as the sheet shows it ("Easy"). */
+  level: string;
+}
+
 export type PrintablePackAnswers = { layout: 'pages' } | { layout: 'key'; perPage: number };
 
-export interface PrintablePackOptions {
+interface PackCommon {
+  pageSize: PrintablePageSize;
+  largePrint: boolean;
+  /** "Made with <site> · <host>" at the foot of each page. Default: on for Letter and A4. */
+  credit?: boolean;
+}
+
+export interface WordSearchPackOptions extends PackCommon {
   kind: 'wordsearch';
   puzzles: readonly PrintablePackPuzzle[];
   /** Number the puzzles ("Puzzle 3", "Solution 3"); the answer key's labels always are. */
   numbered: boolean;
   answers: PrintablePackAnswers;
-  pageSize: PrintablePageSize;
-  largePrint: boolean;
-  /** "Made with <site> · <host>" at the foot of each page. Default: on for Letter and A4. */
-  credit?: boolean;
   answerStyle?: WordSearchAnswerStyle;
 }
+
+export interface SudokuPackOptions extends PackCommon {
+  kind: 'sudoku';
+  /** A whole number of sheets: a multiple of perPage. */
+  puzzles: readonly SudokuPackPuzzle[];
+  perPage: PrintableSheetCount;
+  /** The page heading ("Sudoku"), followed by the sheet's level. */
+  heading: string;
+  /** One per page: number the headings ("Puzzle 3: Sudoku · Easy"). Sheets always number their labels. */
+  numbered: boolean;
+}
+
+export interface BlankSudokuPackOptions extends PackCommon {
+  kind: 'sudoku-blank';
+  perPage: SheetCount;
+  /** Pages of grids. */
+  pages: number;
+  /** The title line on each page ("Blank sudoku grids"). */
+  heading: string;
+}
+
+export type PrintablePackOptions = WordSearchPackOptions | SudokuPackOptions | BlankSudokuPackOptions;
 
 /** The answer key's page heading. */
 export const ANSWER_KEY_HEADING = 'Answer key';
@@ -56,7 +95,7 @@ export interface PackPage {
   content: Box;
   box: Box;
   mode: PuzzleMode;
-  /** Which puzzles (0-based) this page shows. */
+  /** Which puzzles (0-based) this page shows; none on a blank grid page. */
   puzzles: number[];
 }
 
@@ -70,11 +109,10 @@ export function answerKeyPages(count: number, perPage: number): number[][] {
 
 /**
  * Draws the pack into `doc`: every puzzle page, then the answers. Throws PdfFitError
- * (naming the puzzle) when anything doesn't fit the page.
+ * (naming the puzzle or sheet) when anything doesn't fit the page.
  */
 export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOptions): PackPage[] {
-  const { puzzles, numbered, answers, pageSize, largePrint } = options;
-  if (puzzles.length === 0) throw new Error('A printable pack needs at least one puzzle.');
+  const { pageSize, largePrint } = options;
   const credit = options.credit ?? creditDefault(pageSize);
   const pages: PackPage[] = [];
 
@@ -88,6 +126,36 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
     }
     return { page, layout };
   };
+
+  if (options.kind === 'sudoku') {
+    const { puzzles, perPage, heading, numbered } = options;
+    if (puzzles.length === 0) throw new Error('A printable pack needs at least one puzzle.');
+    const sheets = sudokuPackSheets(puzzles.map((p) => p.level), perPage, { numbered });
+    for (const mode of ['puzzle', 'answer'] as const) {
+      sheets.forEach((sheet, s) => {
+        const { page, layout } = addPage();
+        const results = sheet.puzzles.map((i) => puzzles[i]!.result);
+        const fit = drawSudokuSheet(page, layout.box, results, { mode, largePrint, title: heading, ...sheet.labels });
+        if (!fit.ok) throw new PdfFitError(`${perPage === 1 ? `Puzzle ${s + 1}` : `Sheet ${s + 1}`}: ${fit.error}`);
+        pages.push({ page, content: layout.content, box: layout.box, mode, puzzles: sheet.puzzles });
+      });
+    }
+    return pages;
+  }
+
+  if (options.kind === 'sudoku-blank') {
+    if (!Number.isInteger(options.pages) || options.pages < 1) throw new Error(`A blank sudoku pack needs at least one page, got ${options.pages}.`);
+    for (let p = 0; p < options.pages; p++) {
+      const { page, layout } = addPage();
+      const fit = drawBlankSudokuSheet(page, layout.box, { count: options.perPage, title: options.heading, largePrint });
+      if (!fit.ok) throw new PdfFitError(fit.error);
+      pages.push({ page, content: layout.content, box: layout.box, mode: 'puzzle', puzzles: [] });
+    }
+    return pages;
+  }
+
+  const { puzzles, numbered, answers } = options;
+  if (puzzles.length === 0) throw new Error('A printable pack needs at least one puzzle.');
 
   const fullPage = (index: number, mode: PuzzleMode) => {
     const { page, layout } = addPage();
@@ -132,11 +200,20 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
   return pages;
 }
 
-/** The fonts a pack uses (the printable's, plus the answer key's labels). */
-export function printablePackFonts(options: Pick<PrintablePackOptions, 'answers' | 'largePrint' | 'pageSize' | 'credit'>): PdfFontId[] {
+/** What printablePackFonts needs to know about a pack. */
+export type PackFontOptions = Pick<PackCommon, 'largePrint' | 'pageSize' | 'credit'> &
+  ({ kind: 'wordsearch'; answers: PrintablePackAnswers } | { kind: 'sudoku' } | { kind: 'sudoku-blank' });
+
+/** The fonts a pack uses: the printable's, plus a word search answer key's labels; blank grids only the title and credit. */
+export function printablePackFonts(options: PackFontOptions): PdfFontId[] {
   const credit = options.credit ?? creditDefault(options.pageSize);
-  const ids = new Set(printableFonts('wordsearch', { largePrint: options.largePrint, includeAnswerPage: true, credit }));
-  if (options.answers.layout === 'key') {
+  if (options.kind === 'sudoku-blank') {
+    const ids = new Set<PdfFontId>([(options.largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard).fonts.heading]);
+    if (credit) ids.add(creditFont(options.largePrint));
+    return [...ids].sort();
+  }
+  const ids = new Set(printableFonts(options.kind, { largePrint: options.largePrint, includeAnswerPage: true, credit }));
+  if (options.kind === 'wordsearch' && options.answers.layout === 'key') {
     const { heading, letters, answerLetters } = wordSearchThumbnailStyle({ largePrint: options.largePrint }).fonts;
     [heading, letters, answerLetters].forEach((id) => ids.add(id));
   }

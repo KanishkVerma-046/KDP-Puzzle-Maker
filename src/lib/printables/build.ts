@@ -4,15 +4,16 @@ import { Resvg } from '@resvg/resvg-js';
 import { markParts } from '@config/brand';
 import { site } from '@config/site';
 import { lightTokens } from '@lib/og/card';
-import type { FontBytes, PrintablePackPuzzle } from '@lib/pdf';
+import { BLANK_SUDOKU, sudokuPackSheets, type FontBytes } from '@lib/pdf';
 import { fontkit } from '@lib/pdf/fontkit';
 import { PDF_FONT_FEATURES, PDF_FONTS, type PdfFontId } from '@lib/pdf/fonts';
+import { sudokuPage } from '@lib/tools/sudoku-page';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { printableSet } from './catalog';
-import { printablePdf, printablePuzzles, printableSetFonts } from './generate';
+import { printableContent, printablePdf, printableSetFonts, type PrintableContent } from './generate';
 import { PIN_MAX_BYTES, pinSvg } from './pin';
-import { pageSvg, type GlyphSource } from './preview';
+import { pageSvg, type GlyphSource, type PreviewPage } from './preview';
 import { difficultyLabel, type PrintablePageSizeId, type PrintableSet } from './sets';
 
 /*
@@ -55,7 +56,7 @@ export const ttfGlyphs: GlyphSource = {
 
 export interface PrintableFiles {
   set: PrintableSet;
-  puzzles: PrintablePackPuzzle[];
+  content: PrintableContent;
   pdfs: Record<PrintablePageSizeId, Uint8Array>;
   preview: string;
   pin: Uint8Array;
@@ -69,10 +70,9 @@ function pinPng(set: PrintableSet, preview: string): Uint8Array {
   const semibold = fontkitFont('geist-semibold');
   const measure = (line: string, size: number) =>
     (semibold.layout(line).advanceWidth / semibold.unitsPerEm) * size - size * 0.02 * Math.max(0, line.length - 1);
-  const count = set.puzzles === 1 ? `${difficultyLabel(set)} · ${set.gridSize} × ${set.gridSize}` : `${set.puzzles} puzzles`;
   const svg = pinSvg({
     title: set.title,
-    facts: `Free printable PDF · ${count} · Answer key`,
+    facts: pinFacts(set),
     siteName: site.name,
     host: new URL(site.url).host,
     mark,
@@ -89,24 +89,37 @@ function pinPng(set: PrintableSet, preview: string): Uint8Array {
   return new Uint8Array(png);
 }
 
+/** The pin's line of facts: "Free printable PDF · 24 puzzles · Answer key". */
+function pinFacts(set: PrintableSet): string {
+  if (set.type === 'sudoku-blank') return `Free printable PDF · ${set.perPage === 1 ? 'One blank grid' : `${set.perPage} blank grids`} a page`;
+  const count = set.type === 'wordsearch' && set.puzzles === 1 ? `${difficultyLabel(set)} · ${set.gridSize} × ${set.gridSize}` : set.puzzles === 1 ? difficultyLabel(set) : `${set.puzzles} puzzles`;
+  return `Free printable PDF · ${count} · Answer key`;
+}
+
+/** The first page of the set's PDF (on Letter), as the page model the preview draws. */
+function firstPage(set: PrintableSet, content: PrintableContent): { ok: true; page: PreviewPage } | { ok: false; error: string } {
+  const common = { pageSize: 'letter', largePrint: set.largePrint, credit: null, mode: 'puzzle' } as const;
+  if (content.type === 'wordsearch') {
+    const first = content.puzzles[0]!;
+    return wordSearchPage(first.result, { ...common, title: first.title, ...(set.puzzles > 1 && { puzzleNumber: 1 }) });
+  }
+  if (content.type === 'sudoku') {
+    const [sheet] = sudokuPackSheets(content.puzzles.map((p) => p.level), set.perPage as 1 | 2 | 3 | 4 | 6, { numbered: set.puzzles > 1 });
+    return sudokuPage(sheet!.puzzles.map((i) => content.puzzles[i]!.result), { ...common, title: set.puzzleTitle, labels: sheet!.labels });
+  }
+  return sudokuPage(Array.from({ length: set.perPage }, () => BLANK_SUDOKU), { ...common, title: set.puzzleTitle, labels: { unlabelled: true } });
+}
+
 async function makeFiles(set: PrintableSet): Promise<PrintableFiles> {
   const lists = new Map(loadWordLists().map((list) => [list.id, list]));
-  const puzzles = await printablePuzzles(set, lists);
+  const content = await printableContent(set, lists);
   const fonts: FontBytes = Object.fromEntries(printableSetFonts(set).map((id) => [id, loadFont(id)]));
   const pdfs = {} as Record<PrintablePageSizeId, Uint8Array>;
-  for (const size of set.pageSizes) pdfs[size] = await printablePdf(set, puzzles, size, fonts);
-  const first = puzzles[0]!;
-  const page = wordSearchPage(first.result, {
-    pageSize: 'letter',
-    largePrint: set.largePrint,
-    title: first.title,
-    credit: null,
-    mode: 'puzzle',
-    ...(set.puzzles > 1 && { puzzleNumber: 1 }),
-  });
+  for (const size of set.pageSizes) pdfs[size] = await printablePdf(set, content, size, fonts);
+  const page = firstPage(set, content);
   if (!page.ok) throw new Error(`Printable set "${set.id}": ${page.error}`);
   const preview = pageSvg(page.page, ttfGlyphs, { title: `${set.title}: the first page` });
-  return { set, puzzles, pdfs, preview, pin: pinPng(set, preview) };
+  return { set, content, pdfs, preview, pin: pinPng(set, preview) };
 }
 
 const made = new Map<string, Promise<PrintableFiles>>();

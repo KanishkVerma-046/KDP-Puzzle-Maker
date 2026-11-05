@@ -1,0 +1,19 @@
+{
+  "id": "easy-sudoku-6-per-page",
+  "page": "/printable-sudoku/easy",
+  "type": "sudoku",
+  "title": "Easy sudoku, 6 per page",
+  "puzzleTitle": "Sudoku",
+  "description": "Six easy sudoku on one sheet, the most per page that still leaves room to write, with the answer sheet on page 2.",
+  "audience": "Beginners and kids",
+  "difficulty": "easy",
+  "puzzles": 6,
+  "perPage": 6,
+  "largePrint": false,
+  "seed": 2203,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

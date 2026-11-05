@@ -1,0 +1,22 @@
+{
+  "id": "hard-and-expert-sudoku-6-per-page",
+  "page": "/printable-sudoku/hard",
+  "type": "sudoku",
+  "title": "Hard and expert sudoku, 6 per page",
+  "puzzleTitle": "Sudoku",
+  "description": "Six puzzles on one sheet: puzzles 1 to 3 are hard and 4 to 6 expert, each labelled with its level. Answer sheet on page 2.",
+  "audience": "Experienced solvers",
+  "difficulty": [
+    "hard",
+    "expert"
+  ],
+  "puzzles": 6,
+  "perPage": 6,
+  "largePrint": false,
+  "seed": 2403,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

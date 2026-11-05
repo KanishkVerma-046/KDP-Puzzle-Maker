@@ -59,12 +59,29 @@ export type {
   WordSearchSpec,
   WordSearchStyle,
 } from './wordsearch';
-export { drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, renderSudoku, SUDOKU_STYLES } from './sudoku';
-export type { SudokuDrawOptions, SudokuFit, SudokuLayout, SudokuStyle } from './sudoku';
-export { isSheetCount, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPuzzleLabel } from './sheet';
-export type { SheetCells, SheetCellsOptions, SheetCount } from './sheet';
-export { drawSudokuSheet, fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS } from './sudoku-sheet';
-export type { SudokuSheetCount, SudokuSheetFit, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
+export { BLANK_SUDOKU, drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, renderSudoku, SUDOKU_STYLES } from './sudoku';
+export type { SudokuDrawOptions, SudokuFit, SudokuGrids, SudokuLayout, SudokuStyle } from './sudoku';
+export { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPuzzleLabel } from './sheet';
+export type { PrintableSheetCount, SheetCells, SheetCellsOptions, SheetCount } from './sheet';
+export {
+  BLANK_SUDOKU_SHEET_COUNTS,
+  drawBlankSudokuSheet,
+  drawSudokuSheet,
+  fitBlankSudokuSheet,
+  fitSudokuSheet,
+  isSudokuSheetCount,
+  SUDOKU_SHEET_COUNTS,
+  sudokuPackSheets,
+} from './sudoku-sheet';
+export type {
+  BlankSudokuSheetOptions,
+  SudokuPackSheet,
+  SudokuSheetCount,
+  SudokuSheetFit,
+  SudokuSheetLabels,
+  SudokuSheetLayout,
+  SudokuSheetOptions,
+} from './sudoku-sheet';
 export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeDrawing, mazeSpec, renderMaze } from './maze';
 export type { MazeDrawing, MazeDrawOptions, MazeFit, MazeLayout, MazeMarker, MazeSpec, MazeStyle } from './maze';
 export { drawMazeSheet, fitMazeSheet } from './maze-sheet';
@@ -84,4 +101,14 @@ export {
 } from './printable';
 export type { PrintableInput, PrintableKind, PrintableLayout, PrintableOptions, PrintablePageSize } from './printable';
 export { ANSWER_KEY_HEADING, answerKeyLabel, answerKeyPages, exportPrintablePack, printablePackFonts, renderPrintablePack } from './printable-pack';
-export type { PackPage, PrintablePackAnswers, PrintablePackOptions, PrintablePackPuzzle } from './printable-pack';
+export type {
+  BlankSudokuPackOptions,
+  PackFontOptions,
+  PackPage,
+  PrintablePackAnswers,
+  PrintablePackOptions,
+  PrintablePackPuzzle,
+  SudokuPackOptions,
+  SudokuPackPuzzle,
+  WordSearchPackOptions,
+} from './printable-pack';

@@ -1,0 +1,22 @@
+{
+  "id": "hard-and-expert-sudoku-pack",
+  "page": "/printable-sudoku/hard",
+  "type": "sudoku",
+  "title": "Hard and expert sudoku pack (24 puzzles)",
+  "puzzleTitle": "Sudoku",
+  "description": "24 puzzles on six sheets, four to a page: twelve hard, then twelve expert, with all six answer sheets at the back.",
+  "audience": "Experienced and expert solvers",
+  "difficulty": [
+    "hard",
+    "expert"
+  ],
+  "puzzles": 24,
+  "perPage": 4,
+  "largePrint": false,
+  "seed": 2405,
+  "date": "2026-11-05",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

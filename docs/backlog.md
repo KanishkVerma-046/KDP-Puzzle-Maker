@@ -24,12 +24,17 @@ behind each task: `docs/decisions.md`.
 - **T19** (done) Printable sets, the Thanksgiving and Christmas word search pages, holiday
   word lists, book builder presets, and a 1000 × 1500 Pinterest pin per set with a plain
   "Save to Pinterest" link (`docs/decisions.md`, T19).
-- **T20** Printable sudoku pages (`/printable-sudoku`, lead "sudoku printable"): the main
-  page plus easy, medium, hard and blank-grid pages, 4 per page layouts, answer keys.
+- **T20** (done) Printable sudoku pages (`/printable-sudoku`, lead "sudoku printable"): the
+  hub plus easy, medium, hard (with expert) and blank-grid pages, sudoku sheets and blank
+  grids in the printable pack, the `sudoku` book preset (`docs/decisions.md`, T20).
 - **T21** Large print word search page (`/large-print-word-search`, lead "large print word
   search printable"): the seniors angle, built on the large-print mode.
 - **T22** Printable mazes for kids (`/printable-mazes`, lead "printable mazes for kids"),
   plus age pages ("for 5 year olds", "for 7 year olds").
+- **T20b** 4×4 and 6×6 sudoku for kids (engine: implement the size configs from T4,
+  uniqueness and a simple rater; then a `/printable-sudoku/kids` page and options in the
+  maker). Keywords: printable sudoku for kids (600), 4x4 sudoku printable (130), 6x6
+  sudoku printable (70).
 - **T23** KDP cover template generator: a downloadable PDF/PNG cover template on the cover
   calculator page ("kdp cover template", about 4,300 searches a month on Wordtracker).
 - **T24** Book builder page-by-page preview (moved from T16b).

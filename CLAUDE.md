@@ -187,7 +187,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
   `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics token, Search
   Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book on a real phone; make
-  the repo public (first decide on stripping `.wrangler/` from history; the old `-archive` repo stays private).
+  the repo public (the old `-archive` repo stays private).
 
 ## Gotchas
 

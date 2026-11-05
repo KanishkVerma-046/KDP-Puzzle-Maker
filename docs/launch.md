@@ -37,11 +37,7 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       repository (30 October 2026; `docs/decisions.md`).
 - [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
       Zone, Change visibility. The Contact page's "open an issue" links and the footer's
-      licence links only work once it is. Before you do, decide whether to strip
-      `.wrangler/` from history (commits bdbd20c and fafd1f4): it holds no Cloudflare account
-      data, but its dev bundle files name your Windows user folder and this project's folder
-      path (`docs/decisions.md`, the `.wrangler/` audit). Claude Code can do it with
-      git filter-repo on request. Leave `KDP-Puzzle-Maker-archive` private (it still
+      licence links only work once it is. Leave `KDP-Puzzle-Maker-archive` private (it still
       holds the old history with the private files); delete it once you no longer need it.
 - [ ] Edit everything marked `reviewed: false`, then set it to `true`:
   - Tool guides and FAQs: `src/content/tool-guides/` `word-search-maker.mdx`,

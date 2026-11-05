@@ -1237,3 +1237,17 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     pre-launch noindex. axe: 0 violations at both widths, light and dark. Without JS every
     preview loads and every download returns 200. Deployed: both pages, all 36 files and the
     OG images 200; `/printables/*` with `max-age=86400`.
+- `.wrangler/` stripped from history (owner, 5 November 2026): `git filter-repo --path .wrangler
+  --invert-paths` on the private repo, then force-pushed over it (private, one author, no
+  forks; the owner's yes for this rewrite). Bundle backup of the old history outside the
+  project (`KDP Puzzle Maker backups/kdp-puzzle-maker-2026-11-05-pre-wrangler-strip.bundle`).
+  All 54 commits kept (bdbd20c is now b6ec878, fafd1f4 is 785f1e9, HEAD 85f5f3c). Verified:
+  `git log --all -- .wrangler` is empty; no blob or commit message in the history holds the
+  Windows user folder or the project's folder name (`C:\Users\…`, `/c/Users/…`, the folder
+  name, the bare user name, the personal email); gitleaks 8.30.1 finds nothing; check, test,
+  build, check:links and check:seo pass at HEAD; CI passed on the rewrite.
+- Owner decisions after T19 (5 November 2026):
+  - Large print: the Christmas copy's `NavMention` and the related card stay "Coming soon"
+    until T21 marks `/large-print-word-search` live. Accepted.
+  - Printables keep the "Made with" credit line; books made from presets don't (book pages
+    never carry it). Accepted.

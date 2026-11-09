@@ -1,4 +1,4 @@
-import { DIFFICULTIES } from './bands';
+import { DIFFICULTIES, SMALL_SUDOKU_LEVELS } from './bands';
 import { geometry, SUDOKU_9X9, type Geometry, type SudokuSize } from './geometry';
 import { assertGrid } from './grid';
 import {
@@ -8,7 +8,7 @@ import {
   type CandidateState,
   type TechniqueInfo,
 } from './techniques';
-import type { SudokuDifficulty, SudokuRating, Technique } from './types';
+import type { SmallSudokuSize, SudokuDifficulty, SudokuRating, Technique } from './types';
 
 export { DIFFICULTIES };
 
@@ -74,7 +74,20 @@ function openSingles(state: CandidateState): number {
   return open.reduce((a, b) => a + b, 0);
 }
 
-/** The full rating, or null if the built-in techniques cannot solve the puzzle. */
+/**
+ * A small grid's level (T20b) from a singles-only solve: easy with at least easy's
+ * `minClues` and at most its `maxScore`, otherwise medium.
+ */
+export function smallLevel(size: SmallSudokuSize, clueCount: number, score: number): SudokuDifficulty {
+  const { easy } = SMALL_SUDOKU_LEVELS[size];
+  return clueCount >= easy.minClues && score <= easy.maxScore ? 'easy' : 'medium';
+}
+
+/**
+ * The full rating, or null if the built-in techniques cannot solve the puzzle. A 4 × 4 or
+ * 6 × 6 puzzle must be solvable with singles alone (null otherwise), and its level comes
+ * from its clue count and score (`smallLevel`).
+ */
 export function rate(puzzle: readonly number[], geom: Geometry): SudokuRating | null {
   const techniques = Object.fromEntries(TECHNIQUES.map((t) => [t.name, 0])) as Record<
     Technique,
@@ -88,10 +101,15 @@ export function rate(puzzle: readonly number[], geom: Geometry): SudokuRating | 
     hardest = Math.max(hardest, bandIndex(step.band));
   });
   if (!solved) return null;
+  const clueCount = puzzle.filter((v) => v !== 0).length;
+  if (geom.n !== 9) {
+    if (hardest > 0) return null;
+    return { difficulty: smallLevel(geom.n as SmallSudokuSize, clueCount, score), score, clueCount, techniques };
+  }
   return {
     difficulty: DIFFICULTIES[hardest],
     score,
-    clueCount: puzzle.filter((v) => v !== 0).length,
+    clueCount,
     techniques,
   };
 }

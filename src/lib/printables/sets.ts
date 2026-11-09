@@ -1,8 +1,8 @@
 import { BLANK_SUDOKU_SHEET_COUNTS, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, type PrintableSheetCount, type SheetCount } from '@lib/pdf/fit';
-import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty } from '@lib/puzzles';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
-import { DIFFICULTIES as SUDOKU_DIFFICULTIES } from '@lib/puzzles/sudoku/bands';
+import { DIFFICULTIES as SUDOKU_DIFFICULTIES, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
 import { ENGINE_MIN_GRID_SIZE, MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import type { WordSearchDifficulty } from '@lib/puzzles/wordsearch/presets';
 import { MAX_SEED } from '@lib/tools/generator';
@@ -104,8 +104,16 @@ export interface WordSearchSet extends SetCommon {
 export interface SudokuSet extends SetCommon {
   type: 'sudoku';
   /**
+   * Grid side (T20b), default 9; or several in runs, the puzzles split evenly between them
+   * (a kids' pack: [4, 6], twelve 4 × 4 then twelve 6 × 6). Sheets never mix sizes. 6 and 4
+   * take easy and medium only.
+   */
+  size?: SudokuGridSize | SudokuGridSize[];
+  /**
    * One level, or several in runs: the puzzles split evenly between them in this order
-   * (["easy", "medium", "hard"] over 24 puzzles: 8 of each).
+   * (["easy", "medium", "hard"] over 24 puzzles: 8 of each). With several sizes the levels
+   * run inside each size's block (sizes [4, 6], levels [easy, medium] over 24: 6 easy 4 × 4,
+   * 6 medium 4 × 4, 6 easy 6 × 6, 6 medium 6 × 6).
    */
   difficulty: SudokuDifficulty | SudokuDifficulty[];
   /** Puzzles on each sheet; `puzzles` fills whole sheets. */
@@ -249,10 +257,27 @@ function sheetProblems(raw: Record<string, unknown>, counts: readonly number[], 
 function sudokuProblems(raw: Record<string, unknown>): string[] {
   const problems = sheetProblems(raw, PRINTABLE_SHEET_COUNTS, 'sheets');
   const levels = Array.isArray(raw.difficulty) ? raw.difficulty : [raw.difficulty];
+  const sizes = raw.size === undefined ? [9] : Array.isArray(raw.size) ? raw.size : [raw.size];
+  const sizesOk = sizes.length > 0 && sizes.every((n) => SUDOKU_GRID_SIZES.includes(n as SudokuGridSize)) && new Set(sizes).size === sizes.length;
+  if (!sizesOk) problems.push('size must be 9, 6 or 4, or a list of different ones');
+  const runs = sizes.length * levels.length;
   if (levels.length === 0 || !levels.every((l) => SUDOKU_DIFFICULTIES.includes(l as SudokuDifficulty)) || new Set(levels).size !== levels.length) {
     problems.push('difficulty must be easy, medium, hard or expert, or a list of different ones');
-  } else if (isWhole(raw.puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) && raw.puzzles % levels.length !== 0) {
-    problems.push(`puzzles (${raw.puzzles}) must split evenly between the ${levels.length} levels`);
+  } else if (isWhole(raw.puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) && raw.puzzles % runs !== 0) {
+    problems.push(
+      sizes.length > 1
+        ? `puzzles (${raw.puzzles}) must split evenly between the ${sizes.length} sizes and ${levels.length} levels`
+        : `puzzles (${raw.puzzles}) must split evenly between the ${levels.length} levels`,
+    );
+  } else if (sizesOk) {
+    const small = (sizes as SudokuGridSize[]).filter((n) => n !== 9);
+    if (small.length > 0 && !levels.every((l) => sudokuDifficultiesFor(small[0]!).includes(l as SudokuDifficulty))) {
+      problems.push('6 × 6 and 4 × 4 sudoku come in easy and medium only');
+    }
+    const block = isWhole(raw.puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) ? raw.puzzles / sizes.length : 0;
+    if (sizes.length > 1 && typeof raw.perPage === 'number' && block % raw.perPage !== 0) {
+      problems.push(`each size’s ${block} puzzles must fill whole sheets of ${raw.perPage}: a sheet holds one grid size`);
+    }
   }
   return [...problems, ...seedProblem(raw)];
 }
@@ -369,11 +394,27 @@ const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** A sudoku set's levels in order (one or several). */
 export const sudokuLevels = (set: Pick<SudokuSet, 'difficulty'>): SudokuDifficulty[] => (Array.isArray(set.difficulty) ? [...set.difficulty] : [set.difficulty]);
 
-/** The level of a sudoku set's puzzle `index` (0-based): the puzzles run through the levels in even runs. */
-export function sudokuLevelOf(set: Pick<SudokuSet, 'difficulty' | 'puzzles'>, index: number): SudokuDifficulty {
-  const levels = sudokuLevels(set);
-  return levels[Math.floor(index / (set.puzzles / levels.length))]!;
+/** A sudoku set's grid sizes in order (9 when it names none). */
+export const sudokuSizes = (set: Pick<SudokuSet, 'size'>): SudokuGridSize[] => (set.size === undefined ? [9] : Array.isArray(set.size) ? [...set.size] : [set.size]);
+
+/** The grid size of a sudoku set's puzzle `index` (0-based): the puzzles run through the sizes in even blocks. */
+export function sudokuSizeOf(set: Pick<SudokuSet, 'size' | 'puzzles'>, index: number): SudokuGridSize {
+  const sizes = sudokuSizes(set);
+  return sizes[Math.floor(index / (set.puzzles / sizes.length))]!;
 }
+
+/**
+ * The level of a sudoku set's puzzle `index` (0-based): the puzzles run through the levels
+ * in even runs, inside each size's block when the set has several sizes.
+ */
+export function sudokuLevelOf(set: Pick<SudokuSet, 'difficulty' | 'puzzles'> & Partial<Pick<SudokuSet, 'size'>>, index: number): SudokuDifficulty {
+  const levels = sudokuLevels(set);
+  const block = set.puzzles / sudokuSizes(set).length;
+  return levels[Math.floor((index % block) / (block / levels.length))]!;
+}
+
+/** The index of puzzle `index` among the set's puzzles of its size: a 4 × 4 puzzle's place in its deck. */
+export const sudokuIndexInSize = (set: Pick<SudokuSet, 'size' | 'puzzles'>, index: number): number => index % (set.puzzles / sudokuSizes(set).length);
 
 /** A maze run's level word: its own `label`, or its level ("Medium"). */
 export const mazeRunLabel = (run: Pick<MazeRun, 'difficulty' | 'label'>): string => run.label ?? capitalise(run.difficulty);

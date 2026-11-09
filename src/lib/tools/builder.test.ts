@@ -25,6 +25,9 @@ import {
   settingsFileName,
   SUDOKU_MIX_CHOICES,
   sudokuChoiceId,
+  sudokuChoicesFor,
+  sudokuCountMax,
+  sudokuDifficultyForSize,
   trimOptions,
 } from './builder';
 
@@ -187,3 +190,23 @@ describe('words', () => {
     expect(settingsFileName('large-print-puzzles-8.5x11.pdf')).toBe('large-print-puzzles-8.5x11-settings.json');
   });
 });
+
+describe('sudoku grid sizes in the builder (T20b)', () => {
+  it('offers easy and medium, and their one mix, on the small grids', () => {
+    expect(sudokuChoicesFor(9).levels.map((c) => c.id)).toEqual(['easy', 'medium', 'hard', 'expert']);
+    expect(sudokuChoicesFor(4)).toEqual({ levels: [expect.objectContaining({ id: 'easy' }), expect.objectContaining({ id: 'medium' })], mixes: [expect.objectContaining({ id: 'easy-medium' })] });
+  });
+
+  it('keeps what a small grid offers when the size changes, and caps 4 × 4 at 288', () => {
+    expect(sudokuDifficultyForSize('hard', 9)).toBe('hard');
+    expect(sudokuDifficultyForSize('hard', 6)).toBe('medium');
+    expect(sudokuDifficultyForSize('easy', 4)).toBe('easy');
+    expect(sudokuDifficultyForSize({ easy: 34, medium: 33, hard: 33 }, 4)).toEqual({ easy: 50, medium: 50 });
+    expect(sudokuDifficultyForSize({ easy: 60, medium: 40 }, 4)).toEqual({ easy: 60, medium: 40 });
+    expect(sudokuDifficultyForSize({ medium: 34, hard: 33, expert: 33 }, 6)).toBe('medium');
+    expect(sudokuDifficultyForSize({ easy: 50, hard: 50 }, 6)).toBe('easy');
+    expect(sudokuCountMax(4)).toBe(288);
+    expect(sudokuCountMax(6)).toBe(500);
+  });
+});
+

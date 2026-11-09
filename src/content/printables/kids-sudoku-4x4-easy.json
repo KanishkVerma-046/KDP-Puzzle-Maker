@@ -1,0 +1,21 @@
+{
+  "id": "kids-sudoku-4x4-easy",
+  "page": "/printable-sudoku/kids",
+  "order": 1,
+  "type": "sudoku",
+  "title": "Easy 4 × 4 sudoku for kids",
+  "puzzleTitle": "Sudoku",
+  "description": "Twelve easy 4 × 4 sudoku, six to a sheet: digits 1 to 4 in 2 × 2 boxes, with half or more of the squares filled in.",
+  "audience": "Kids and beginners",
+  "puzzles": 12,
+  "perPage": 6,
+  "size": 4,
+  "difficulty": "easy",
+  "largePrint": false,
+  "seed": 5001,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

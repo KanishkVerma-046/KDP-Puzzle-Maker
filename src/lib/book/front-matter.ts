@@ -21,9 +21,10 @@ import {
   type WordSearchAnswerStyle,
   type WordSearchLayout,
 } from '@lib/pdf/fit';
+import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { HOW_TO_PLAY, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLE } from './examples';
+import { howToPlayCopy, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
 
 /*
@@ -120,8 +121,10 @@ export interface PlacedRule {
   shade: Shade;
 }
 
-/** One sudoku box (3 × 3 cells): the how-to-play example. */
+/** One sudoku box (3 × 3 cells, or 2 × 3 and 2 × 2 for the small grids): the how-to-play example. */
 export interface SudokuBoxLayout {
+  /** The box drawn: its shape, digits and answer. */
+  example: SudokuBoxExample;
   grid: Box;
   cell: number;
   digitSize: number;
@@ -300,7 +303,7 @@ export function layoutBelongsToPage(box: Box, largePrint: boolean, where: string
 }
 
 /** The how-to-play example in a square `box`, by its renderer's own fit check; null when it doesn't fit. */
-function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerStyle: WordSearchAnswerStyle): ExampleFigure | null {
+function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerStyle: WordSearchAnswerStyle, sudokuSize: SudokuGridSize = 9): ExampleFigure | null {
   if (type === 'wordsearch') {
     const fit = fitWordSearch(box, { rows: 6, cols: 6, words: [] }, { mode: 'puzzle', largePrint, wordBank: false });
     return fit.ok ? { type, layout: fit.layout, answerStyle } : null;
@@ -312,14 +315,17 @@ function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerSt
     return fit.ok ? { type, layout: fit.layout } : null;
   }
   const style = largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard;
-  const cell = Math.min((Math.min(box.width, box.height) - style.thickLine) / 3, style.maxCell);
+  const example = SUDOKU_BOX_EXAMPLES[sudokuSize];
+  const cell = Math.min((Math.min(box.width, box.height) - style.thickLine) / Math.max(example.boxRows, example.boxCols), style.maxCell);
   const digitSize = cell * style.digitRatio;
   if (digitSize < style.minDigitSize) return null;
-  const side = 3 * cell;
+  const width = example.boxCols * cell;
+  const height = example.boxRows * cell;
   return {
     type,
     layout: {
-      grid: { x: box.x + (box.width - side) / 2, y: box.y + box.height - style.thickLine / 2 - side, width: side, height: side },
+      example,
+      grid: { x: box.x + (box.width - width) / 2, y: box.y + box.height - style.thickLine / 2 - height, width, height },
       cell,
       digitSize,
       thin: style.thinLine,
@@ -339,11 +345,12 @@ function figureBounds(figure: ExampleFigure): Box {
 
 /** The digits of the sudoku example and where each goes: the answer is the one in the answer shade. */
 export function sudokuBoxDigits(layout: SudokuBoxLayout): { digit: number; answer: boolean; centre: Point }[] {
-  const { grid, cell } = layout;
-  return SUDOKU_BOX_EXAMPLE.digits.map((d, i) => ({
-    digit: d === 0 ? SUDOKU_BOX_EXAMPLE.answer : d,
+  const { grid, cell, example } = layout;
+  const cols = example.boxCols;
+  return example.digits.map((d, i) => ({
+    digit: d === 0 ? example.answer : d,
     answer: d === 0,
-    centre: { x: grid.x + ((i % 3) + 0.5) * cell, y: grid.y + grid.height - (Math.floor(i / 3) + 0.5) * cell },
+    centre: { x: grid.x + ((i % cols) + 0.5) * cell, y: grid.y + grid.height - (Math.floor(i / cols) + 0.5) * cell },
   }));
 }
 
@@ -355,11 +362,13 @@ export function sudokuBoxDigits(layout: SudokuBoxLayout): { digit: number; answe
 export function layoutHowToPlayPage(
   type: PuzzleKind,
   box: Box,
-  { largePrint, answerStyle }: { largePrint: boolean; answerStyle: WordSearchAnswerStyle },
+  { largePrint, answerStyle, sudokuSizes = [9] }: { largePrint: boolean; answerStyle: WordSearchAnswerStyle; sudokuSizes?: readonly SudokuGridSize[] },
   where: string,
 ): PageDrawingResult {
   const st = styleFor(largePrint);
-  const copy = HOW_TO_PLAY[type];
+  const copy = howToPlayCopy(type, sudokuSizes);
+  // The example box is the largest grid's (a 9 × 9 book: 3 × 3 missing its 5).
+  const sudokuSize = [...sudokuSizes].sort((a, b) => b - a)[0] ?? 9;
   const fail = problem('frontMatter.howToPlay', `The how-to-play page for ${typeName(type)} doesn’t fit ${where}. Turn off how-to-play pages or choose a larger trim size.`);
   const head = layoutHeading(copy.heading, box, st.heading);
   if (!head.ok || !head.heading) return fail;
@@ -392,11 +401,11 @@ export function layoutHowToPlayPage(
   if (captionLines.length > 0 && side >= st.figure.min) {
     const top = textBottom - lineHeight;
     const square = { x: box.x + (box.width - side) / 2, y: top - side, width: side, height: side };
-    const trial = exampleFigure(type, square, largePrint, answerStyle);
+    const trial = exampleFigure(type, square, largePrint, answerStyle, sudokuSize);
     if (trial) {
       // Layouts move with their box: lay it out again so what it draws starts at the top of the square.
       const bounds = figureBounds(trial);
-      figure = exampleFigure(type, { ...square, y: square.y + top - (bounds.y + bounds.height) }, largePrint, answerStyle);
+      figure = exampleFigure(type, { ...square, y: square.y + top - (bounds.y + bounds.height) }, largePrint, answerStyle, sudokuSize);
       const bottom = bounds.y + top - (bounds.y + bounds.height);
       texts.push(...centredLines({ lines: captionLines, font, size, lineHeight }, box, bottom - lineHeight - m.ascent * size));
     }

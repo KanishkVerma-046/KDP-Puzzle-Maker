@@ -66,6 +66,14 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     and audiences ("Ages 4 to 6", "Ages 6 to 8", "Adults and teens") in `src/content/printables/`;
     the new sentences in `tool-guides/maze-generator.mdx` (uses section); the `kids-mazes`
     book preset's title and subtitle (`src/lib/book/presets.ts`)
+  - Kids' sudoku (T20b): `src/content/printable-pages/printable-sudoku/kids.mdx` (guide, FAQ,
+    card copy, the seller block); the 5 `kids-sudoku-*` sets' titles, descriptions and
+    audience ("Kids and beginners") in `src/content/printables/`; the new kids line in the
+    sudoku hub's level list and the kids sentence in `printable-sudoku/easy.mdx`'s kids FAQ;
+    the grid-size step and paragraph in `tool-guides/sudoku-generator.mdx`; the `kids-sudoku`
+    preset's title and subtitle (`src/lib/book/presets.ts`); the sudoku how-to-play `rules`
+    templates in `src/content/book/how-to-play.json`; the maze label fixes (T22 follow-up:
+    the 7 year olds' two-maze set, the adults' "Quick" set and the adults page copy)
   - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more

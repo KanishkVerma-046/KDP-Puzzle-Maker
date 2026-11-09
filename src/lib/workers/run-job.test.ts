@@ -171,4 +171,43 @@ describe('runJob', () => {
       expect(items[index]?.result).toEqual(direct(job.items[index] as JobItem, job.bookSeed));
     }
   });
+
+  describe('no repeated sudoku in a job (T20b)', () => {
+    const small = (n: number, options: Partial<Extract<JobItem, { kind: 'sudoku' }>['options']> = {}): Job => ({
+      jobId: 'small',
+      bookSeed: 5,
+      items: Array.from({ length: n }, (_, i) => ({ kind: 'sudoku', label: `p${i + 1}`, options: { size: 4, difficulty: 'easy', ...options } })),
+    });
+    const sudokus = (events: JobEvent[]) => ofType(events, 'item').map((e) => (e.kind === 'sudoku' ? e.result : null)!);
+
+    it('makes 60 random 4 × 4 puzzles with 60 different solutions, remaking repeats from derived seeds', async () => {
+      const events = await collect(small(60));
+      const made = sudokus(events);
+      expect(made).toHaveLength(60);
+      expect(new Set(made.map((r) => r.puzzle.join(''))).size).toBe(60);
+      expect(new Set(made.map((r) => r.solution.join(''))).size).toBe(60);
+      const items = ofType(events, 'item');
+      // Some items were remade: their seed is derived from the label's seed.
+      const remade = items.filter((e) => e.seed !== deriveSeed(5, e.label));
+      expect(remade.length).toBeGreaterThan(0);
+      for (const e of remade) {
+        const base = deriveSeed(5, e.label);
+        expect(Array.from({ length: 30 }, (_, k) => deriveSeed(base, `repeat-${k + 1}`))).toContain(e.seed);
+      }
+      expect(await collect(small(60))).toEqual(events);
+    });
+
+    it('never repeats a puzzle on one deck grid, keeping the grid', async () => {
+      const job = small(20, { deck: { seed: 'one', index: 0 } });
+      const made = sudokus(await collect(job));
+      expect(new Set(made.map((r) => r.puzzle.join(''))).size).toBe(20);
+      expect(new Set(made.map((r) => r.solution.join(''))).size).toBe(1);
+    });
+
+    it('leaves 9 × 9 items exactly as the engine makes them', async () => {
+      const job = bookJob();
+      const events = await collect(job);
+      for (const e of ofType(events, 'item')) expect(e.seed).toBe(deriveSeed(job.bookSeed, e.label));
+    });
+  });
 });

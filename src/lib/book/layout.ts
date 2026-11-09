@@ -27,7 +27,7 @@ import {
   type HeadingLayout,
   type PageNumberLayout,
 } from '@lib/pdf/fit';
-import type { MazeSide, SudokuDifficulty } from '@lib/puzzles';
+import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
@@ -195,7 +195,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
         { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle, compact },
       );
     case 'sudoku':
-      return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
+      return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, size: section.size ?? 9, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
     case 'maze':
       return fitMaze(slot.box, {
         ...section.size,
@@ -230,7 +230,7 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
     case 'wordsearch':
       return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [] }, options);
     case 'sudoku':
-      return fitAnswerThumbnail('sudoku', slot.box, null, options);
+      return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
     case 'maze':
       return fitAnswerThumbnail('maze', slot.box, { ...section.size, endpoints: section.endpoints }, options);
   }
@@ -250,6 +250,12 @@ export function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): Pu
     return levels.map((level) => ({ level }));
   }
   return [{}];
+}
+
+/** The sudoku grid sizes a book uses, largest first (its how-to-play page follows them). */
+export function bookSudokuSizes(spec: BookSpec): SudokuGridSize[] {
+  const sizes = new Set(spec.sections.flatMap((s) => (s.type === 'sudoku' ? [s.size ?? 9] : [])));
+  return [...sizes].sort((a, b) => b - a);
 }
 
 /** The page count margins are worked out for: the book's, or the nearest KDP gutter band's end outside KDP's range. */
@@ -410,7 +416,7 @@ function frontMatterIssues(spec: BookSpec, pages: readonly BookPage[], year: num
     if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where);
     else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where);
     else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where);
-    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle }, where);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec) }, where);
     if (!result || result.ok) return [];
     return [{ code: 'front-matter-doesnt-fit', severity: 'error', path: result.path, message: result.error }];
   });

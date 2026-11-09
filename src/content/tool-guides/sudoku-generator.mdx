@@ -65,16 +65,18 @@ export const counts = `${SUDOKU_SHEET_COUNTS.slice(0, -1).join(', ')} or ${SUDOK
 
 ## How to use the sudoku generator \{#how-to}
 
-1. **Choose the difficulty.** Easy, medium, hard or expert. Each level names the techniques
+1. **Choose the grid size.** The classic 9 × 9, or the smaller 6 × 6 and 4 × 4 grids for
+   children and first-timers, which come in easy and medium.
+2. **Choose the difficulty.** Easy, medium, hard or expert. Each level names the techniques
    it needs, so you know what solvers are in for.
-2. **Choose how many puzzles go on a page.** {counts}. One puzzle fills the page with
+3. **Choose how many puzzles go on a page.** {counts}. One puzzle fills the page with
    big squares; four or six make a practice sheet.
-3. **Give it a title.** It heads the page and names the file: a hard sheet called “Sudoku”
+4. **Give it a title.** It heads the page and names the file: a hard sheet called “Sudoku”
    downloads as `hard-sudoku.pdf`, and one called “Class 4B” as `class-4b-hard-sudoku.pdf`.
-4. **Pick the page size.** Letter or A4 for printing at home, or one of KDP’s book sizes.
-5. **Check the preview.** It is the page itself, with the same digits in the same squares
+5. **Pick the page size.** Letter or A4 for printing at home, or one of KDP’s book sizes.
+6. **Check the preview.** It is the page itself, with the same digits in the same squares
    as the PDF. Switch on Show solution to check the answer page.
-6. **Download PDF or Print.** Download PDF gives the exact print file, with the answer page
+7. **Download PDF or Print.** Download PDF gives the exact print file, with the answer page
    if you asked for it. Print sends the preview straight to your printer.
 
 Most sheets appear within a moment. A sheet of six hard or expert puzzles can take a second
@@ -104,6 +106,11 @@ kite are in this band too.
 
 **Expert** puzzles need at least one of the largest patterns: swordfish, XY-wing or
 XYZ-wing. They suit regular solvers who keep full pencil marks.
+
+The 6 × 6 grid (boxes of 2 rows by 3 columns, digits 1 to 6) and the 4 × 4 grid (2 × 2
+boxes, digits 1 to 4) use singles only at both levels: medium simply starts with fewer
+digits given. Ready-made sheets of both are on the
+[printable sudoku for kids](/printable-sudoku/kids) page.
 
 Fewer clues do not by themselves make a puzzle harder. Easy puzzles keep
 {MIN_CLUES.easy} clues or more so there is always a single to find, but a hard puzzle and

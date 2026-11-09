@@ -63,7 +63,7 @@ export const printablePages: NavLink[] = [
 ];
 
 /**
- * The printable sudoku hub's pages (T20), below /printable-sudoku. Linked from the hub, each
+ * The printable sudoku hub's pages (T20; kids T20b), below /printable-sudoku. Linked from the hub, each
  * other and their copy; the footer lists only the hub.
  */
 export const sudokuPrintablePages: NavLink[] = [
@@ -84,6 +84,12 @@ export const sudokuPrintablePages: NavLink[] = [
     href: '/printable-sudoku/hard',
     status: 'live',
     description: 'Hard and expert sudoku, 1 to 6 per page, with every answer sheet.',
+  },
+  {
+    label: 'Printable sudoku for kids',
+    href: '/printable-sudoku/kids',
+    status: 'live',
+    description: '4 × 4 and 6 × 6 sudoku for kids, easy and medium, four or six per page, with answers.',
   },
   {
     label: 'Blank sudoku grids',

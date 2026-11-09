@@ -19,13 +19,16 @@ import {
   techniqueList,
   techniquesUsed,
   titleProblem,
+  levelForSize,
+  sheetLevelLabel,
+  smallLevelDescription,
 } from './sudoku';
 
 const spec = { pageSize: 'letter', largePrint: false, title: 'Sudoku', difficulty: 'medium', answerPage: true, credit: null } as const;
 
 describe('sudoku settings in the URL', () => {
   it('round-trips every setting', () => {
-    const s = { title: 'Class 4B', difficulty: 'expert', perPage: 4, largePrint: true, pageSize: '6x9', answerPage: false, credit: true, seed: 4294967295 } as const;
+    const s = { title: 'Class 4B', size: 9, difficulty: 'expert', perPage: 4, largePrint: true, pageSize: '6x9', answerPage: false, credit: true, seed: 4294967295 } as const;
     expect(sudokuSearch(s)).toBe('?title=Class+4B&level=expert&per=4&lp=on&page=6x9&answers=off&credit=on&seed=4294967295');
     expect(parseSudokuSearch(sudokuSearch(s))).toEqual(s);
   });
@@ -153,3 +156,49 @@ describe('techniqueList', () => {
     expect(techniqueList('hard').split(', ').length + 1).toBe(SUDOKU_TECHNIQUES.filter((t) => t.band === 'hard').length);
   });
 });
+
+describe('grid sizes (T20b)', () => {
+  it('puts the size in the URL, and reads only the levels the size offers', () => {
+    const small = { ...SUDOKU_DEFAULTS, size: 4 as const, difficulty: 'easy' as const };
+    expect(sudokuSearch(small)).toBe('?size=4&level=easy&seed=2026');
+    expect(parseSudokuSearch('?size=4&level=easy&seed=2026')).toEqual(small);
+    expect(parseSudokuSearch('?size=6&level=hard')).toMatchObject({ size: 6, difficulty: 'medium' });
+    expect(parseSudokuSearch('?size=5')).toMatchObject({ size: 9 });
+    expect(parseSudokuSearch('?size=4.0')).toMatchObject({ size: 9 });
+    expect(levelForSize('expert', 4)).toBe('medium');
+    expect(levelForSize('easy', 6)).toBe('easy');
+    expect(levelForSize('hard', 9)).toBe('hard');
+  });
+
+  it('makes job items with the size, and a deck place for each 4 × 4 puzzle', () => {
+    expect(sudokuJobItems({ difficulty: 'easy', perPage: 2 })[0]!.options).toEqual({ difficulty: 'easy' });
+    expect(sudokuJobItems({ difficulty: 'easy', perPage: 2, size: 6, seed: 1 }).map((i) => i.options)).toEqual([
+      { difficulty: 'easy', size: 6 },
+      { difficulty: 'easy', size: 6 },
+    ]);
+    expect(sudokuJobItems({ difficulty: 'medium', perPage: 2, size: 4, seed: 7 }).map((i) => i.options)).toEqual([
+      { difficulty: 'medium', size: 4, deck: { seed: 'deck-7', index: 0 } },
+      { difficulty: 'medium', size: 4, deck: { seed: 'deck-7', index: 1 } },
+    ]);
+    expect(() => sudokuJobItems({ difficulty: 'easy', perPage: 1, size: 4 })).toThrow(/seed/);
+  });
+
+  it('names files, labels and levels by size', () => {
+    expect(pdfFileName('Sudoku', 'easy', 4)).toBe('easy-4x4-sudoku.pdf');
+    expect(pdfFileName('Sudoku', 'hard')).toBe('hard-sudoku.pdf');
+    expect(sheetLevelLabel('easy', 6)).toBe('6 × 6 · Easy');
+    expect(sheetLevelLabel('easy')).toBe('Easy');
+    expect(smallLevelDescription('easy', 4)).toBe('Singles only, 8 to 10 of the 16 squares given.');
+    const small = generateSudoku({ size: 4, difficulty: 'easy', seed: 3 });
+    expect(sheetSummary([small])).toBe(`One easy 4 × 4 sudoku: ${small.rating.clueCount} clues.`);
+    expect(sudokuAsText([1, 0, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1])).toEqual(['1 . 3 4', '3 4 1 2', '2 1 4 3', '4 3 2 1']);
+  });
+
+  it('fits up to six small grids a page on Letter, and large print fewer on small trims', () => {
+    for (const size of [4, 6] as const) {
+      expect(perPageAllowed({ ...spec, size, difficulty: 'easy' })).toEqual([1, 2, 4, 6]);
+      expect(perPageAllowed({ ...spec, size, difficulty: 'easy', largePrint: true, pageSize: '5x8' }).length).toBeGreaterThan(0);
+    }
+  });
+});
+

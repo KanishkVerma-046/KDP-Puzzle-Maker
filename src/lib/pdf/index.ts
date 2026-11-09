@@ -60,7 +60,7 @@ export type {
   WordSearchSpec,
   WordSearchStyle,
 } from './wordsearch';
-export { BLANK_SUDOKU, drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, renderSudoku, SUDOKU_STYLES } from './sudoku';
+export { BLANK_SUDOKU, blankSudoku, drawSudoku, drawSudokuThumbnail, fitSudoku, fitSudokuThumbnail, gridSizeOf, renderSudoku, SMALL_CELL_SCALE, SUDOKU_STYLES } from './sudoku';
 export type { SudokuDrawOptions, SudokuFit, SudokuGrids, SudokuLayout, SudokuStyle } from './sudoku';
 export { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, SHEET_GAP, sheetCells, sheetPuzzleLabel } from './sheet';
 export type { PrintableSheetCount, SheetCells, SheetCellsOptions, SheetCount } from './sheet';

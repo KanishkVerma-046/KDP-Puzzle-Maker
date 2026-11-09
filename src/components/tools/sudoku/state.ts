@@ -7,15 +7,16 @@ import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
 import type { SudokuSheetCount } from '@lib/pdf/fit';
-import type { SudokuResult } from '@lib/puzzles';
+import type { SudokuGridSize, SudokuResult } from '@lib/puzzles';
 import { pageSizeOptions } from '@lib/tools/generator';
 import {
   clampPerPage,
-  levelLabel,
+  levelForSize,
   parseSudokuSearch,
   pdfFileName,
   perPageAllowed,
   perPageNote,
+  sheetLevelLabel,
   sheetSummary,
   SUDOKU_DEFAULTS,
   sudokuJobItems,
@@ -41,8 +42,8 @@ export { pdfStatus };
 let touched = false;
 
 const spec = computed(() => {
-  const { pageSize, largePrint, title, difficulty, answerPage, credit } = settings.value;
-  return { pageSize, largePrint, title, difficulty, answerPage, credit };
+  const { pageSize, largePrint, title, difficulty, answerPage, credit, size } = settings.value;
+  return { pageSize, largePrint, title, difficulty, answerPage, credit, size };
 });
 /** The puzzles-per-page counts both pages can hold. */
 export const allowedPerPage = computed(() => perPageAllowed(spec.value));
@@ -120,6 +121,8 @@ export function update(patch: Partial<SudokuMakerSettings>) {
 }
 
 export const setPerPage = (perPage: SudokuSheetCount) => update({ perPage });
+/** A new grid size; a level the size doesn't offer (hard on 4 × 4) becomes medium. */
+export const setSize = (size: SudokuGridSize) => update({ size, difficulty: levelForSize(settings.value.difficulty, size) });
 export const newPuzzles = () => update({ seed: randomSeed() });
 /** Stops a slow run; the preview keeps the last puzzles made. */
 export const cancel = () => runner.cancel();
@@ -142,6 +145,7 @@ export async function download() {
   warm();
   const s = settings.value;
   const difficulty = results[0]!.settings.difficulty;
+  const size = results[0]!.settings.size ?? 9;
   downloading.value = true;
   exportError.value = null;
   try {
@@ -149,14 +153,14 @@ export async function download() {
       {
         kind: 'sudoku',
         results,
-        difficultyLabel: levelLabel(difficulty),
+        difficultyLabel: sheetLevelLabel(difficulty, size),
         pageSize: s.pageSize,
         includeAnswerPage: s.answerPage,
         largePrint: s.largePrint,
         ...(s.title && { title: s.title }),
         ...(s.credit !== null && { credit: s.credit }),
       },
-      pdfFileName(s.title, difficulty),
+      pdfFileName(s.title, difficulty, size),
     );
   } catch (error) {
     exportError.value = toolError(error, { puzzle: 'sudoku', seed: s.seed });

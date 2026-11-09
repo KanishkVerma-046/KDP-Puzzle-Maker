@@ -110,6 +110,22 @@ describe('book builder island', () => {
     expect(status()).toContain('Section 2 (Word Search): new puzzles. The other sections keep theirs.');
   });
 
+  it('switches a sudoku section to 4 × 4: easy and medium only, the mix kept to those two, up to 288 puzzles (T20b)', async () => {
+    const id = state.spec.value.sections.find((s) => s.type === 'sudoku')!.id;
+    const level = () => document.querySelector(`select[name="builder-${id}-difficulty"]`) as HTMLSelectElement;
+    fireEvent.change(level(), { target: { value: 'easy-hard' } });
+    await settle();
+    fireEvent.click(radio(`builder-${id}-size`, '4'));
+    await settle();
+    const section = state.spec.value.sections.find((s) => s.id === id)!;
+    expect(section).toMatchObject({ type: 'sudoku', size: 4, difficulty: { easy: 50, medium: 50 } });
+    expect([...level().options].map((o) => o.value)).toEqual(['easy', 'medium', 'easy-medium']);
+    expect((document.getElementById(`builder-${id}-count`) as HTMLInputElement).max).toBe('288');
+    expect(exportButtons().every((b) => !b.disabled)).toBe(true);
+    fireEvent.click(radio(`builder-${id}-size`, '9'));
+    await settle();
+  });
+
   it('while exporting: a labelled spinner, the progress bar and one Cancel', async () => {
     await act(async () => void (state.exporting.value = true));
     expect(document.getElementById('builder-export')?.textContent).toBe('Making your book…');

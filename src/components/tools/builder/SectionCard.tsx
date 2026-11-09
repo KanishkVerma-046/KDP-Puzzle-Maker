@@ -11,10 +11,11 @@ import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
-import type { MazeAudience, MazeDifficulty, WordSearchDifficulty } from '@lib/puzzles';
+import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
-import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, SUDOKU_LEVEL_CHOICES, SUDOKU_MIX_CHOICES, sudokuChoiceId } from '@lib/tools/builder';
+import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
 import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
@@ -74,7 +75,9 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
           unit="puzzles"
           value={section.count}
           min={1}
-          max={BOOK_LIMITS.puzzlesPerSection}
+          max={section.type === 'sudoku' ? sudokuCountMax(section.size) : BOOK_LIMITS.puzzlesPerSection}
+          {...(section.type === 'sudoku' &&
+            section.size === 4 && { hint: `Up to ${BOOK_LIMITS.fourByFourPuzzles}: one for each different 4 × 4 grid, so no two puzzles share a solution.` })}
           error={state.fieldError(sectionId(id, 'count'))}
           onCommit={(value) => set({ count: value })}
         />
@@ -226,19 +229,31 @@ function SudokuFields({ section }: { section: SudokuSectionSpec }) {
   const set = (patch: Partial<SudokuSectionSpec>) => state.updateSection(id, patch);
   const choice = sudokuChoiceId(section.difficulty);
   const custom = choice === CUSTOM_MIX && typeof section.difficulty !== 'string' ? [{ value: CUSTOM_MIX, label: customMixLabel(section.difficulty) }] : [];
+  const { levels, mixes } = sudokuChoicesFor(section.size);
   const choose = (value: string) => {
-    const found = [...SUDOKU_LEVEL_CHOICES, ...SUDOKU_MIX_CHOICES].find((c) => c.id === value);
+    const found = [...levels, ...mixes].find((c) => c.id === value);
     if (found) set({ difficulty: found.difficulty });
   };
+  const resize = (size: SudokuGridSize) => set({ size, difficulty: sudokuDifficultyForSize(section.difficulty, size), ...(size === 4 && section.count > sudokuCountMax(4) && { count: sudokuCountMax(4) }) });
   return (
     <>
+      <SegmentedControl<string>
+        name={sectionId(id, 'size')}
+        legend="Grid size"
+        options={SUDOKU_GRID_SIZES.map((size) => ({ value: String(size), label: `${size} × ${size}` }))}
+        value={String(section.size)}
+        onChange={(value) => resize(Number(value) as SudokuGridSize)}
+        hint={section.size === 9 ? '6 × 6 and 4 × 4 are smaller grids for kids, in easy and medium.' : `Digits 1 to ${section.size}, easy and medium only.`}
+        error={state.fieldError(sectionId(id, 'size'))}
+        fullWidth
+      />
       <Field id={sectionId(id, 'difficulty')} label="Difficulty" hint="One level, or a mix spread through the section." error={state.fieldError(sectionId(id, 'difficulty'))}>
         <Select
           name={sectionId(id, 'difficulty')}
           value={choice}
           options={[
-            { label: 'One level', options: SUDOKU_LEVEL_CHOICES.map((c) => ({ value: c.id, label: c.label })) },
-            { label: 'A mix', options: [...SUDOKU_MIX_CHOICES.map((c) => ({ value: c.id, label: c.label })), ...custom] },
+            { label: 'One level', options: levels.map((c) => ({ value: c.id, label: c.label })) },
+            { label: 'A mix', options: [...mixes.map((c) => ({ value: c.id, label: c.label })), ...custom] },
           ]}
           onChange={(event) => choose(event.currentTarget.value)}
         />

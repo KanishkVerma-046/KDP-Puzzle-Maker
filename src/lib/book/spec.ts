@@ -1,10 +1,10 @@
 import { getTrim, INK_PAPERS, withArticle, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
-import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, WordSearchDifficulty } from '@lib/puzzles';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
-import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { FOUR_BY_FOUR_GRID_COUNT, DIFFICULTIES as SUDOKU_LEVELS, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
@@ -45,6 +45,11 @@ export const BOOK_LIMITS = {
   customWords: 500,
   /** Longest custom entry, in characters as typed ("Ice Cream"). */
   customWordLength: 40,
+  /**
+   * Puzzles in a 4 × 4 sudoku section (T20b): one for each different 4 × 4 grid, so no two
+   * puzzles in a section share a solution.
+   */
+  fourByFourPuzzles: FOUR_BY_FOUR_GRID_COUNT,
 } as const;
 
 /** Percent per level, adding up to 100: { easy: 25, medium: 25, hard: 25, expert: 25 }. */
@@ -85,6 +90,8 @@ export interface WordSearchSectionSpec extends SectionCommon {
 
 export interface SudokuSectionSpec extends SectionCommon {
   type: 'sudoku';
+  /** Grid side (T20b): 9, or 6 and 4 for kids (easy and medium only). Default 9. */
+  size: SudokuGridSize;
   difficulty: SudokuDifficulty | SudokuLevelMix;
   /** 'easiest-first' reorders the section by rating after generation (docs/book.md). */
   order: 'as-generated' | 'easiest-first';
@@ -183,7 +190,7 @@ export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
         answerStyle: DEFAULT_ANSWER_STYLE,
       };
     case 'sudoku':
-      return { type, ...common, difficulty: 'medium', order: 'as-generated' };
+      return { type, ...common, size: 9, difficulty: 'medium', order: 'as-generated' };
     case 'maze':
       return { type, ...common, count: 30, audience: 'kids', difficulty: 'easy', ...mazeLevel('kids', 'easy') };
   }
@@ -368,6 +375,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
 
   if (type === 'sudoku') {
     const ds = d as SudokuSectionSpec;
+    const size = r.field(raw, 'size', `${at}.size`, ds.size, (v): v is SudokuGridSize => SUDOKU_GRID_SIZES.includes(v as SudokuGridSize), `${name}: the grid size must be 9, 6 or 4.`);
     let difficulty: SudokuSectionSpec['difficulty'] = ds.difficulty;
     if (typeof raw.difficulty === 'string' && SUDOKU_LEVELS.includes(raw.difficulty as SudokuDifficulty)) difficulty = raw.difficulty as SudokuDifficulty;
     else if (raw.difficulty !== undefined) {
@@ -376,7 +384,20 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       else difficulty = mix;
     }
     const order = r.oneOf(raw, 'order', `${at}.order`, ds.order, ['as-generated', 'easiest-first'] as const, `${name}: the order must be “as-generated” or “easiest-first”.`);
-    return { type, ...common, difficulty, order };
+    if (size !== 9) {
+      const offered = sudokuDifficultiesFor(size);
+      const levels = typeof difficulty === 'string' ? [difficulty] : (Object.keys(difficulty) as SudokuDifficulty[]);
+      if (!levels.every((l) => offered.includes(l))) {
+        r.issue(`${at}.difficulty`, `${name}: ${size} × ${size} sudoku comes in easy and medium. Choose one of them, or a mix of the two.`);
+      }
+      if (size === 4 && common.count > BOOK_LIMITS.fourByFourPuzzles) {
+        r.issue(
+          `${at}.count`,
+          `${name}: a 4 × 4 section holds up to ${BOOK_LIMITS.fourByFourPuzzles} puzzles. There are only ${BOOK_LIMITS.fourByFourPuzzles} different 4 × 4 grids, and no two puzzles in a section share one.`,
+        );
+      }
+    }
+    return { type, ...common, size, difficulty, order };
   }
 
   if (type === 'maze') {

@@ -46,7 +46,7 @@ describe('BookSpec defaults', () => {
   it('gives each section type its own defaults, filling what a section leaves out', () => {
     const { spec, issues } = validateBookSpec({ sections: [{ type: 'sudoku' }, { type: 'maze', audience: 'adults', difficulty: 'hard' }, { type: 'wordsearch', count: 20 }] });
     expect(issues).toEqual([]);
-    expect(spec.sections[0]).toEqual({ type: 'sudoku', id: 's1', variant: 0, count: 50, perPage: 1, title: 'Sudoku', difficulty: 'medium', order: 'as-generated' });
+    expect(spec.sections[0]).toEqual({ type: 'sudoku', id: 's1', variant: 0, count: 50, perPage: 1, title: 'Sudoku', size: 9, difficulty: 'medium', order: 'as-generated' });
     const hard = mazePresetFor('adults', 'hard');
     // A maze section takes its level's algorithm, Finish and the middle of the audience's range.
     expect(spec.sections[1]).toMatchObject({

@@ -10,7 +10,7 @@ import { defaultBookSpec, defaultSection, serializeSpec, validateBookSpec, type 
  * book. Each preset lays out with no blocking issues (presets.test.ts).
  */
 
-export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'sudoku', 'large-print-word-search', 'kids-mazes'] as const;
+export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'sudoku', 'large-print-word-search', 'kids-mazes', 'kids-sudoku'] as const;
 export type BookPresetId = (typeof BOOK_PRESET_IDS)[number];
 
 export interface BookPreset {
@@ -100,6 +100,23 @@ const kidsMazeBook = (): BookSpec => ({
   ],
 });
 
+/**
+ * The kids' sudoku page's "Make a kids' sudoku book for KDP" (T20b): 8.5 × 11, 60 4 × 4
+ * puzzles four to a page, then 60 6 × 6 puzzles two to a page, each section easy to medium
+ * (half each, easiest first), solutions at the back.
+ */
+const kidsSudokuBook = (): BookSpec => ({
+  ...defaultBookSpec(),
+  seed: 2123,
+  title: 'Sudoku for Kids',
+  subtitle: '120 Easy to Medium Puzzles in 4 × 4 and 6 × 6 Grids, with Solutions',
+  trim: '8.5x11',
+  sections: [
+    { ...defaultSection('sudoku', 'four'), title: '4 × 4 Sudoku', size: 4, count: 60, perPage: 4, difficulty: { easy: 50, medium: 50 }, order: 'easiest-first' },
+    { ...defaultSection('sudoku', 'six'), title: '6 × 6 Sudoku', size: 6, count: 60, perPage: 2, difficulty: { easy: 50, medium: 50 }, order: 'easiest-first' },
+  ],
+});
+
 const PRESETS: Record<BookPresetId, Omit<BookPreset, 'id'>> = {
   christmas: {
     name: 'the Christmas word search book',
@@ -112,6 +129,7 @@ const PRESETS: Record<BookPresetId, Omit<BookPreset, 'id'>> = {
   sudoku: { name: 'the sudoku book', spec: sudokuBook() },
   'large-print-word-search': { name: 'the large print word search book', spec: largePrintWordSearchBook() },
   'kids-mazes': { name: 'the kids’ maze book', spec: kidsMazeBook() },
+  'kids-sudoku': { name: 'the kids’ sudoku book', spec: kidsSudokuBook() },
 };
 
 export const isBookPresetId = (id: string | null): id is BookPresetId => (BOOK_PRESET_IDS as readonly (string | null)[]).includes(id);

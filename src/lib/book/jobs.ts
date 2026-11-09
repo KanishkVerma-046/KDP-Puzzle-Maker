@@ -42,7 +42,14 @@ export interface BookJobPlan {
  */
 export const jobLabel = (sectionId: string, index: number, variant = 0): string => `${sectionId}${variant > 0 ? `-v${variant}` : ''}-p${index + 1}`;
 
-function sectionItems(section: SectionSpec, lists: WordLists): JobItem[] {
+/**
+ * The deck a 4 × 4 section's puzzles share (T20b): seeded by the book seed, the section id
+ * and its variant, so its first 288 puzzles all get different solution grids and a reroll
+ * deals a new deck.
+ */
+export const sudokuDeckSeed = (bookSeed: number, sectionId: string, variant = 0): string => `${bookSeed}/${sectionId}/v${variant}`;
+
+function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number): JobItem[] {
   const label = (i: number) => jobLabel(section.id, i, section.variant);
   switch (section.type) {
     case 'wordsearch': {
@@ -54,8 +61,16 @@ function sectionItems(section: SectionSpec, lists: WordLists): JobItem[] {
         options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler },
       }));
     }
-    case 'sudoku':
-      return sudokuLevels(section).map((difficulty, i) => ({ kind: 'sudoku', label: label(i), options: { difficulty } }));
+    case 'sudoku': {
+      // 9 × 9 items name only the level, as before T20b; small grids add their size, 4 × 4 a deck place.
+      const size = section.size ?? 9;
+      const deck = size === 4 ? sudokuDeckSeed(bookSeed, section.id, section.variant) : null;
+      return sudokuLevels(section).map((difficulty, i) => ({
+        kind: 'sudoku',
+        label: label(i),
+        options: { difficulty, ...(size !== 9 && { size }), ...(deck !== null && { deck: { seed: deck, index: i } }) },
+      }));
+    }
     case 'maze': {
       const { size, algorithm, endpoints } = section;
       return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints } }));
@@ -83,7 +98,7 @@ export const jobLabels = (spec: BookSpec): string[] => spec.sections.flatMap((s)
  */
 export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookJobPlan {
   const { spec } = layout;
-  const items = spec.sections.flatMap((section) => sectionItems(section, wordLists));
+  const items = spec.sections.flatMap((section) => sectionItems(section, wordLists, spec.seed));
   const sections = jobSections(spec);
   const issues = wordSourceIssues(spec, wordLists);
   return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };

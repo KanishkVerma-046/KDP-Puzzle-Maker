@@ -3,6 +3,7 @@ import {
   centredBaseline,
   creditDefault,
   fitSudokuSheet,
+  gridSizeOf,
   printableLayout,
   SHADES,
   type PdfFontId,
@@ -14,8 +15,9 @@ import {
   type SudokuLayout,
   type SudokuSheetLabels,
 } from '@lib/pdf/fit';
-import type { SudokuDifficulty } from '@lib/puzzles';
-import { levelLabel } from './sudoku';
+import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
+import { SUDOKU_BOXES } from '@lib/puzzles/sudoku/bands';
+import { sheetLevelLabel } from './sudoku';
 
 /*
  * A sudoku printable page (one puzzle or a sheet of up to 6) as plain drawing data for the
@@ -68,12 +70,10 @@ export interface SudokuPageOptions {
   labels?: SudokuSheetLabels;
 }
 
-/** A puzzle to draw: the grids, and (from the maker) the settings that name its level. */
-export type SudokuPagePuzzle = SudokuGrids & { settings?: { difficulty: SudokuDifficulty } };
+/** A puzzle to draw: the grids, and (from the maker) the settings that name its level and size. */
+export type SudokuPagePuzzle = SudokuGrids & { settings?: { difficulty: SudokuDifficulty; size?: SudokuGridSize } };
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
-const N = 9;
-const BOX = 3;
 
 /** The page the PDF draws for these puzzles (page 1 puzzles, page 2 answers), or why it doesn't fit. */
 export function sudokuPage(
@@ -85,9 +85,11 @@ export function sudokuPage(
     return { ok: false, error: `A sheet holds ${PRINTABLE_SHEET_COUNTS.join(', ')} puzzles, not ${count}.` };
   }
   const printable = printableLayout(pageSize, { page: mode === 'answer' ? 2 : 1, credit: credit ?? creditDefault(pageSize), largePrint });
+  const size = gridSizeOf(results[0]!);
+  if (results.some((r) => gridSizeOf(r) !== size)) return { ok: false, error: 'The puzzles on one sheet must share a grid size.' };
   const level = results[0]!.settings?.difficulty;
-  const sheet = labels ?? (level ? { difficultyLabel: levelLabel(level) } : {});
-  const fit = fitSudokuSheet(printable.box, { count: count as PrintableSheetCount, mode, largePrint, ...sheet, ...(title && { title }) });
+  const sheet = labels ?? (level ? { difficultyLabel: sheetLevelLabel(level, size) } : {});
+  const fit = fitSudokuSheet(printable.box, { count: count as PrintableSheetCount, mode, largePrint, size, ...sheet, ...(title && { title }) });
   if (!fit.ok) return { ok: false, error: fit.error };
   const { height } = printable.size;
   const flip = (y: number) => round(height - y);
@@ -105,7 +107,8 @@ export function sudokuPage(
 
 /** One puzzle, in the order renderSudoku draws it: heading, digits, thin lines, box lines, frame. */
 function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuGrids, mode: PuzzleMode, flip: (y: number) => number, single: boolean) {
-  const { style, heading, grid, cell, digitSize } = layout;
+  const { style, heading, grid, cell, digitSize, size: N } = layout;
+  const { boxRows, boxCols } = SUDOKU_BOXES[N];
   if (heading) {
     page.texts.push({ text: heading.text, x: round(heading.x), y: flip(heading.baseline), size: heading.size, font: heading.font, anchor: 'start', shade: SHADES.black, role: single ? 'heading' : 'label' });
   }
@@ -122,11 +125,14 @@ function drawPuzzle(page: SudokuPage, layout: SudokuLayout, result: SudokuGrids,
   for (const thick of [false, true]) {
     const width = thick ? style.thickLine : style.thinLine;
     for (let k = 1; k < N; k++) {
-      if ((k % BOX === 0) !== thick) continue;
-      const x = round(grid.x + k * cell);
-      const y = flip(top - k * cell);
-      page.lines.push({ x1: x, y1: flip(grid.y), x2: x, y2: flip(top), width });
-      page.lines.push({ x1: round(grid.x), y1: y, x2: round(grid.x + grid.width), y2: y, width });
+      if ((k % boxCols === 0) === thick) {
+        const x = round(grid.x + k * cell);
+        page.lines.push({ x1: x, y1: flip(grid.y), x2: x, y2: flip(top), width });
+      }
+      if ((k % boxRows === 0) === thick) {
+        const y = flip(top - k * cell);
+        page.lines.push({ x1: round(grid.x), y1: y, x2: round(grid.x + grid.width), y2: y, width });
+      }
     }
   }
   page.frames.push({ x: round(grid.x), y: flip(top), width: round(grid.width), height: round(grid.height), strokeWidth: style.thickLine });

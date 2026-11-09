@@ -1,9 +1,9 @@
 import type { BookIssue } from '@lib/book/layout';
 import type { BookLimits } from '@lib/book/limits';
 import type { PreflightReport } from '@lib/book/preflight';
-import { defaultBookSpec, defaultSection, newSectionId, type BookSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
 import { formatLength, formatPages, PAPERBACK_TRIMS, roundForDisplay } from '@lib/kdp';
-import type { SudokuDifficulty } from '@lib/puzzles';
+import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import type { PuzzleKind } from '@lib/workers/protocol';
 
@@ -78,6 +78,30 @@ export const SUDOKU_MIX_CHOICES: SudokuChoice[] = [
 ];
 /** The choice id of a mix that matches no preset (from a settings file). */
 export const CUSTOM_MIX = 'custom';
+
+/** The difficulty choices a grid size offers (T20b): 6 × 6 and 4 × 4 come in easy and medium, so one mix. */
+export function sudokuChoicesFor(size: SudokuGridSize): { levels: SudokuChoice[]; mixes: SudokuChoice[] } {
+  if (size === 9) return { levels: SUDOKU_LEVEL_CHOICES, mixes: SUDOKU_MIX_CHOICES };
+  return { levels: SUDOKU_LEVEL_CHOICES.filter((c) => c.id === 'easy' || c.id === 'medium'), mixes: SUDOKU_MIX_CHOICES.filter((c) => c.id === 'easy-medium') };
+}
+
+/**
+ * A section's difficulty on a new grid size: unchanged on 9 × 9 or when the size offers it;
+ * otherwise only easy and medium remain (half each when both were in it), or medium.
+ */
+export function sudokuDifficultyForSize(difficulty: SudokuSectionSpec['difficulty'], size: SudokuGridSize): SudokuSectionSpec['difficulty'] {
+  if (size === 9) return difficulty;
+  if (typeof difficulty === 'string') return difficulty === 'easy' || difficulty === 'medium' ? difficulty : 'medium';
+  const hasEasy = (difficulty.easy ?? 0) > 0;
+  const hasMedium = (difficulty.medium ?? 0) > 0;
+  const onlySmall = Object.keys(difficulty).every((l) => l === 'easy' || l === 'medium');
+  if (onlySmall) return difficulty;
+  if (hasEasy && hasMedium) return { easy: 50, medium: 50 };
+  return hasEasy ? 'easy' : 'medium';
+}
+
+/** The most puzzles a sudoku section of this size may hold: 288 for 4 × 4 (one per grid), else the book limit. */
+export const sudokuCountMax = (size: SudokuGridSize): number => (size === 4 ? BOOK_LIMITS.fourByFourPuzzles : BOOK_LIMITS.puzzlesPerSection);
 
 const sameMix = (a: SudokuLevelMix, b: SudokuLevelMix) => SUDOKU_LEVELS.every((l) => (a[l] ?? 0) === (b[l] ?? 0));
 

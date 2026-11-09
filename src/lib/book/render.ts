@@ -35,7 +35,7 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { bookOrder, jobLabels, jobSections } from './jobs';
-import { fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
+import { bookSudokuSizes, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
 import { bookSizePhrase, type BookSpec } from './spec';
 
 /*
@@ -108,10 +108,10 @@ function drawFigure(page: PdfPage, figure: ExampleFigure): void {
   } else if (figure.type === 'maze') {
     renderMaze(page, figure.layout, MAZE_EXAMPLE, 'answer');
   } else {
-    const { grid, cell, digitSize, thin, thick, fonts } = figure.layout;
-    for (let k = 1; k < 3; k++) {
-      page.line({ x: grid.x + k * cell, y: grid.y }, { x: grid.x + k * cell, y: grid.y + grid.height }, { width: thin });
-      page.line({ x: grid.x, y: grid.y + k * cell }, { x: grid.x + grid.width, y: grid.y + k * cell }, { width: thin });
+    const { grid, cell, digitSize, thin, thick, fonts, example } = figure.layout;
+    for (let k = 1; k < Math.max(example.boxRows, example.boxCols); k++) {
+      if (k < example.boxCols) page.line({ x: grid.x + k * cell, y: grid.y }, { x: grid.x + k * cell, y: grid.y + grid.height }, { width: thin });
+      if (k < example.boxRows) page.line({ x: grid.x, y: grid.y + k * cell }, { x: grid.x + grid.width, y: grid.y + k * cell }, { width: thin });
     }
     page.rect(grid, { stroke: { width: thick } });
     for (const { digit, answer, centre } of sudokuBoxDigits(figure.layout)) {
@@ -173,7 +173,7 @@ function drawPage(page: PdfPage, layout: BookLayout, p: BookPage, puzzles: Puzzl
       break;
     case 'how-to-play': {
       const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
-      drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle }, where)));
+      drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec) }, where)));
       break;
     }
     case 'puzzles':

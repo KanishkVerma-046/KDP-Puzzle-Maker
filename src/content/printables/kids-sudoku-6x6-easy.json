@@ -1,0 +1,21 @@
+{
+  "id": "kids-sudoku-6x6-easy",
+  "page": "/printable-sudoku/kids",
+  "order": 3,
+  "type": "sudoku",
+  "title": "Easy 6 × 6 sudoku for kids",
+  "puzzleTitle": "Sudoku",
+  "description": "Eight easy 6 × 6 sudoku, four to a sheet: digits 1 to 6 in boxes of 2 rows by 3 columns, with half or more of the squares filled in.",
+  "audience": "Kids and beginners",
+  "puzzles": 8,
+  "perPage": 4,
+  "size": 6,
+  "difficulty": "easy",
+  "largePrint": false,
+  "seed": 5003,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

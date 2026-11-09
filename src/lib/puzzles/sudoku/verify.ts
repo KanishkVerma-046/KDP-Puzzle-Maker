@@ -1,9 +1,11 @@
-import { geometry, SUDOKU_9X9 } from './geometry';
-import { MIN_CLUES } from './generate';
+import { SMALL_SUDOKU_LEVELS, SUDOKU_BOXES, SUDOKU_GRID_SIZES } from './bands';
+import { deckGrid } from './deck';
+import { MIN_CLUES, withinSmallLevel } from './generate';
+import { geometry } from './geometry';
 import { assertGrid } from './grid';
 import { rate } from './rate';
 import { search } from './solver';
-import type { SudokuResult } from './types';
+import type { SudokuGridSize, SudokuResult } from './types';
 
 export interface SudokuVerification {
   ok: boolean;
@@ -11,15 +13,19 @@ export interface SudokuVerification {
 }
 
 /**
- * Checks a finished puzzle: the solution is a valid full grid, every given matches it,
- * the puzzle has exactly one solution, re-rating gives the stored rating, the rating
- * matches the requested difficulty and clue floor, and the givens are 180° symmetric
- * when that was requested. Never throws; reports problems instead.
+ * Checks a finished puzzle of any size (`settings.size`, 9 when left out): the solution is
+ * a valid full grid, every given matches it, the puzzle has exactly one solution, re-rating
+ * gives the stored rating, the rating matches the requested difficulty and clue floor (a
+ * small grid: its level's clue range and score bound, singles only), the solution is its
+ * deck place's grid when it came from a deck, and the givens are 180° symmetric when that
+ * was requested. Never throws; reports problems instead.
  */
 export function verifySudoku(result: SudokuResult): SudokuVerification {
   const problems: string[] = [];
-  const geom = geometry(SUDOKU_9X9);
   const { puzzle, solution, rating, settings } = result;
+  const size: SudokuGridSize = settings.size ?? 9;
+  if (!SUDOKU_GRID_SIZES.includes(size)) return { ok: false, problems: [`Unknown sudoku size ${String(size)}.`] };
+  const geom = geometry(SUDOKU_BOXES[size]);
 
   for (const [name, grid] of [['Puzzle', puzzle], ['Solution', solution]] as const) {
     try {
@@ -51,7 +57,11 @@ export function verifySudoku(result: SudokuResult): SudokuVerification {
 
   const fresh = rate(puzzle, geom);
   if (!fresh) {
-    problems.push('The puzzle cannot be solved by logic alone with the built-in techniques.');
+    problems.push(
+      size === 9
+        ? 'The puzzle cannot be solved by logic alone with the built-in techniques.'
+        : `The puzzle cannot be solved with singles alone, as ${size} × ${size} sudoku must be.`,
+    );
   } else {
     if (JSON.stringify(fresh) !== JSON.stringify(rating)) {
       problems.push('The stored rating differs from a fresh rating of the puzzle.');
@@ -59,11 +69,26 @@ export function verifySudoku(result: SudokuResult): SudokuVerification {
     if (fresh.difficulty !== settings.difficulty) {
       problems.push(`The puzzle rates ${fresh.difficulty}, but ${settings.difficulty} was requested.`);
     }
-    if (fresh.clueCount < MIN_CLUES[settings.difficulty]) {
+    if (size === 9) {
+      if (fresh.clueCount < MIN_CLUES[settings.difficulty]) {
+        problems.push(
+          `The puzzle has ${fresh.clueCount} givens; ${settings.difficulty} needs at least ` +
+            `${MIN_CLUES[settings.difficulty]}.`,
+        );
+      }
+    } else if (fresh.difficulty === settings.difficulty && !withinSmallLevel(size, settings.difficulty, fresh)) {
+      const rule = SMALL_SUDOKU_LEVELS[size][settings.difficulty as 'easy' | 'medium'];
       problems.push(
-        `The puzzle has ${fresh.clueCount} givens; ${settings.difficulty} needs at least ` +
-          `${MIN_CLUES[settings.difficulty]}.`,
+        `The puzzle has ${fresh.clueCount} givens and scores ${fresh.score}; ${size} × ${size} ${settings.difficulty} ` +
+          `needs ${rule.minClues}–${rule.maxClues} givens.`,
       );
+    }
+  }
+
+  if (settings.deck !== undefined) {
+    if (size !== 4) problems.push('Only 4 × 4 sudoku comes from a deck.');
+    else if (deckGrid(settings.deck).some((v, i) => v !== solution[i])) {
+      problems.push(`The solution is not the grid at deck place ${settings.deck.index}.`);
     }
   }
 

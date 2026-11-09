@@ -3,7 +3,7 @@ import type { FontBytes, MazePackPuzzle, PackFontOptions, PrintablePackOptions, 
 import { exportPrintablePack, JUMBO_PRINT, printablePackFonts } from '@lib/pdf';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
-import { levelLabel } from '@lib/tools/sudoku';
+import { sheetLevelLabel } from '@lib/tools/sudoku';
 import type { WordList } from '@lib/wordlists';
 import { runJobNow } from '@lib/workers/run-now';
 import type { JobItem } from '@lib/workers/protocol';
@@ -14,7 +14,9 @@ import {
   printablePuzzleLabel,
   printablePuzzlePages,
   setWords,
+  sudokuIndexInSize,
   sudokuLevelOf,
+  sudokuSizeOf,
   type PrintablePageSizeId,
   type MazeSet,
   type PrintableSet,
@@ -59,9 +61,24 @@ function wordSearchJobItems(set: WordSearchSet, lists: Lists): JobItem[] {
   });
 }
 
-/** Sudoku job items: puzzle N at its run's level, seeded like the maker's puzzle N. */
+/**
+ * Sudoku job items: puzzle N at its run's level and size, seeded like the maker's puzzle N.
+ * 9 × 9 items name only the level (as before T20b); 4 × 4 ones take consecutive places in
+ * the set's deck ("<id>/deck"), so the set's 4 × 4 puzzles all have different solutions.
+ */
 const sudokuJobItems = (set: SudokuSet): JobItem[] =>
-  Array.from({ length: set.puzzles }, (_, i) => ({ kind: 'sudoku', label: printablePuzzleLabel(i), options: { difficulty: sudokuLevelOf(set, i) } }));
+  Array.from({ length: set.puzzles }, (_, i) => {
+    const size = sudokuSizeOf(set, i);
+    return {
+      kind: 'sudoku',
+      label: printablePuzzleLabel(i),
+      options: {
+        difficulty: sudokuLevelOf(set, i),
+        ...(size !== 9 && { size }),
+        ...(size === 4 && { deck: { seed: `${set.id}/deck`, index: sudokuIndexInSize(set, i) } }),
+      },
+    };
+  });
 
 /** Maze job items: maze N from its run's size, algorithm and endpoints, seeded like the maker's maze N. */
 const mazeJobItems = (set: MazeSet): JobItem[] =>
@@ -106,7 +123,7 @@ export async function printableContent(set: PrintableSet, lists: Lists): Promise
       type: 'sudoku',
       puzzles: made.map((item, i) => {
         if (item.kind !== 'sudoku') throw new Error('unreachable');
-        return { result: item.result, level: levelLabel(sudokuLevelOf(set, i)) };
+        return { result: item.result, level: sheetLevelLabel(sudokuLevelOf(set, i), sudokuSizeOf(set, i)) };
       }),
     };
   }

@@ -1,4 +1,4 @@
-import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { MazeResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
 import type { Box, PdfPage } from './page';
 import { drawSudokuThumbnail, fitSudokuThumbnail, type SudokuFit } from './sudoku';
@@ -26,10 +26,10 @@ export interface PuzzleResults {
 
 export type PuzzleKind = keyof PuzzleResults;
 
-/** What a thumbnail needs to be laid out before the puzzle exists (a sudoku needs nothing). */
+/** What a thumbnail needs to be laid out before the puzzle exists (a sudoku: its grid side; null for 9 × 9). */
 export interface ThumbnailSpecs {
   wordsearch: WordSearchSpec;
-  sudoku: null;
+  sudoku: { size: SudokuGridSize } | null;
   maze: MazeSpec;
 }
 
@@ -49,7 +49,7 @@ export interface ThumbnailFits {
 export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptionsByKind[K]): ThumbnailFits[K] {
   const fits: { [P in PuzzleKind]: (spec: ThumbnailSpecs[P]) => ThumbnailFits[P] } = {
     wordsearch: (s) => fitWordSearchThumbnail(box, s, options),
-    sudoku: () => fitSudokuThumbnail(box, options),
+    sudoku: (s) => fitSudokuThumbnail(box, options, s?.size ?? 9),
     maze: (s) => fitMazeThumbnail(box, s, options),
   };
   return fits[kind](spec);

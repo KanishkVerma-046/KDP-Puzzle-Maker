@@ -1,10 +1,16 @@
 import { createRng, type Rng } from '../rng';
+import { SMALL_SUDOKU_LEVELS, SUDOKU_BOXES, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from './bands';
+import { deckGrid } from './deck';
 import { geometry, SUDOKU_9X9, type Geometry } from './geometry';
 import { DIFFICULTIES, rate, solvableWithin } from './rate';
 import { digitOf, search } from './solver';
 import type {
+  SmallSudokuSize,
+  SudokuDeck,
   SudokuDifficulty,
+  SudokuGridSize,
   SudokuOptions,
+  SudokuRating,
   SudokuResult,
   SudokuSettings,
   SudokuSymmetry,
@@ -41,7 +47,7 @@ export const MIN_CLUES: Readonly<Record<SudokuDifficulty, number>> = Object.free
 const SYMMETRIES: readonly SudokuSymmetry[] = ['rotational', 'none'];
 
 /**
- * Generates a 9×9 sudoku with exactly one solution, solvable by logic alone, whose
+ * Generates a sudoku with exactly one solution, solvable by logic alone, whose
  * human-style rating matches `difficulty`. Pure and deterministic: the same options
  * always give the same puzzle.
  *
@@ -52,8 +58,15 @@ const SYMMETRIES: readonly SudokuSymmetry[] = ['rotational', 'none'];
  * target drawn from `EASY_CLUE_RANGE`). The result is rated;
  * if its band is easier than the target, the next attempt starts. Throws after
  * `maxAttempts` attempts.
+ *
+ * `size` 6 or 4 (T20b) makes a kids' grid instead: easy or medium, solvable with singles
+ * alone, its clue count in the level's `SMALL_SUDOKU_LEVELS` range (generateSmall). Size 9
+ * (the default) runs exactly as before.
  */
 export function generateSudoku(options: SudokuOptions): SudokuResult {
+  const size = resolveSize(options.size);
+  if (size !== 9) return generateSmall(options, size);
+  if (options.deck !== undefined) throw new Error('A deck is for 4 × 4 sudoku only, not 9 × 9.');
   const settings: SudokuSettings = {
     difficulty: resolveDifficulty(options.difficulty),
     symmetry: resolveSymmetry(options.symmetry),
@@ -72,7 +85,7 @@ export function generateSudoku(options: SudokuOptions): SudokuResult {
       difficulty === 'easy'
         ? attemptRng.int(EASY_CLUE_RANGE.min, EASY_CLUE_RANGE.max)
         : MIN_CLUES[difficulty];
-    const puzzle = removeClues(solution, geom, order, difficulty, target);
+    const puzzle = removeClues(solution, geom, order, difficulty, target, MIN_CLUES[difficulty]);
     const rating = rate(puzzle, geom);
     if (rating?.difficulty === difficulty) {
       return {
@@ -88,6 +101,54 @@ export function generateSudoku(options: SudokuOptions): SudokuResult {
   }
   throw new Error(
     `Could not make ${/^[ae]/.test(difficulty) ? 'an' : 'a'} ${difficulty} sudoku in ${maxAttempts} ` +
+      `attempt${maxAttempts === 1 ? '' : 's'}. Try another seed or raise maxAttempts.`,
+  );
+}
+
+/** A small grid's rating is inside its level's clue range and score bound. */
+export function withinSmallLevel(size: SmallSudokuSize, difficulty: SudokuDifficulty, rating: SudokuRating): boolean {
+  const levels = SMALL_SUDOKU_LEVELS[size];
+  const { clueCount, score } = rating;
+  if (difficulty === 'easy') return clueCount >= levels.easy.minClues && clueCount <= levels.easy.maxClues && score <= levels.easy.maxScore;
+  return clueCount >= levels.medium.minClues && clueCount <= levels.medium.maxClues && score >= levels.medium.minScore;
+}
+
+/**
+ * A 6 × 6 or 4 × 4 sudoku (T20b). Each attempt fills a grid (or takes the deck's), draws a
+ * clue target from the level's range, then removes clues while the puzzle keeps one
+ * solution and singles still solve it, never below the range. Accepted when the rating's
+ * level and numbers fall in the level's rule.
+ */
+function generateSmall(options: SudokuOptions, size: SmallSudokuSize): SudokuResult {
+  const difficulty = resolveSmallDifficulty(options.difficulty, size);
+  const deck = resolveDeck(options.deck, size);
+  const settings: SudokuSettings = {
+    size,
+    difficulty,
+    symmetry: resolveSymmetry(options.symmetry),
+    maxAttempts: resolveMaxAttempts(options.maxAttempts),
+    ...(deck && { deck }),
+  };
+  const { symmetry, maxAttempts } = settings;
+  const geom = geometry(SUDOKU_BOXES[size]);
+  const rule = SMALL_SUDOKU_LEVELS[size][difficulty as 'easy' | 'medium'];
+  const groups = removalGroups(geom, symmetry);
+  const fixed = deck ? deckGrid(deck) : null;
+  const rng = createRng(options.seed);
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const attemptRng = rng.fork(`attempt-${attempt}`);
+    const solution = fixed ? fixed.slice() : fillGrid(geom, attemptRng);
+    const order = attemptRng.shuffle(groups);
+    const target = attemptRng.int(rule.minClues, rule.maxClues);
+    const puzzle = removeClues(solution, geom, order, 'easy', target, rule.minClues);
+    const rating = rate(puzzle, geom);
+    if (rating?.difficulty === difficulty && withinSmallLevel(size, difficulty, rating)) {
+      return { puzzle, solution, rating, seed: options.seed, settings, outputVersion: SUDOKU_OUTPUT_VERSION, attempts: attempt };
+    }
+  }
+  throw new Error(
+    `Could not make ${difficulty === 'easy' ? 'an' : 'a'} ${difficulty} ${size} × ${size} sudoku in ${maxAttempts} ` +
       `attempt${maxAttempts === 1 ? '' : 's'}. Try another seed or raise maxAttempts.`,
   );
 }
@@ -132,26 +193,27 @@ function removalGroups(geom: Geometry, symmetry: SudokuSymmetry): number[][] {
 
 /**
  * Empties each group in turn, keeping a removal only if the puzzle still has exactly
- * one solution and stays solvable with techniques up to the target band. Stops once
+ * one solution and stays solvable with techniques up to the `ceiling` band. Stops once
  * the clue count is at most `targetClues`. A symmetric pair may land one below the
  * target (pairs keep the parity, so an even target can be out of reach), but never
- * below `MIN_CLUES`.
+ * below `minClues` (9 × 9: `MIN_CLUES`).
  */
 function removeClues(
   solution: readonly number[],
   geom: Geometry,
   order: readonly number[][],
-  difficulty: SudokuDifficulty,
+  ceiling: SudokuDifficulty,
   targetClues: number,
+  minClues: number,
 ): number[] {
   const puzzle = solution.slice();
-  const floor = Math.max(MIN_CLUES[difficulty], targetClues - 1);
+  const floor = Math.max(minClues, targetClues - 1);
   let clues = geom.cellCount;
   for (const group of order) {
     if (clues <= targetClues) break;
     if (clues - group.length < floor) continue;
     for (const i of group) puzzle[i] = 0;
-    if (search(puzzle, geom, 2).count === 1 && solvableWithin(puzzle, geom, difficulty)) {
+    if (search(puzzle, geom, 2).count === 1 && solvableWithin(puzzle, geom, ceiling)) {
       clues -= group.length;
     } else {
       for (const i of group) puzzle[i] = solution[i];
@@ -167,6 +229,31 @@ function resolveDifficulty(difficulty: SudokuDifficulty): SudokuDifficulty {
     );
   }
   return difficulty;
+}
+
+function resolveSize(size: SudokuGridSize | undefined): SudokuGridSize {
+  if (size === undefined) return 9;
+  if (!SUDOKU_GRID_SIZES.includes(size)) {
+    throw new Error(`Unknown sudoku size ${String(size)}. Use 9, 6 or 4.`);
+  }
+  return size;
+}
+
+function resolveSmallDifficulty(difficulty: SudokuDifficulty, size: SmallSudokuSize): SudokuDifficulty {
+  const levels = sudokuDifficultiesFor(size);
+  if (!levels.includes(difficulty)) {
+    throw new Error(`${size} × ${size} sudoku comes in ${levels.join(' and ')}, not "${String(difficulty)}".`);
+  }
+  return difficulty;
+}
+
+function resolveDeck(deck: SudokuDeck | undefined, size: SmallSudokuSize): SudokuDeck | undefined {
+  if (deck === undefined) return undefined;
+  if (size !== 4) throw new Error(`A deck is for 4 × 4 sudoku only, not ${size} × ${size}.`);
+  if (typeof deck !== 'object' || deck === null) throw new Error('A deck must be { seed, index }.');
+  if (!Number.isInteger(deck.index) || deck.index < 0) throw new Error(`A deck index must be a whole number from 0, got ${String(deck.index)}.`);
+  createRng(deck.seed); // throws on a bad seed
+  return { seed: deck.seed, index: deck.index };
 }
 
 function resolveSymmetry(symmetry: SudokuSymmetry | undefined): SudokuSymmetry {

@@ -32,7 +32,7 @@ behind each task: `docs/decisions.md`.
   the `large-print-word-search` book preset (`docs/decisions.md`, T21).
 - **T22** Printable mazes for kids (`/printable-mazes`, lead "printable mazes for kids"),
   plus age pages ("for 5 year olds", "for 7 year olds").
-- **T20b** 4×4 and 6×6 sudoku for kids (engine: implement the size configs from T4,
+- **T20b** (done) 4×4 and 6×6 sudoku for kids (engine: implement the size configs from T4,
   uniqueness and a simple rater; then a `/printable-sudoku/kids` page and options in the
   maker). Keywords: printable sudoku for kids (600), 4x4 sudoku printable (130), 6x6
   sudoku printable (70).

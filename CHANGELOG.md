@@ -44,3 +44,8 @@ these versions at launch; see `docs/engines.md`.
 - Pre-launch rebalance (still outputVersion 1, nothing published yet): skyscraper and
   2-string kite join the Hard band; easy puzzles stop at a clue target drawn from 34–40
   (was: as few as 36 allowed). Easy and hard golden puzzles changed.
+- 2026-11-09 (T20b, still outputVersion 1): `size` 6 and 4 (kids' grids, easy and medium,
+  singles only) and the 4 × 4 `deck`. 9 × 9 output is unchanged: the same puzzles and the
+  same settings object (no `size` key), checked by the goldens and by every 9 × 9 printable
+  file staying byte-identical. Job runs now remake a sudoku that repeats an earlier one in
+  the job from `deriveSeed(seed, 'repeat-N')`; on 9 × 9 that never happens in practice.

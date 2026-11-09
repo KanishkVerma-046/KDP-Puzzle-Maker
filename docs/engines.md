@@ -107,9 +107,11 @@ Decisions:
 ```ts
 generateSudoku({
   difficulty: 'easy' | 'medium' | 'hard' | 'expert', seed,
+  size? = 9 | 6 | 4,                          // 6 and 4: easy or medium only (T20b)
+  deck?: { seed, index },                     // 4 × 4 only: the solution from a deck place
   symmetry? = 'rotational' | 'none', maxAttempts? = 5000,
 }) → {
-  puzzle: number[81], solution: number[81],   // row-major, 0 = empty
+  puzzle: number[size²], solution: number[size²],   // row-major, 0 = empty
   rating: { difficulty, score, clueCount, techniques: Record<Technique, number> },
   seed, settings: { difficulty, symmetry, maxAttempts }, outputVersion, attempts,
 }
@@ -127,9 +129,50 @@ generateSudoku({
   solver),
   `SUDOKU_DIFFICULTIES`, `MIN_CLUES`, `geometry(size)`, `SUDOKU_9X9`.
 - Size: every function takes the layout from one `SudokuSize { boxRows, boxCols }`
-  (`geometry.ts`, digits = boxRows × boxCols, ≤ 16, bitmask candidates). Only 9×9 is
-  generated and tested; 4×4, 6×6, 16×16 are Phase 2 (`generateSudoku` has no size
-  option yet).
+  (`geometry.ts`, digits = boxRows × boxCols, ≤ 16, bitmask candidates). `SUDOKU_BOXES`
+  (leaf `bands.ts`) maps the grid sides: 9 → 3 × 3, 6 → 2 × 3 (2 rows by 3 columns),
+  4 → 2 × 2. 16 × 16 stays unbuilt. `countSolutions`, `solveSudoku`, `ratePuzzle`,
+  `sudokuToString` take the size; `verifySudoku` reads it from `settings.size`.
+
+### Small grids: 6 × 6 and 4 × 4 (T20b)
+
+- Settings carry `size` only for 6 and 4 (and `deck` when given), so 9 × 9 results are
+  exactly as before. `sudokuDifficultiesFor(size)`: all four levels for 9, easy and medium
+  for the small grids (`SMALL_DIFFICULTIES`).
+- Both levels are solvable with naked and hidden singles alone; `rate` returns null for a
+  small puzzle that needs more. On grids this small a single is nearly always open, so the
+  score is about the empty cells plus 3 (measured over 3000 seeds: a 4 × 4 scores exactly
+  empties + 3; a 6 × 6 rarely more). Clue count sets the level and the score bounds hold
+  each level to it (`SMALL_SUDOKU_LEVELS`):
+
+  | Size | Easy | Medium |
+  |---|---|---|
+  | 4 × 4 | 8–10 givens, score ≤ 11 | 6–7 givens, score ≥ 12 |
+  | 6 × 6 | 18–22 givens, score ≤ 22 | 12–15 givens, score ≥ 24 |
+
+  `smallLevel` rates easy with at least easy's `minClues` and at most its `maxScore`, else
+  medium. Rotational symmetry removes cells in pairs and even sides have no centre, so its
+  counts are even: measured over 320 seeds, 4 × 4 easy 8 or 10 (204/116), medium always 6;
+  6 × 6 easy 18/20/22 (125/121/74), medium 12/14 (131/189). Symmetry 'none' reaches the odd
+  counts. About 0.5 ms a puzzle.
+- Generation (`generateSmall`): per attempt, fill a grid (or take the deck's), draw a clue
+  target from the level's range, remove pairs while the puzzle stays unique and
+  singles-solvable, never below the range; accept when the rating's level and numbers fit
+  the rule (`withinSmallLevel`).
+- The 4 × 4 deck (`deck.ts`): there are only 288 full 4 × 4 grids (`FOUR_BY_FOUR_GRID_COUNT`),
+  so 100 random ones would repeat about 15. `deckGrid({ seed, index })` takes place
+  `index` of every grid shuffled by `seed` (index 288 starts over), so a job's 4 × 4 items
+  share a deck seed and take indexes 0, 1, 2…: up to 288 different solutions, each item still
+  made on its own (the makers cache items one by one). Deck seeds: maker `deck-<seed>`,
+  builder `<bookSeed>/<sectionId>/v<variant>` (`sudokuDeckSeed`), printables `<set id>/deck`.
+- No repeats in a job (`run-job.ts`, `makeItem`): a sudoku whose givens repeat an earlier
+  one in the job, or whose solution does when it isn't a deck's, is made again from
+  `deriveSeed(seed, 'repeat-N')` (up to `REPEAT_TRIES`, 30); a repeated solution is kept when
+  no fresh one turns up, a repeated puzzle never. The item event carries the seed used.
+  Measured: 60 random 4 × 4 items get 60 different solutions; a 100-puzzle 4 × 4 book
+  section gets 100 different puzzles on 100 different solution grids.
+- Goldens per size and level in `small.test.ts` (and one deck puzzle); 320 seeds per size
+  and level checked for uniqueness, singles only, the clue range, symmetry.
 
 ### Technique bands
 
@@ -476,6 +519,13 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   height. Puzzle mode: givens in Geist Medium. Answer mode: givens Geist SemiBold black,
   filled-in digits Geist Regular in 60% grey (Atkinson Bold / Regular in large print).
 - Thumbnails: digits 0.75 × cell ≥ 7 pt, box lines 1.25 pt. Nine fit a 5 × 8 page.
+- 6 × 6 and 4 × 4 (T20b): `size` in `fitSudoku`, sheets and `fitAnswerThumbnail('sudoku',
+  box, { size })`; drawing reads the size from the grid (`gridSizeOf`, 81, 36 or 16 cells)
+  and refuses a layout for another size. Thick lines bound columns every `boxCols` and rows
+  every `boxRows`; for 9 × 9 the drawing order is unchanged (byte-identical PDFs). Cells may
+  grow past the style's `maxCell` by `SMALL_CELL_SCALE` (6 × 6 ×1.25, 4 × 4 ×1.5). A sheet
+  holds one size. `blankSudoku(size)`. Every guard as before; harness tests at 1, 2, 4 and 6
+  a page on Letter, A4 and the four common trims (`small-sudoku.test.ts`).
 
 ### Maze
 

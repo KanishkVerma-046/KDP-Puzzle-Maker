@@ -85,6 +85,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - TypeScript strict; `import type` for types (verbatimModuleSyntax). Tests colocated `src/**/*.test.{ts,tsx}` (node;
   Preact: `// @vitest-environment happy-dom`). Golden values (fixed seed → exact output): never edit to make a test pass.
 - Engines: pure `generateX({ ...options, seed })` → plain data + `verifyX(result)`; clear errors; RNG `createRng`/`fork`.
+  Sudoku `size` 9/6/4 (small: easy, medium, singles only); 4 × 4 items take a `deck` place; `runJob` remakes repeats.
 - All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort); never call engines from
   pages or components (build time: `runJobNow`); page code imports engine values from leaf modules, never barrels
   (`engine-imports.test.ts`). Items: `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`.
@@ -115,9 +116,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
-  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T22 printable pages
-- [ ] **T20b ← current** 4×4/6×6 kids sudoku (`/printable-sudoku/kids`, engine work first: `docs/backlog.md`)
-- [ ] T23 KDP cover template · T24 builder page preview · `docs/backlog.md`
+  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T22, T20b printable pages, kids sudoku
+- [ ] **T23 ← current** KDP cover template · T24 builder page preview · `docs/backlog.md`
 
 ## Visual design and UI components
 

@@ -1,0 +1,21 @@
+{
+  "id": "kids-sudoku-4x4-medium",
+  "page": "/printable-sudoku/kids",
+  "order": 2,
+  "type": "sudoku",
+  "title": "Medium 4 × 4 sudoku for kids",
+  "puzzleTitle": "Sudoku",
+  "description": "Twelve medium 4 × 4 sudoku, six to a sheet, with fewer squares filled in, so each one takes a little more thought.",
+  "audience": "Kids and beginners",
+  "puzzles": 12,
+  "perPage": 6,
+  "size": 4,
+  "difficulty": "medium",
+  "largePrint": false,
+  "seed": 5002,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

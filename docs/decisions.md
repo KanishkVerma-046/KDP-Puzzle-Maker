@@ -1444,3 +1444,48 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     file name and showed the adults’ page as 4, 6, hard, pack against the page’s hard, 4, 6,
     pack). `hub-order.test.ts` renders the hub’s MDX and compares its anchors per subpage with
     `setsForPage`, and checks each page numbers its cards 1, 2, 3… with no gaps.
+- 4 × 4 and 6 × 6 kids' sudoku (T20b, 9 November 2026):
+  - Engine (`docs/engines.md`, "Small grids"): `size` 9 | 6 | 4 (6 × 6 boxes are 2 rows by
+    3 columns); the small grids come in easy and medium, both singles-only. Clue ranges:
+    4 × 4 easy 8–10 (score ≤ 11), medium 6–7 (≥ 12); 6 × 6 easy 18–22 (≤ 22), medium 12–15
+    (≥ 24). The score is close to empties + 3 on grids this small, so the clue count carries
+    the level. 9 × 9 output and settings are unchanged (no `size` key), still outputVersion 1;
+    all 196 earlier printable files were byte-identical after the change.
+  - No repeats: a 4 × 4 deck of all 288 grids, shuffled per job (maker sheet, book section
+    and variant, printable set), so items stay independent (the maker caches them one by
+    one) and the first 288 get different solutions; plus a job-level guard in `runJob` that
+    remakes any repeated sudoku from `deriveSeed(seed, 'repeat-N')`. A 100-puzzle 4 × 4
+    section gets 100 different puzzles on 100 different solution grids. Per-section limit for
+    4 × 4: 288 (a blocking issue by the count; the builder's count field stops there).
+  - Renderer: thick lines on box boundaries by `boxCols`/`boxRows`, cells may grow past
+    `maxCell` (×1.25 for 6 × 6, ×1.5 for 4 × 4), a sheet holds one size. Headings name the
+    size: "Sudoku · 4 × 4 · Easy" (`sheetLevelLabel`).
+  - Maker: "Grid size" (9 × 9 default, 6 × 6, 4 × 4) before Difficulty, which follows it
+    (hard or expert become medium on a small grid); URL `size=4|6`; files
+    `easy-4x4-sudoku.pdf`.
+  - Builder: sudoku sections get `size` (default 9) with a Grid size control; the
+    how-to-play page names the book's sizes and draws the largest grid's box (2 × 3 missing
+    a 5, 2 × 2 missing a 4). Preset `kids-sudoku` (seed 2123, 8.5 × 11): 60 4 × 4 four a page,
+    then 60 6 × 6 two a page, each half easy, half medium, easiest first; no blocking issues,
+    and its PDF exports byte-stable with no puzzle twice (tested).
+  - Printable sets: sudoku sets take `size` (one, or several in even blocks with the levels
+    running inside each block; a sheet never mixes sizes). Five sets on `/printable-sudoku/kids`
+    (seeds 5001–5005, Letter and A4): 4 × 4 easy and medium (12 each, 6 a page), 6 × 6 easy and
+    medium (8 each, 4 a page), a pack of 24 (6 easy and 6 medium 4 × 4, then the same in
+    6 × 6, 4 a page). Cards gain a Grid fact; alt text names the first page's grid.
+  - Page `/printable-sudoku/kids` (reuses `printable-sudoku/[level].astro`; breadcrumb "Kids"):
+    H1 "Printable sudoku for kids, 4 × 4 and 6 × 6", title "Printable Sudoku for Kids, 4x4 and
+    6x6 with Answers"; 701 rendered guide words, 5 FAQs (`reviewed: false`). "Sudoku printable"
+    stays out of the title and H1 (the hub's lead). Ages only as loose suggestions; no
+    learning or developmental claims. Similarity (5-word runs, level, size and audience words
+    masked, share of the smaller page): guide against the hub 4.4% by a rough extraction that
+    also catches the seller and related cards and markup (one prose run, "row, column or box,
+    or a"); against easy 1.5%, medium 0.8%, hard 0.7%, blank 1.1%. Whole pages at most 5.2%
+    (easy), mostly card wording. "Get new puzzles": `/sudoku-generator?size=4&level=easy`.
+    The hub's level list and the easy page's kids FAQ link here.
+  - Measured: build 46.7–47.5 s (three runs, under 60 s; 44.4–44.9 s after T22); 20 new files, about
+    1.0 MB. Lighthouse at 375 px: kids page 100/100/100, generator 99/100/100, SEO only
+    the pre-launch noindex. axe 0 violations on both at 375 and 1280 px, light and dark, no
+    sideways scroll. Browser: the size switch regenerates (4 × 4 shows four rows of text),
+    the URL restores size, level and count, Download gives a valid two-page PDF. Without JS
+    all 5 previews load and the 10 PDF links work; all 20 files and pins return 200.

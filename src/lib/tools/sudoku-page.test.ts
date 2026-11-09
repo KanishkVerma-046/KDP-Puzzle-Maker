@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDocument, fontMetrics, renderPrintable } from '@lib/pdf';
 import { generateSudoku } from '@lib/puzzles';
 import { loadFontBytes } from '../pdf/__tests__/harness';
-import { levelLabel } from './sudoku';
+import { levelLabel, sheetLevelLabel } from './sudoku';
 import { sudokuPage, type SudokuPageOptions } from './sudoku-page';
 
 const fonts = loadFontBytes();
@@ -88,5 +88,41 @@ describe('sudokuPage', () => {
   it('refuses a page the PDF would refuse', () => {
     expect(sudokuPage(results, { pageSize: '5x8', largePrint: true, title: 'S', credit: null, mode: 'puzzle' })).toMatchObject({ ok: false, error: expect.stringMatching(/doesn’t fit/) });
     expect(sudokuPage(results.slice(0, 5), { pageSize: 'letter', largePrint: false, title: 'S', credit: null, mode: 'puzzle' }).ok).toBe(false);
+  });
+
+  it.each([
+    { size: 4, count: 1, pageSize: 'letter' },
+    { size: 4, count: 6, pageSize: 'a4' },
+    { size: 6, count: 4, pageSize: 'letter' },
+    { size: 6, count: 2, pageSize: '8.5x11' },
+  ] as const)('matches the PDF for $size × $size grids: digits, box lines and frames ($count on $pageSize)', async ({ size, count, pageSize }) => {
+    const small = [1, 2, 3, 4, 5, 6].map((seed) => generateSudoku({ size, difficulty: 'easy', seed })).slice(0, count);
+    const doc = await createDocument({ title: 'T', author: 'A', fonts, record: true, creationDate: new Date(0) });
+    const pages = renderPrintable(doc, { kind: 'sudoku', results: small, difficultyLabel: sheetLevelLabel('easy', size), pageSize, includeAnswerPage: true, largePrint: false, title: 'Sudoku' });
+    for (const [i, mode] of (['puzzle', 'answer'] as const).entries()) {
+      const model = sudokuPage(small, { pageSize, largePrint: false, title: 'Sudoku', credit: null, mode });
+      if (!model.ok) throw new Error(model.error);
+      const { page } = model;
+      const pdf = pages[i]!.page;
+      const pdfTexts = pdf.elements.filter((e) => e.kind === 'text');
+      expect(page.texts.map((t) => t.text)).toEqual(pdfTexts.map((e) => e.text));
+      expect(page.texts.some((t) => t.text.includes(`${size} × ${size} · Easy`))).toBe(true);
+      const pdfPaths = pdf.elements.filter((e) => e.kind === 'path');
+      const perPuzzle = 2 * (size - 1);
+      expect(page.lines).toHaveLength(perPuzzle * count);
+      expect(pdfPaths).toHaveLength((perPuzzle + 1) * count);
+      for (let p = 0; p < count; p++) {
+        pdfPaths.slice(p * (perPuzzle + 1), p * (perPuzzle + 1) + perPuzzle).forEach((e, k) => {
+          const line = page.lines[p * perPuzzle + k]!;
+          if (e.kind !== 'path') throw new Error('path');
+          expect(e.stroke!.width).toBe(line.width);
+          // The same line: its centre in SVG coordinates.
+          expect((line.x1 + line.x2) / 2).toBeCloseTo(e.bbox.x + e.bbox.width / 2, 2);
+          expect((line.y1 + line.y2) / 2).toBeCloseTo(page.height - (e.bbox.y + e.bbox.height / 2), 2);
+        });
+      }
+      const digits = page.texts.filter((t) => t.role === 'given' || t.role === 'answer').map((t) => Number(t.text));
+      expect(digits).toEqual(small.flatMap((r) => (mode === 'answer' ? r.solution : r.puzzle.filter(Boolean))));
+    }
   });
 });

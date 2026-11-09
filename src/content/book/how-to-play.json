@@ -14,11 +14,16 @@
     "sudoku": {
       "heading": "How to Play Sudoku",
       "paragraphs": [
-        "Fill the grid so that every row, every column and every 3 × 3 box holds each digit from 1 to 9 exactly once.",
+        "{rule}",
         "Some squares start filled in. Use them to work out the rest: look for a row, column or box that is missing only one digit, or a square where only one digit can go.",
         "Every puzzle has exactly one solution, and you never need to guess."
       ],
-      "caption": "This box is missing only a 5, so 5 goes in the empty square."
+      "caption": "This box is missing only a {answer}, so {answer} goes in the empty square.",
+      "rules": {
+        "one": "Fill the grid so that every row, every column and every {box} box holds each digit from 1 to {n} exactly once.",
+        "several": "Fill each grid so that every row, every column and every box holds each digit exactly once: {sizes}.",
+        "size": "from 1 to {n} in a {size} grid"
+      }
     },
     "maze": {
       "heading": "How to Play Mazes",

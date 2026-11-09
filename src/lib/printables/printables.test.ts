@@ -21,6 +21,7 @@ import { verifyMaze, verifySudoku, verifyWordSearch, type MazeResult } from '@li
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { sheetLevelLabel } from '@lib/tools/sudoku';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { printableFiles, ttfGlyphs } from './build';
@@ -38,6 +39,7 @@ import {
   printablePdfPath,
   printableSetProblems,
   sudokuLevelOf,
+  sudokuSizeOf,
   PRINTABLE_PAGE_SIZES,
   type MazeSet,
   type PrintableSet,
@@ -236,7 +238,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(49);
+    expect(sets.length).toBe(54);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -505,7 +507,7 @@ describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
         // One solution, solvable by logic, rated at its run's level (verifySudoku re-rates it).
         expect(verifySudoku(result).problems).toEqual([]);
         expect(result.rating.difficulty).toBe(sudokuLevelOf(set, i));
-        expect(level.toLowerCase()).toBe(sudokuLevelOf(set, i));
+        expect(level).toBe(sheetLevelLabel(sudokuLevelOf(set, i), sudokuSizeOf(set, i)));
       });
       expect(new Set(content.puzzles.map((p) => p.result.puzzle.join(''))).size, 'no puzzle twice').toBe(set.puzzles);
     } else if (set.type === 'maze') {
@@ -768,6 +770,11 @@ const GOLDEN: Record<string, string> = {
   'mazes-adults-4-per-page': '25a85963a15c1e7c',
   // The level word became “Quick” (the mazes are unchanged: with “Medium” they hash to b04696fa25eb8485).
   'mazes-adults-6-per-page': '6f3426fc0a662344',
+  'kids-sudoku-4x4-easy': '608c09e9bee9f799',
+  'kids-sudoku-4x4-medium': '27b40d3747b037f6',
+  'kids-sudoku-6x6-easy': '6d32fec107278d45',
+  'kids-sudoku-6x6-medium': 'f4c7a5696be18804',
+  'kids-sudoku-pack': '2bde1c994b5229f4',
   'mazes-adults-hard-1-per-page': 'dbb82e666763f47b',
   'mazes-adults-hard-pack': '1a35abfb9a428350',
   'medium-sudoku-1-per-page': 'd3c901bffa074f3f',

@@ -1,7 +1,8 @@
 import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 import type { Box, PdfPage } from './page';
 import { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, sheetCells, type PrintableSheetCount, type SheetCount } from './sheet';
-import { BLANK_SUDOKU, fitSudoku, renderSudoku, SUDOKU_STYLES, type SudokuGrids, type SudokuLayout } from './sudoku';
+import type { SudokuGridSize } from '@lib/puzzles';
+import { blankSudoku, fitSudoku, gridSizeOf, renderSudoku, SUDOKU_STYLES, type SudokuGrids, type SudokuLayout } from './sudoku';
 
 /*
  * A sudoku sheet: 1, 2, 4 or 6 puzzles on one page (classroom sheets), with its answer
@@ -40,6 +41,8 @@ export interface SudokuSheetOptions extends SudokuSheetLabels {
   mode: PuzzleMode;
   largePrint?: boolean;
   title?: string;
+  /** Grid side of every puzzle on the sheet: 9 (default), 6 or 4. */
+  size?: SudokuGridSize;
 }
 
 export interface SudokuSheetLayout {
@@ -57,13 +60,14 @@ export type SudokuSheetFit = { ok: true; layout: SudokuSheetLayout } | DoesntFit
  */
 export function fitSudokuSheet(
   box: Box,
-  { count, mode, largePrint = false, title, difficultyLabel, firstNumber = 1, numbered = false, puzzleLabels, unlabelled = false }: SudokuSheetOptions,
+  { count, mode, largePrint = false, title, difficultyLabel, firstNumber = 1, numbered = false, puzzleLabels, unlabelled = false, size = 9 }: SudokuSheetOptions,
 ): SudokuSheetFit {
   if (count === 1) {
     const label = puzzleLabels?.[0] ?? difficultyLabel;
     const fit = fitSudoku(box, {
       mode,
       largePrint,
+      size,
       ...(title && { title }),
       ...(label && { difficultyLabel: label }),
       ...(numbered && !unlabelled && { puzzleNumber: firstNumber }),
@@ -89,6 +93,7 @@ export function fitSudokuSheet(
       mode: 'puzzle',
       largePrint,
       compact: true,
+      size,
       ...(!unlabelled && { puzzleNumber: firstNumber + i }),
       ...(!unlabelled && label && { difficultyLabel: label }),
     });
@@ -99,15 +104,18 @@ export function fitSudokuSheet(
 }
 
 /**
- * Draws a sudoku sheet into `box`: one page of `results` (1, 2, 3, 4 or 6 puzzles) in puzzle
- * or answer mode. Returns fitSudokuSheet's answer; draws nothing when it doesn't fit.
+ * Draws a sudoku sheet into `box`: one page of `results` (1, 2, 3, 4 or 6 puzzles of one
+ * grid size) in puzzle or answer mode. Returns fitSudokuSheet's answer; draws nothing when
+ * it doesn't fit.
  */
-export function drawSudokuSheet(page: PdfPage, box: Box, results: readonly SudokuGrids[], options: Omit<SudokuSheetOptions, 'count'>): SudokuSheetFit {
+export function drawSudokuSheet(page: PdfPage, box: Box, results: readonly SudokuGrids[], options: Omit<SudokuSheetOptions, 'count' | 'size'>): SudokuSheetFit {
   const count = results.length;
   if (!(PRINTABLE_SHEET_COUNTS as readonly number[]).includes(count)) {
     throw new Error(`A sudoku sheet holds ${PRINTABLE_SHEET_COUNTS.join(', ')} puzzles, not ${count}.`);
   }
-  const fit = fitSudokuSheet(box, { ...options, count: count as PrintableSheetCount });
+  const size = gridSizeOf(results[0]!);
+  if (results.some((r) => gridSizeOf(r) !== size)) throw new Error('The puzzles on one sudoku sheet must share a grid size.');
+  const fit = fitSudokuSheet(box, { ...options, count: count as PrintableSheetCount, size });
   if (!fit.ok) return fit;
   const { heading, puzzles } = fit.layout;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
@@ -123,15 +131,18 @@ export interface BlankSudokuSheetOptions {
   /** The title line ("Blank sudoku grids"). */
   title: string;
   largePrint?: boolean;
+  /** Grid side, default 9. */
+  size?: SudokuGridSize;
 }
 
 /** Fit check for a sheet of empty grids under a title line (no labels). */
-export const fitBlankSudokuSheet = (box: Box, { count, title, largePrint = false }: BlankSudokuSheetOptions): SudokuSheetFit =>
-  fitSudokuSheet(box, { count, mode: 'puzzle', title, largePrint, unlabelled: true });
+export const fitBlankSudokuSheet = (box: Box, { count, title, largePrint = false, size = 9 }: BlankSudokuSheetOptions): SudokuSheetFit =>
+  fitSudokuSheet(box, { count, mode: 'puzzle', title, largePrint, unlabelled: true, size });
 
 /** Draws `count` empty grids under the title line: thin and thick lines only, no digits. */
 export function drawBlankSudokuSheet(page: PdfPage, box: Box, options: BlankSudokuSheetOptions): SudokuSheetFit {
-  return drawSudokuSheet(page, box, Array.from({ length: options.count }, () => BLANK_SUDOKU), {
+  const blank = blankSudoku(options.size ?? 9);
+  return drawSudokuSheet(page, box, Array.from({ length: options.count }, () => blank), {
     mode: 'puzzle',
     title: options.title,
     largePrint: options.largePrint ?? false,

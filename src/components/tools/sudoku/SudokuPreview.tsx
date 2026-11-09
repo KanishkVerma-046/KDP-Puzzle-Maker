@@ -6,7 +6,7 @@ import { Callout } from '@components/ui/Callout';
 import { ProgressBar } from '@components/ui/ProgressBar';
 import { Switch } from '@components/ui/Switch';
 import type { SudokuResult } from '@lib/puzzles';
-import { hardestTechnique, levelLabel, sheetSummary, sudokuAsText, techniquesUsed } from '@lib/tools/sudoku';
+import { gridSizeLabel, hardestTechnique, levelLabel, sheetSummary, sudokuAsText, techniquesUsed } from '@lib/tools/sudoku';
 import { sudokuPage } from '@lib/tools/sudoku-page';
 import SudokuSvg, { NO_TRANSLATE } from './SudokuSvg';
 import { announcement, cancel, generationError, init, ready, retry, runner, settings, start } from './state';
@@ -20,10 +20,12 @@ export interface SudokuPreviewProps {
 function PuzzleFacts({ result }: { result: SudokuResult }) {
   const { rating } = result;
   const used = techniquesUsed(rating);
+  const size = result.settings.size;
   return (
     <>
       <span class="text-ink">
-        {levelLabel(rating.difficulty)}, {rating.clueCount} clues.
+        {levelLabel(rating.difficulty)}
+        {size ? ` ${gridSizeLabel(size)}` : ''}, {rating.clueCount} clues.
       </span>{' '}
       Hardest step: {hardestTechnique(rating)?.name ?? 'none'}. Techniques used, easiest first: {used.map((t) => t.name).join(', ')}.
     </>

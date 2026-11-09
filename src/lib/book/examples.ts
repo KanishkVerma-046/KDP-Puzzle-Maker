@@ -1,4 +1,4 @@
-import type { Cell, MazeResult, MazeSide, WordSearchResult } from '@lib/puzzles';
+import type { Cell, MazeResult, MazeSide, SudokuGridSize, WordSearchResult } from '@lib/puzzles';
 import howToPlay from '../../content/book/how-to-play.json';
 import type { PuzzleKind } from '@lib/workers/protocol';
 
@@ -16,7 +16,58 @@ export interface HowToPlayCopy {
   caption: string;
 }
 
-export const HOW_TO_PLAY: Readonly<Record<PuzzleKind, HowToPlayCopy>> = howToPlay.pages;
+/** The sudoku box of a grid size, as the example shows it: its shape and digits, one missing (0), and that answer. */
+export interface SudokuBoxExample {
+  boxRows: number;
+  boxCols: number;
+  /** Row-major, 0 = the empty square. */
+  digits: readonly number[];
+  answer: number;
+}
+
+/** One box per grid size: 3 × 3 missing a 5, 2 × 3 (2 rows by 3 columns) missing a 5, 2 × 2 missing a 4. */
+export const SUDOKU_BOX_EXAMPLES: Readonly<Record<SudokuGridSize, SudokuBoxExample>> = {
+  9: { boxRows: 3, boxCols: 3, digits: [2, 7, 4, 9, 0, 1, 6, 3, 8], answer: 5 },
+  6: { boxRows: 2, boxCols: 3, digits: [2, 6, 4, 0, 1, 3], answer: 5 },
+  4: { boxRows: 2, boxCols: 2, digits: [3, 1, 0, 2], answer: 4 },
+};
+
+/** "3 × 3", "2 × 3". */
+const boxName = (size: SudokuGridSize) => `${SUDOKU_BOX_EXAMPLES[size].boxRows} × ${SUDOKU_BOX_EXAMPLES[size].boxCols}`;
+const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
+
+/**
+ * A type's how-to-play copy. Sudoku's rule and caption follow the grid sizes the book uses
+ * (largest first; T20b): one size names its box and digits ("every 3 × 3 box holds each
+ * digit from 1 to 9"), several list each size's digits; the caption names the example box's
+ * answer, from the largest size. A 9 × 9 book reads exactly as before.
+ */
+export function howToPlayCopy(type: PuzzleKind, sudokuSizes: readonly SudokuGridSize[] = [9]): HowToPlayCopy {
+  if (type !== 'sudoku') return howToPlay.pages[type];
+  const { rules, caption, ...page } = howToPlay.pages.sudoku;
+  const sizes = sudokuSizes.length > 0 ? [...sudokuSizes].sort((a, b) => b - a) : [9 as const];
+  const largest = sizes[0]!;
+  const rule =
+    sizes.length === 1
+      ? fill(rules.one, { box: boxName(largest), n: largest })
+      : fill(rules.several, {
+          sizes: listed(sizes.map((size) => fill(rules.size, { n: size, size: `${size} × ${size}` }))),
+        });
+  return {
+    heading: page.heading,
+    paragraphs: page.paragraphs.map((text) => fill(text, { rule })),
+    caption: fill(caption, { answer: SUDOKU_BOX_EXAMPLES[largest].answer }),
+  };
+}
+
+const listed = (items: readonly string[]) => (items.length < 2 ? items[0]! : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/** The copy of each type for a 9 × 9 book. */
+export const HOW_TO_PLAY: Readonly<Record<PuzzleKind, HowToPlayCopy>> = {
+  wordsearch: howToPlayCopy('wordsearch'),
+  sudoku: howToPlayCopy('sudoku'),
+  maze: howToPlayCopy('maze'),
+};
 /** False until the owner has edited the how-to-play copy. */
 export const HOW_TO_PLAY_REVIEWED: boolean = howToPlay.reviewed;
 
@@ -46,8 +97,8 @@ export const WORD_SEARCH_EXAMPLE: WordSearchResult = {
   outputVersion: 1,
 };
 
-/** One sudoku box with its 5 missing (row-major, 0 = empty), and that answer. */
-export const SUDOKU_BOX_EXAMPLE = { digits: [2, 7, 4, 9, 0, 1, 6, 3, 8], answer: 5 } as const;
+/** The 9 × 9 book's box: its 5 missing. */
+export const SUDOKU_BOX_EXAMPLE = SUDOKU_BOX_EXAMPLES[9];
 
 const WALL: Record<MazeSide, number> = { N: 1, E: 2, S: 4, W: 8 };
 

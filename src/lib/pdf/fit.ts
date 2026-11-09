@@ -35,7 +35,7 @@ export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordS
 export { fitSudoku, SUDOKU_STYLES } from './sudoku';
 export { fitAnswerThumbnail, thumbnailBoxes } from './thumbnail';
 export type { ThumbnailSpecs } from './thumbnail';
-export { BLANK_SUDOKU } from './sudoku';
+export { BLANK_SUDOKU, blankSudoku, gridSizeOf, SMALL_CELL_SCALE } from './sudoku';
 export type { SudokuFit, SudokuGrids, SudokuLayout } from './sudoku';
 export { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, sheetGrid, sheetPuzzleLabel } from './sheet';
 export type { PrintableSheetCount, SheetCount } from './sheet';

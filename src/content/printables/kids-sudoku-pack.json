@@ -1,0 +1,27 @@
+{
+  "id": "kids-sudoku-pack",
+  "page": "/printable-sudoku/kids",
+  "order": 5,
+  "type": "sudoku",
+  "title": "Kids’ sudoku pack, 4 × 4 to 6 × 6",
+  "puzzleTitle": "Sudoku",
+  "description": "24 puzzles that grow with the solver: twelve 4 × 4, then twelve 6 × 6, each run from easy to medium, four to a sheet.",
+  "audience": "Kids and beginners",
+  "puzzles": 24,
+  "perPage": 4,
+  "size": [
+    4,
+    6
+  ],
+  "difficulty": [
+    "easy",
+    "medium"
+  ],
+  "largePrint": false,
+  "seed": 5005,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

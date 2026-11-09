@@ -8,6 +8,7 @@ import {
   generateSudoku,
   generateWordSearch,
   seedToUint32,
+  type SudokuResult,
 } from '@lib/puzzles';
 import {
   PUZZLE_KINDS,
@@ -32,6 +33,46 @@ const generators: { [K in PuzzleKind]: (item: Extract<JobItem, { kind: K }>, see
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
   maze: (item, seed) => generateMaze({ ...item.options, seed }),
 };
+
+/** Fresh seeds a repeated sudoku tries before the job gives up on it (T20b). */
+export const REPEAT_TRIES = 30;
+
+/** The sudoku a job has made so far: no puzzle may come twice, and solutions not where avoidable. */
+interface Seen {
+  puzzles: Set<string>;
+  solutions: Set<string>;
+}
+
+/**
+ * Makes one item. A sudoku that repeats an earlier one in the job (the same givens, or the
+ * same solution when it isn't a deck's) is made again from `deriveSeed(seed, 'repeat-N')`
+ * until it is new; a repeated solution is kept when no fresh one turns up in
+ * `REPEAT_TRIES` (a 4 × 4 job past 288 grids), a repeated puzzle never. Repeats need a
+ * tiny 4 × 4 or 6 × 6 space to happen at all: on 9 × 9 the first try always stands.
+ */
+function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; seed: number } {
+  const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
+  const first = make(seed);
+  if (item.kind !== 'sudoku') return { result: first, seed };
+  const keys = (r: SudokuResult) => ({ puzzle: r.puzzle.join(''), solution: r.solution.join(''), fixed: r.settings.deck !== undefined });
+  let fallback: { result: SudokuResult; seed: number } | null = null;
+  for (let attempt = 0; attempt <= REPEAT_TRIES; attempt++) {
+    const s = attempt === 0 ? seed : deriveSeed(seed, `repeat-${attempt}`);
+    const result = attempt === 0 ? (first as SudokuResult) : (make(s) as SudokuResult);
+    const k = keys(result);
+    if (seen.puzzles.has(k.puzzle)) continue;
+    if (!k.fixed && seen.solutions.has(k.solution)) {
+      fallback ??= { result, seed: s };
+      continue;
+    }
+    fallback = { result, seed: s };
+    break;
+  }
+  if (!fallback) throw new Error(`Could not make a sudoku different from the earlier ones in this job in ${REPEAT_TRIES} tries.`);
+  seen.puzzles.add(fallback.result.puzzle.join(''));
+  seen.solutions.add(fallback.result.solution.join(''));
+  return fallback;
+}
 
 const isKind = (kind: unknown): kind is PuzzleKind => PUZZLE_KINDS.includes(kind as PuzzleKind);
 
@@ -93,7 +134,9 @@ function validate(job: Job): void {
 }
 
 /**
- * Makes every item of `job` in order, each seeded with `deriveSeed(job.bookSeed, label)`.
+ * Makes every item of `job` in order, each seeded with `deriveSeed(job.bookSeed, label)`
+ * (a sudoku that repeats an earlier one in the job is made again from a seed derived from
+ * that one: makeItem).
  * Emits progress (throttled), one item or item-error event per item, and exactly one
  * of complete, cancelled or fatal at the end. `isCancelled` is checked before each item.
  * Never throws: every failure becomes an event.
@@ -127,6 +170,7 @@ export async function runJob(
     }
     emit({ type: 'progress', done, total });
     let lastProgress = now();
+    const seen: Seen = { puzzles: new Set(), solutions: new Set() };
 
     for (const [index, item] of job.items.entries()) {
       if (index > 0 && pause) await pause();
@@ -136,11 +180,13 @@ export async function runJob(
       }
 
       const { kind, label } = item;
-      const seed = deriveSeed(job.bookSeed, label);
+      let seed = deriveSeed(job.bookSeed, label);
       // Only the engine call is guarded: an emit failure is not the item's fault.
       let outcome: { result: unknown } | { error: string };
       try {
-        outcome = { result: (generators[kind] as (item: JobItem, seed: number) => unknown)(item, seed) };
+        const made = makeItem(item, seed, seen);
+        seed = made.seed;
+        outcome = { result: made.result };
       } catch (err) {
         outcome = { error: errorMessage(err) };
       }

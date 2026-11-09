@@ -9,6 +9,7 @@ import {
   printablePdfPath,
   printablePinPath,
   printablePreviewPath,
+  sudokuSizes,
   type PrintablePageSizeId,
   type PrintableSet,
 } from '@lib/printables/sets';
@@ -45,6 +46,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const listed = (items: string[]) => (items.length < 2 ? items[0]! : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 /** A maze set's sizes in order, each once: "8 × 10", "7 × 9 and 9 × 11". */
 const mazeSizes = set.type === 'maze' ? [...new Set(set.mazes.map((m) => `${m.cols} × ${m.rows}`))] : [];
+/** A sudoku set's grids (T20b): 9 × 9 unless it names its sizes; the first page shows the first. */
+const gridSides = set.type === 'sudoku' ? sudokuSizes(set) : [9];
+const gridFact: Fact[] = set.type === 'sudoku' && set.size !== undefined ? [['Grid', listed(gridSides.map((n) => `${n} × ${n}`))]] : [];
+const firstGrid = `${gridSides[0]} × ${gridSides[0]}`;
 
 /** The facts list: the level, how many, and for whom. */
 type Fact = [term: string, value: string];
@@ -59,7 +64,7 @@ const counts: Fact[] =
         ]
       : blank
       ? [['Per page', plural(set.perPage, 'grid', 'grids')], ['Pages', plural(pages, 'page', 'pages')]]
-      : [['Per page', plural(set.perPage, 'puzzle', 'puzzles')], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]];
+      : [...gridFact, ['Per page', plural(set.perPage, 'puzzle', 'puzzles')], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]];
 const facts: Fact[] = [...(level ? [['Level', `${level}${set.largePrint ? ', large print' : ''}`] as Fact] : []), ...counts, ['For', set.audience]];
 // Answers: a word search on its own page or at the back; a sudoku answer sheet after each one-sheet set, else at the back.
 const answers = set.type === 'wordsearch' ? (set.puzzles === 1 ? 'on its own page' : 'at the back') : pages === 1 ? 'on page 2' : 'at the back';
@@ -75,7 +80,7 @@ const previewAlt =
     ? `First page of the ${lowerFirst(set.title)}: a ${set.gridSize} × ${set.gridSize} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`
     : blank
       ? `The ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'an empty 9 × 9 grid' : `${NUMBER_WORDS[set.perPage]} empty 9 × 9 grids`} under a title line.`
-      : `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'a 9 × 9 sudoku grid with its given digits' : `${NUMBER_WORDS[set.perPage]} 9 × 9 sudoku grids with their given digits`}.`;
+      : `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? `a ${firstGrid} sudoku grid with its given digits` : `${NUMBER_WORDS[set.perPage]} ${firstGrid} sudoku grids with their given digits`}.`;
 ---
 
 <article id={set.id} class="flex scroll-mt-6 flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={`${set.id}-title`}>

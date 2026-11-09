@@ -117,9 +117,14 @@ Every section has `id`, `variant` (default 0; see "Section variants"), `type`, `
   `wordsPerPuzzle` (5 to 40, default 15), `gridSize` (10 to 25, default 15), `difficulty`
   (sets directions and filler from `wordSearchPresets`; default medium), `answerStyle`
   (`line` or `capsule`).
-- Sudoku: `difficulty`, one level or a mix of whole percentages adding up to 100
-  (`{ easy: 25, medium: 25, hard: 25, expert: 25 }`; 0% levels are dropped), and `order`
-  (`as-generated` or `easiest-first`).
+- Sudoku: `size` (9, 6 or 4; default 9, T20b), `difficulty`, one level or a mix of whole
+  percentages adding up to 100 (`{ easy: 25, medium: 25, hard: 25, expert: 25 }`; 0% levels
+  are dropped), and `order` (`as-generated` or `easiest-first`). 6 × 6 and 4 × 4 take easy
+  and medium only (a blocking issue by the difficulty otherwise); a 4 × 4 section holds up
+  to 288 puzzles (`BOOK_LIMITS.fourByFourPuzzles`, one per different grid; an issue by the
+  count beyond it, and the builder's count field stops there). Switching a section's size
+  keeps what the size offers (`sudokuDifficultyForSize`: hard becomes medium, a mix with
+  both easy and medium becomes half each).
 - Maze: `audience` (kids, adults), `difficulty` (the preset), `size` (`{ cols, rows }`,
   5 to 100), `algorithm`, `endpoints`. Missing ones come from the level's preset for the
   audience (`mazePresetFor`): its paths, Finish and the middle of its size range. The size
@@ -171,6 +176,7 @@ issues from word lists that exist.
 | `christmas` | "Christmas Word Search", seed 1225 | 60 word searches, 15 × 15, 15 words, medium, themes christmas and winter-holidays |
 | `thanksgiving` | "Thanksgiving Word Search", seed 1126 | 40 word searches, 15 × 15, 15 words, medium, theme thanksgiving |
 | `sudoku` (T20) | "Sudoku Puzzle Book", seed 2120, 8.5 × 11 | 120 sudoku, 34/33/33 easy/medium/hard, easiest first, 2 per page |
+| `kids-sudoku` (T20b) | "Sudoku for Kids", seed 2123, 8.5 × 11 | 60 4 × 4 four a page, then 60 6 × 6 two a page, each 50/50 easy/medium, easiest first |
 | `large-print-word-search` (T21) | "Large Print Word Search", seed 2121, 8.5 × 11, large print, compact answers, blank pages blank | 100 word searches, 13 × 13, 12 words, easy, themes nostalgia, birds, garden, travel, music |
 
 The builder (`state.start`): with no draft, the preset opens at once (and becomes the draft);
@@ -309,6 +315,10 @@ removing, inserting or moving a section: only the displayed numbers shift (teste
   "Puzzle 1" is the easiest sudoku and its solution is labelled the same, while its seed
   label is whichever `<id>-pN` made it.
 - Maze: the section's size, algorithm and endpoints.
+- Sudoku items name only the level on 9 × 9 (as before T20b); 6 × 6 and 4 × 4 items add
+  `size`, and 4 × 4 ones a deck place (`sudokuDeckSeed(bookSeed, id, variant)`, index =
+  place in the section), so a section's 4 × 4 puzzles all have different solutions. The
+  job runner remakes any sudoku that repeats one earlier in the book (`docs/engines.md`).
 
 Measured: a 300-puzzle, three-section book (228 pages) lays out and plans in about 20–30 ms
 in Node.
@@ -354,7 +364,10 @@ everything drawn inside its content box through PdfPage's guards.
   wide) and a caption. Below the text, a worked example drawn by the puzzle's own
   renderer and guards from hand-written data (`examples.ts`; page code never runs the
   engines): a 6 × 6 word search with FOX and SUN marked in the first word search section's
-  answer style, one sudoku box with its missing 5 in the answer shade, a 4 × 4 maze with
+  answer style, one sudoku box with its missing 5 in the answer shade (T20b: the largest
+  grid the book uses sets the box, 2 × 3 missing a 5 or 2 × 2 missing a 4, and the rule names
+  its digits: “every 2 × 2 box holds each digit from 1 to 4”; several sizes list each,
+  `howToPlayCopy`, tokens in the JSON; a 9 × 9 book reads exactly as before), a 4 × 4 maze with
   its path (laid out at the adults' minimum square, so Start and Finish stay small). The
   example is left out when there isn't room (large print word search on 6 × 9 and 5 × 8);
   the text alone not fitting is an issue.

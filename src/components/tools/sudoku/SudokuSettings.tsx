@@ -9,17 +9,31 @@ import { Switch } from '@components/ui/Switch';
 import { TextInput } from '@components/ui/TextInput';
 import { withUnit } from '@lib/kdp';
 import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
-import type { SudokuDifficulty } from '@lib/puzzles';
+import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { parseSeed } from '@lib/tools/generator';
-import { levelDescription, levelLabel, PER_PAGE_COUNTS, SUDOKU_LEVELS, SUDOKU_LIMITS } from '@lib/tools/sudoku';
-import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, settings, start, titleError, update, warm } from './state';
+import {
+  gridSizeLabel,
+  levelDescription,
+  levelLabel,
+  PER_PAGE_COUNTS,
+  smallLevelDescription,
+  SUDOKU_GRID_SIZES,
+  SUDOKU_LIMITS,
+  sudokuDifficultiesFor,
+} from '@lib/tools/sudoku';
+import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, setSize, settings, start, titleError, update, warm } from './state';
 
-const LEVELS = SUDOKU_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: levelDescription(value) }));
+const SIZES = SUDOKU_GRID_SIZES.map((size) => ({ value: String(size), label: gridSizeLabel(size) }));
+
+/** The levels a grid size offers, each with what it asks of the solver. */
+const levelsFor = (size: SudokuGridSize) =>
+  sudokuDifficultiesFor(size).map((value) => ({ value, label: levelLabel(value), hint: size === 9 ? levelDescription(value) : smallLevelDescription(value, size) }));
 
 /**
- * Sudoku settings (island, settings slot): title, difficulty (each with the techniques it
- * needs), puzzles per page limited by the page, large print, page size, answer page,
- * credit and seed. The first interaction starts loading the PDF code.
+ * Sudoku settings (island, settings slot): title, grid size (9 × 9, or 6 × 6 and 4 × 4 for
+ * kids), difficulty (the levels the size offers, each with what it needs), puzzles per page
+ * limited by the page, large print, page size, answer page, credit and seed. The first
+ * interaction starts loading the PDF code.
  */
 export default function SudokuSettings() {
   useEffect(() => start('settings'), []);
@@ -33,11 +47,21 @@ export default function SudokuSettings() {
         <TextInput name="title" autoComplete="off" value={s.title} maxLength={SUDOKU_LIMITS.titleMax} onInput={(event) => update({ title: event.currentTarget.value })} />
       </Field>
 
+      <SegmentedControl<string>
+        name="sudoku-size"
+        legend="Grid size"
+        options={SIZES}
+        value={String(s.size)}
+        onChange={(value) => setSize(Number(value) as SudokuGridSize)}
+        hint={s.size === 9 ? 'The classic grid. 6 × 6 and 4 × 4 are smaller grids for kids and beginners.' : `Digits 1 to ${s.size}, in ${s.size === 6 ? '2 × 3' : '2 × 2'} boxes. Easy and medium, both solvable with singles.`}
+        fullWidth
+      />
+
       <RadioGroup<SudokuDifficulty>
         name="sudoku-level"
         legend="Difficulty"
-        hint="Rated by the hardest technique the puzzle needs. None needs guessing."
-        options={LEVELS}
+        hint={s.size === 9 ? 'Rated by the hardest technique the puzzle needs. None needs guessing.' : 'Medium gives fewer digits to start from. None needs guessing.'}
+        options={levelsFor(s.size)}
         value={s.difficulty}
         onChange={(difficulty) => update({ difficulty })}
       />

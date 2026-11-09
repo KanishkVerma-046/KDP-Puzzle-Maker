@@ -1,0 +1,113 @@
+---
+title: Printable sudoku for kids, 4 × 4 and 6 × 6
+metaTitle: Printable Sudoku for Kids, 4x4 and 6x6 with Answers
+description: Free printable sudoku for kids in 4x4 and 6x6 grids, easy and medium, four or six to a sheet, plus a 24-puzzle pack. Letter and A4 PDFs, answers included.
+intro: This printable sudoku for kids starts small. A 4 × 4 grid uses only the digits 1 to 4, a 6 × 6 grid the digits 1 to 6, and every puzzle can be solved by spotting where a digit must go. Each free PDF ends with its answer sheets.
+published: 2026-11-09
+updated: 2026-11-09
+reviewed: false
+setsTitle: 4x4 and 6x6 sudoku sheets, and a pack that grows
+setsIntro: Easy and medium sheets in both sizes, then a pack of 24 that moves from 4 × 4 to 6 × 6. The picture on each card is the first page as it prints.
+makeYourOwn:
+  title: Need more small grids?
+  text: The sudoku generator opens on 4 × 4 easy and makes new puzzles whenever you ask, in 4 × 4, 6 × 6 or the full 9 × 9, one to six to a page, each with its answer page.
+  label: Get new puzzles
+  href: /sudoku-generator?size=4&level=easy
+sellers:
+  title: Make a kids’ sudoku book for KDP
+  text: Selling puzzle books for young solvers? This preset starts a 120-puzzle kids’ book, 60 small grids four to a page followed by 60 bigger ones two to a page, each part climbing from easy to medium, with the answers in a section of their own. Adjust the counts or the trim, then download the interior.
+  label: Open the kids’ sudoku book in the builder
+  href: /book-builder?preset=kids-sudoku
+related:
+  - /printable-sudoku
+  - /printable-sudoku/easy
+  - /sudoku-generator
+  - /printable-mazes
+faq:
+  - question: What age is sudoku for kids good for?
+    answer: >-
+      <p>There is no right age. As a rough guide, many children try a 4 × 4 grid once they
+      know the digits 1 to 4 and can sit with a puzzle for a few minutes, and move to 6 × 6 a
+      little later. Every child is different, so go by interest rather than birthdays.</p>
+  - question: How do you play 4x4 sudoku?
+    answer: >-
+      <p>Fill the empty squares so that each row, each column and each of the four 2 × 2
+      boxes holds the digits 1, 2, 3 and 4 once. Look for a row or box with only one gap: the
+      missing digit goes there.</p>
+  - question: Is 6x6 sudoku harder than 4x4?
+    answer: >-
+      <p>A little. There are more squares, the digits go up to 6, and the boxes are 2 rows by
+      3 columns, so there is more to keep track of. The moves are the same, which is why the
+      pack puts the 4 × 4 puzzles first.</p>
+  - question: Do these puzzles need guessing?
+    answer: >-
+      <p>No. Every puzzle has exactly one solution, and each one can be finished by finding a
+      square where only one digit fits, or a digit that fits in only one square.</p>
+  - question: Can I print copies for a class?
+    answer: >-
+      <p>Yes, as many as you need, with no permission or credit required. For a fresh sheet
+      every week, the <a href="/sudoku-generator?size=6&amp;level=easy">sudoku generator</a>
+      makes new 4 × 4 and 6 × 6 puzzles at any time.</p>
+---
+
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { SMALL_SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { printableSet } from '@lib/printables/catalog';
+
+export const four = SMALL_SUDOKU_LEVELS[4];
+export const six = SMALL_SUDOKU_LEVELS[6];
+export const pack = printableSet('kids-sudoku-pack');
+export const fourEasy = printableSet('kids-sudoku-4x4-easy');
+
+## How 4x4 and 6x6 sudoku work \{#rules}
+
+The rule is the same as in a full-size sudoku, just smaller. Every row, every column and
+every box has to hold each digit exactly once.
+
+- **4 × 4:** four rows and four columns, split into four boxes of 2 × 2 squares. The digits
+  are 1 to 4, so each row is some order of 1, 2, 3 and 4. An easy 4 × 4 puzzle starts with
+  {four.easy.minClues} to {four.easy.maxClues} of its 16 squares filled in; a medium one
+  with {four.medium.minClues} or {four.medium.maxClues}.
+- **6 × 6:** six rows and six columns, split into six boxes of 2 rows by 3 columns. The
+  digits are 1 to 6. An easy 6 × 6 puzzle gives {six.easy.minClues} to {six.easy.maxClues}
+  of its 36 squares; a medium one {six.medium.minClues} to {six.medium.maxClues}.
+
+Both sizes and both levels are solved with the same two moves. Either a digit can sit in
+just one spot of its row, column or box, or a spot can take just one digit. Medium simply
+gives fewer digits to start from, so each step takes a little more looking.
+
+## Start small, then move up \{#start-small}
+
+A good path is 4 × 4 easy, then 4 × 4 medium, then 6 × 6 easy and 6 × 6 medium. That is
+the order of the cards above, and the pack follows it too: its {pack.puzzles / 2} small
+grids come first, then {pack.puzzles / 2} bigger ones. When a child is finishing 6 × 6
+medium puzzles without help, the [easy sudoku printables](/printable-sudoku/easy) are the
+next step: the full 9 × 9 grid, with the same two moves.
+
+There is no hurry. Some children like to stay on 4 × 4 for weeks, and that is fine.
+Ages are only a loose guide, and enjoying the puzzle matters more than the size.
+
+## Tips for helping a child solve one \{#helping}
+
+- **Say the rule out loud.** “Each row needs a 1, a 2, a 3 and a 4.” Point along a row as
+  you say it.
+- **Hunt for the nearly full row.** In a 4 × 4 grid, a row with three digits has one gap,
+  and the missing digit is easy to name. Start there.
+- **Ask, don’t tell.** “Which digit is missing from this box?” lets them find the move.
+- **Use a pencil.** Rubbing out is part of the game, and nobody needs to know.
+- **Check together.** The answer sheets at the back show every digit the child had to find
+  in grey, so comparing is quick.
+- **Stop while it is fun.** One puzzle a day is plenty for some children.
+
+## Printing tips \{#printing}
+
+- **Two paper sizes.** Every set comes as a Letter file for North America and an A4 file
+  for most other places, with {HOME_MARGIN_IN} in of white space around the edge.
+- **No shrinking.** Leave the print scale at 100% so the squares stay roomy for small hands
+  and big pencils.
+- **Hold back the solutions.** The solved grids are the last pages of each file. In the
+  {fourEasy.puzzles}-puzzle 4 × 4 sets, print pages 1 to {fourEasy.puzzles / fourEasy.perPage} for the solver.
+- **Reuse a sheet.** Slip it into a clear plastic pocket and use a dry-wipe pen.
+
+For grown-up grids and every other level, see [all our sudoku printables](/printable-sudoku).
+Copy these sheets for a whole class or a club, at no cost and with no credit needed.

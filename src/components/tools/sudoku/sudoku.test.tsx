@@ -3,8 +3,11 @@ import { fireEvent, render } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { generateSudoku } from '@lib/puzzles';
 import { sudokuPage } from '@lib/tools/sudoku-page';
+import { SUDOKU_DEFAULTS } from '@lib/tools/sudoku';
 import SudokuPreview from './SudokuPreview';
+import SudokuSettings from './SudokuSettings';
 import SudokuSvg from './SudokuSvg';
+import { settings } from './state';
 
 const results = [1, 2, 3, 4].map((seed) => generateSudoku({ difficulty: 'hard', seed }));
 const options = { pageSize: 'letter', largePrint: false, title: 'Sudoku', credit: null } as const;
@@ -46,3 +49,19 @@ describe('SudokuPreview', () => {
     expect(container.querySelector('svg[role="img"]')!.getAttribute('aria-label')).toMatch(/^Answer page\. /);
   });
 });
+
+describe('grid size (T20b)', () => {
+  it('offers easy and medium for 6 × 6 and 4 × 4, and turns hard into medium', () => {
+    settings.value = { ...SUDOKU_DEFAULTS, difficulty: 'hard' };
+    const { container } = render(<SudokuSettings />);
+    const levels = () => [...container.querySelectorAll<HTMLInputElement>('input[name="sudoku-level"]')].map((i) => i.value);
+    expect(levels()).toEqual(['easy', 'medium', 'hard', 'expert']);
+    const sizes = [...container.querySelectorAll<HTMLInputElement>('input[name="sudoku-size"]')];
+    expect(sizes.map((i) => i.value)).toEqual(['9', '6', '4']);
+    fireEvent.click(sizes[2]!);
+    expect(settings.value).toMatchObject({ size: 4, difficulty: 'medium' });
+    expect(levels()).toEqual(['easy', 'medium']);
+    settings.value = SUDOKU_DEFAULTS;
+  });
+});
+

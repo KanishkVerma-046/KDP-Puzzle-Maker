@@ -4,9 +4,10 @@ import { planJobs } from '@lib/book/jobs';
 import { layoutBook } from '@lib/book/layout';
 import { preflightBook } from '@lib/book/preflight';
 import { renderBook, resultsByLabel } from '@lib/book/render';
+import { bookPreset } from '@lib/book/presets';
 import { defaultSection } from '@lib/book/spec';
 import { PdfGuardError } from '@lib/pdf';
-import { inspectPdf, loadFontBytes } from '@lib/pdf/__tests__/harness';
+import { inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { SMALL_BOOK } from './__tests__/books';
 import { BookExportError, exportBookBytes, type BookExportOptions } from './book-export';
@@ -168,3 +169,24 @@ describe('exportBookBytes refuses or stops', () => {
     expect(error).toMatchObject({ code: 'guard', message: 'test guard', details: { puzzle: { label: 's2-p3', seed: 7, shown: 'Puzzle 9' } } });
   }, 60_000);
 });
+
+describe('the kids-sudoku preset (T20b)', () => {
+  it('exports a valid PDF: 4 × 4 then 6 × 6, no puzzle twice, every page the planned size', { timeout: 120_000 }, async () => {
+    const { spec } = bookPreset('kids-sudoku')!;
+    const result = await exportBookBytes({ spec, wordLists, creationDate: DATE }, { loadFonts });
+    const pdf = await inspectPdf(result.bytes);
+    expect(pdf.pageCount).toBe(result.report.pages.total);
+    const layout = layoutBook(spec, { wordLists, year: 2026 });
+    expect(pdfProblems(pdf, layout.pages.map(() => ({ width: 612, height: 792 })))).toEqual([]);
+    const plan = planJobs(layout, { wordLists });
+    const items = (await runJobNow({ jobId: 'kids', bookSeed: plan.bookSeed, items: plan.items })) as PuzzleItem[];
+    const results = items.map((i) => (i.kind === 'sudoku' ? i.result : null)!);
+    expect(results.map((r) => r.puzzle.length)).toEqual([...Array(60).fill(16), ...Array(60).fill(36)]);
+    expect(new Set(results.map((r) => r.puzzle.join(','))).size).toBe(120);
+    expect(new Set(results.slice(0, 60).map((r) => r.solution.join(''))).size).toBe(60);
+    expect(new Set(results.slice(60).map((r) => r.solution.join(''))).size).toBe(60);
+    const again = await exportBookBytes({ spec, wordLists, creationDate: DATE }, { loadFonts });
+    expect(Buffer.from(again.bytes).equals(Buffer.from(result.bytes))).toBe(true);
+  });
+});
+

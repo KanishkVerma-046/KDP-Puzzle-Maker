@@ -1,5 +1,6 @@
 import { withUnit } from '@lib/kdp';
-import type { SudokuResult } from '@lib/puzzles';
+import type { SudokuGridSize, SudokuResult } from '@lib/puzzles';
+import { SUDOKU_BOXES } from '@lib/puzzles/sudoku/bands';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
@@ -8,14 +9,24 @@ import { measureText } from './text';
 import type { ThumbnailOptions } from './wordsearch';
 
 /*
- * Sudoku page: heading, then the 9 × 9 grid centred below. Thin cell lines and thick box
- * lines run from frame to frame, and the thick frame is drawn last over their butt ends,
- * so every corner and crossing is closed without overlaps. Digits are tabular figures
+ * Sudoku page: heading, then the grid centred below: 9 × 9 with 3 × 3 boxes, or (T20b)
+ * 6 × 6 with 2 × 3 boxes (2 rows by 3 columns) and 4 × 4 with 2 × 2. Thin cell lines and
+ * thick box lines run from frame to frame, and the thick frame is drawn last over their butt
+ * ends, so every corner and crossing is closed without overlaps. Digits are tabular figures
  * centred on the cap height. Answer mode adds the solution's digits in the answer shade.
+ * The small grids may grow their cells past the style's `maxCell` (SMALL_CELL_SCALE), so a
+ * 4 × 4 page isn't a small square in a sea of paper.
  */
 
-const N = 9;
-const BOX = 3;
+/** How far a grid's cells may grow past the style's `maxCell`: 9 × 9 as before, 6 × 6 by a quarter, 4 × 4 by half. */
+export const SMALL_CELL_SCALE: Readonly<Record<SudokuGridSize, number>> = Object.freeze({ 9: 1, 6: 1.25, 4: 1.5 });
+
+/** The grid side of a puzzle's cells (81, 36 or 16 of them). */
+export function gridSizeOf(grids: SudokuGrids): SudokuGridSize {
+  const n = Math.round(Math.sqrt(grids.puzzle.length));
+  if ((n === 4 || n === 6 || n === 9) && n * n === grids.puzzle.length && grids.solution.length === grids.puzzle.length) return n;
+  throw new Error(`A sudoku grid has 81, 36 or 16 cells, not ${grids.puzzle.length}.`);
+}
 
 export interface SudokuStyle {
   fonts: { heading: PdfFontId; givens: PdfFontId; answerGivens: PdfFontId; answers: PdfFontId };
@@ -97,10 +108,14 @@ export interface SudokuDrawOptions {
    * style's `label` size) with the grid right under it, the two centred together in the box.
    */
   compact?: boolean;
+  /** Grid side: 9 (default), 6 or 4. */
+  size?: SudokuGridSize;
 }
 
 export interface SudokuLayout {
   style: SudokuStyle;
+  /** The grid side the layout is for. */
+  size: SudokuGridSize;
   heading: HeadingLayout | null;
   /** The cells; the frame is centred on this square's edge. */
   grid: Box;
@@ -112,29 +127,33 @@ export type SudokuFit = { ok: true; layout: SudokuLayout } | DoesntFit;
 
 /** What a drawing needs from a puzzle: its givens and, for answer mode, the solution. */
 export interface SudokuGrids {
-  /** 81 cells, row-major, 0 = empty. */
+  /** size × size cells (81, 36 or 16), row-major, 0 = empty. */
   readonly puzzle: readonly number[];
   readonly solution: readonly number[];
 }
 
-/** An empty grid (blank sudoku printables): drawn in puzzle mode it is the lines alone. */
-export const BLANK_SUDOKU: SudokuGrids = Object.freeze({
-  puzzle: Object.freeze(Array.from({ length: N * N }, () => 0)),
-  solution: Object.freeze(Array.from({ length: N * N }, () => 0)),
-});
+/** An empty grid of a size (blank sudoku printables): drawn in puzzle mode it is the lines alone. */
+export function blankSudoku(size: SudokuGridSize): SudokuGrids {
+  const cells = Object.freeze(Array.from({ length: size * size }, () => 0));
+  return Object.freeze({ puzzle: cells, solution: cells });
+}
+
+/** An empty 9 × 9 grid. */
+export const BLANK_SUDOKU: SudokuGrids = blankSudoku(9);
 
 function layout(
   style: SudokuStyle,
   box: Box,
   headingText: string | null,
-  { largePrint, thumbnail, compact = false }: { largePrint: boolean; thumbnail: boolean; compact?: boolean },
+  { largePrint, thumbnail, compact = false, size = 9 }: { largePrint: boolean; thumbnail: boolean; compact?: boolean; size?: SudokuGridSize },
 ): SudokuFit {
+  const N = size;
   const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...(compact ? style.label : style.heading) });
   if (!head.ok) return head;
   const { top } = head;
   const frame = style.thickLine;
   const room = top - box.y;
-  const cell = Math.min((box.width - frame) / N, (room - frame) / N, style.maxCell);
+  const cell = Math.min((box.width - frame) / N, (room - frame) / N, style.maxCell * SMALL_CELL_SCALE[size]);
   const digitSize = cell * style.digitRatio;
   if (!(digitSize >= style.minDigitSize)) {
     const print = largePrint ? ' in large print' : '';
@@ -144,7 +163,7 @@ function layout(
         ? 'Choose fewer puzzles per page or a larger page size.'
         : 'Choose a larger trim size or fewer puzzles per page.';
     return doesntFit(
-      `This sudoku doesn’t fit${print}: its digits would be ${withUnit(oneDecimal(digitSize), 'pt')}, under the ${withUnit(style.minDigitSize, 'pt')} minimum. ${fix}`,
+      `This ${size === 9 ? '' : `${size} × ${size} `}sudoku doesn’t fit${print}: its digits would be ${withUnit(oneDecimal(digitSize), 'pt')}, under the ${withUnit(style.minDigitSize, 'pt')} minimum. ${fix}`,
     );
   }
   const side = N * cell;
@@ -153,7 +172,7 @@ function layout(
   const dy = compact ? (room - side - frame) / 2 : 0;
   const y = thumbnail || compact ? top - dy - frame / 2 - side : top - (room - side) / 2 - side;
   const grid = { x: box.x + (box.width - side) / 2, y, width: side, height: side };
-  return { ok: true, layout: { style, heading: lowerHeading(head.heading, dy), grid, cell, digitSize } };
+  return { ok: true, layout: { style, size, heading: lowerHeading(head.heading, dy), grid, cell, digitSize } };
 }
 
 /**
@@ -163,17 +182,26 @@ function layout(
 export function fitSudoku(box: Box, options: SudokuDrawOptions): SudokuFit {
   const largePrint = options.largePrint ?? false;
   const heading = puzzleHeading({ ...options, label: options.difficultyLabel });
-  return layout(largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard, box, heading, { largePrint, thumbnail: false, compact: options.compact ?? false });
+  return layout(largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard, box, heading, {
+    largePrint,
+    thumbnail: false,
+    compact: options.compact ?? false,
+    size: options.size ?? 9,
+  });
 }
 
-export function fitSudokuThumbnail(box: Box, { label, largePrint = false, largePrintAnswers = 'full' }: ThumbnailOptions): SudokuFit {
+/** A sudoku answer thumbnail's layout; `size` is the grid side (default 9). */
+export function fitSudokuThumbnail(box: Box, { label, largePrint = false, largePrintAnswers = 'full' }: ThumbnailOptions, size: SudokuGridSize = 9): SudokuFit {
   const style = !largePrint ? SUDOKU_STYLES.thumbnail : largePrintAnswers === 'compact' ? SUDOKU_STYLES.thumbnailLargePrintCompact : SUDOKU_STYLES.thumbnailLargePrint;
-  return layout(style, box, label, { largePrint, thumbnail: true });
+  return layout(style, box, label, { largePrint, thumbnail: true, size });
 }
 
 /** Draws a laid-out sudoku (from fitSudoku, fitSudokuThumbnail or a sheet). */
 export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGrids, mode: PuzzleMode): void {
-  const { style, heading, grid, cell, digitSize } = fit;
+  const { style, heading, grid, cell, digitSize, size: N } = fit;
+  const drawn = gridSizeOf(result);
+  if (drawn !== N) throw new Error(`This layout is for a ${N} × ${N} sudoku, not ${drawn} × ${drawn}.`);
+  const { boxRows, boxCols } = SUDOKU_BOXES[N];
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
   for (let i = 0; i < N * N; i++) {
@@ -197,12 +225,16 @@ export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGri
   const top = grid.y + grid.height;
   for (const thick of [false, true]) {
     const stroke = { width: thick ? style.thickLine : style.thinLine };
+    // Vertical lines bound columns (thick every boxCols), horizontal ones rows (every boxRows).
     for (let k = 1; k < N; k++) {
-      if ((k % BOX === 0) !== thick) continue;
-      const x = grid.x + k * cell;
-      const y = top - k * cell;
-      page.line({ x, y: grid.y }, { x, y: top }, stroke);
-      page.line({ x: grid.x, y }, { x: right, y }, stroke);
+      if ((k % boxCols === 0) === thick) {
+        const x = grid.x + k * cell;
+        page.line({ x, y: grid.y }, { x, y: top }, stroke);
+      }
+      if ((k % boxRows === 0) === thick) {
+        const y = top - k * cell;
+        page.line({ x: grid.x, y }, { x: right, y }, stroke);
+      }
     }
   }
   page.rect(grid, { stroke: { width: style.thickLine } });
@@ -214,13 +246,13 @@ export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGri
  * draws nothing when it doesn't fit.
  */
 export function drawSudoku(page: PdfPage, box: Box, result: SudokuResult, options: SudokuDrawOptions): SudokuFit {
-  const fit = fitSudoku(box, options);
+  const fit = fitSudoku(box, { ...options, size: gridSizeOf(result) });
   if (fit.ok) renderSudoku(page, fit.layout, result, options.mode);
   return fit;
 }
 
 export function drawSudokuThumbnail(page: PdfPage, box: Box, result: SudokuResult, options: ThumbnailOptions): SudokuFit {
-  const fit = fitSudokuThumbnail(box, options);
+  const fit = fitSudokuThumbnail(box, options, gridSizeOf(result));
   if (fit.ok) renderSudoku(page, fit.layout, result, 'answer');
   return fit;
 }

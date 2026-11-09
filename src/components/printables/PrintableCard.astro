@@ -15,7 +15,7 @@ import {
 import { pinterestShareUrl } from '@lib/printables/share';
 
 /**
- * One printable set (T19, T20): a preview of its first page, what it is, and its PDFs as plain
+ * One printable set (T19–T22): a preview of its first page, what it is, and its PDFs as plain
  * download links (no JS), plus a "Save to Pinterest" link built from Pinterest's share URL
  * (a plain link: no Pinterest script, nothing for the CSP to allow). `id` is the set's id,
  * so a pin links back to its card. A large print word search on another page (the holiday
@@ -42,13 +42,22 @@ const pages = printablePuzzlePages(set);
 const largePrintPage = navLink('/large-print-word-search');
 const moreLargePrint = set.type === 'wordsearch' && set.largePrint && set.page !== largePrintPage.href && isLive(largePrintPage);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const listed = (items: string[]) => (items.length < 2 ? items[0]! : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+/** A maze set's sizes in order, each once: "8 × 10", "7 × 9 and 9 × 11". */
+const mazeSizes = set.type === 'maze' ? [...new Set(set.mazes.map((m) => `${m.cols} × ${m.rows}`))] : [];
 
 /** The facts list: the level, how many, and for whom. */
 type Fact = [term: string, value: string];
 const counts: Fact[] =
   set.type === 'wordsearch'
     ? [['Grid', `${set.gridSize} × ${set.gridSize}`], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]]
-    : blank
+    : set.type === 'maze'
+      ? [
+          ['Size', `${listed(mazeSizes)} squares`],
+          ['Per page', plural(set.perPage, 'maze', 'mazes')],
+          ['Mazes', plural(set.puzzles, 'maze', 'mazes')],
+        ]
+      : blank
       ? [['Per page', plural(set.perPage, 'grid', 'grids')], ['Pages', plural(pages, 'page', 'pages')]]
       : [['Per page', plural(set.perPage, 'puzzle', 'puzzles')], ['Puzzles', plural(set.puzzles, 'puzzle', 'puzzles')]];
 const facts: Fact[] = [...(level ? [['Level', `${level}${set.largePrint ? ', large print' : ''}`] as Fact] : []), ...counts, ['For', set.audience]];
@@ -60,7 +69,9 @@ const pin = pinterestShareUrl({
   description: blank ? `${set.description} Free printable PDF.` : `${set.description} Free printable PDF with the answer key.`,
 });
 const previewAlt =
-  set.type === 'wordsearch'
+  set.type === 'maze'
+    ? `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'a maze' : `${NUMBER_WORDS[set.perPage]} mazes`} of ${set.mazes[0]!.cols} × ${set.mazes[0]!.rows} squares with Start and Finish marked.`
+    : set.type === 'wordsearch'
     ? `First page of the ${lowerFirst(set.title)}: a ${set.gridSize} × ${set.gridSize} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`
     : blank
       ? `The ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'an empty 9 × 9 grid' : `${NUMBER_WORDS[set.perPage]} empty 9 × 9 grids`} under a title line.`

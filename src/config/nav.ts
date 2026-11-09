@@ -26,7 +26,8 @@ export const puzzleMakers: NavLink[] = [
 
 /**
  * Ready-made printables (T19–T22): pages of free puzzle PDFs to download, from the printable
- * sets in src/content/printables. Holiday pages first, then sudoku and large print (T21).
+ * sets in src/content/printables. Holiday pages first, then sudoku, large print (T21) and
+ * mazes (T22).
  */
 export const printablePages: NavLink[] = [
   {
@@ -52,6 +53,12 @@ export const printablePages: NavLink[] = [
     href: '/large-print-word-search',
     status: 'live',
     description: 'Word searches with big, clear letters at 16 pt or more, for easier reading.',
+  },
+  {
+    label: 'Printable mazes',
+    href: '/printable-mazes',
+    status: 'live',
+    description: 'Free maze PDFs for kids and adults, from small and winding to large and hard, with answers.',
   },
 ];
 
@@ -83,6 +90,31 @@ export const sudokuPrintablePages: NavLink[] = [
     href: '/printable-sudoku/blank',
     status: 'live',
     description: 'Empty 9 × 9 grids, 1, 2, 4 or 6 per page, to copy, teach or write your own.',
+  },
+];
+
+/**
+ * The printable mazes hub's pages (T22), below /printable-mazes: two ages and adults. Linked
+ * from the hub, their neighbours and their copy; the footer lists only the hub.
+ */
+export const mazePrintablePages: NavLink[] = [
+  {
+    label: 'Mazes for 5 year olds',
+    href: '/printable-mazes/5-year-olds',
+    status: 'live',
+    description: 'Small, winding mazes with big squares, one or two to a page, with answers.',
+  },
+  {
+    label: 'Mazes for 7 year olds',
+    href: '/printable-mazes/7-year-olds',
+    status: 'live',
+    description: 'Bigger mazes with branches and dead ends, one or two to a page, with answers.',
+  },
+  {
+    label: 'Mazes for adults',
+    href: '/printable-mazes/adults',
+    status: 'live',
+    description: 'Medium and hard mazes, 1, 4 or 6 to a page, with every solution.',
   },
 ];
 
@@ -163,6 +195,7 @@ export const allNavLinks: NavLink[] = [
   ...puzzleMakers,
   ...printablePages,
   ...sudokuPrintablePages,
+  ...mazePrintablePages,
   bookBuilder,
   kdpCalculatorsHub,
   ...mainNav,

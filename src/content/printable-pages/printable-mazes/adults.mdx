@@ -1,0 +1,112 @@
+---
+title: Printable mazes for adults, medium to hard
+metaTitle: Printable Mazes for Adults, Hard Mazes Free as PDFs
+description: Printable mazes for adults, from four or six medium mazes on a sheet to dense hard mazes a page each, plus a pack of 12. Free Letter and A4 PDFs with answers.
+intro: These printable mazes for adults are bigger and branchier than anything on the kids’ pages, with small squares, dead ends at every turn and, on the hard ones, a Finish hidden as far from the Start as the paths go. You’ll find the solutions after the mazes in each free PDF.
+published: 2026-11-09
+updated: 2026-11-09
+reviewed: false
+sets:
+  - mazes-adults-hard-1-per-page
+  - mazes-adults-4-per-page
+  - mazes-adults-6-per-page
+  - mazes-adults-hard-pack
+setsTitle: Medium and hard maze sheets, and a pack of 12
+setsIntro: One hard maze filling the page, sheets of four or six medium mazes, and twelve hard ones that grow as you go. What you see is page one of each file.
+makeYourOwn:
+  title: Want a harder maze?
+  text: This opens the maze generator on adults’ hard. Push the size up to the page’s limit for a real marathon, then download it with its answer page.
+  label: Get new mazes
+  href: /maze-generator?aud=adults&level=hard
+related:
+  - /printable-mazes
+  - /printable-mazes/7-year-olds
+  - /maze-generator
+  - /printable-sudoku/hard
+faq:
+  - question: Are these printable mazes hard enough for adults?
+    answer: >-
+      <p>The hard ones are. They are carved to branch evenly, which leaves a dead end around
+      almost every corner, and the Finish is not in a corner but wherever the longest route
+      ends. The medium sheets are quicker, for a short break.</p>
+  - question: How long does a hard maze take?
+    answer: >-
+      <p>It depends on the solver and the method, from a few minutes for a patient eye to much
+      longer for anyone who charges in. The pack starts with smaller hard mazes, so the first
+      few give a feel for it.</p>
+  - question: Is it cheating to start from the Finish?
+    answer: >-
+      <p>Not at all. A maze has one path, and it doesn’t matter which end you find it from.
+      Working backwards is one of the oldest tricks, and on these mazes it often helps.</p>
+  - question: Can I print these small for travel?
+    answer: >-
+      <p>Yes. The six-maze sheet is made for it: cut it into six cards and each one is a quick
+      puzzle for a train or a waiting room. A fine pen is easier than a pencil on squares this
+      small.</p>
+  - question: Where is the answer?
+    answer: >-
+      <p>At the back of each PDF: one answer page for every maze page, each a copy of its
+      maze with the route shaded grey.</p>
+---
+
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { printableSet } from '@lib/printables/catalog';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+
+export const hard = printableSet('mazes-adults-hard-1-per-page').mazes[0];
+export const four = printableSet('mazes-adults-4-per-page').mazes[0];
+export const six = printableSet('mazes-adults-6-per-page').mazes[0];
+export const pack = printableSet('mazes-adults-hard-pack');
+export const [packFirst] = pack.mazes;
+export const packLast = pack.mazes.at(-1);
+
+## Bigger and branchier than the kids’ mazes \{#what}
+
+Adult mazes use squares as small as {MAZE_MIN_CELL_IN.adults} in, so a single page holds a
+great deal more maze. The hard one has {hard.cols} × {hard.rows} squares, {hard.cols * hard.rows}
+in all. Every one of these mazes is carved to branch evenly: forks appear everywhere, and
+many of the paths stop dead at a wall. Loops and shortcuts are ruled out, so there is still
+exactly one way through.
+
+The hard mazes add one more twist. Start is in the top wall as usual, but Finish is not in a
+corner. It is the square on the edge that lies farthest from the Start along the paths, so
+it could be on any side, and the route to it is as long as that maze allows. The medium
+sheets keep the Finish at the bottom right.
+
+## How hard are these printable mazes? \{#levels}
+
+- **Six to a sheet:** {six.cols} × {six.rows} squares each, medium. Quick mazes for a coffee
+  break; a good warm-up.
+- **Four to a sheet:** {four.cols} × {four.rows} each, medium. Long enough to need a plan,
+  short enough to finish in one sitting.
+- **One to a page:** {hard.cols} × {hard.rows}, hard, with the farthest Finish.
+- **The pack of {pack.puzzles}:** hard throughout, growing from {packFirst.cols} × {packFirst.rows}
+  to {packLast.cols} × {packLast.rows} squares.
+
+## Tips for solving a hard maze \{#tips}
+
+- **Work backwards.** Start at the Finish arrow. Near the exit there are often fewer
+  choices, and once the two ends meet, you are done.
+- **Follow one wall.** Put your pencil against the left-hand wall and never let go. In a maze
+  like these, with no loops, keeping one hand on a wall always leads to the Finish in the
+  end. It is slow but sure.
+- **Fill in dead ends.** Shade every short spur that stops at a wall. As they fill, the true
+  path is what remains.
+- **Look ahead before drawing.** Trace a few turns with your eyes, then commit with the pen.
+- **Check, don’t peek.** Keep the answer page face down until you reach the Finish.
+
+## Printing small sheets for travel \{#travel}
+
+The six-maze sheet folds into a pocket or cuts into six small cards. For a long journey,
+print the four-to-a-sheet mazes on the back of the sixes and staple a few together. Pick
+the PDF for your paper, Letter or A4, and print at 100%: every page keeps a
+{HOME_MARGIN_IN} in margin, and shrinking it to fit would only make the squares smaller.
+A fine-tip pen suits squares this size better than a blunt pencil.
+
+## More mazes, for any age \{#more}
+
+Younger solvers in the family? The
+[printable mazes for 7 year olds](/printable-mazes/7-year-olds) keep big squares with real
+branches, and the [printable mazes for kids](/printable-mazes) hub offers three mazes in
+one PDF, smallest to biggest, to share around. All of them are free for any use, a whole club’s worth of copies
+included.

@@ -1,0 +1,28 @@
+{
+  "id": "mazes-adults-hard-1-per-page",
+  "page": "/printable-mazes/adults",
+  "type": "maze",
+  "title": "Hard maze for adults",
+  "puzzleTitle": "Maze",
+  "description": "A dense maze of 40 × 52 squares filling the page. The Finish is the edge square farthest along the paths from the Start.",
+  "audience": "Adults and teens",
+  "puzzles": 1,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "adults",
+      "difficulty": "hard",
+      "cols": 40,
+      "rows": 52,
+      "algorithm": "wilson",
+      "endpoints": "farthest"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4301,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

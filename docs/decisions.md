@@ -1373,3 +1373,54 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     letters (seed 3103 kept): letters 40 pt on Letter, 39.2 pt on A4 (easy's 11 × 11: 29.5),
     tested at least 1.25 × easy's. A jumbo fit failure names grids down to 8 × 8. Easy and
     medium large print keep the 54 pt cap. The page copy's sizes follow `JUMBO_PRINT`.
+- Printable mazes (T22, 9 November 2026):
+  - Pages: `/printable-mazes` (hub, lead "printable mazes for kids") and `/printable-mazes/5-year-olds`,
+    `/7-year-olds`, `/adults` from one route (`printable-mazes/[age].astro`, entries
+    `printable-pages/printable-mazes/<age>.mdx`). Breadcrumbs Home › Printable mazes › For 5 year
+    olds. nav.ts: the hub joins `printablePages` (footer); the three subpages are
+    `mazePrintablePages` (live, sitemap, out of the footer), like the sudoku pages. "printable
+    mazes for adults" and "printable mazes hard" moved from the hub's row to a new adults row.
+  - Set model: a `maze` type with `mazes`, a list of kinds (squares `kids`/`adults`, level, cols,
+    rows, algorithm, endpoints) run in even blocks like sudoku levels; sheets of 1, 2, 4 or 6, and
+    the mazes on one sheet must share squares, level, size and endpoints (algorithms may differ:
+    the 7 year olds' two-maze sheet has one of each). `largePrint` must be false. Maze N is job
+    item `puzzle-N`, as in the maker. Packs render every puzzle sheet, then mirrored answer
+    sheets; `fitMazeSheet` gained `firstNumber` so numbers run on ("Puzzle 3: Maze · Easy" on a
+    one-per-page pack). The preview SVG draws the maze page model (walls one path, arrows, grey
+    path on answers), the pin says "Easy · 8 × 10" or "10 mazes".
+  - Sets (seeds 4001–4304, date 2026-11-09, Letter and A4): sampler (kids easy 8 × 10 backtracker,
+    kids medium 11 × 14 Wilson, adults hard 32 × 43 farthest; one per page). 5 year olds (kids
+    easy, backtracker, corners): one 8 × 10, two 8 × 10 on a sheet, a pack of 10 (five 7 × 9, then
+    five 9 × 11). 7 year olds (kids medium): one 11 × 14 Wilson, two 8 × 15 on a sheet (backtracker
+    and Wilson), a pack of 10 at 11 × 14 (five backtracker, then five Wilson). Adults (Wilson):
+    hard 40 × 52 farthest one per page, four medium 20 × 21, six medium 22 × 10, a hard pack of 12
+    growing 32 × 43, 36 × 48, 40 × 52 (four each).
+  - Fit limits that shaped them: two kids' mazes side by side hold at most 8 squares across
+    (Letter and A4), so the 7 year olds' two-maze sheet is 8 × 15, narrower than the kids' medium
+    preset (10–12 across); six adults' mazes to a sheet hold at most 10 rows on Letter, so the
+    six-maze sheet is 22 × 10 (labelled medium for its Wilson paths and corner Finish, smaller
+    than the medium preset). Everything else sits inside its preset's range.
+  - Tests: every maze verifies (perfect, its run's settings), no maze twice; pages pass the
+    harness; square sizes measured from the drawn walls are at least the audience's minimum;
+    answer sheets mirror their puzzle sheets (same strokes, labels); each answer path's box spans
+    the openings and its solution's square centres; the drawn path starts and ends at the
+    openings and visits solution squares in order; PDFs byte-identical; goldens.
+  - "Get new mazes": `/maze-generator?aud=kids&level=easy`, `?aud=kids&level=medium`,
+    `?aud=adults&level=hard` (the maker's URL already had both). Book preset `kids-mazes`:
+    8.5 × 11, kids' squares, easy 40 two to a page, medium 30 and hard 20 one to a page (two
+    kids' medium or hard mazes don't fit side by side; tested), solutions at the back, no
+    blocking issues. The maze generator guide links the hub as "printable mazes for kids"; the
+    hub links back as "free maze generator for commercial use" and lists every subpage's sets
+    (from the catalog, by anchor).
+  - Copy (`reviewed: false`), rendered guide words: hub 866, 5 year olds 477, 7 year olds 492,
+    adults 476, plus 5–6 FAQs each. Similarity (5-word runs, age, audience and level words
+    masked, share of the smaller page): guides at most 1.5% for any pair; whole pages (intro,
+    cards' intro, calls to action, guide, FAQ; not the related cards or dates) at most 2.7%. No
+    developmental or educational claims; each age page says every child is different.
+  - Measured: build 39.9 s before (the housekeeping commit), 44.4–44.9 s after (three runs, under
+    the 60 s threshold); 44 new files add 2.46 MB to `dist/printables` (PDFs 16–238 KB, previews
+    17–50 KB, pins 91–158 KB) and four OG images 231 KB. Lighthouse at 375 px (all four) and
+    1280 px (hub): performance, accessibility and best practices 100, SEO 69 only for the
+    pre-launch noindex (58–98 KB transferred). axe: 0 violations at 375 and 1280 px, light and
+    dark, all four, no sideways scroll. Without JS every preview loads and all 33 file and pin
+    URLs return 200.

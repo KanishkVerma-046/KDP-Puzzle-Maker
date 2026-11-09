@@ -1,0 +1,28 @@
+{
+  "id": "mazes-5-year-olds-1-per-page",
+  "page": "/printable-mazes/5-year-olds",
+  "type": "maze",
+  "title": "One big maze for 5 year olds",
+  "puzzleTitle": "Maze",
+  "description": "A small maze of 8 × 10 squares filling the page: one long, winding path from the top left to the bottom right, with wide lanes for a crayon.",
+  "audience": "Ages 4 to 6",
+  "puzzles": 1,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "easy",
+      "cols": 8,
+      "rows": 10,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4101,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

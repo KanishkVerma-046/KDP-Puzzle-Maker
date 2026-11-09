@@ -1,0 +1,28 @@
+{
+  "id": "mazes-7-year-olds-1-per-page",
+  "page": "/printable-mazes/7-year-olds",
+  "type": "maze",
+  "title": "One maze for 7 year olds",
+  "puzzleTitle": "Maze",
+  "description": "A medium maze of 11 × 14 squares, one to a page, with branching paths and a few dead ends to back out of.",
+  "audience": "Ages 6 to 8",
+  "puzzles": 1,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 11,
+      "rows": 14,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4201,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -1,8 +1,9 @@
 import { site } from '@config/site';
-import type { SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
 import type { FontBytes, PdfFontId } from './fonts';
 import { layoutHeading, PdfFitError, type PuzzleMode } from './layout';
+import { drawMazeSheet } from './maze-sheet';
 import type { Box, PdfPage } from './page';
 import { creditDefault, creditFont, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
 import type { PrintableSheetCount, SheetCount } from './sheet';
@@ -28,7 +29,10 @@ import {
  *
  * Sudoku (T20): sheets of 1, 2, 3, 4 or 6 puzzles (sudoku-sheet.ts), every puzzle sheet
  * first, then an answer sheet mirroring each one, in the same order; numbers run on across
- * sheets. Blank sudoku: pages of empty grids under a title line, no answers. Mazes: T22.
+ * sheets. Blank sudoku: pages of empty grids under a title line, no answers.
+ *
+ * Mazes (T22): sheets of 1, 2, 4 or 6 mazes (maze-sheet.ts), every puzzle sheet first, then
+ * an answer sheet mirroring each one with the solution paths drawn in; numbers run on.
  */
 
 export interface PrintablePackPuzzle {
@@ -41,6 +45,14 @@ export interface SudokuPackPuzzle {
   result: SudokuResult;
   /** Its level as the sheet shows it ("Easy"). */
   level: string;
+}
+
+export interface MazePackPuzzle {
+  result: MazeResult;
+  /** Its level as the sheet heading shows it ("Easy"). */
+  level: string;
+  /** Smallest printed square, in inches (MAZE_MIN_CELL_IN for its audience). */
+  minCellSizeIn: number;
 }
 
 export type PrintablePackAnswers = { layout: 'pages' } | { layout: 'key'; perPage: number };
@@ -85,7 +97,18 @@ export interface BlankSudokuPackOptions extends PackCommon {
   heading: string;
 }
 
-export type PrintablePackOptions = WordSearchPackOptions | SudokuPackOptions | BlankSudokuPackOptions;
+export interface MazePackOptions extends PackCommon {
+  kind: 'maze';
+  /** A whole number of sheets; the mazes on a sheet share size, endpoints, level and squares. */
+  puzzles: readonly MazePackPuzzle[];
+  perPage: SheetCount;
+  /** The page heading ("Maze"), followed by the sheet's level. */
+  heading: string;
+  /** One per page: number the headings ("Puzzle 3: Maze · Easy"). Sheets always number their labels. */
+  numbered: boolean;
+}
+
+export type PrintablePackOptions = WordSearchPackOptions | SudokuPackOptions | BlankSudokuPackOptions | MazePackOptions;
 
 /** The answer key's page heading. */
 export const ANSWER_KEY_HEADING = 'Answer key';
@@ -142,6 +165,36 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
         const fit = drawSudokuSheet(page, layout.box, results, { mode, largePrint, title: heading, ...sheet.labels });
         if (!fit.ok) throw new PdfFitError(`${perPage === 1 ? `Puzzle ${s + 1}` : `Sheet ${s + 1}`}: ${fit.error}`);
         pages.push({ page, content: layout.content, box: layout.box, mode, puzzles: sheet.puzzles });
+      });
+    }
+    return pages;
+  }
+
+  if (options.kind === 'maze') {
+    const { puzzles, perPage, heading, numbered } = options;
+    if (puzzles.length === 0 || puzzles.length % perPage !== 0) {
+      throw new Error(`A maze pack needs a whole number of sheets: ${puzzles.length} mazes don’t fill sheets of ${perPage}.`);
+    }
+    const sheets = Array.from({ length: puzzles.length / perPage }, (_, s) => Array.from({ length: perPage }, (_, i) => s * perPage + i));
+    for (const mode of ['puzzle', 'answer'] as const) {
+      sheets.forEach((sheet, s) => {
+        const { page, layout } = addPage();
+        const first = puzzles[sheet[0]!]!;
+        const fit = drawMazeSheet(
+          page,
+          layout.box,
+          sheet.map((i) => puzzles[i]!.result),
+          {
+            mode,
+            largePrint,
+            minCellSizeIn: first.minCellSizeIn,
+            title: heading,
+            difficultyLabel: first.level,
+            ...((perPage > 1 || numbered) && { firstNumber: sheet[0]! + 1 }),
+          },
+        );
+        if (!fit.ok) throw new PdfFitError(`${perPage === 1 ? `Maze ${s + 1}` : `Sheet ${s + 1}`}: ${fit.error}`);
+        pages.push({ page, content: layout.content, box: layout.box, mode, puzzles: sheet });
       });
     }
     return pages;
@@ -209,7 +262,7 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
 
 /** What printablePackFonts needs to know about a pack. */
 export type PackFontOptions = Pick<PackCommon, 'largePrint' | 'pageSize' | 'credit'> &
-  ({ kind: 'wordsearch'; answers: PrintablePackAnswers } | { kind: 'sudoku' } | { kind: 'sudoku-blank' });
+  ({ kind: 'wordsearch'; answers: PrintablePackAnswers } | { kind: 'sudoku' } | { kind: 'sudoku-blank' } | { kind: 'maze' });
 
 /** The fonts a pack uses: the printable's, plus a word search answer key's labels; blank grids only the title and credit. */
 export function printablePackFonts(options: PackFontOptions): PdfFontId[] {

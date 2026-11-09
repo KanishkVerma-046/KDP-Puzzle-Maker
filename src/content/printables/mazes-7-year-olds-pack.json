@@ -1,0 +1,36 @@
+{
+  "id": "mazes-7-year-olds-pack",
+  "page": "/printable-mazes/7-year-olds",
+  "type": "maze",
+  "title": "Pack of 10 mazes for 7 year olds",
+  "puzzleTitle": "Maze",
+  "description": "Ten medium mazes of 11 × 14 squares, one to a page: five long and winding, then five with more branches, and the answers at the back.",
+  "audience": "Ages 6 to 8",
+  "puzzles": 10,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 11,
+      "rows": 14,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    },
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 11,
+      "rows": 14,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4203,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

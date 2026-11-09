@@ -104,6 +104,8 @@ export type { PrintableInput, PrintableKind, PrintableLayout, PrintableOptions, 
 export { ANSWER_KEY_HEADING, answerKeyLabel, answerKeyPages, exportPrintablePack, printablePackFonts, renderPrintablePack } from './printable-pack';
 export type {
   BlankSudokuPackOptions,
+  MazePackOptions,
+  MazePackPuzzle,
   PackFontOptions,
   PackPage,
   PrintablePackAnswers,

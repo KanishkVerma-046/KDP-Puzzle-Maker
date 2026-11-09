@@ -1,18 +1,22 @@
 import type { PdfFontId } from '@lib/pdf/fit';
-import type { FontBytes, PackFontOptions, PrintablePackOptions, PrintablePackPuzzle, SudokuPackPuzzle } from '@lib/pdf';
+import type { FontBytes, MazePackPuzzle, PackFontOptions, PrintablePackOptions, PrintablePackPuzzle, SudokuPackPuzzle } from '@lib/pdf';
 import { exportPrintablePack, JUMBO_PRINT, printablePackFonts } from '@lib/pdf';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { levelLabel as mazeLevelLabel } from '@lib/tools/maze';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { levelLabel } from '@lib/tools/sudoku';
 import type { WordList } from '@lib/wordlists';
 import { runJobNow } from '@lib/workers/run-now';
 import type { JobItem } from '@lib/workers/protocol';
 import {
+  mazeRunOf,
   printableDate,
   printablePuzzleLabel,
   printablePuzzlePages,
   setWords,
   sudokuLevelOf,
   type PrintablePageSizeId,
+  type MazeSet,
   type PrintableSet,
   type SudokuSet,
   type WordSearchSet,
@@ -30,6 +34,7 @@ type Lists = ReadonlyMap<string, Pick<WordList, 'title' | 'words'>>;
 export type PrintableContent =
   | { type: 'wordsearch'; puzzles: PrintablePackPuzzle[] }
   | { type: 'sudoku'; puzzles: SudokuPackPuzzle[] }
+  | { type: 'maze'; puzzles: MazePackPuzzle[] }
   | { type: 'sudoku-blank' };
 
 /** Word search job items: puzzle N from list N mod the count, a pool of its words (wordsPerPuzzle of them). */
@@ -58,10 +63,18 @@ function wordSearchJobItems(set: WordSearchSet, lists: Lists): JobItem[] {
 const sudokuJobItems = (set: SudokuSet): JobItem[] =>
   Array.from({ length: set.puzzles }, (_, i) => ({ kind: 'sudoku', label: printablePuzzleLabel(i), options: { difficulty: sudokuLevelOf(set, i) } }));
 
+/** Maze job items: maze N from its run's size, algorithm and endpoints, seeded like the maker's maze N. */
+const mazeJobItems = (set: MazeSet): JobItem[] =>
+  Array.from({ length: set.puzzles }, (_, i) => {
+    const { cols, rows, algorithm, endpoints } = mazeRunOf(set, i);
+    return { kind: 'maze', label: printablePuzzleLabel(i), options: { cols, rows, algorithm, endpoints } };
+  });
+
 /** The job items that make a set's puzzles (none for blank grids). */
 export function printableJobItems(set: PrintableSet, lists: Lists): JobItem[] {
   if (set.type === 'wordsearch') return wordSearchJobItems(set, lists);
   if (set.type === 'sudoku') return sudokuJobItems(set);
+  if (set.type === 'maze') return mazeJobItems(set);
   return [];
 }
 
@@ -78,6 +91,16 @@ export async function printableContent(set: PrintableSet, lists: Lists): Promise
     }
     return item;
   });
+  if (set.type === 'maze') {
+    return {
+      type: 'maze',
+      puzzles: made.map((item, i) => {
+        if (item.kind !== 'maze') throw new Error('unreachable');
+        const run = mazeRunOf(set, i);
+        return { result: item.result, level: mazeLevelLabel(run.difficulty), minCellSizeIn: MAZE_MIN_CELL_IN[run.squares] };
+      }),
+    };
+  }
   if (set.type === 'sudoku') {
     return {
       type: 'sudoku',
@@ -110,6 +133,9 @@ export function printablePackOptions(set: PrintableSet, content: PrintableConten
   }
   if (set.type === 'sudoku-blank') {
     return { kind: 'sudoku-blank', ...common, perPage: set.perPage, pages: printablePuzzlePages(set), heading: set.puzzleTitle };
+  }
+  if (set.type === 'maze' && content.type === 'maze') {
+    return { kind: 'maze', ...common, puzzles: content.puzzles, perPage: set.perPage, heading: set.puzzleTitle, numbered: set.puzzles > 1 };
   }
   throw new Error(`Printable set "${set.id}": its content is ${content.type}, not ${set.type}.`);
 }

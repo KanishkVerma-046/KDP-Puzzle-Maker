@@ -1,0 +1,15 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Printable mazes hub (T22): a sampler with one maze for each age group, made at build time
+ * from src/content/printables; links to the age and adults pages below it
+ * (src/pages/printable-mazes/[age].astro). Copy: src/content/printable-pages/printable-mazes.mdx.
+ */
+const entry = await getEntry('printablePages', 'printable-mazes');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/printable-mazes.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/printable-mazes')]} />

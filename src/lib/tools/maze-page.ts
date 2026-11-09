@@ -64,6 +64,8 @@ export interface MazePageOptions {
   minCellSizeIn: number;
   /** "Easy", after the page heading. */
   difficultyLabel: string;
+  /** Number the mazes from here (printable packs): see fitMazeSheet. */
+  firstNumber?: number;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -71,7 +73,7 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 /** The page the PDF draws for these mazes (page 1 puzzles, page 2 answers), or why it doesn't fit. */
 export function mazePage(
   results: readonly MazeResult[],
-  { pageSize, title, credit, mode, minCellSizeIn, difficultyLabel }: MazePageOptions,
+  { pageSize, title, credit, mode, minCellSizeIn, difficultyLabel, firstNumber }: MazePageOptions,
 ): { ok: true; page: MazePage } | { ok: false; error: string } {
   const count = results.length;
   if (!isSheetCount(count)) return { ok: false, error: `A sheet holds 1, 2, 4 or 6 mazes, not ${count}.` };
@@ -85,6 +87,7 @@ export function mazePage(
     minCellSizeIn,
     difficultyLabel,
     ...(title && { title }),
+    ...(firstNumber !== undefined && { firstNumber }),
   });
   if (!fit.ok) return { ok: false, error: fit.error };
   const { height } = printable.size;

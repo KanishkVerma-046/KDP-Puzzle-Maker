@@ -1,0 +1,44 @@
+{
+  "id": "mazes-adults-hard-pack",
+  "page": "/printable-mazes/adults",
+  "type": "maze",
+  "title": "Pack of 12 hard mazes for adults",
+  "puzzleTitle": "Maze",
+  "description": "Twelve hard mazes, one to a page, growing from 32 × 43 to 40 × 52 squares, each with its Finish as far from the Start as the paths go.",
+  "audience": "Adults and teens",
+  "puzzles": 12,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "adults",
+      "difficulty": "hard",
+      "cols": 32,
+      "rows": 43,
+      "algorithm": "wilson",
+      "endpoints": "farthest"
+    },
+    {
+      "squares": "adults",
+      "difficulty": "hard",
+      "cols": 36,
+      "rows": 48,
+      "algorithm": "wilson",
+      "endpoints": "farthest"
+    },
+    {
+      "squares": "adults",
+      "difficulty": "hard",
+      "cols": 40,
+      "rows": 52,
+      "algorithm": "wilson",
+      "endpoints": "farthest"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4304,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

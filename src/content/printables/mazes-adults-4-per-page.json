@@ -1,0 +1,28 @@
+{
+  "id": "mazes-adults-4-per-page",
+  "page": "/printable-mazes/adults",
+  "type": "maze",
+  "title": "Four medium mazes for adults",
+  "puzzleTitle": "Maze",
+  "description": "Four medium mazes of 20 × 21 squares on one sheet, corner to corner, with paths that branch evenly.",
+  "audience": "Adults and teens",
+  "puzzles": 4,
+  "perPage": 4,
+  "mazes": [
+    {
+      "squares": "adults",
+      "difficulty": "medium",
+      "cols": 20,
+      "rows": 21,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4302,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

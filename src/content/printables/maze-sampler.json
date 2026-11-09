@@ -1,0 +1,44 @@
+{
+  "id": "maze-sampler",
+  "page": "/printable-mazes",
+  "type": "maze",
+  "title": "Maze sampler for every age",
+  "puzzleTitle": "Maze",
+  "description": "Three mazes that grow with the solver: a small one for 5 year olds, a bigger one for 7 year olds and a hard one for adults, each with its answer page.",
+  "audience": "Kids and adults",
+  "puzzles": 3,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "easy",
+      "cols": 8,
+      "rows": 10,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    },
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 11,
+      "rows": 14,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    },
+    {
+      "squares": "adults",
+      "difficulty": "hard",
+      "cols": 32,
+      "rows": 43,
+      "algorithm": "wilson",
+      "endpoints": "farthest"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4001,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

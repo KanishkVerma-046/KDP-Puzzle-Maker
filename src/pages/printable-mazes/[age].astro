@@ -1,0 +1,21 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getEntry } from 'astro:content';
+import { mazePrintablePages, navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * The printable mazes hub's pages (T22): /printable-mazes/5-year-olds, /7-year-olds and
+ * /adults, one per entry in nav.ts's mazePrintablePages. Copy and sets:
+ * src/content/printable-pages/printable-mazes/<age>.mdx. Breadcrumbs: Home › Printable mazes ›
+ * For 5 year olds.
+ */
+export const getStaticPaths = (() => mazePrintablePages.map((link) => ({ params: { age: link.href.split('/').at(-1)! } }))) satisfies GetStaticPaths;
+
+const { age } = Astro.params;
+const entry = await getEntry('printablePages', `printable-mazes/${age}`);
+if (!entry) throw new Error(`Missing printable page: src/content/printable-pages/printable-mazes/${age}.mdx`);
+const crumb = { label: `For ${age.replace(/-/g, ' ')}`, href: `/printable-mazes/${age}` };
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/printable-mazes'), crumb]} />

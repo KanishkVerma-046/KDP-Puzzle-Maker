@@ -60,6 +60,12 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     (guide, FAQ, card copy, the seller block) and the 9 `large-print-word-search-*` sets' titles,
     descriptions and audiences in `src/content/printables/`; the new sentence in
     `tool-guides/word-search-maker.mdx` (large print section)
+  - Printable mazes pages (T22): `src/content/printable-pages/printable-mazes.mdx` (hub, with
+    the seller block) and `printable-mazes/` `5-year-olds.mdx`, `7-year-olds.mdx`, `adults.mdx`
+    (guide, FAQ, card copy); the 11 `maze-sampler` and `mazes-*` sets' titles, descriptions
+    and audiences ("Ages 4 to 6", "Ages 6 to 8", "Adults and teens") in `src/content/printables/`;
+    the new sentences in `tool-guides/maze-generator.mdx` (uses section); the `kids-mazes`
+    book preset's title and subtitle (`src/lib/book/presets.ts`)
   - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more

@@ -1,0 +1,36 @@
+{
+  "id": "mazes-5-year-olds-pack",
+  "page": "/printable-mazes/5-year-olds",
+  "type": "maze",
+  "title": "Pack of 10 mazes for 5 year olds",
+  "puzzleTitle": "Maze",
+  "description": "Ten easy mazes, one to a page: five of 7 × 9 squares, then five a little bigger at 9 × 11, with every answer at the back.",
+  "audience": "Ages 4 to 6",
+  "puzzles": 10,
+  "perPage": 1,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "easy",
+      "cols": 7,
+      "rows": 9,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    },
+    {
+      "squares": "kids",
+      "difficulty": "easy",
+      "cols": 9,
+      "rows": 11,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4103,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

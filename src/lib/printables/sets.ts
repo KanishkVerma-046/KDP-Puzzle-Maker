@@ -1,5 +1,7 @@
-import { BLANK_SUDOKU_SHEET_COUNTS, PRINTABLE_SHEET_COUNTS, type PrintableSheetCount, type SheetCount } from '@lib/pdf/fit';
-import type { SudokuDifficulty } from '@lib/puzzles';
+import { BLANK_SUDOKU_SHEET_COUNTS, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, type PrintableSheetCount, type SheetCount } from '@lib/pdf/fit';
+import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty } from '@lib/puzzles';
+import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { DIFFICULTIES as SUDOKU_DIFFICULTIES } from '@lib/puzzles/sudoku/bands';
 import { ENGINE_MIN_GRID_SIZE, MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import type { WordSearchDifficulty } from '@lib/puzzles/wordsearch/presets';
@@ -13,9 +15,9 @@ import { MAX_SEED } from '@lib/tools/generator';
  * set's PDFs, a preview of its first page and a Pinterest pin image (build.ts); pages
  * show them with PrintableCard. Checked with hand-written rules, like the word lists.
  *
- * Three types: word search (one puzzle a page), sudoku (sheets of 1, 2, 3, 4 or 6, answer
- * sheets mirroring them at the back) and blank sudoku grids (1, 2, 4 or 6 empty grids a
- * page, no answers).
+ * Four types: word search (one puzzle a page), sudoku (sheets of 1, 2, 3, 4 or 6, answer
+ * sheets mirroring them at the back), blank sudoku grids (1, 2, 4 or 6 empty grids a
+ * page, no answers) and mazes (T22: sheets of 1, 2, 4 or 6, answer sheets at the back).
  */
 
 export const PRINTABLE_PAGE_SIZES = ['letter', 'a4'] as const;
@@ -23,7 +25,7 @@ export type PrintablePageSizeId = (typeof PRINTABLE_PAGE_SIZES)[number];
 
 export const PAGE_SIZE_LABELS: Record<PrintablePageSizeId, string> = { letter: 'Letter', a4: 'A4' };
 
-export const PRINTABLE_TYPES = ['wordsearch', 'sudoku', 'sudoku-blank'] as const;
+export const PRINTABLE_TYPES = ['wordsearch', 'sudoku', 'sudoku-blank', 'maze'] as const;
 export type PrintableType = (typeof PRINTABLE_TYPES)[number];
 
 const WORD_SEARCH_DIFFICULTIES: readonly WordSearchDifficulty[] = ['easy', 'medium', 'hard'];
@@ -108,7 +110,36 @@ export interface BlankSudokuSet extends SetCommon {
   perPage: SheetCount;
 }
 
-export type PrintableSet = WordSearchSet | SudokuSet | BlankSudokuSet;
+/**
+ * One kind of maze in a maze set (T22): the squares' audience, the level its heading names,
+ * its size and how it is carved, as the maze maker sets them.
+ */
+export interface MazeRun {
+  /** Whose squares: 'kids' at 0.4 in or more, 'adults' at 0.15 in (MAZE_MIN_CELL_IN). */
+  squares: MazeAudience;
+  /** The level on the page heading ("Maze · Easy") and the card. */
+  difficulty: MazeDifficulty;
+  cols: number;
+  rows: number;
+  algorithm: MazeAlgorithm;
+  endpoints: MazeEndpoints;
+}
+
+export interface MazeSet extends SetCommon {
+  type: 'maze';
+  /**
+   * One kind of maze, or several in runs: the puzzles split evenly between them in this
+   * order (two runs over 10 mazes: 5 of each). The mazes on one sheet must share their
+   * squares, level, size and endpoints; their algorithms may differ.
+   */
+  mazes: MazeRun[];
+  /** Mazes on each sheet; `puzzles` fills whole sheets. */
+  perPage: SheetCount;
+  /** Maze N is seeded deriveSeed(seed, 'puzzle-N'), as in the maze maker. */
+  seed: number;
+}
+
+export type PrintableSet = WordSearchSet | SudokuSet | BlankSudokuSet | MazeSet;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= max;
@@ -211,6 +242,56 @@ function sudokuProblems(raw: Record<string, unknown>): string[] {
   return [...problems, ...seedProblem(raw)];
 }
 
+const MAZE_LEVELS: readonly MazeDifficulty[] = ['easy', 'medium', 'hard'];
+const MAZE_SQUARES = Object.keys(MAZE_MIN_CELL_IN) as MazeAudience[];
+/** The smallest maze side a set may ask for (the maze maker's smallest). */
+const MIN_MAZE_SIDE = 5;
+
+/** The run of maze `index` (0-based): the puzzles run through the kinds in even blocks. */
+export function mazeRunOf(set: Pick<MazeSet, 'mazes' | 'puzzles'>, index: number): MazeRun {
+  return set.mazes[Math.floor(index / (set.puzzles / set.mazes.length))]!;
+}
+
+const sameSheet = (a: MazeRun, b: MazeRun) =>
+  a.squares === b.squares && a.difficulty === b.difficulty && a.cols === b.cols && a.rows === b.rows && a.endpoints === b.endpoints;
+
+function mazeRunProblems(run: unknown, at: string): string[] {
+  if (!isRecord(run)) return [`${at} must be an object`];
+  const problems: string[] = [];
+  if (!MAZE_SQUARES.includes(run.squares as MazeAudience)) problems.push(`${at}.squares must be ${MAZE_SQUARES.map((s) => `"${s}"`).join(' or ')}`);
+  if (!MAZE_LEVELS.includes(run.difficulty as MazeDifficulty)) problems.push(`${at}.difficulty must be easy, medium or hard`);
+  for (const key of ['cols', 'rows'] as const) {
+    if (!isWhole(run[key], MIN_MAZE_SIDE, MAX_MAZE_SIZE)) problems.push(`${at}.${key} must be a whole number from ${MIN_MAZE_SIDE} to ${MAX_MAZE_SIZE}`);
+  }
+  if (!(MAZE_ALGORITHMS as readonly unknown[]).includes(run.algorithm)) problems.push(`${at}.algorithm must be ${MAZE_ALGORITHMS.join(', ')}`);
+  if (!(MAZE_ENDPOINTS as readonly unknown[]).includes(run.endpoints)) problems.push(`${at}.endpoints must be ${MAZE_ENDPOINTS.join(' or ')}`);
+  return problems;
+}
+
+function mazeProblems(raw: Record<string, unknown>): string[] {
+  const problems = sheetProblems(raw, SHEET_COUNTS, 'sheets');
+  if (raw.largePrint !== false) problems.push('largePrint must be false: maze printables use the standard labels');
+  if (!Array.isArray(raw.mazes) || raw.mazes.length === 0) return [...problems, 'mazes must list one or more kinds of maze', ...seedProblem(raw)];
+  const runProblems = raw.mazes.flatMap((run, i) => mazeRunProblems(run, `mazes[${i}]`));
+  problems.push(...runProblems);
+  const puzzles = raw.puzzles;
+  if (isWhole(puzzles, 1, PRINTABLE_LIMITS.maxPuzzles) && puzzles % raw.mazes.length !== 0) {
+    problems.push(`puzzles (${puzzles}) must split evenly between the ${raw.mazes.length} kinds of maze`);
+  } else if (runProblems.length === 0 && problems.length === 0 && isWhole(puzzles, 1, PRINTABLE_LIMITS.maxPuzzles)) {
+    const set = raw as unknown as MazeSet;
+    for (let sheet = 0; sheet < puzzles / set.perPage; sheet++) {
+      const first = mazeRunOf(set, sheet * set.perPage);
+      for (let i = 1; i < set.perPage; i++) {
+        if (!sameSheet(first, mazeRunOf(set, sheet * set.perPage + i))) {
+          problems.push(`sheet ${sheet + 1} mixes mazes of different squares, levels, sizes or endpoints`);
+          break;
+        }
+      }
+    }
+  }
+  return [...problems, ...seedProblem(raw)];
+}
+
 /**
  * Everything wrong with a parsed set file, in order; empty when it passes. `lists` gives
  * each known word list's word count, so a set can't name a missing list or ask for more
@@ -224,6 +305,7 @@ export function printableSetProblems(raw: unknown, fileId: string, lists: Readon
   if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists, letters));
   else if (raw.type === 'sudoku') problems.push(...sudokuProblems(raw));
   else if (raw.type === 'sudoku-blank') problems.push(...sheetProblems(raw, BLANK_SUDOKU_SHEET_COUNTS, 'pages'));
+  else if (raw.type === 'maze') problems.push(...mazeProblems(raw));
   return problems;
 }
 
@@ -260,10 +342,13 @@ export function sudokuLevelOf(set: Pick<SudokuSet, 'difficulty' | 'puzzles'>, in
   return levels[Math.floor(index / (set.puzzles / levels.length))]!;
 }
 
+/** A maze set's levels in order, each once. */
+export const mazeLevels = (set: Pick<MazeSet, 'mazes'>): MazeDifficulty[] => [...new Set(set.mazes.map((m) => m.difficulty))];
+
 /** "Easy", "Hard and expert", "Easy, medium and hard"; null for blank grids. */
 export function difficultyLabel(set: PrintableSet): string | null {
   if (set.type === 'sudoku-blank') return null;
-  const levels = set.type === 'sudoku' ? sudokuLevels(set) : [set.difficulty];
+  const levels = set.type === 'sudoku' ? sudokuLevels(set) : set.type === 'maze' ? mazeLevels(set) : [set.difficulty];
   const words = levels.map((l, i) => (i === 0 ? capitalise(l) : l));
   return words.length < 2 ? words[0]! : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 }
@@ -277,6 +362,6 @@ export const printablePuzzlePages = (set: PrintableSet): number => set.puzzles /
 /** All pages in a set's PDF: puzzles, then answers (none for blank grids). */
 export function printablePageCount(set: PrintableSet): number {
   if (set.type === 'sudoku-blank') return printablePuzzlePages(set);
-  if (set.type === 'sudoku') return 2 * printablePuzzlePages(set);
+  if (set.type === 'sudoku' || set.type === 'maze') return 2 * printablePuzzlePages(set);
   return set.puzzles + (set.answers === 'pages' ? set.puzzles : Math.ceil(set.puzzles / set.answers));
 }

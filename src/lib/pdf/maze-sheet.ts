@@ -26,6 +26,12 @@ export interface MazeSheetOptions {
   title?: string;
   /** "Easy": after the page heading ("Maze · Easy"). */
   difficultyLabel?: string;
+  /**
+   * Number the mazes from here (printable packs, T22): one maze gets a numbered heading
+   * ("Puzzle 3: Maze · Easy"), a sheet's labels run on from it. Default: one maze has no
+   * number and a sheet's labels start at 1.
+   */
+  firstNumber?: number;
 }
 
 export interface MazeSheetLayout {
@@ -45,11 +51,20 @@ export type MazeSheetFit = ({ ok: true; layout: MazeSheetLayout } | DoesntFit) &
  */
 export function fitMazeSheet(
   box: Box,
-  { count, mode, spec, exitSides, minCellSizeIn, largePrint = false, title, difficultyLabel }: MazeSheetOptions,
+  { count, mode, spec, exitSides, minCellSizeIn, largePrint = false, title, difficultyLabel, firstNumber }: MazeSheetOptions,
 ): MazeSheetFit {
   const side = (i: number) => (exitSides?.[i] ? { exitSide: exitSides[i] } : {});
   if (count === 1) {
-    const fit = fitMaze(box, { ...spec, ...side(0), mode, minCellSizeIn, largePrint, ...(title && { title }), ...(difficultyLabel && { difficultyLabel }) });
+    const fit = fitMaze(box, {
+      ...spec,
+      ...side(0),
+      mode,
+      minCellSizeIn,
+      largePrint,
+      ...(title && { title }),
+      ...(difficultyLabel && { difficultyLabel }),
+      ...(firstNumber !== undefined && { puzzleNumber: firstNumber }),
+    });
     return fit.ok ? { ok: true, layout: { heading: null, puzzles: [fit.layout] }, largest: fit.largest } : fit;
   }
   const style = largePrint ? MAZE_STYLES.largePrint : MAZE_STYLES.standard;
@@ -70,7 +85,7 @@ export function fitMazeSheet(
   for (const [i, cell] of sheet.cells.entries()) {
     // Laid out as the puzzle page ("Puzzle N" label) on both pages: the answer page mirrors it.
     // Compact: each maze is centred in its cell, so the block is centred below the heading.
-    const fit = fitMaze(cell, { ...spec, ...side(i), mode: 'puzzle', minCellSizeIn, largePrint, puzzleNumber: i + 1, compact: true });
+    const fit = fitMaze(cell, { ...spec, ...side(i), mode: 'puzzle', minCellSizeIn, largePrint, puzzleNumber: (firstNumber ?? 1) + i, compact: true });
     if (i === 0) largest = fit.largest;
     if (!fit.ok) return fit;
     puzzles.push(fit.layout);

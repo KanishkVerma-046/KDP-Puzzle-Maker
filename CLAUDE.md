@@ -115,9 +115,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
-  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T21 printable pages
-- [ ] **T22 ← current** Printable mazes for kids (+ age pages)
-- [ ] T20b 4×4/6×6 kids sudoku · T23 KDP cover template · T24 builder page preview · `docs/backlog.md`
+  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T22 printable pages
+- [ ] **T20b ← current** 4×4/6×6 kids sudoku (`/printable-sudoku/kids`, engine work first: `docs/backlog.md`)
+- [ ] T23 KDP cover template · T24 builder page preview · `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -151,10 +151,10 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and
   first render. URL: settings + seed, never typed words.
 
-## Printable sets (T19–T21; T22 reuses it)
+## Printable sets (T19–T22)
 
-- A set = `src/content/printables/<id>.json` (type `wordsearch` | `sudoku` (sheets, level runs) | `sudoku-blank`, puzzles,
-  perPage, seed, date, Letter/A4…), validated by `src/lib/printables/sets.ts`. Static endpoints `src/pages/printables/[file].{pdf,svg,png}.ts`
+- A set = `src/content/printables/<id>.json` (type `wordsearch` | `sudoku` (sheets, level runs) | `sudoku-blank` | `maze` (runs
+  of `mazes`, one kind a sheet), puzzles, perPage, seed, date, Letter/A4…), validated by `sets.ts`. Endpoints `src/pages/printables/`
   make the PDFs (`exportPrintablePack`: puzzles, then answer pages or a key), the preview SVG (page model, glyph outlines)
   and the 1000 × 1500 pin via `build.ts` (Node, once per build). Fixed seed + `date` = byte-identical files; goldens in
   `printables.test.ts` freeze at launch. Pages: `PrintablesLayout` + `content/printable-pages/<slug>.mdx`, `PrintableCard`.

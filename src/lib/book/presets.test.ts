@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { bookThemeIds } from './export';
 import { layoutBook } from './layout';
+import { bookLimits } from './limits';
 import { BOOK_PRESET_IDS, bookPreset, isBookPresetId, presetFromSearch } from './presets';
 import { serializeSpec } from './spec';
 
@@ -40,6 +41,33 @@ describe('book presets', () => {
     const layout = layoutBook(spec, { wordLists });
     expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
     expect(layout.pages.some((p) => p.kind === 'solutions')).toBe(true);
+  });
+
+  it('kids-mazes: 8.5 × 11, kids’ squares, easy to hard, two a page where they fit, solutions at the back (T22)', () => {
+    const { spec } = bookPreset('kids-mazes')!;
+    expect(spec.trim).toBe('8.5x11');
+    expect(spec.solutions.include).toBe(true);
+    // The printable mazes hub's seller block quotes these counts: 90 mazes, 40 easy, 30 medium, 20 hard.
+    expect(spec.sections.map((s) => (s.type === 'maze' ? [s.audience, s.difficulty, s.perPage, s.count] : s.type))).toEqual([
+      ['kids', 'easy', 2, 40],
+      ['kids', 'medium', 1, 30],
+      ['kids', 'hard', 1, 20],
+    ]);
+    const layout = layoutBook(spec, { wordLists });
+    expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    // Two a page where they fit: medium and hard kids' mazes are too wide for two side by side.
+    const limits = bookLimits(layout, { wordLists });
+    spec.sections.forEach((section, s) => {
+      if (section.type !== 'maze') throw new Error(section.type);
+      expect(limits.sections[s]!.perPage, section.id).toContain(section.perPage);
+      if (section.perPage === 1) {
+        const twoUp = { ...spec, sections: spec.sections.map((x, i) => (i === s ? { ...x, perPage: 2 as const } : x)) };
+        expect(bookLimits(layoutBook(twoUp, { wordLists }), { wordLists }).sections[s]!.maxMaze!.cols, section.id).toBeLessThan(section.size.cols);
+      }
+    });
+    const solutions = layout.pages.filter((p) => p.kind === 'solutions');
+    expect(solutions.length).toBeGreaterThan(0);
+    expect(layout.pages.indexOf(solutions[0]!)).toBeGreaterThan(layout.pages.findLastIndex((p) => p.kind === 'puzzles'));
   });
 
   it('round-trips as a settings file and hands out a fresh copy each time', () => {

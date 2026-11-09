@@ -2,9 +2,24 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { allNavLinks, isLive } from '@config/nav';
 import { site } from '@config/site';
-import { createDocument, JUMBO_PRINT, LARGE_PRINT_MIN_FONT_PT, printableLayout, renderPrintablePack, SUDOKU_STYLES, type DrawnElement, type PackPage } from '@lib/pdf';
+import { inToPt } from '@lib/kdp';
+import {
+  createDocument,
+  fitMaze,
+  JUMBO_PRINT,
+  LARGE_PRINT_MIN_FONT_PT,
+  mazeDrawing,
+  mazeSpec,
+  printableLayout,
+  renderPrintablePack,
+  SUDOKU_STYLES,
+  type DrawnElement,
+  type PackPage,
+} from '@lib/pdf';
 import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
-import { verifySudoku, verifyWordSearch } from '@lib/puzzles';
+import { verifyMaze, verifySudoku, verifyWordSearch, type MazeResult } from '@lib/puzzles';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
@@ -15,11 +30,13 @@ import { PIN_MAX_BYTES, PIN_SIZE } from './pin';
 import { pageSvg } from './preview';
 import {
   difficultyLabel,
+  mazeRunOf,
   printablePageCount,
   printablePdfPath,
   printableSetProblems,
   sudokuLevelOf,
   PRINTABLE_PAGE_SIZES,
+  type MazeSet,
   type PrintableSet,
   type SudokuSet,
   type WordSearchSet,
@@ -33,6 +50,7 @@ const letters = new Map([...lists].map(([id, l]) => [id, l.words.map(wordLetters
 const sets = printableSets();
 const wordSearchSets = sets.filter((s): s is WordSearchSet => s.type === 'wordsearch');
 const sudokuSets = sets.filter((s): s is SudokuSet => s.type === 'sudoku');
+const mazeSets = sets.filter((s): s is MazeSet => s.type === 'maze');
 const onPage = (page: string) => sets.filter((s) => s.page === page);
 
 /*
@@ -109,7 +127,7 @@ describe('printableSetProblems', () => {
     );
     expect(problems).toEqual([
       'id "x" does not match the file name "test-set.json"',
-      'type must be "wordsearch", "sudoku", "sudoku-blank", got "crossword"',
+      'type must be "wordsearch", "sudoku", "sudoku-blank", "maze", got "crossword"',
       'puzzles must be a whole number from 1 to 50',
       'date must be a day as YYYY-MM-DD',
       'pageSizes must list letter and/or a4, each once',
@@ -161,6 +179,30 @@ describe('printableSetProblems', () => {
     ]);
   });
 
+  it('checks maze sets: kinds in even runs, one kind of sheet, sizes, squares and the sheet counts (T22)', () => {
+    const run = { squares: 'kids', difficulty: 'easy', cols: 8, rows: 10, algorithm: 'backtracker', endpoints: 'corners' } as const;
+    const maze: MazeSet = { ...goodSudoku, type: 'maze', page: '/printable-mazes', puzzleTitle: 'Maze', puzzles: 4, perPage: 2, mazes: [run, { ...run, algorithm: 'wilson' }] };
+    expect(printableSetProblems(maze, 'test-set', counts)).toEqual([]);
+    expect(printableSetProblems({ ...maze, perPage: 3 }, 'test-set', counts)).toEqual(['perPage must be 1, 2, 4, 6, got "3"']);
+    expect(printableSetProblems({ ...maze, puzzles: 3, perPage: 1 }, 'test-set', counts)).toEqual(['puzzles (3) must split evenly between the 2 kinds of maze']);
+    expect(printableSetProblems({ ...maze, largePrint: true }, 'test-set', counts)).toEqual(['largePrint must be false: maze printables use the standard labels']);
+    expect(printableSetProblems({ ...maze, mazes: [] }, 'test-set', counts)).toEqual(['mazes must list one or more kinds of maze']);
+    expect(printableSetProblems({ ...maze, mazes: [{ ...run, squares: 'teens', cols: 4, algorithm: 'kruskal', endpoints: 'middle', difficulty: 'expert' }] }, 'test-set', counts)).toEqual([
+      'mazes[0].squares must be "kids" or "adults"',
+      'mazes[0].difficulty must be easy, medium or hard',
+      'mazes[0].cols must be a whole number from 5 to 100',
+      'mazes[0].algorithm must be backtracker, wilson, prim',
+      'mazes[0].endpoints must be corners or farthest',
+    ]);
+    // Two mazes on one sheet must share size, squares, level and endpoints.
+    expect(printableSetProblems({ ...maze, puzzles: 2, mazes: [run, { ...run, cols: 9 }] }, 'test-set', counts)).toEqual([
+      'sheet 1 mixes mazes of different squares, levels, sizes or endpoints',
+    ]);
+    expect(printableSetProblems({ ...maze, perPage: 1, mazes: [run, { ...run, cols: 9 }] }, 'test-set', counts)).toEqual([]);
+    expect(Array.from({ length: 4 }, (_, i) => mazeRunOf(maze, i).algorithm)).toEqual(['backtracker', 'backtracker', 'wilson', 'wilson']);
+    expect(difficultyLabel({ ...maze, mazes: [run, { ...run, difficulty: 'hard' }] })).toBe('Easy and hard');
+  });
+
   it('runs the levels in even blocks and names them in order', () => {
     expect(Array.from({ length: 8 }, (_, i) => sudokuLevelOf(goodSudoku, i))).toEqual(['easy', 'easy', 'easy', 'easy', 'hard', 'hard', 'hard', 'hard']);
     expect(difficultyLabel(goodSudoku)).toBe('Easy and hard');
@@ -171,7 +213,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(38);
+    expect(sets.length).toBe(49);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -249,12 +291,94 @@ describe('the printable sets', () => {
     expect(hub.find((s) => s.largePrint)).toMatchObject({ perPage: 1 });
   });
 
+  it('give the maze pages their sets: kids’ squares for the age pages, adults’ for adults, the sampler on the hub (T22)', () => {
+    const shape = (s: MazeSet) => `${s.puzzles}/${s.perPage}`;
+    const five = onPage('/printable-mazes/5-year-olds') as MazeSet[];
+    const seven = onPage('/printable-mazes/7-year-olds') as MazeSet[];
+    const adults = onPage('/printable-mazes/adults') as MazeSet[];
+    for (const page of [five, seven, adults]) expect(page.every((s) => s.type === 'maze')).toBe(true);
+    expect(five.map(shape)).toEqual(expect.arrayContaining(['1/1', '2/2', '10/1']));
+    expect(seven.map(shape)).toEqual(expect.arrayContaining(['1/1', '2/2', '10/1']));
+    expect(adults.map(shape)).toEqual(expect.arrayContaining(['1/1', '4/4', '6/6', '12/1']));
+    const runs = (page: MazeSet[]) => page.flatMap((s) => s.mazes);
+    // Five: small, long and winding (backtracker), corner to corner.
+    expect(runs(five).every((m) => m.squares === 'kids' && m.difficulty === 'easy' && m.algorithm === 'backtracker' && m.endpoints === 'corners')).toBe(true);
+    expect(runs(five).every((m) => m.cols <= 9 && m.rows <= 11)).toBe(true);
+    // Seven: kids' medium, backtracker and Wilson mixed.
+    expect(runs(seven).every((m) => m.squares === 'kids' && m.difficulty === 'medium')).toBe(true);
+    expect(new Set(runs(seven).map((m) => m.algorithm))).toEqual(new Set(['backtracker', 'wilson']));
+    expect(seven.filter((s) => s.puzzles > 1).every((s) => new Set(s.mazes.map((m) => m.algorithm)).size === 2)).toBe(true);
+    // Adults: medium and hard presets at adults' squares; the single and the pack hard, with the farthest Finish.
+    expect(runs(adults).every((m) => m.squares === 'adults' && m.algorithm === 'wilson')).toBe(true);
+    for (const set of adults.filter((s) => s.perPage === 1)) expect(set.mazes.every((m) => m.difficulty === 'hard' && m.endpoints === 'farthest'), set.id).toBe(true);
+    expect(adults.find((s) => s.puzzles === 12)!.mazes.every((m) => m.difficulty === 'hard')).toBe(true);
+    expect(new Set(runs(adults).map((m) => m.difficulty))).toEqual(new Set(['medium', 'hard']));
+    // Hub: a sampler with one maze for each age group, easy to hard.
+    const [sampler, ...rest] = onPage('/printable-mazes') as MazeSet[];
+    expect(rest).toEqual([]);
+    expect(sampler!.mazes.map((m) => [m.squares, m.difficulty])).toEqual([
+      ['kids', 'easy'],
+      ['kids', 'medium'],
+      ['adults', 'hard'],
+    ]);
+    expect(sampler).toMatchObject({ puzzles: 3, perPage: 1 });
+  });
+
   it('give the blank page 1, 2, 4 and 6 grids a page (T20)', () => {
     const blank = onPage('/printable-sudoku/blank');
     expect(blank.every((s) => s.type === 'sudoku-blank')).toBe(true);
     expect(blank.map((s) => s.perPage).sort()).toEqual([1, 2, 4, 6]);
   });
 });
+
+/**
+ * The mazes drawn on one page, measured from the drawing itself: each maze's walls (in drawing
+ * order, after its answer path, before its two arrow shafts) span its cols × rows squares,
+ * every square at least the audience's minimum; an answer page's grey path spans exactly the
+ * openings and the centres of its solution's squares.
+ */
+function checkMazes(page: PackPage, mazes: readonly { result: MazeResult; minCellSizeIn: number }[]) {
+  const strokes = page.page.elements.filter((e) => e.kind === 'path' && e.role !== 'answer' && e.fill === undefined);
+  const paths = page.page.elements.filter((e) => e.role === 'answer');
+  expect(paths).toHaveLength(page.mode === 'answer' ? mazes.length : 0);
+  let at = 0;
+  mazes.forEach(({ result, minCellSizeIn }, m) => {
+    const count = toWallSegmentsCount(result);
+    const walls = strokes.slice(at, at + count);
+    at += count + 2;
+    const width = walls[0]!.kind === 'path' ? walls[0]!.stroke!.width : 0;
+    expect(walls.every((w) => w.kind === 'path' && w.stroke!.width === width)).toBe(true);
+    const box = union(walls.map((w) => w.bbox));
+    const cell = (box.width - width) / result.cols;
+    expect((box.height - width) / result.rows).toBeCloseTo(cell, 6);
+    expect(cell, `maze ${m + 1}: squares of ${cell.toFixed(2)} pt`).toBeGreaterThanOrEqual(inToPt(minCellSizeIn) - 1e-9);
+    if (page.mode !== 'answer') return;
+    // The answer path, in maze squares: openings on the outer wall, centres of the solution's squares.
+    const x0 = box.x + width / 2;
+    const top = box.y + box.height - width / 2;
+    const centre = (i: number) => ({ x: x0 + ((i % result.cols) + 0.5) * cell, y: top - (Math.floor(i / result.cols) + 0.5) * cell });
+    const out = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] } as const;
+    const opening = ({ cell: i, side }: MazeResult['openings'][number]) => ({ x: centre(i).x + (out[side][0] * cell) / 2, y: centre(i).y + (out[side][1] * cell) / 2 });
+    const points = [opening(result.openings[0]), ...result.solutionPath.map(centre), opening(result.openings[1])];
+    const path = paths[m]!;
+    if (path.kind !== 'path') throw new Error('path');
+    const half = path.stroke!.width / 2;
+    const xs = points.map((q) => q.x);
+    const ys = points.map((q) => q.y);
+    expect(path.bbox.x).toBeCloseTo(Math.min(...xs) - half, 6);
+    expect(path.bbox.y).toBeCloseTo(Math.min(...ys) - half, 6);
+    expect(path.bbox.x + path.bbox.width).toBeCloseTo(Math.max(...xs) + half, 6);
+    expect(path.bbox.y + path.bbox.height).toBeCloseTo(Math.max(...ys) + half, 6);
+  });
+}
+
+const union = (boxes: readonly { x: number; y: number; width: number; height: number }[]) => {
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y };
+};
+
+const toWallSegmentsCount = (maze: MazeResult) => toWallSegments(maze).length;
 
 /** Checks every page of a pack: guards, the credit line, puzzles first, answers mirroring and matching them. */
 function checkPages(set: PrintableSet, content: PrintableContent, pages: PackPage[]) {
@@ -284,6 +408,26 @@ function checkPages(set: PrintableSet, content: PrintableContent, pages: PackPag
   const order = content.puzzles.map((_, i) => i);
   expect(puzzlePages.flatMap((p) => p.puzzles)).toEqual(order);
   expect(answerPages.flatMap((p) => p.puzzles)).toEqual(order);
+
+  if (content.type === 'maze') {
+    const { puzzles } = content;
+    expect(answerPages).toHaveLength(puzzlePages.length);
+    puzzlePages.forEach((p, k) => {
+      const a = answerPages[k]!;
+      // The answer sheet mirrors its puzzle sheet: the same mazes, walls, arrows and labels in the same places.
+      expect(a.puzzles).toEqual(p.puzzles);
+      const ink = (els: readonly DrawnElement[]) => els.filter((e) => e.kind === 'path' && e.role !== 'answer').map((e) => e.bbox);
+      expect(ink(a.page.elements)).toEqual(ink(p.page.elements));
+      expect(labels(a.page.elements)).toEqual(labels(p.page.elements).map((l) => (set.perPage === 1 ? l.replace(/^Puzzle/, 'Solution') : l)));
+      for (const page of [p, a]) checkMazes(page, page.puzzles.map((i) => puzzles[i]!));
+    });
+    // Maze N on the sheets is the Nth maze of the pack; a pack of one-per-page mazes numbers its headings.
+    if (set.perPage > 1) {
+      expect(puzzlePages.flatMap((p) => labels(p.page.elements).map((l) => Number(/\d+/.exec(l)![0])))).toEqual(order.map((i) => i + 1));
+    }
+    if (set.perPage === 1 && set.puzzles > 1) expect(labels(puzzlePages[1]!.page.elements)[0]).toMatch(/^Puzzle 2: Maze · /);
+    return;
+  }
 
   if (content.type === 'sudoku') {
     const { puzzles } = content;
@@ -341,6 +485,43 @@ describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
         expect(level.toLowerCase()).toBe(sudokuLevelOf(set, i));
       });
       expect(new Set(content.puzzles.map((p) => p.result.puzzle.join(''))).size, 'no puzzle twice').toBe(set.puzzles);
+    } else if (set.type === 'maze') {
+      if (content.type !== 'maze') throw new Error(content.type);
+      expect(content.puzzles).toHaveLength(set.puzzles);
+      content.puzzles.forEach(({ result, level, minCellSizeIn }, i) => {
+        // A perfect maze (one path between any two squares) with its run's size, carving and endpoints.
+        expect(verifyMaze(result).problems).toEqual([]);
+        const run = mazeRunOf(set, i);
+        expect(result.settings).toEqual({ cols: run.cols, rows: run.rows, algorithm: run.algorithm, endpoints: run.endpoints });
+        expect(level.toLowerCase()).toBe(run.difficulty);
+        expect(minCellSizeIn).toBe(MAZE_MIN_CELL_IN[run.squares]);
+        // The answer path the PDF draws: from the Start opening through the solution's squares, in order, to the Finish.
+        const fit = fitMaze({ x: 0, y: 0, width: 4000, height: 4000 }, { ...mazeSpec(result), mode: 'answer', minCellSizeIn: 0.15 });
+        if (!fit.ok) throw new Error(fit.error);
+        const { path } = mazeDrawing(fit.layout, result, 'answer');
+        const m = fit.layout.maze!;
+        const cellAt = (q: { x: number; y: number }) => Math.floor((m.y + m.height - q.y) / fit.layout.cell) * result.cols + Math.floor((q.x - m.x) / fit.layout.cell);
+        const inner = path!.points.slice(1, -1).map(cellAt);
+        // Only the turns are kept: each is a square of the solution, in its order.
+        const steps = inner.map((c) => result.solutionPath.indexOf(c));
+        expect(steps.every((s, k) => s >= 0 && (k === 0 || s > steps[k - 1]!))).toBe(true);
+        // The ends: the midpoints of the Start and Finish squares' open sides.
+        const out = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] } as const;
+        const opening = ({ cell: c, side }: MazeResult['openings'][number]) => ({
+          x: m.x + ((c % result.cols) + 0.5 + out[side][0] / 2) * fit.layout.cell,
+          y: m.y + m.height - (Math.floor(c / result.cols) + 0.5 - out[side][1] / 2) * fit.layout.cell,
+        });
+        expect(result.openings.map((o) => o.cell)).toEqual([result.start, result.end]);
+        expect(path!.points[0]!.x).toBeCloseTo(opening(result.openings[0]).x, 9);
+        expect(path!.points[0]!.y).toBeCloseTo(opening(result.openings[0]).y, 9);
+        expect(path!.points.at(-1)!.x).toBeCloseTo(opening(result.openings[1]).x, 9);
+        expect(path!.points.at(-1)!.y).toBeCloseTo(opening(result.openings[1]).y, 9);
+        path!.points.slice(1).forEach((q, k) => {
+          const prev = path!.points[k]!;
+          expect(Math.abs(q.x - prev.x) < 1e-9 || Math.abs(q.y - prev.y) < 1e-9).toBe(true);
+        });
+      });
+      expect(new Set(content.puzzles.map((p) => p.result.cells.join(','))).size, 'no maze twice').toBe(set.puzzles);
     } else {
       expect(content).toEqual({ type: 'sudoku-blank' });
     }
@@ -489,6 +670,23 @@ describe('preview and pin', () => {
   );
 });
 
+describe('maze previews (T22)', () => {
+  it.each(mazeSets.map((s) => [s.id] as const))('%s: the preview is the first PDF page: one wall path and two arrows per maze, every glyph', { timeout: 30_000 }, async (id) => {
+    const files = await printableFiles(id);
+    const doc = await createDocument({ title: 'T', author: site.name, fonts, record: true });
+    const [first] = renderPrintablePack(doc, printablePackOptions(files.set, files.content, 'letter'));
+    const els = first!.page.elements;
+    const mazes = first!.puzzles.length;
+    expect((files.preview.match(/<path d="M/g) ?? []).length).toBe(mazes);
+    expect((files.preview.match(/<polygon /g) ?? []).length).toBe(2 * mazes);
+    expect((files.preview.match(/<polyline /g) ?? []).length).toBe(0);
+    const glyphs = els.reduce((n, e) => n + (e.kind === 'text' ? e.text.replace(/ /g, '').length : 0), 0);
+    expect((files.preview.match(/<use /g) ?? []).length).toBe(glyphs);
+    expect(files.preview.length).toBeLessThan(120_000);
+    expect(files.pin.length).toBeLessThan(PIN_MAX_BYTES);
+  });
+});
+
 /*
  * Golden fingerprints: each set's puzzles (word search: grid and placements; sudoku: givens
  * and solution) for its fixed seed. The files are offered for download, so once the site
@@ -519,6 +717,17 @@ const GOLDEN: Record<string, string> = {
   'hard-and-expert-sudoku-pack': 'f63f9f73b254d922',
   'hard-sudoku-1-per-page': '8021bbdcc205ed40',
   'hard-sudoku-4-per-page': '0d24bf1cdffd59cd',
+  'maze-sampler': '35ceee20f850e4b1',
+  'mazes-5-year-olds-1-per-page': '4b3c7da209fbaa2c',
+  'mazes-5-year-olds-2-per-page': 'ba61d88b105a5e27',
+  'mazes-5-year-olds-pack': '1d86e2ebbbeaca8d',
+  'mazes-7-year-olds-1-per-page': '7cda481b39870c61',
+  'mazes-7-year-olds-2-per-page': 'f0ac9fda917f6f36',
+  'mazes-7-year-olds-pack': '7c793285fa8d3a76',
+  'mazes-adults-4-per-page': '25a85963a15c1e7c',
+  'mazes-adults-6-per-page': 'b04696fa25eb8485',
+  'mazes-adults-hard-1-per-page': 'dbb82e666763f47b',
+  'mazes-adults-hard-pack': '1a35abfb9a428350',
   'medium-sudoku-1-per-page': 'd3c901bffa074f3f',
   'medium-sudoku-4-per-page': '607105362eada35e',
   'medium-sudoku-6-per-page': '2a610194243dd90a',
@@ -538,7 +747,9 @@ const fingerprint = (content: PrintableContent): string => {
       ? content.puzzles.map((p) => [p.title, p.result.grid, p.result.placements])
       : content.type === 'sudoku'
         ? content.puzzles.map((p) => [p.level, p.result.puzzle, p.result.solution])
-        : [];
+        : content.type === 'maze'
+          ? content.puzzles.map((p) => [p.level, p.result.settings, p.result.cells, p.result.openings])
+          : [];
   return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 16);
 };
 

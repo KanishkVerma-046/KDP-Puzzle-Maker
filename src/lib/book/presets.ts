@@ -1,4 +1,6 @@
-import { defaultBookSpec, defaultSection, serializeSpec, validateBookSpec, type BookSpec } from './spec';
+import { mazePresetFor, type MazeDifficulty } from '@lib/puzzles/maze/presets';
+import type { PuzzlesPerPage } from './plan';
+import { defaultBookSpec, defaultSection, serializeSpec, validateBookSpec, type BookSpec, type MazeSectionSpec } from './spec';
 
 /*
  * Book presets (T19): ready-made starting books the builder opens from a link,
@@ -8,7 +10,7 @@ import { defaultBookSpec, defaultSection, serializeSpec, validateBookSpec, type 
  * book. Each preset lays out with no blocking issues (presets.test.ts).
  */
 
-export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'sudoku', 'large-print-word-search'] as const;
+export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'sudoku', 'large-print-word-search', 'kids-mazes'] as const;
 export type BookPresetId = (typeof BOOK_PRESET_IDS)[number];
 
 export interface BookPreset {
@@ -62,6 +64,42 @@ const largePrintWordSearchBook = (): BookSpec => ({
   ],
 });
 
+const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2);
+
+/** A kids' maze section at a level: the level's paths and Finish, the middle of the kids' size range. */
+function kidsMazeSection(id: string, difficulty: MazeDifficulty, count: number, perPage: PuzzlesPerPage, title: string): MazeSectionSpec {
+  const preset = mazePresetFor('kids', difficulty);
+  return {
+    ...defaultSection('maze', id),
+    title,
+    count,
+    perPage,
+    audience: 'kids',
+    difficulty,
+    size: { cols: middle(preset.cols), rows: middle(preset.rows) },
+    algorithm: preset.algorithm,
+    endpoints: preset.endpoints,
+  };
+}
+
+/**
+ * The printable mazes hub's "Make a kids' maze book for KDP" (T22): 8.5 × 11, kids' squares,
+ * three sections from easy to hard, solutions at the back. Easy mazes go two to a page; the
+ * medium and hard ones are too wide for two kids' mazes side by side, so they take a page each.
+ */
+const kidsMazeBook = (): BookSpec => ({
+  ...defaultBookSpec(),
+  seed: 2122,
+  title: 'Mazes for Kids',
+  subtitle: '90 Mazes from Easy to Hard, with Solutions',
+  trim: '8.5x11',
+  sections: [
+    kidsMazeSection('easy', 'easy', 40, 2, 'Easy Mazes'),
+    kidsMazeSection('medium', 'medium', 30, 1, 'Medium Mazes'),
+    kidsMazeSection('hard', 'hard', 20, 1, 'Hard Mazes'),
+  ],
+});
+
 const PRESETS: Record<BookPresetId, Omit<BookPreset, 'id'>> = {
   christmas: {
     name: 'the Christmas word search book',
@@ -73,6 +111,7 @@ const PRESETS: Record<BookPresetId, Omit<BookPreset, 'id'>> = {
   },
   sudoku: { name: 'the sudoku book', spec: sudokuBook() },
   'large-print-word-search': { name: 'the large print word search book', spec: largePrintWordSearchBook() },
+  'kids-mazes': { name: 'the kids’ maze book', spec: kidsMazeBook() },
 };
 
 export const isBookPresetId = (id: string | null): id is BookPresetId => (BOOK_PRESET_IDS as readonly (string | null)[]).includes(id);

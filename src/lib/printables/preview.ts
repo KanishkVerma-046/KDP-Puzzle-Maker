@@ -1,4 +1,5 @@
-import type { PdfFontId } from '@lib/pdf/fit';
+import type { PdfFontId, Point } from '@lib/pdf/fit';
+import type { MazePage } from '@lib/tools/maze-page';
 import type { SudokuPage } from '@lib/tools/sudoku-page';
 import type { WordSearchPage } from '@lib/tools/wordsearch-page';
 
@@ -28,8 +29,28 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A page model: a word search page (one frame, grey answer marks) or a sudoku sheet (lines, frames). */
-export type PreviewPage = WordSearchPage | SudokuPage;
+/** A page model: a word search page (one frame, grey answer marks), a sudoku sheet (lines, frames) or a maze sheet. */
+export type PreviewPage = WordSearchPage | SudokuPage | MazePage;
+
+const pointList = (ps: readonly Point[]) => ps.map((p) => `${round(p.x)},${round(p.y)}`).join(' ');
+
+/** A maze sheet's drawing, as the maze maker's preview draws it: grey path under square-capped walls, then the arrows. */
+function mazeShapes(page: MazePage): string[] {
+  return page.mazes.map((maze) =>
+    [
+      '<g>',
+      maze.path
+        ? `<polyline points="${pointList(maze.path.points)}" fill="none" stroke="#666666" stroke-width="${maze.path.width}" stroke-linecap="round" stroke-linejoin="round"/>`
+        : '',
+      `<path d="${maze.walls.map((w) => `M${w.x1} ${w.y1}L${w.x2} ${w.y2}`).join('')}" fill="none" stroke="#000000" stroke-width="${maze.wallWidth}" stroke-linecap="square"/>`,
+      ...maze.arrows.map(
+        (a) =>
+          `<line x1="${a.shaft.x1}" y1="${a.shaft.y1}" x2="${a.shaft.x2}" y2="${a.shaft.y2}" stroke="#000000" stroke-width="${a.shaft.width}" stroke-linecap="butt"/><polygon points="${pointList(a.head)}" fill="#000000"/>`,
+      ),
+      '</g>',
+    ].join(''),
+  );
+}
 
 /** The page as an SVG document, white paper, ink in black. `title` names the image for assistive tech. */
 export function pageSvg(page: PreviewPage, glyphs: GlyphSource, { title }: { title: string }): string {
@@ -51,7 +72,7 @@ export function pageSvg(page: PreviewPage, glyphs: GlyphSource, { title }: { tit
       x += g.advance * scale;
     }
   }
-  const frames = 'frame' in page ? [page.frame] : page.frames;
+  const frames = 'frame' in page ? [page.frame] : 'frames' in page ? page.frames : [];
   const marks = ('marks' in page ? page.marks : []).map((m) =>
     m.shape === 'line'
       ? `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke-width="${m.width}" stroke-linecap="round"/>`
@@ -66,6 +87,7 @@ export function pageSvg(page: PreviewPage, glyphs: GlyphSource, { title }: { tit
     'lines' in page && page.lines.length > 0
       ? `<g stroke="#000000">${page.lines.map((l) => `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke-width="${l.width}"/>`).join('')}</g>`
       : '',
+    ...('mazes' in page ? mazeShapes(page) : []),
     ...frames.map((f) => `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" fill="none" stroke="#000000" stroke-width="${f.strokeWidth}"/>`),
     `<g fill="#000000">${uses.join('')}</g>`,
     '</svg>',

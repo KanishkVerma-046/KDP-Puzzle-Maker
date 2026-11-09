@@ -1,0 +1,168 @@
+---
+title: Free printable mazes for kids, with answers
+metaTitle: Printable Mazes for Kids, Free PDFs with Answers
+description: Free printable mazes for kids as PDFs, from small winding mazes for 5 year olds to bigger ones for 7 year olds, plus hard mazes for adults. Answers included.
+intro: These printable mazes for kids are free PDFs for US Letter or A4 paper, from small, winding mazes for 5 year olds to bigger, branchier ones for 7 year olds, with hard mazes for grown-ups too. Every maze comes with its answer page.
+published: 2026-11-09
+updated: 2026-11-09
+reviewed: false
+sets:
+  - maze-sampler
+setsTitle: A free printable maze sampler to start with
+setsIntro: Three mazes in one PDF, one for each age group on this site, smallest first. Print it to see which size suits your solver, then choose a page below. The picture is the first page as it prints.
+makeYourOwn:
+  title: Make your own mazes
+  text: The maze generator makes a new random maze in a moment, for kids or adults, easy to hard, one to six to a page. Choose Letter, A4 or a KDP book size and download the PDF with its answer page.
+  label: Open the maze generator
+  href: /maze-generator
+sellers:
+  title: Make a kids’ maze book for KDP
+  text: The book builder opens a ready-made book of 90 kids’ mazes, 40 easy ones two to a page, then 30 medium and 20 hard ones a page each, with a title page, page numbers and every solution at the back. Change any of it, then export the interior as one print-ready PDF.
+  label: Open the kids’ maze book in the builder
+  href: /book-builder?preset=kids-mazes
+related:
+  - /maze-generator
+  - /book-builder
+  - /printable-sudoku
+  - /christmas-word-search
+faq:
+  - question: Are these printable mazes really free?
+    answer: >-
+      <p>Yes. There is nothing to sign up for, no email address to give and no watermark on
+      the mazes. Each PDF downloads straight away, and you can print it as often as you
+      like.</p>
+  - question: Does every maze come with the answer?
+    answer: >-
+      <p>Yes, in the same PDF. The maze pages come first and the answer pages last, each laid
+      out exactly like its maze, with the one path from Start to Finish drawn in grey.</p>
+  - question: Which maze should my child start with?
+    answer: >-
+      <p>Go by what your child enjoys rather than their age. Print the sampler and try the
+      smallest maze first. If it is finished in a minute with a grin, try the next one; if it
+      ends in a scribble, stay with the small mazes for a while. Both age pages say more.</p>
+  - question: Can I get the printable mazes as a PDF for A4 paper?
+    answer: >-
+      <p>Yes. Every set has two PDFs: one for US Letter, used in the United States and Canada,
+      and one for A4, used almost everywhere else. Pick the one that matches your paper and
+      print at actual size.</p>
+  - question: Can I copy the mazes for a class or a party?
+    answer: >-
+      <p>Yes, as many copies as you need, with no permission or credit required. You may sell
+      printed copies too. For a whole book of new mazes, the
+      <a href="/book-builder?preset=kids-mazes">kids’ maze book preset</a> makes one for
+      KDP without the small “Made with” line these sheets carry.</p>
+  - question: What if we run out of mazes?
+    answer: >-
+      <p>Open the <a href="/maze-generator">maze generator</a>. It makes a new maze every time
+      you ask, at the same sizes as these pages or any size you like, with its answer page.</p>
+---
+
+import { mazePrintablePages } from '@config/nav';
+import { getTrim } from '@lib/kdp';
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { printableSet, printableSets } from '@lib/printables/catalog';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+
+export const sampler = printableSet('maze-sampler');
+export const [five, seven, adult] = sampler.mazes;
+export const trim = getTrim('8.5x11').label;
+export const setsOn = (href) => printableSets().filter((set) => set.page === href);
+export const lowerFirst = (s) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
+
+## Printable mazes by age, or by ability \{#by-age}
+
+Each age group has a page of its own, with one maze to a page, two to a page, and a pack:
+
+- **Around 5:** [printable mazes for 5 year olds](/printable-mazes/5-year-olds) are small,
+  about {five.cols} × {five.rows} squares, with one long path that winds from corner to
+  corner and very few wrong turns. The squares are big enough for a crayon.
+- **Around 7:** [printable mazes for 7 year olds](/printable-mazes/7-year-olds) have more
+  squares, about {seven.cols} × {seven.rows}, and paths that branch, so some turns lead
+  nowhere and have to be undone.
+- **Older children and adults:** [printable mazes for adults](/printable-mazes/adults) run
+  from medium sheets of four or six to hard mazes of more than a thousand squares on a page.
+
+The ages are a starting point, not a rule. Every child is different: some five year olds
+race through the bigger mazes, and plenty of seven year olds prefer the small ones. Choose
+by what your solver enjoys and can finish. A maze that ends with a proud “done!” is the
+right one, whatever the label says.
+
+## How maze difficulty grows \{#difficulty}
+
+Three things make a maze harder, and the mazes on these pages change them one step at a
+time:
+
+- **Size.** More squares mean a longer journey and more places to go wrong. The sampler’s
+  first maze has {five.cols * five.rows} squares; its last has {adult.cols * adult.rows}.
+- **Path length.** The small mazes are carved to wander: the way from Start to Finish visits
+  a large share of the maze, so there is always somewhere to go next.
+- **Dead ends.** Bigger mazes are carved to branch evenly, which leaves many short paths
+  that stop at a wall. Each one means turning back, and that is where the challenge lives.
+
+Kids’ mazes keep every square at least {MAZE_MIN_CELL_IN.kids} in wide, room to draw a line
+without touching the walls. Adults’ squares go down to {MAZE_MIN_CELL_IN.adults} in, which
+fits far more maze on the page. The hardest mazes also move the Finish: instead of the
+bottom right corner, it sits at the edge square farthest along the paths from the Start.
+
+## Every maze has exactly one solution \{#one-solution}
+
+These are perfect mazes. Every square can be reached, there are no loops, and exactly one
+path joins any two squares, so there is only one way from Start to Finish. That makes the
+answer page simple to check against: if a line reaches the Finish without crossing a wall,
+it is the same path the answer shows. The entrance is always in the top wall, marked with a
+Start arrow, and the exit has a Finish arrow beside it.
+
+## Printing the maze PDFs \{#printing}
+
+- **Match the paper.** Choose Letter in the United States and Canada and A4 almost
+  everywhere else. Both PDFs keep a {HOME_MARGIN_IN} in margin on every edge.
+- **Print at 100%.** “Fit to page” shrinks the squares, and the kids’ sizes are chosen to
+  leave room for a crayon.
+- **Keep the answers back.** Answer pages always come last, so print only the first half of
+  the pages for solvers and save the rest for checking.
+- **Black ink is enough.** Walls print black and the answer path grey, which reads fine on a
+  mono laser printer.
+- **Make it last.** Slip a sheet into a clear plastic pocket and use a dry-wipe pen, and the
+  same maze can be solved again and again.
+
+## Maze ideas for classrooms and parties \{#ideas}
+
+- **Early finishers.** Keep a pile of the two-to-a-page sheets by the door; a maze needs no
+  instructions.
+- **Party bags and placemats.** One maze sheet and a crayon in each bag keeps a table busy
+  while the cake is cut.
+- **Maze races.** Hand out the same sheet face down, turn over together and see who reaches
+  the Finish first. For a fair race, everyone starts at the same level.
+- **Draw it twice.** Solve a maze in pencil, then trace the path again in a bright colour
+  and hang it up.
+- **A rainy-day pack.** Print the pack of ten and staple it into a little booklet, with the
+  answers saved for a grown-up.
+
+## Free printable mazes for any use \{#free}
+
+There is nothing to buy and nothing to register. Print a copy for every child in the class,
+put a maze in a newsletter, or sell printed sheets at a craft fair. No permission or credit
+is needed, now or later.
+
+Want mazes nobody else has? The
+[free maze generator for commercial use](/maze-generator) makes new ones at any size, one to
+six to a page, with the answers. Selling activity books? The
+[KDP puzzle book maker](/book-builder) turns 90 kids’ mazes into a complete {trim} book
+interior, solutions included.
+
+## Every printable maze on this site \{#all}
+
+<ul>
+  {mazePrintablePages.map((link) => (
+    <li>
+      <a href={link.href}>{link.label}</a>:{' '}
+      {setsOn(link.href).map((set, i, all) => (
+        <>
+          {i === 0 ? '' : i === all.length - 1 ? ' and ' : ', '}
+          <a href={`${link.href}#${set.id}`}>{lowerFirst(set.title)}</a>
+        </>
+      ))}
+      .
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,28 @@
+{
+  "id": "mazes-5-year-olds-2-per-page",
+  "page": "/printable-mazes/5-year-olds",
+  "type": "maze",
+  "title": "Two mazes for 5 year olds",
+  "puzzleTitle": "Maze",
+  "description": "Two small mazes side by side on one sheet, each 8 × 10 squares with Start at the top left and Finish at the bottom right.",
+  "audience": "Ages 4 to 6",
+  "puzzles": 2,
+  "perPage": 2,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "easy",
+      "cols": 8,
+      "rows": 10,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4102,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

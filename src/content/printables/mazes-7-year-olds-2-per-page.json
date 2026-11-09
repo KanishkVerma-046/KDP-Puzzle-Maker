@@ -1,0 +1,36 @@
+{
+  "id": "mazes-7-year-olds-2-per-page",
+  "page": "/printable-mazes/7-year-olds",
+  "type": "maze",
+  "title": "Two mazes for 7 year olds",
+  "puzzleTitle": "Maze",
+  "description": "Two tall mazes of 8 × 15 squares on one sheet: one long and winding, one with more branches to choose between.",
+  "audience": "Ages 6 to 8",
+  "puzzles": 2,
+  "perPage": 2,
+  "mazes": [
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 8,
+      "rows": 15,
+      "algorithm": "backtracker",
+      "endpoints": "corners"
+    },
+    {
+      "squares": "kids",
+      "difficulty": "medium",
+      "cols": 8,
+      "rows": 15,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4202,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "mazes-adults-6-per-page",
+  "page": "/printable-mazes/adults",
+  "type": "maze",
+  "title": "Six quick mazes for adults",
+  "puzzleTitle": "Maze",
+  "description": "Six small mazes of 22 × 10 squares on one sheet: quick ones for a coffee break or a journey, each with evenly branching paths.",
+  "audience": "Adults and teens",
+  "puzzles": 6,
+  "perPage": 6,
+  "mazes": [
+    {
+      "squares": "adults",
+      "difficulty": "medium",
+      "cols": 22,
+      "rows": 10,
+      "algorithm": "wilson",
+      "endpoints": "corners"
+    }
+  ],
+  "largePrint": false,
+  "seed": 4303,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

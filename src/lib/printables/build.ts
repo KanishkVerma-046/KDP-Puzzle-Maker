@@ -7,6 +7,7 @@ import { lightTokens } from '@lib/og/card';
 import { BLANK_SUDOKU, JUMBO_PRINT, sudokuPackSheets, type FontBytes } from '@lib/pdf';
 import { fontkit } from '@lib/pdf/fontkit';
 import { PDF_FONT_FEATURES, PDF_FONTS, type PdfFontId } from '@lib/pdf/fonts';
+import { mazePage } from '@lib/tools/maze-page';
 import { sudokuPage } from '@lib/tools/sudoku-page';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
@@ -92,6 +93,11 @@ function pinPng(set: PrintableSet, preview: string): Uint8Array {
 /** The pin's line of facts: "Free printable PDF · 24 puzzles · Answer key". */
 function pinFacts(set: PrintableSet): string {
   if (set.type === 'sudoku-blank') return `Free printable PDF · ${set.perPage === 1 ? 'One blank grid' : `${set.perPage} blank grids`} a page`;
+  if (set.type === 'maze') {
+    const [run] = set.mazes;
+    const what = set.puzzles === 1 ? `${difficultyLabel(set)} · ${run!.cols} × ${run!.rows}` : `${set.puzzles} mazes`;
+    return `Free printable PDF · ${what} · Answer key`;
+  }
   const count = set.type === 'wordsearch' && set.puzzles === 1 ? `${difficultyLabel(set)} · ${set.gridSize} × ${set.gridSize}` : set.puzzles === 1 ? difficultyLabel(set) : `${set.puzzles} puzzles`;
   return `Free printable PDF · ${count} · Answer key`;
 }
@@ -103,6 +109,19 @@ function firstPage(set: PrintableSet, content: PrintableContent): { ok: true; pa
     const first = content.puzzles[0]!;
     const jumbo = set.type === 'wordsearch' && set.jumbo === true;
     return wordSearchPage(first.result, { ...common, title: first.title, ...(set.puzzles > 1 && { puzzleNumber: 1 }), ...(jumbo && JUMBO_PRINT) });
+  }
+  if (content.type === 'maze' && set.type === 'maze') {
+    const first = content.puzzles.slice(0, set.perPage);
+    return mazePage(
+      first.map((p) => p.result),
+      {
+        ...common,
+        title: set.puzzleTitle,
+        minCellSizeIn: first[0]!.minCellSizeIn,
+        difficultyLabel: first[0]!.level,
+        ...((set.perPage > 1 || set.puzzles > 1) && { firstNumber: 1 }),
+      },
+    );
   }
   if (content.type === 'sudoku') {
     const [sheet] = sudokuPackSheets(content.puzzles.map((p) => p.level), set.perPage as 1 | 2 | 3 | 4 | 6, { numbered: set.puzzles > 1 });

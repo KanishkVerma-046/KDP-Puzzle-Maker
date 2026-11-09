@@ -53,4 +53,9 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/printable-sudoku/medium': { kind: 'single', source: { file: '/printables/medium-sudoku-4-per-page.svg' }, paper: true },
   '/printable-sudoku/hard': { kind: 'single', source: { file: '/printables/hard-sudoku-4-per-page.svg' }, paper: true },
   '/printable-sudoku/blank': { kind: 'single', source: { file: '/printables/blank-sudoku-4-per-page.svg' }, paper: true },
+  // Mazes (T22): one maze to a page reads best at a social card's size.
+  '/printable-mazes': { kind: 'single', source: { file: '/printables/mazes-5-year-olds-1-per-page.svg' }, paper: true },
+  '/printable-mazes/5-year-olds': { kind: 'single', source: { file: '/printables/mazes-5-year-olds-1-per-page.svg' }, paper: true },
+  '/printable-mazes/7-year-olds': { kind: 'single', source: { file: '/printables/mazes-7-year-olds-1-per-page.svg' }, paper: true },
+  '/printable-mazes/adults': { kind: 'single', source: { file: '/printables/mazes-adults-hard-1-per-page.svg' }, paper: true },
 };

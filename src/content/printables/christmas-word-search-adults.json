@@ -1,6 +1,7 @@
 {
   "id": "christmas-word-search-adults",
   "page": "/christmas-word-search",
+  "order": 2,
   "type": "wordsearch",
   "title": "Christmas word search for adults",
   "puzzleTitle": "Christmas Word Search",

@@ -1,6 +1,7 @@
 {
   "id": "blank-sudoku-1-per-page",
   "page": "/printable-sudoku/blank",
+  "order": 1,
   "type": "sudoku-blank",
   "title": "Blank sudoku grid, one per page",
   "puzzleTitle": "Blank sudoku grid",

@@ -1,6 +1,7 @@
 {
   "id": "sudoku-sampler",
   "page": "/printable-sudoku",
+  "order": 1,
   "type": "sudoku",
   "title": "Sudoku sampler: one easy, one medium, one hard",
   "puzzleTitle": "Sudoku sampler",

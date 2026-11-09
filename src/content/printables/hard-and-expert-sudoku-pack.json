@@ -1,6 +1,7 @@
 {
   "id": "hard-and-expert-sudoku-pack",
   "page": "/printable-sudoku/hard",
+  "order": 5,
   "type": "sudoku",
   "title": "Hard and expert sudoku pack (24 puzzles)",
   "puzzleTitle": "Sudoku",

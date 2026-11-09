@@ -1,6 +1,7 @@
 {
   "id": "christmas-word-search-hard",
   "page": "/christmas-word-search",
+  "order": 3,
   "type": "wordsearch",
   "title": "Hard Christmas word search",
   "puzzleTitle": "Hard Christmas Word Search",

@@ -1,6 +1,7 @@
 {
   "id": "mazes-7-year-olds-1-per-page",
   "page": "/printable-mazes/7-year-olds",
+  "order": 1,
   "type": "maze",
   "title": "One maze for 7 year olds",
   "puzzleTitle": "Maze",

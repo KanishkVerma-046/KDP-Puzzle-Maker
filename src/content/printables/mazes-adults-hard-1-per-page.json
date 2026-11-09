@@ -1,6 +1,7 @@
 {
   "id": "mazes-adults-hard-1-per-page",
   "page": "/printable-mazes/adults",
+  "order": 1,
   "type": "maze",
   "title": "Hard maze for adults",
   "puzzleTitle": "Maze",

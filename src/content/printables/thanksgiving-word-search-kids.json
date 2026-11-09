@@ -1,6 +1,7 @@
 {
   "id": "thanksgiving-word-search-kids",
   "page": "/thanksgiving-word-search",
+  "order": 1,
   "type": "wordsearch",
   "title": "Thanksgiving word search for kids",
   "puzzleTitle": "Thanksgiving Word Search",

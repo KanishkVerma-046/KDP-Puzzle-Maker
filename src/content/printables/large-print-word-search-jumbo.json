@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-jumbo",
   "page": "/large-print-word-search",
+  "order": 3,
   "type": "wordsearch",
   "title": "Jumbo large print word search",
   "puzzleTitle": "Kitchen Word Search",

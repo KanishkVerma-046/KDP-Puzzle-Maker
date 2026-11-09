@@ -1,5 +1,5 @@
 import { loadWordLists } from '@lib/wordlists/catalog';
-import { validatePrintableSet, wordLetters, type PrintableSet } from './sets';
+import { bySetOrder, orderClashes, validatePrintableSet, wordLetters, type PrintableSet } from './sets';
 
 /*
  * Every printable set, read and validated when the site builds (pages and the file
@@ -12,17 +12,24 @@ const fileId = (path: string) => path.replace(/^.*\/([^/]+)\.json$/, '$1');
 
 let cached: PrintableSet[] | null = null;
 
-/** All sets, validated, in file name order. Throws on the first invalid file, listing its problems. */
+/**
+ * All sets, validated, by page and then `order`. Throws on the first invalid file, listing
+ * its problems, or when two sets on one page share an order.
+ */
 export function printableSets(): PrintableSet[] {
   if (cached) return cached;
   const all = loadWordLists();
   const lists = new Map(all.map((list) => [list.id, list.words.length]));
   const letters = new Map(all.map((list) => [list.id, list.words.map(wordLetters)]));
-  cached = Object.entries(files)
-    .map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists, letters))
-    .sort((a, b) => a.id.localeCompare(b.id, 'en'));
+  const sets = Object.entries(files).map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists, letters));
+  const clash = orderClashes(sets);
+  if (clash.length > 0) throw new Error(`Printable sets share a card position:\n${clash.map((c) => `- ${c}`).join('\n')}`);
+  cached = sets.sort(bySetOrder);
   return cached;
 }
+
+/** A page's sets in card order: its cards, and every list of them elsewhere (a hub's). */
+export const setsForPage = (page: string): PrintableSet[] => printableSets().filter((set) => set.page === page);
 
 export function printableSet(id: string): PrintableSet {
   const set = printableSets().find((s) => s.id === id);

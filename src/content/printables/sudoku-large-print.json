@@ -1,6 +1,7 @@
 {
   "id": "sudoku-large-print",
   "page": "/printable-sudoku",
+  "order": 3,
   "type": "sudoku",
   "title": "Large print sudoku (6 puzzles)",
   "puzzleTitle": "Sudoku",

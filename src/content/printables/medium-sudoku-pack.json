@@ -1,6 +1,7 @@
 {
   "id": "medium-sudoku-pack",
   "page": "/printable-sudoku/medium",
+  "order": 4,
   "type": "sudoku",
   "title": "Medium sudoku pack (24 puzzles)",
   "puzzleTitle": "Sudoku",

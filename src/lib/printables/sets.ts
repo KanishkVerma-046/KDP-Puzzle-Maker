@@ -39,6 +39,10 @@ export const PRINTABLE_LIMITS = {
   maxWords: 40,
   titleMax: 80,
   descriptionMax: 200,
+  /** Card positions on one page. */
+  maxOrder: 99,
+  /** A maze run's own level word ("Quick"). */
+  labelMax: 20,
 } as const;
 
 interface SetCommon {
@@ -46,6 +50,11 @@ interface SetCommon {
   id: string;
   /** The page that offers the set ("/christmas-word-search"). */
   page: string;
+  /**
+   * Where the set's card sits on its page, from 1; unique per page. Every list of a page's
+   * sets (its cards, a hub's list of its subpages' sets) follows it (setsForPage).
+   */
+  order: number;
   /** The card's heading and the PDF's title ("Christmas word search for kids"). */
   title: string;
   /**
@@ -119,6 +128,11 @@ export interface MazeRun {
   squares: MazeAudience;
   /** The level on the page heading ("Maze · Easy") and the card. */
   difficulty: MazeDifficulty;
+  /**
+   * A word the heading, card and pin show in place of the level, for a run that sits outside
+   * its level's preset ("Quick": the adults' six-maze sheet is smaller than medium).
+   */
+  label?: string;
   cols: number;
   rows: number;
   algorithm: MazeAlgorithm;
@@ -157,6 +171,7 @@ function commonProblems(raw: Record<string, unknown>, fileId: string): string[] 
   for (const key of ['title', 'puzzleTitle', 'audience'] as const) {
     if (!isText(raw[key], titleMax)) problems.push(`${key} must be text of 1 to ${titleMax} characters`);
   }
+  if (!isWhole(raw.order, 1, PRINTABLE_LIMITS.maxOrder)) problems.push(`order must be a whole number from 1 to ${PRINTABLE_LIMITS.maxOrder}`);
   if (!isText(raw.description, descriptionMax)) problems.push(`description must be text of 1 to ${descriptionMax} characters`);
   if (!isWhole(raw.puzzles, 1, maxPuzzles)) problems.push(`puzzles must be a whole number from 1 to ${maxPuzzles}`);
   if (typeof raw.largePrint !== 'boolean') problems.push('largePrint must be true or false');
@@ -253,13 +268,14 @@ export function mazeRunOf(set: Pick<MazeSet, 'mazes' | 'puzzles'>, index: number
 }
 
 const sameSheet = (a: MazeRun, b: MazeRun) =>
-  a.squares === b.squares && a.difficulty === b.difficulty && a.cols === b.cols && a.rows === b.rows && a.endpoints === b.endpoints;
+  a.squares === b.squares && a.difficulty === b.difficulty && a.label === b.label && a.cols === b.cols && a.rows === b.rows && a.endpoints === b.endpoints;
 
 function mazeRunProblems(run: unknown, at: string): string[] {
   if (!isRecord(run)) return [`${at} must be an object`];
   const problems: string[] = [];
   if (!MAZE_SQUARES.includes(run.squares as MazeAudience)) problems.push(`${at}.squares must be ${MAZE_SQUARES.map((s) => `"${s}"`).join(' or ')}`);
   if (!MAZE_LEVELS.includes(run.difficulty as MazeDifficulty)) problems.push(`${at}.difficulty must be easy, medium or hard`);
+  if (run.label !== undefined && !isText(run.label, PRINTABLE_LIMITS.labelMax)) problems.push(`${at}.label must be text of 1 to ${PRINTABLE_LIMITS.labelMax} characters`);
   for (const key of ['cols', 'rows'] as const) {
     if (!isWhole(run[key], MIN_MAZE_SIDE, MAX_MAZE_SIZE)) problems.push(`${at}.${key} must be a whole number from ${MIN_MAZE_SIDE} to ${MAX_MAZE_SIZE}`);
   }
@@ -316,6 +332,23 @@ export function validatePrintableSet(raw: unknown, fileId: string, lists: Readon
   return raw as unknown as PrintableSet;
 }
 
+/** Sets by page, then by their card `order` on it. */
+export const bySetOrder = (a: Pick<PrintableSet, 'page' | 'order'>, b: Pick<PrintableSet, 'page' | 'order'>): number =>
+  a.page.localeCompare(b.page, 'en') || a.order - b.order;
+
+/** Two sets on one page at the same position: "/printable-mazes/adults: order 2 is used by a and b". */
+export function orderClashes(sets: readonly Pick<PrintableSet, 'id' | 'page' | 'order'>[]): string[] {
+  const seen = new Map<string, string>();
+  const clashes: string[] = [];
+  for (const set of sets) {
+    const key = `${set.page}: order ${set.order}`;
+    const other = seen.get(key);
+    if (other) clashes.push(`${key} is used by ${other} and ${set.id}`);
+    else seen.set(key, set.id);
+  }
+  return clashes;
+}
+
 /** Letters in a word as the grid spells it ("Ice Cream": 8). */
 export const wordLetters = (word: string): number => word.replace(/\P{L}/gu, '').length;
 
@@ -342,13 +375,16 @@ export function sudokuLevelOf(set: Pick<SudokuSet, 'difficulty' | 'puzzles'>, in
   return levels[Math.floor(index / (set.puzzles / levels.length))]!;
 }
 
-/** A maze set's levels in order, each once. */
-export const mazeLevels = (set: Pick<MazeSet, 'mazes'>): MazeDifficulty[] => [...new Set(set.mazes.map((m) => m.difficulty))];
+/** A maze run's level word: its own `label`, or its level ("Medium"). */
+export const mazeRunLabel = (run: Pick<MazeRun, 'difficulty' | 'label'>): string => run.label ?? capitalise(run.difficulty);
+
+/** A maze set's level words in order, each once (labels where a run has one). */
+export const mazeLevels = (set: Pick<MazeSet, 'mazes'>): string[] => [...new Set(set.mazes.map((m) => m.label?.toLowerCase() ?? m.difficulty))];
 
 /** "Easy", "Hard and expert", "Easy, medium and hard"; null for blank grids. */
 export function difficultyLabel(set: PrintableSet): string | null {
   if (set.type === 'sudoku-blank') return null;
-  const levels = set.type === 'sudoku' ? sudokuLevels(set) : set.type === 'maze' ? mazeLevels(set) : [set.difficulty];
+  const levels: string[] = set.type === 'sudoku' ? sudokuLevels(set) : set.type === 'maze' ? mazeLevels(set) : [set.difficulty];
   const words = levels.map((l, i) => (i === 0 ? capitalise(l) : l));
   return words.length < 2 ? words[0]! : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 }

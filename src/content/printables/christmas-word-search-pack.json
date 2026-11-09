@@ -1,6 +1,7 @@
 {
   "id": "christmas-word-search-pack",
   "page": "/christmas-word-search",
+  "order": 5,
   "type": "wordsearch",
   "title": "Christmas word search pack (10 puzzles)",
   "puzzleTitle": "Christmas Word Search",

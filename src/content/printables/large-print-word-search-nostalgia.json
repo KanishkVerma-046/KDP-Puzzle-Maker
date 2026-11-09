@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-nostalgia",
   "page": "/large-print-word-search",
+  "order": 4,
   "type": "wordsearch",
   "title": "Large print nostalgia word search",
   "puzzleTitle": "Nostalgia Word Search",

@@ -1,6 +1,7 @@
 {
   "id": "mazes-adults-4-per-page",
   "page": "/printable-mazes/adults",
+  "order": 2,
   "type": "maze",
   "title": "Four medium mazes for adults",
   "puzzleTitle": "Maze",

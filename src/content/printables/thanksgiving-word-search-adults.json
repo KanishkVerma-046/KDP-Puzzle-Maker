@@ -1,6 +1,7 @@
 {
   "id": "thanksgiving-word-search-adults",
   "page": "/thanksgiving-word-search",
+  "order": 2,
   "type": "wordsearch",
   "title": "Thanksgiving word search for adults",
   "puzzleTitle": "Thanksgiving Word Search",

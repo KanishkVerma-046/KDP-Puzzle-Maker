@@ -1,6 +1,7 @@
 {
   "id": "easy-sudoku-4-per-page",
   "page": "/printable-sudoku/easy",
+  "order": 2,
   "type": "sudoku",
   "title": "Easy sudoku, 4 per page",
   "puzzleTitle": "Sudoku",

@@ -1424,3 +1424,23 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     pre-launch noindex (58–98 KB transferred). axe: 0 violations at 375 and 1280 px, light and
     dark, all four, no sideways scroll. Without JS every preview loads and all 33 file and pin
     URLs return 200.
+- Owner fixes after T22 (9 November 2026):
+  - 7 year olds’ two-maze sheet stays 8 × 15 (two kids’ mazes side by side hold at most 8
+    squares across); its card now says so: title “Two smaller mazes for 7 year olds”, description
+    “2 smaller mazes per page, 8 × 15 squares each, so both fit side by side…”. The page’s sets
+    intro and FAQ say “smaller” too.
+  - Adults’ six-maze sheet (22 × 10, smaller than the medium preset) is “Quick”, not “Medium”:
+    maze runs take an optional `label` (1–20 characters) that replaces the level word on the
+    PDF heading (“Maze · Quick”), the preview, the pin’s page and the card’s Level
+    (`mazeRunLabel`); runs on one sheet must share it. The run keeps `difficulty: "medium"`, so
+    the mazes are unchanged (the golden fingerprint, which includes the level word, changed;
+    with “Medium” put back it is the old value). Adults page: H1 “Printable mazes for adults,
+    quick to hard”, description, sets heading and intro, an FAQ answer and two guide lines
+    follow; the hub’s line says “quick and medium sheets of six or four”.
+  - Set order: every set file has `order` (whole number from 1, unique per page; the catalog
+    throws on a clash). Page frontmatter lost `sets`: a page’s cards are the sets whose `page`
+    is that page, by `order` (`setsForPage`), and the maze hub’s “Every printable maze” list
+    uses the same function, so the hub and each subpage read alike (before, the hub listed by
+    file name and showed the adults’ page as 4, 6, hard, pack against the page’s hard, 4, 6,
+    pack). `hub-order.test.ts` renders the hub’s MDX and compares its anchors per subpage with
+    `setsForPage`, and checks each page numbers its cards 1, 2, 3… with no gaps.

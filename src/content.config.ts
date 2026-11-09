@@ -86,8 +86,8 @@ const hubs = defineCollection({
 
 /*
  * Printable pages (T19–T22: /christmas-word-search, …): free puzzle PDFs to download, from
- * the printable sets in src/content/printables (src/lib/printables). The same frontmatter as
- * a guide, plus the sets the page offers (in order), the heading over their cards, and the
+ * the printable sets in src/content/printables (src/lib/printables) that name the page, in
+ * their `order`. The same frontmatter as a guide, plus the heading over their cards, and the
  * calls to action: make your own in a maker, and (optional) build a book for KDP. The body is
  * the guide. Nested files (printable-pages/printable-sudoku/easy.mdx) have nested ids.
  */
@@ -95,8 +95,6 @@ const cta = z.object({ title: text, text, label: text, href: z.string().startsWi
 const printablePages = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/printable-pages' }),
   schema: guideSchema.extend({
-    /** Printable set ids (src/content/printables/<id>.json), in display order. */
-    sets: z.array(z.string()).min(1),
     /** The H2 over the cards. */
     setsTitle: text,
     /** One or two sentences under it. */

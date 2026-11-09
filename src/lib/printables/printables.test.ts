@@ -29,8 +29,11 @@ import { printableContent, printablePackOptions, printablePdf, printableSetFonts
 import { PIN_MAX_BYTES, PIN_SIZE } from './pin';
 import { pageSvg } from './preview';
 import {
+  bySetOrder,
   difficultyLabel,
+  mazeRunLabel,
   mazeRunOf,
+  orderClashes,
   printablePageCount,
   printablePdfPath,
   printableSetProblems,
@@ -68,6 +71,7 @@ const contentOf = (set: PrintableSet): Promise<PrintableContent> => {
 const good: WordSearchSet = {
   id: 'test-set',
   page: '/christmas-word-search',
+  order: 1,
   type: 'wordsearch',
   title: 'Test set',
   puzzleTitle: 'Test',
@@ -89,6 +93,7 @@ const good: WordSearchSet = {
 const goodSudoku: SudokuSet = {
   id: 'test-set',
   page: '/printable-sudoku',
+  order: 1,
   type: 'sudoku',
   title: 'Test set',
   puzzleTitle: 'Sudoku',
@@ -151,6 +156,17 @@ describe('printableSetProblems', () => {
       'puzzles (6) must split evenly between the 4 levels',
     ]);
     expect(printableSetProblems({ ...goodSudoku, type: 'sudoku-blank', perPage: 3 }, 'test-set', counts)).toEqual(['perPage must be 1, 2, 4, 6, got "3"']);
+    expect(printableSetProblems({ ...good, order: undefined }, 'test-set', counts)).toEqual(['order must be a whole number from 1 to 99']);
+    expect(printableSetProblems({ ...good, order: 0 }, 'test-set', counts)).toEqual(['order must be a whole number from 1 to 99']);
+  });
+
+  it('gives each set on a page its own card position, and sorts by page, then order', () => {
+    const a = { id: 'a', page: '/x', order: 2 };
+    const b = { id: 'b', page: '/x', order: 1 };
+    const c = { id: 'c', page: '/w', order: 2 };
+    expect(orderClashes([a, b, c])).toEqual([]);
+    expect(orderClashes([a, b, c, { id: 'd', page: '/x', order: 2 }])).toEqual(['/x: order 2 is used by a and d']);
+    expect([a, b, c].sort(bySetOrder).map((s) => s.id)).toEqual(['c', 'b', 'a']);
   });
 
   it('checks jumbo print and that every word fits the grid (T21)', () => {
@@ -201,6 +217,13 @@ describe('printableSetProblems', () => {
     expect(printableSetProblems({ ...maze, perPage: 1, mazes: [run, { ...run, cols: 9 }] }, 'test-set', counts)).toEqual([]);
     expect(Array.from({ length: 4 }, (_, i) => mazeRunOf(maze, i).algorithm)).toEqual(['backtracker', 'backtracker', 'wilson', 'wilson']);
     expect(difficultyLabel({ ...maze, mazes: [run, { ...run, difficulty: 'hard' }] })).toBe('Easy and hard');
+    // A run's own label replaces its level word, and splits sheets like a level does.
+    expect(difficultyLabel({ ...maze, mazes: [{ ...run, label: 'Quick' }] })).toBe('Quick');
+    expect(difficultyLabel({ ...maze, mazes: [run, { ...run, difficulty: 'hard', label: 'Marathon' }] })).toBe('Easy and marathon');
+    expect(printableSetProblems({ ...maze, mazes: [{ ...run, label: '' }] }, 'test-set', counts)).toEqual(['mazes[0].label must be text of 1 to 20 characters']);
+    expect(printableSetProblems({ ...maze, puzzles: 2, mazes: [run, { ...run, label: 'Quick' }] }, 'test-set', counts)).toEqual([
+      'sheet 1 mixes mazes of different squares, levels, sizes or endpoints',
+    ]);
   });
 
   it('runs the levels in even blocks and names them in order', () => {
@@ -493,7 +516,7 @@ describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
         expect(verifyMaze(result).problems).toEqual([]);
         const run = mazeRunOf(set, i);
         expect(result.settings).toEqual({ cols: run.cols, rows: run.rows, algorithm: run.algorithm, endpoints: run.endpoints });
-        expect(level.toLowerCase()).toBe(run.difficulty);
+        expect(level).toBe(mazeRunLabel(run));
         expect(minCellSizeIn).toBe(MAZE_MIN_CELL_IN[run.squares]);
         // The answer path the PDF draws: from the Start opening through the solution's squares, in order, to the Finish.
         const fit = fitMaze({ x: 0, y: 0, width: 4000, height: 4000 }, { ...mazeSpec(result), mode: 'answer', minCellSizeIn: 0.15 });
@@ -547,6 +570,24 @@ describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
       expect(pdf.fonts.length).toBe(printableSetFonts(set).length);
       expect(pdf).toMatchObject({ title: set.title, subject: set.description, author: site.name, producer: site.name, creator: site.name });
     }
+  });
+});
+
+describe('maze sheet labels', () => {
+  it('call the adults’ six-maze sheet quick, not medium, on its pages; the 7 year olds’ two-maze sheet smaller', async () => {
+    const six = mazeSets.find((s) => s.id === 'mazes-adults-6-per-page')!;
+    expect(difficultyLabel(six)).toBe('Quick');
+    expect(six.title).toMatch(/quick/i);
+    const content = await contentOf(six);
+    expect(content.type === 'maze' && content.puzzles.every((p) => p.level === 'Quick')).toBe(true);
+    const doc = await createDocument({ title: six.title, author: site.name, fonts, record: true });
+    const texts = renderPrintablePack(doc, printablePackOptions(six, content, 'letter')).flatMap((p) => p.page.elements.flatMap((e) => (e.kind === 'text' ? [e.text] : [])));
+    expect(texts.some((t) => t.includes('Quick'))).toBe(true);
+    expect(texts.some((t) => /medium/i.test(t))).toBe(false);
+    // The preview and the pin draw this first page's model, with the same level word.
+    const two = mazeSets.find((s) => s.id === 'mazes-7-year-olds-2-per-page')!;
+    expect(two.mazes.every((m) => m.cols === 8 && m.rows === 15)).toBe(true);
+    expect(`${two.title} ${two.description}`).toMatch(/smaller/);
   });
 });
 
@@ -725,7 +766,8 @@ const GOLDEN: Record<string, string> = {
   'mazes-7-year-olds-2-per-page': 'f0ac9fda917f6f36',
   'mazes-7-year-olds-pack': '7c793285fa8d3a76',
   'mazes-adults-4-per-page': '25a85963a15c1e7c',
-  'mazes-adults-6-per-page': 'b04696fa25eb8485',
+  // The level word became “Quick” (the mazes are unchanged: with “Medium” they hash to b04696fa25eb8485).
+  'mazes-adults-6-per-page': '6f3426fc0a662344',
   'mazes-adults-hard-1-per-page': 'dbb82e666763f47b',
   'mazes-adults-hard-pack': '1a35abfb9a428350',
   'medium-sudoku-1-per-page': 'd3c901bffa074f3f',

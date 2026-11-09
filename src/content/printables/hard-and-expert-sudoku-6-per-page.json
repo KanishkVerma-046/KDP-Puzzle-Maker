@@ -1,6 +1,7 @@
 {
   "id": "hard-and-expert-sudoku-6-per-page",
   "page": "/printable-sudoku/hard",
+  "order": 3,
   "type": "sudoku",
   "title": "Hard and expert sudoku, 6 per page",
   "puzzleTitle": "Sudoku",

@@ -2,13 +2,13 @@ import type { PdfFontId } from '@lib/pdf/fit';
 import type { FontBytes, MazePackPuzzle, PackFontOptions, PrintablePackOptions, PrintablePackPuzzle, SudokuPackPuzzle } from '@lib/pdf';
 import { exportPrintablePack, JUMBO_PRINT, printablePackFonts } from '@lib/pdf';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
-import { levelLabel as mazeLevelLabel } from '@lib/tools/maze';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { levelLabel } from '@lib/tools/sudoku';
 import type { WordList } from '@lib/wordlists';
 import { runJobNow } from '@lib/workers/run-now';
 import type { JobItem } from '@lib/workers/protocol';
 import {
+  mazeRunLabel,
   mazeRunOf,
   printableDate,
   printablePuzzleLabel,
@@ -97,7 +97,7 @@ export async function printableContent(set: PrintableSet, lists: Lists): Promise
       puzzles: made.map((item, i) => {
         if (item.kind !== 'maze') throw new Error('unreachable');
         const run = mazeRunOf(set, i);
-        return { result: item.result, level: mazeLevelLabel(run.difficulty), minCellSizeIn: MAZE_MIN_CELL_IN[run.squares] };
+        return { result: item.result, level: mazeRunLabel(run), minCellSizeIn: MAZE_MIN_CELL_IN[run.squares] };
       }),
     };
   }

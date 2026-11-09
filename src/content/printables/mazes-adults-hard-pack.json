@@ -1,6 +1,7 @@
 {
   "id": "mazes-adults-hard-pack",
   "page": "/printable-mazes/adults",
+  "order": 4,
   "type": "maze",
   "title": "Pack of 12 hard mazes for adults",
   "puzzleTitle": "Maze",

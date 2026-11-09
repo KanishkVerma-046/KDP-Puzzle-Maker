@@ -1,6 +1,7 @@
 {
   "id": "thanksgiving-word-search-pack",
   "page": "/thanksgiving-word-search",
+  "order": 4,
   "type": "wordsearch",
   "title": "Thanksgiving word search pack (6 puzzles)",
   "puzzleTitle": "Thanksgiving Word Search",

@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-garden",
   "page": "/large-print-word-search",
+  "order": 6,
   "type": "wordsearch",
   "title": "Large print garden word search",
   "puzzleTitle": "Garden Word Search",

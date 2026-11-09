@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-pack",
   "page": "/large-print-word-search",
+  "order": 9,
   "type": "wordsearch",
   "title": "Large print word search pack (12 puzzles)",
   "puzzleTitle": "Large Print Word Search",

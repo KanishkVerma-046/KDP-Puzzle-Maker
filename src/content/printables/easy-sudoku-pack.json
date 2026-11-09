@@ -1,6 +1,7 @@
 {
   "id": "easy-sudoku-pack",
   "page": "/printable-sudoku/easy",
+  "order": 4,
   "type": "sudoku",
   "title": "Easy sudoku pack (24 puzzles)",
   "puzzleTitle": "Sudoku",

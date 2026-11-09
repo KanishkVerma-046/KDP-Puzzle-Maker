@@ -1,6 +1,7 @@
 {
   "id": "maze-sampler",
   "page": "/printable-mazes",
+  "order": 1,
   "type": "maze",
   "title": "Maze sampler for every age",
   "puzzleTitle": "Maze",

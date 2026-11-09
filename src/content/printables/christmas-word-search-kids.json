@@ -1,6 +1,7 @@
 {
   "id": "christmas-word-search-kids",
   "page": "/christmas-word-search",
+  "order": 1,
   "type": "wordsearch",
   "title": "Christmas word search for kids",
   "puzzleTitle": "Christmas Word Search",

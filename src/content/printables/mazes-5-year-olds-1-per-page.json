@@ -1,6 +1,7 @@
 {
   "id": "mazes-5-year-olds-1-per-page",
   "page": "/printable-mazes/5-year-olds",
+  "order": 1,
   "type": "maze",
   "title": "One big maze for 5 year olds",
   "puzzleTitle": "Maze",

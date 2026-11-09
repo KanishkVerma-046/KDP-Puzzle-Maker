@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-travel",
   "page": "/large-print-word-search",
+  "order": 7,
   "type": "wordsearch",
   "title": "Large print travel word search",
   "puzzleTitle": "Travel Word Search",

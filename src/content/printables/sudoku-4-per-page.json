@@ -1,6 +1,7 @@
 {
   "id": "sudoku-4-per-page",
   "page": "/printable-sudoku",
+  "order": 2,
   "type": "sudoku",
   "title": "Printable sudoku puzzles, 4 per page (24 puzzles)",
   "puzzleTitle": "Sudoku",

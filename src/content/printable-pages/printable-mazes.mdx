@@ -6,8 +6,6 @@ intro: These printable mazes for kids are free PDFs for US Letter or A4 paper, f
 published: 2026-11-09
 updated: 2026-11-09
 reviewed: false
-sets:
-  - maze-sampler
 setsTitle: A free printable maze sampler to start with
 setsIntro: Three mazes in one PDF, one for each age group on this site, smallest first. Print it to see which size suits your solver, then choose a page below. The picture is the first page as it prints.
 makeYourOwn:
@@ -60,13 +58,12 @@ faq:
 import { mazePrintablePages } from '@config/nav';
 import { getTrim } from '@lib/kdp';
 import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
-import { printableSet, printableSets } from '@lib/printables/catalog';
+import { printableSet, setsForPage } from '@lib/printables/catalog';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 
 export const sampler = printableSet('maze-sampler');
 export const [five, seven, adult] = sampler.mazes;
 export const trim = getTrim('8.5x11').label;
-export const setsOn = (href) => printableSets().filter((set) => set.page === href);
 export const lowerFirst = (s) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
 
 ## Printable mazes by age, or by ability \{#by-age}
@@ -80,7 +77,7 @@ Each age group has a page of its own, with one maze to a page, two to a page, an
   squares, about {seven.cols} × {seven.rows}, and paths that branch, so some turns lead
   nowhere and have to be undone.
 - **Older children and adults:** [printable mazes for adults](/printable-mazes/adults) run
-  from medium sheets of four or six to hard mazes of more than a thousand squares on a page.
+  from quick and medium sheets of six or four to hard mazes of more than a thousand squares on a page.
 
 The ages are a starting point, not a rule. Every child is different: some five year olds
 race through the bigger mazes, and plenty of seven year olds prefer the small ones. Choose
@@ -156,7 +153,7 @@ interior, solutions included.
   {mazePrintablePages.map((link) => (
     <li>
       <a href={link.href}>{link.label}</a>:{' '}
-      {setsOn(link.href).map((set, i, all) => (
+      {setsForPage(link.href).map((set, i, all) => (
         <>
           {i === 0 ? '' : i === all.length - 1 ? ' and ' : ', '}
           <a href={`${link.href}#${set.id}`}>{lowerFirst(set.title)}</a>

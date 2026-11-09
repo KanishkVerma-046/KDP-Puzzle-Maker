@@ -1,6 +1,7 @@
 {
   "id": "thanksgiving-word-search-hard",
   "page": "/thanksgiving-word-search",
+  "order": 3,
   "type": "wordsearch",
   "title": "Hard Thanksgiving word search",
   "puzzleTitle": "Hard Thanksgiving Word Search",

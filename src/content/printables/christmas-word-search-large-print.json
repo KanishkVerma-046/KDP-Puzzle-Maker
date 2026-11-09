@@ -1,6 +1,7 @@
 {
   "id": "christmas-word-search-large-print",
   "page": "/christmas-word-search",
+  "order": 4,
   "type": "wordsearch",
   "title": "Large print Christmas word search",
   "puzzleTitle": "Christmas Word Search",

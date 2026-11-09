@@ -1,6 +1,7 @@
 {
   "id": "medium-sudoku-1-per-page",
   "page": "/printable-sudoku/medium",
+  "order": 1,
   "type": "sudoku",
   "title": "Medium sudoku, one per page (4 puzzles)",
   "puzzleTitle": "Sudoku",

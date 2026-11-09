@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-music",
   "page": "/large-print-word-search",
+  "order": 8,
   "type": "wordsearch",
   "title": "Large print music word search",
   "puzzleTitle": "Music Word Search",

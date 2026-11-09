@@ -10,13 +10,15 @@ import { Button } from '@components/ui/Button';
 import { navLink } from '@config/nav';
 import { routePath } from '@config/routes';
 import { printableFiles } from '@lib/printables/build';
+import { setsForPage } from '@lib/printables/catalog';
 import { printablePdfPath, printablePreviewPath } from '@lib/printables/sets';
 import BaseLayout from '@layouts/BaseLayout.astro';
 
 /**
  * Pages of ready-made printables (T19–T22): free puzzle PDFs to download, made at build
- * time from the printable sets (src/lib/printables). Copy and the list of sets come from a
- * `printablePages` entry (src/content/printable-pages/<slug>.mdx).
+ * time from the printable sets (src/lib/printables). Copy comes from a `printablePages` entry
+ * (src/content/printable-pages/<slug>.mdx); the cards are the sets whose `page` is this one,
+ * in their `order` (setsForPage).
  *
  * Order: breadcrumbs, H1, intro, the cards (preview, facts, Letter and A4 downloads, a
  * Pinterest link), "make your own" in the maker, an in-article ad before the guide, the
@@ -36,15 +38,14 @@ interface Props {
 
 const { entry, breadcrumbs } = Astro.props;
 const { Content } = await render(entry);
-const { title, metaTitle, description, intro, faq, related, updated, sets: ids, setsTitle, setsIntro, makeYourOwn, sellers } = entry.data;
+const { title, metaTitle, description, intro, faq, related, updated, setsTitle, setsIntro, makeYourOwn, sellers } = entry.data;
 const path = routePath(Astro.url.pathname);
 const url = new URL(path, Astro.site).href;
 const absolute = (href: string) => new URL(href, Astro.site).href;
 
-const files = await Promise.all(ids.map((id) => printableFiles(id)));
-for (const { set } of files) {
-  if (set.page !== path) throw new Error(`Printable set "${set.id}" belongs to ${set.page}, not ${path}.`);
-}
+const pageSets = setsForPage(path);
+if (pageSets.length === 0) throw new Error(`No printable set names ${path} as its page (src/content/printables).`);
+const files = await Promise.all(pageSets.map((set) => printableFiles(set.id)));
 const links = related.map(navLink);
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);

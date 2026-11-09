@@ -1,6 +1,7 @@
 {
   "id": "large-print-word-search-birds",
   "page": "/large-print-word-search",
+  "order": 5,
   "type": "wordsearch",
   "title": "Large print bird word search",
   "puzzleTitle": "Birds Word Search",

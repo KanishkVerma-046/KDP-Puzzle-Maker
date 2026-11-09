@@ -1359,3 +1359,17 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     transferred at 375 px, 139 KB at 1280). axe: 0 violations at both widths, light and dark.
     Without JS every preview loads and all 18 downloads are plain links; all 38 page, file and
     pin URLs return 200 locally.
+- Owner decisions after T21 (9 November 2026):
+  - The mixed-theme easy pack (12 puzzles over six themes, one level) is accepted as built.
+  - The dementia FAQ stays out deliberately: no "with dementia" wording anywhere (the rule in
+    CLAUDE.md conventions and the large print row of `docs/seo-map.md`).
+  - Jumbo made visibly bigger than easy: `JUMBO_PRINT` is now letters 36–40 pt (`minLetterPt`
+    36, new `maxLetterPt` 40, which raises the word search cell cap above large print's 54 pt
+    for jumbo only) and the bank at 18 pt or more. The word search engine accepts 8 and 9 per
+    side (`ENGINE_MIN_GRID_SIZE`; no existing seed changes, CHANGELOG); the makers and the
+    builder keep 10–25 (`MIN_GRID_SIZE`), and sets may go under 10 only with `jumbo`. Sets'
+    new `maxLetters` uses only a list's shorter words (the validator counts what is left and
+    checks the longest fits). The jumbo set is now kitchen, 8 × 8, 6 words of at most 6
+    letters (seed 3103 kept): letters 40 pt on Letter, 39.2 pt on A4 (easy's 11 × 11: 29.5),
+    tested at least 1.25 × easy's. A jumbo fit failure names grids down to 8 × 8. Easy and
+    medium large print keep the 54 pt cap. The page copy's sizes follow `JUMBO_PRINT`.

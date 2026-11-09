@@ -304,9 +304,10 @@ describe('generateWordSearch()', () => {
       ...over,
     });
 
-    it('rejects grid sizes outside 10–25 and non-integers', () => {
-      expect(() => generateWordSearch(opts({ size: 9 }))).toThrow(/10 to 25.*9/);
-      expect(() => generateWordSearch(opts({ size: 26 }))).toThrow(/10 to 25.*26/);
+    it('rejects grid sizes outside 8–25 and non-integers', () => {
+      expect(() => generateWordSearch(opts({ size: 7 }))).toThrow(/8 to 25.*7/);
+      expect(() => generateWordSearch(opts({ size: 26 }))).toThrow(/8 to 25.*26/);
+      expect(generateWordSearch(opts({ size: 8 })).grid).toHaveLength(8);
       expect(() => generateWordSearch(opts({ size: 12.5 }))).toThrow(/12\.5/);
       expect(() => generateWordSearch(opts({ size: undefined }))).toThrow(/size/);
       expect(() => generateWordSearch(opts({ size: undefined, rows: 12 }))).toThrow(/cols/);

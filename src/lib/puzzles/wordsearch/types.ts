@@ -19,7 +19,7 @@ export interface WordSearchOptions {
    * pool is checked. `settings.words` records the chosen words. Default: every word.
    */
   wordCount?: number;
-  /** Square grid size, 10–25. Use `rows` and `cols` instead for a non-square grid. */
+  /** Square grid size, 8–25 (the makers offer 10–25). Use `rows` and `cols` instead for a non-square grid. */
   size?: number;
   rows?: number;
   cols?: number;

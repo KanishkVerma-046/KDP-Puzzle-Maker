@@ -1,5 +1,5 @@
 import { loadWordLists } from '@lib/wordlists/catalog';
-import { validatePrintableSet, type PrintableSet } from './sets';
+import { validatePrintableSet, wordLetters, type PrintableSet } from './sets';
 
 /*
  * Every printable set, read and validated when the site builds (pages and the file
@@ -17,9 +17,9 @@ export function printableSets(): PrintableSet[] {
   if (cached) return cached;
   const all = loadWordLists();
   const lists = new Map(all.map((list) => [list.id, list.words.length]));
-  const longest = new Map(all.map((list) => [list.id, Math.max(...list.words.map((w) => w.replace(/\P{L}/gu, '').length))]));
+  const letters = new Map(all.map((list) => [list.id, list.words.map(wordLetters)]));
   cached = Object.entries(files)
-    .map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists, longest))
+    .map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists, letters))
     .sort((a, b) => a.id.localeCompare(b.id, 'en'));
   return cached;
 }

@@ -105,7 +105,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   only when large print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
 - Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black. Large print: Atkinson only,
   all text ≥ 16 pt but the credit line and `largePrintAnswers: 'compact'` grids (≥ 12 pt); jumbo (`JUMBO_PRINT`, sets'
-  `jumbo`): letters ≥ 24, bank ≥ 18. Harness-enforced. 16 pt is our standard: copy says “our large-print standard”, not KDP’s.
+  `jumbo`, 8 × 8 grids allowed, `maxLetters`): letters 36–40, bank ≥ 18. Harness-enforced. 16 pt is our standard: copy says “our large-print standard”, not KDP’s.
 - Copy makes no health or medical claims (“keeps the mind sharp”, “prevents dementia”): puzzles are an enjoyable activity.
 - URLs are locked once published (changes need a 301). No trailing slash (`trailingSlash: 'never'`, `build.format:
   'file'`): `/word-search-maker`. `routePath()` gives the current path (at build `Astro.url.pathname` ends in `.html`).

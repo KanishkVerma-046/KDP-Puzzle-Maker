@@ -10,6 +10,7 @@ import {
   printableDate,
   printablePuzzleLabel,
   printablePuzzlePages,
+  setWords,
   sudokuLevelOf,
   type PrintablePageSizeId,
   type PrintableSet,
@@ -38,12 +39,13 @@ function wordSearchJobItems(set: WordSearchSet, lists: Lists): JobItem[] {
     const id = set.wordLists[i % set.wordLists.length]!;
     const list = lists.get(id);
     if (!list) throw new Error(`Printable set "${set.id}": no word list "${id}".`);
+    const words = setWords(set, list.words);
     return {
       kind: 'wordsearch',
       label: printablePuzzleLabel(i),
       options: {
-        words: list.words,
-        ...(list.words.length > set.wordsPerPuzzle && { wordCount: set.wordsPerPuzzle }),
+        words,
+        ...(words.length > set.wordsPerPuzzle && { wordCount: set.wordsPerPuzzle }),
         size: set.gridSize,
         directions: [...preset.directions],
         filler: preset.filler,

@@ -35,10 +35,11 @@ export const LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT = 12;
 
 /**
  * Jumbo print (T21): large print with higher floors, for printables that ask for it
- * (`minLetterPt`, `minBankPt` on word search pages). Grid letters at least 24 pt, the word
- * bank at least 18 pt; everything else keeps the large-print rule. Our own standard too.
+ * (`minLetterPt`, `maxLetterPt`, `minBankPt` on word search pages). Grid letters from 36 to
+ * 40 pt (the cell cap rises to allow it, so an 8 × 8 grid fills Letter and A4 at about 40 pt),
+ * the word bank at least 18 pt; everything else keeps the large-print rule. Our own standard.
  */
-export const JUMBO_PRINT = { minLetterPt: 24, minBankPt: 18 } as const;
+export const JUMBO_PRINT = { minLetterPt: 36, maxLetterPt: 40, minBankPt: 18 } as const;
 
 /** Large-print answer thumbnails: 'compact' (letters and digits from 12 pt) or 'full' (16 pt, fewer to a page). */
 export type LargePrintAnswers = 'compact' | 'full';

@@ -61,6 +61,7 @@ export interface WordSearchPackOptions extends PackCommon {
   answerStyle?: WordSearchAnswerStyle;
   /** Jumbo print (`JUMBO_PRINT`, T21): floors for the full pages' grid letters and word bank. */
   minLetterPt?: number;
+  maxLetterPt?: number;
   minBankPt?: number;
 }
 
@@ -170,6 +171,7 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
       ...(numbered && { puzzleNumber: index + 1 }),
       ...(options.answerStyle !== undefined && { answerStyle: options.answerStyle }),
       ...(options.minLetterPt !== undefined && { minLetterPt: options.minLetterPt }),
+      ...(options.maxLetterPt !== undefined && { maxLetterPt: options.maxLetterPt }),
       ...(options.minBankPt !== undefined && { minBankPt: options.minBankPt }),
     });
     if (!fit.ok) throw new PdfFitError(`${numbered ? `Puzzle ${index + 1}` : title}: ${fit.error}`);

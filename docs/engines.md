@@ -59,7 +59,7 @@ shuffle (copy), weightedPick(items, weights), fork(label) }`. Also `hashString`,
 ```ts
 generateWordSearch({
   words, wordCount?,   // wordCount: use that many of words (a pool), chosen by the seed
-  size | rows + cols (10–25), directions, seed,
+  size | rows + cols (8–25; the makers offer 10–25), directions, seed,
   allowOverlap? = true, filler? = 'frequency' | 'wordLetters', maxAttempts? = 50000,
   blocklist?: { strict?, gridOnly? },   // custom lists; replaces the built-in ones
   blocklistVersion?, letterFrequencyVersion?,   // default: latest

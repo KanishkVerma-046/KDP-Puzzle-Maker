@@ -26,6 +26,8 @@ these versions at launch; see `docs/engines.md`.
   Grid-only words (ASS, RAPE, …) are now refilled when filler spells them, which
   changes some grids made before this release with the default blocklist.
 - Accented letters are folded to A–Z (Café → CAFE) instead of rejected.
+- 2026-11-09: grids of 8 and 9 per side are accepted (jumbo printables); the makers and
+  the builder still offer 10–25. No existing seed and settings change.
 
 ## Maze
 

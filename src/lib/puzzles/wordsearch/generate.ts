@@ -20,9 +20,9 @@ import type {
   WordSearchSettings,
 } from './types';
 
-import { MAX_GRID_SIZE, MIN_GRID_SIZE } from './limits';
+import { ENGINE_MIN_GRID_SIZE, MAX_GRID_SIZE, MIN_GRID_SIZE } from './limits';
 
-export { MAX_GRID_SIZE, MIN_GRID_SIZE };
+export { ENGINE_MIN_GRID_SIZE, MAX_GRID_SIZE, MIN_GRID_SIZE };
 export const DEFAULT_MAX_ATTEMPTS = 50_000;
 
 /**
@@ -339,9 +339,9 @@ function resolveGrid(options: WordSearchOptions): { rows: number; cols: number }
   if (rows === undefined) throw new Error('Set rows (or size) as well as cols.');
   if (cols === undefined) throw new Error('Set cols (or size) as well as rows.');
   for (const [name, value] of [['rows', rows], ['cols', cols]] as const) {
-    if (!Number.isInteger(value) || value < MIN_GRID_SIZE || value > MAX_GRID_SIZE) {
+    if (!Number.isInteger(value) || value < ENGINE_MIN_GRID_SIZE || value > MAX_GRID_SIZE) {
       throw new Error(
-        `Grid ${name} must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}, got ${value}.`,
+        `Grid ${name} must be a whole number from ${ENGINE_MIN_GRID_SIZE} to ${MAX_GRID_SIZE}, got ${value}.`,
       );
     }
   }

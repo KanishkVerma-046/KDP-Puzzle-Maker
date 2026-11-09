@@ -1,7 +1,7 @@
 import { BLANK_SUDOKU_SHEET_COUNTS, PRINTABLE_SHEET_COUNTS, type PrintableSheetCount, type SheetCount } from '@lib/pdf/fit';
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_DIFFICULTIES } from '@lib/puzzles/sudoku/bands';
-import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { ENGINE_MIN_GRID_SIZE, MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import type { WordSearchDifficulty } from '@lib/puzzles/wordsearch/presets';
 import { MAX_SEED } from '@lib/tools/generator';
 
@@ -67,7 +67,7 @@ export interface WordSearchSet extends SetCommon {
   type: 'wordsearch';
   /** The engine preset: directions and filler. */
   difficulty: WordSearchDifficulty;
-  /** Square grid, rows = columns. */
+  /** Square grid, rows = columns: 10–25, or from 8 for jumbo sets. */
   gridSize: number;
   wordsPerPuzzle: number;
   /** Word list ids, used in rotation: puzzle N takes list N mod the count. */
@@ -83,6 +83,11 @@ export interface WordSearchSet extends SetCommon {
    * 18 pt or more (`JUMBO_PRINT`). Needs `largePrint` and full answer pages.
    */
   jumbo?: boolean;
+  /**
+   * Use only the lists' words of at most this many letters (jumbo sets' short words). The
+   * grid must hold the longest word that remains, and enough must remain for wordsPerPuzzle.
+   */
+  maxLetters?: number;
 }
 
 export interface SudokuSet extends SetCommon {
@@ -141,25 +146,34 @@ function commonProblems(raw: Record<string, unknown>, fileId: string): string[] 
 
 const seedProblem = (raw: Record<string, unknown>): string[] => (isWhole(raw.seed, 0, MAX_SEED) ? [] : [`seed must be a whole number from 0 to ${MAX_SEED}`]);
 
-function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): string[] {
+function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<string, number>, letters?: ReadonlyMap<string, readonly number[]>): string[] {
   const problems: string[] = [];
   const { maxAnswersPerPage, minWords, maxWords } = PRINTABLE_LIMITS;
   if (!WORD_SEARCH_DIFFICULTIES.includes(raw.difficulty as WordSearchDifficulty)) problems.push(`difficulty must be easy, medium or hard, got "${String(raw.difficulty)}"`);
-  if (!isWhole(raw.gridSize, MIN_GRID_SIZE, MAX_GRID_SIZE)) problems.push(`gridSize must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}`);
+  // Grids under the makers' 10 are for jumbo print only, where the letters need them.
+  const smallest = raw.jumbo === true ? ENGINE_MIN_GRID_SIZE : MIN_GRID_SIZE;
+  const gridOk = isWhole(raw.gridSize, smallest, MAX_GRID_SIZE);
+  if (!gridOk) problems.push(`gridSize must be a whole number from ${smallest} to ${MAX_GRID_SIZE}${raw.jumbo === true ? '' : ` (from ${ENGINE_MIN_GRID_SIZE} for jumbo sets)`}`);
   if (!isWhole(raw.wordsPerPuzzle, minWords, maxWords)) problems.push(`wordsPerPuzzle must be a whole number from ${minWords} to ${maxWords}`);
+  const maxOk = raw.maxLetters === undefined || isWhole(raw.maxLetters, 2, MAX_GRID_SIZE);
+  if (!maxOk) problems.push(`maxLetters must be a whole number from 2 to ${MAX_GRID_SIZE}`);
+  const cap = maxOk && typeof raw.maxLetters === 'number' ? raw.maxLetters : Infinity;
   if (!Array.isArray(raw.wordLists) || raw.wordLists.length === 0 || !raw.wordLists.every((id) => typeof id === 'string')) {
     problems.push('wordLists must be a non-empty array of word list ids');
   } else {
     for (const id of raw.wordLists as string[]) {
-      const count = lists.get(id);
-      if (count === undefined) problems.push(`word list "${id}" doesn't exist (data/wordlists/${id}.json)`);
-      else if (isWhole(raw.wordsPerPuzzle, minWords, maxWords) && count < raw.wordsPerPuzzle) {
-        problems.push(`word list "${id}" has ${count} words, fewer than wordsPerPuzzle (${raw.wordsPerPuzzle})`);
+      const total = lists.get(id);
+      const used = letters?.get(id)?.filter((n) => n <= cap);
+      const count = used?.length ?? total;
+      const shortOnly = cap === Infinity ? '' : ` of at most ${cap} letters`;
+      if (total === undefined) problems.push(`word list "${id}" doesn't exist (data/wordlists/${id}.json)`);
+      else if (isWhole(raw.wordsPerPuzzle, minWords, maxWords) && count! < raw.wordsPerPuzzle) {
+        problems.push(`word list "${id}" has ${count} words${shortOnly}, fewer than wordsPerPuzzle (${raw.wordsPerPuzzle})`);
       }
-      // The engine refuses a word longer than the grid, so a list must fit it whole.
-      const letters = longest?.get(id);
-      if (letters !== undefined && isWhole(raw.gridSize, MIN_GRID_SIZE, MAX_GRID_SIZE) && letters > raw.gridSize) {
-        problems.push(`word list "${id}" has words of ${letters} letters, too long for a ${raw.gridSize} × ${raw.gridSize} grid`);
+      // The engine refuses a word longer than the grid, so every word the set uses must fit it.
+      const longest = used && used.length > 0 ? Math.max(...used) : undefined;
+      if (longest !== undefined && gridOk && longest > (raw.gridSize as number)) {
+        problems.push(`word list "${id}" has words of ${longest} letters, too long for ${/^(8|11|18)$/.test(String(raw.gridSize)) ? 'an' : 'a'} ${raw.gridSize} × ${raw.gridSize} grid`);
       }
     }
   }
@@ -200,25 +214,32 @@ function sudokuProblems(raw: Record<string, unknown>): string[] {
 /**
  * Everything wrong with a parsed set file, in order; empty when it passes. `lists` gives
  * each known word list's word count, so a set can't name a missing list or ask for more
- * words than a list has; `longest` (optional) each list's longest word in letters, so every
- * word fits a word search set's grid. Whether the pages fit (large print on a 6-up sheet) is the
+ * words than a list has; `letters` (optional) the letters in each of a list's words, so every
+ * word a word search set uses fits its grid (and `maxLetters` leaves enough of them). Whether the pages fit (large print on a 6-up sheet) is the
  * renderer's to say: a set that doesn't fit fails the build with its message.
  */
-export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): string[] {
+export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, letters?: ReadonlyMap<string, readonly number[]>): string[] {
   if (!isRecord(raw)) return ['a printable set must be a JSON object'];
   const problems = commonProblems(raw, fileId);
-  if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists, longest));
+  if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists, letters));
   else if (raw.type === 'sudoku') problems.push(...sudokuProblems(raw));
   else if (raw.type === 'sudoku-blank') problems.push(...sheetProblems(raw, BLANK_SUDOKU_SHEET_COUNTS, 'pages'));
   return problems;
 }
 
 /** The set, typed, or one error naming the file and listing every problem. */
-export function validatePrintableSet(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): PrintableSet {
-  const problems = printableSetProblems(raw, fileId, lists, longest);
+export function validatePrintableSet(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, letters?: ReadonlyMap<string, readonly number[]>): PrintableSet {
+  const problems = printableSetProblems(raw, fileId, lists, letters);
   if (problems.length > 0) throw new Error(`src/content/printables/${fileId}.json:\n${problems.map((p) => `- ${p}`).join('\n')}`);
   return raw as unknown as PrintableSet;
 }
+
+/** Letters in a word as the grid spells it ("Ice Cream": 8). */
+export const wordLetters = (word: string): number => word.replace(/\P{L}/gu, '').length;
+
+/** The words of a list a word search set uses: all of them, or those within its `maxLetters`. */
+export const setWords = (set: Pick<WordSearchSet, 'maxLetters'>, words: readonly string[]): readonly string[] =>
+  set.maxLetters === undefined ? words : words.filter((w) => wordLetters(w) <= set.maxLetters!);
 
 /** Where the build serves a set's files. */
 export const printablePdfPath = (set: Pick<PrintableSet, 'id'>, size: PrintablePageSizeId): string => `/printables/${set.id}-${size}.pdf`;

@@ -59,6 +59,7 @@ export interface WordSearchPageOptions {
   puzzleNumber?: number;
   /** Jumbo print (`JUMBO_PRINT`): floors for the grid letters and the word bank, as the PDF draws them. */
   minLetterPt?: number;
+  maxLetterPt?: number;
   minBankPt?: number;
 }
 
@@ -79,7 +80,7 @@ export function svgPath(commands: readonly PathCommand[], height: number): strin
 /** The page the PDF draws for this puzzle (page 1 puzzle, page 2 answer), or why it doesn't fit. */
 export function wordSearchPage(
   result: WordSearchResult,
-  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber, minLetterPt, minBankPt }: WordSearchPageOptions,
+  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber, minLetterPt, maxLetterPt, minBankPt }: WordSearchPageOptions,
 ): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
   const page = mode === 'answer' ? 2 : 1;
   const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });
@@ -89,6 +90,7 @@ export function wordSearchPage(
     ...(title && { title }),
     ...(puzzleNumber !== undefined && { puzzleNumber }),
     ...(minLetterPt !== undefined && { minLetterPt }),
+    ...(maxLetterPt !== undefined && { maxLetterPt }),
     ...(minBankPt !== undefined && { minBankPt }),
   });
   if (!fit.ok) return { ok: false, error: fit.error };

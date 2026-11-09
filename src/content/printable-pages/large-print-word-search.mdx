@@ -39,7 +39,7 @@ faq:
       <p>Every letter in the grid and every word in the list is at least 16 pt, our
       large-print standard, and the headings are bigger. Small grids get bigger squares, so
       most puzzles here print their letters well above that minimum. The jumbo puzzle
-      promises grid letters of at least 24 pt and a word list of at least 18 pt.</p>
+      sets its grid letters at 36 to 40 pt, on an 8 × 8 grid, and its word list at 18 pt or more.</p>
   - question: How do I print a large print word search without shrinking it?
     answer: >-
       <p>In the print dialog, choose “Actual size” or a scale of 100%. Avoid “Fit to page” or
@@ -98,9 +98,10 @@ standard: not the grid, not the word list, not the puzzle number. The headings a
 
 ### Jumbo large print word search
 
-The jumbo puzzle goes further. Its grid letters are at least {JUMBO_PRINT.minLetterPt} pt
-and its word list at least {JUMBO_PRINT.minBankPt} pt, on a {jumbo.gridSize} × {jumbo.gridSize}
-grid with just {jumbo.wordsPerPuzzle} words that read across and down. It is the one to choose
+The jumbo puzzle goes further. Its grid letters are {JUMBO_PRINT.minLetterPt} to {JUMBO_PRINT.maxLetterPt} pt
+and its word list at least {JUMBO_PRINT.minBankPt} pt, on an {jumbo.gridSize} × {jumbo.gridSize}
+grid with just {jumbo.wordsPerPuzzle} short words, none longer than {jumbo.maxLetters} letters,
+that read across and down. It is the one to choose
 for anyone who finds even ordinary large print a stretch, or for a puzzle that stays readable
 from arm’s length on a table.
 

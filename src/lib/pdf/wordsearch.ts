@@ -1,5 +1,6 @@
 import { withUnit } from '@lib/kdp';
 import type { WordSearchResult } from '@lib/puzzles';
+import { ENGINE_MIN_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
@@ -136,6 +137,11 @@ export interface WordSearchDrawOptions {
    * can't reach it doesn't fit. Never lowers the style's own minimum.
    */
   minLetterPt?: number;
+  /**
+   * Raise the cell cap so grid letters may grow to this size (jumbo print); never lowers the
+   * style's own cap.
+   */
+  maxLetterPt?: number;
   /** Raise the word bank's floor (and its starting size) above the style's; never lowers it. */
   minBankPt?: number;
 }
@@ -212,7 +218,8 @@ function layout(
     largePrint,
     thumbnail = false,
     compact = false,
-  }: { headingText: string | null; wordBank: boolean; largePrint: boolean; thumbnail?: boolean; compact?: boolean },
+    smallestGrid = MIN_GRID_SIZE,
+  }: { headingText: string | null; wordBank: boolean; largePrint: boolean; thumbnail?: boolean; compact?: boolean; smallestGrid?: number },
 ): WordSearchFit {
   const frame = style.frameWidth;
   const head = layoutHeading(headingText, box, { font: style.fonts.heading, ...style.heading });
@@ -280,18 +287,22 @@ function layout(
   const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${withUnit(oneDecimal(cell * style.letterRatio), 'pt')}, under the ${withUnit(style.minLetterSize, 'pt')} minimum.`;
   if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
   const most = Math.min(maxRows, maxCols);
-  if (most < 10) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`), largest };
+  if (most < smallestGrid) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`), largest };
   if (rows === cols) return { ...doesntFit(`${why} Use a grid of ${most} × ${most} or smaller.`), largest };
   return { ...doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.`), largest };
 }
 
-/** The style with its letter and word bank floors raised to the options' minimums (never lowered). */
-function withMinimums(style: WordSearchStyle, { minLetterPt, minBankPt }: Pick<WordSearchDrawOptions, 'minLetterPt' | 'minBankPt'>): WordSearchStyle {
-  if (minLetterPt === undefined && minBankPt === undefined) return style;
+/** The style with its letter and word bank floors (and its cell cap) raised to the options' values (never lowered). */
+function withMinimums(
+  style: WordSearchStyle,
+  { minLetterPt, maxLetterPt, minBankPt }: Pick<WordSearchDrawOptions, 'minLetterPt' | 'maxLetterPt' | 'minBankPt'>,
+): WordSearchStyle {
+  if (minLetterPt === undefined && maxLetterPt === undefined && minBankPt === undefined) return style;
   const bank = minBankPt ?? 0;
   return {
     ...style,
     minLetterSize: Math.max(style.minLetterSize, minLetterPt ?? 0),
+    maxCell: Math.max(style.maxCell, (maxLetterPt ?? 0) / style.letterRatio),
     bank: { size: Math.max(style.bank.size, bank), minSize: Math.max(style.bank.minSize, bank) },
   };
 }
@@ -308,6 +319,8 @@ export function fitWordSearch(box: Box, spec: WordSearchSpec, options: WordSearc
     wordBank: options.wordBank !== false,
     largePrint,
     compact: options.compact ?? false,
+    // Jumbo grids may be as small as the engine allows; the makers start at 10.
+    smallestGrid: options.minLetterPt === undefined ? MIN_GRID_SIZE : ENGINE_MIN_GRID_SIZE,
   });
 }
 

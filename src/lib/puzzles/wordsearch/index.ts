@@ -19,6 +19,7 @@ export {
   DEFAULT_MAX_ATTEMPTS,
   generateWordSearch,
   MAX_GRID_SIZE,
+  ENGINE_MIN_GRID_SIZE,
   MIN_GRID_SIZE,
   WORD_SEARCH_OUTPUT_VERSION,
 } from './generate';

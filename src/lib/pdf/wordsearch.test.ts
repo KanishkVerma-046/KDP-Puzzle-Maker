@@ -293,38 +293,49 @@ describe('drawWordSearch', () => {
     expect(page.elements).toEqual([]);
   });
 
-  describe('jumbo print (minLetterPt, minBankPt)', () => {
+  describe('jumbo print (minLetterPt, maxLetterPt, minBankPt)', () => {
     const jumbo = { largePrint: true, ...JUMBO_PRINT } as const;
     const tenByTen = sampleWordSearch({ seed: 21, size: 10, difficulty: 'easy', count: 10 });
+    const eightByEight = sampleWordSearch({ seed: 21, size: 8, difficulty: 'easy', count: 6 });
 
-    it.each(['letter', 'a4'] as const)('keeps grid letters at 24 pt and the word bank at 18 pt or more on %s', async (pageSize) => {
+    it.each(['letter', 'a4'] as const)('sets an 8 × 8 grid’s letters at 36 to 40 pt and the word bank at 18 pt or more on %s', async (pageSize) => {
       const { size, box } = printableLayout(pageSize, { page: 1, credit: true, largePrint: true });
       for (const mode of ['puzzle', 'answer'] as const) {
         const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
         const page = addPageOfSize(doc, size);
-        const outcome = drawWordSearch(page, box, tenByTen, { ...jumbo, mode, title: 'Birds' });
+        const outcome = drawWordSearch(page, box, eightByEight, { ...jumbo, mode, title: 'Birds' });
         if (!outcome.ok) throw new Error(outcome.error);
-        expect(outcome.layout.letterSize).toBeGreaterThanOrEqual(24);
-        expect(outcome.layout.bank!.size).toBeGreaterThanOrEqual(18);
-        expect(elementProblems(page.elements, box, { largePrint: true, minText: { letters: 24, other: 18 } })).toEqual([]);
+        expect(outcome.layout.letterSize).toBeGreaterThanOrEqual(JUMBO_PRINT.minLetterPt);
+        expect(outcome.layout.letterSize).toBeLessThanOrEqual(JUMBO_PRINT.maxLetterPt + 1e-9);
+        expect(outcome.layout.bank!.size).toBeGreaterThanOrEqual(JUMBO_PRINT.minBankPt);
+        expect(elementProblems(page.elements, box, { largePrint: true, minText: { letters: 36, other: 18 } })).toEqual([]);
         expect(texts(page.elements).every((e) => e.kind === 'text' && e.font.startsWith('atkinson'))).toBe(true);
       }
     });
 
-    it('refuses a grid that cannot reach 24 pt, naming the largest that can, and draws nothing', async () => {
-      const big = sampleWordSearch({ seed: 4, size: 15, difficulty: 'easy', count: 10 });
+    it('raises the cell cap only when asked: plain large print keeps an 8 × 8 grid at its 54 pt cell', () => {
+      const spec = wordSearchSpec(eightByEight);
+      const plain = fitWordSearch(box85x11, spec, { largePrint: true });
+      if (!plain.ok) throw new Error(plain.error);
+      expect(plain.layout.cell).toBe(WORD_SEARCH_STYLES.largePrint.maxCell);
+      const big = fitWordSearch(box85x11, spec, jumbo);
+      if (!big.ok) throw new Error(big.error);
+      expect(big.layout.letterSize).toBeCloseTo(JUMBO_PRINT.maxLetterPt, 9);
+    });
+
+    it('refuses a grid that cannot reach 36 pt, naming the largest that can, and draws nothing', async () => {
       const { box } = printableLayout('a4', { page: 1, credit: true, largePrint: true });
-      expect(fitWordSearch(box, wordSearchSpec(big), { largePrint: true }).ok).toBe(true);
-      const { page, outcome } = await draw(big, jumbo, box, '8.5x11');
+      expect(fitWordSearch(box, wordSearchSpec(tenByTen), { largePrint: true }).ok).toBe(true);
+      const { page, outcome } = await draw(tenByTen, jumbo, box, '8.5x11');
       expect(outcome).toEqual({
         ok: false,
         code: 'doesnt-fit',
-        error: expect.stringMatching(/15 × 15.*under the 24 pt minimum.*\d+ × \d+ or smaller/),
+        error: expect.stringMatching(/10 × 10.*under the 36\u00A0pt minimum.*8 × 8 or smaller/),
         largest: { rows: expect.any(Number), cols: expect.any(Number) },
       });
       expect(page.elements).toEqual([]);
       const { rows, cols } = outcome.largest!;
-      const words = wordSearchSpec(big).words;
+      const words = wordSearchSpec(tenByTen).words;
       expect(fitWordSearch(box, { rows, cols, words }, jumbo).ok).toBe(true);
       expect(fitWordSearch(box, { rows: rows + 1, cols, words }, jumbo).ok).toBe(false);
     });
@@ -340,7 +351,7 @@ describe('drawWordSearch', () => {
 
     it('never lowers the large-print minimums', () => {
       const spec = wordSearchSpec(tenByTen);
-      expect(fitWordSearch(box85x11, spec, { largePrint: true, minLetterPt: 8, minBankPt: 8 })).toEqual(fitWordSearch(box85x11, spec, { largePrint: true }));
+      expect(fitWordSearch(box85x11, spec, { largePrint: true, minLetterPt: 8, maxLetterPt: 8, minBankPt: 8 })).toEqual(fitWordSearch(box85x11, spec, { largePrint: true }));
     });
 
     it('is flagged by the harness when a grid letter falls under the jumbo minimum', async () => {

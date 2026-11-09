@@ -4,11 +4,12 @@
   "type": "wordsearch",
   "title": "Jumbo large print word search",
   "puzzleTitle": "Kitchen Word Search",
-  "description": "Our biggest print: 8 kitchen words on a 10 × 10 grid, across and down, with letters at 24 pt or more and an 18 pt word list.",
+  "description": "Our biggest print: 6 short kitchen words on an 8 × 8 grid, across and down, with letters of 36 to 40 pt and an 18 pt word list.",
   "audience": "Adults and seniors",
   "difficulty": "easy",
-  "gridSize": 10,
-  "wordsPerPuzzle": 8,
+  "gridSize": 8,
+  "wordsPerPuzzle": 6,
+  "maxLetters": 6,
   "wordLists": [
     "kitchen"
   ],

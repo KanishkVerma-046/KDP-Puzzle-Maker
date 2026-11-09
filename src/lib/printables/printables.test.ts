@@ -23,12 +23,13 @@ import {
   type PrintableSet,
   type SudokuSet,
   type WordSearchSet,
+  wordLetters,
 } from './sets';
 
 const fonts = loadFontBytes();
 const lists = new Map(loadWordLists().map((l) => [l.id, l]));
 const counts = new Map([...lists].map(([id, l]) => [id, l.words.length]));
-const longest = new Map([...lists].map(([id, l]) => [id, Math.max(...l.words.map((w) => w.replace(/\P{L}/gu, '').length))]));
+const letters = new Map([...lists].map(([id, l]) => [id, l.words.map(wordLetters)]));
 const sets = printableSets();
 const wordSearchSets = sets.filter((s): s is WordSearchSet => s.type === 'wordsearch');
 const sudokuSets = sets.filter((s): s is SudokuSet => s.type === 'sudoku');
@@ -116,7 +117,7 @@ describe('printableSetProblems', () => {
     expect(
       printableSetProblems({ ...good, gridSize: 30, wordLists: ['nope', 'christmas-kids'], wordsPerPuzzle: 30, perPage: 2, answers: 12, seed: -1 }, 'test-set', counts),
     ).toEqual([
-      'gridSize must be a whole number from 10 to 25',
+      'gridSize must be a whole number from 10 to 25 (from 8 for jumbo sets)',
       'word list "nope" doesn\'t exist (data/wordlists/nope.json)',
       'word list "christmas-kids" has 26 words, fewer than wordsPerPuzzle (30)',
       'perPage must be 1: a word search takes a whole page',
@@ -141,8 +142,22 @@ describe('printableSetProblems', () => {
       'jumbo needs largePrint: true',
       'jumbo needs answers: "pages" (an answer key’s thumbnails are smaller)',
     ]);
-    expect(printableSetProblems({ ...good, gridSize: 10, wordLists: ['garden'] }, 'test-set', counts, longest)).toEqual([
+    expect(printableSetProblems({ ...good, gridSize: 10, wordLists: ['garden'] }, 'test-set', counts, letters)).toEqual([
       'word list "garden" has words of 11 letters, too long for a 10 × 10 grid',
+    ]);
+  });
+
+  it('allows grids under 10 for jumbo sets only, and maxLetters keeps their words short', () => {
+    const jumbo = { ...good, largePrint: true, jumbo: true, gridSize: 8, wordsPerPuzzle: 6, wordLists: ['kitchen'] };
+    expect(printableSetProblems({ ...good, gridSize: 8 }, 'test-set', counts)).toEqual(['gridSize must be a whole number from 10 to 25 (from 8 for jumbo sets)']);
+    expect(printableSetProblems({ ...jumbo, gridSize: 7 }, 'test-set', counts)).toEqual(['gridSize must be a whole number from 8 to 25']);
+    // "Rolling Pin" (10 letters) can't go in an 8 × 8 grid; maxLetters 6 leaves it out.
+    expect(printableSetProblems(jumbo, 'test-set', counts, letters)).toEqual(['word list "kitchen" has words of 10 letters, too long for an 8 × 8 grid']);
+    expect(printableSetProblems({ ...jumbo, maxLetters: 6 }, 'test-set', counts, letters)).toEqual([]);
+    expect(printableSetProblems({ ...jumbo, maxLetters: 4 }, 'test-set', counts, letters)).toEqual(['word list "kitchen" has 5 words of at most 4 letters, fewer than wordsPerPuzzle (6)']);
+    expect(printableSetProblems({ ...jumbo, maxLetters: 1 }, 'test-set', counts, letters)).toEqual([
+      'maxLetters must be a whole number from 2 to 25',
+      'word list "kitchen" has words of 10 letters, too long for an 8 × 8 grid',
     ]);
   });
 
@@ -199,7 +214,8 @@ describe('the printable sets', () => {
     expect(wordSearchPresets.medium.directions).toEqual(expect.arrayContaining(['SE', 'NE']));
     expect(medium.gridSize).toBeGreaterThanOrEqual(13);
     expect(medium.gridSize).toBeLessThanOrEqual(15);
-    expect(byId('jumbo')).toMatchObject({ jumbo: true, gridSize: 10, difficulty: 'easy' });
+    expect(byId('jumbo')).toMatchObject({ jumbo: true, gridSize: 8, difficulty: 'easy', maxLetters: 6 });
+    expect(byId('jumbo').wordsPerPuzzle).toBeLessThan(easy.wordsPerPuzzle);
     expect(wordSearchPresets.easy.directions).toEqual(['E', 'S']);
     for (const theme of ['nostalgia', 'birds', 'garden', 'travel', 'music']) {
       expect(byId(theme), theme).toMatchObject({ puzzles: 1, wordLists: [theme] });
@@ -371,15 +387,25 @@ describe('large print word search (T21)', () => {
     }
   });
 
-  it('jumbo: grid letters at least 24 pt and the word bank at least 18 pt, puzzle and answer pages, Letter and A4', async () => {
+  it('jumbo: grid letters of 36 to 40 pt, well above easy’s, and the word bank at least 18 pt, puzzle and answer pages, Letter and A4', async () => {
     const set = wordSearchSets.find((s) => s.jumbo)!;
-    const content = await contentOf(set);
+    const easy = wordSearchSets.find((s) => s.id === 'large-print-word-search-easy')!;
+    const [content, easyContent] = await Promise.all([contentOf(set), contentOf(easy)]);
+    if (content.type !== 'wordsearch') throw new Error(content.type);
+    // Short words only: none longer than maxLetters.
+    for (const { result } of content.puzzles) expect(Math.max(...result.placements.map((p) => p.word.length))).toBeLessThanOrEqual(set.maxLetters!);
     for (const pageSize of set.pageSizes) {
-      const doc = await createDocument({ title: set.title, author: site.name, fonts, record: true });
-      const pages = renderPrintablePack(doc, printablePackOptions(set, content, pageSize));
+      const render = async (s: PrintableSet, c: PrintableContent) =>
+        renderPrintablePack(await createDocument({ title: s.title, author: site.name, fonts, record: true }), printablePackOptions(s, c, pageSize));
+      const pages = await render(set, content);
       expect(pages.map((p) => p.mode)).toEqual(['puzzle', 'answer']);
-      expect(Math.min(...textSizes(pages, isLetter))).toBeGreaterThanOrEqual(JUMBO_PRINT.minLetterPt);
+      const letters = textSizes(pages, isLetter);
+      expect(Math.min(...letters)).toBeGreaterThanOrEqual(JUMBO_PRINT.minLetterPt);
+      expect(Math.max(...letters)).toBeLessThanOrEqual(JUMBO_PRINT.maxLetterPt + 1e-9);
       expect(Math.min(...textSizes(pages, (e) => e.role !== 'credit' && !isLetter(e)))).toBeGreaterThanOrEqual(JUMBO_PRINT.minBankPt);
+      // Visibly bigger than the easy large print puzzle: at least a quarter larger.
+      const easyLetters = textSizes(await render(easy, easyContent), isLetter);
+      expect(Math.min(...letters), pageSize).toBeGreaterThanOrEqual(1.25 * Math.max(...easyLetters));
     }
   });
 
@@ -479,7 +505,7 @@ const GOLDEN: Record<string, string> = {
   'large-print-word-search-birds': '49fa9318f0c04696',
   'large-print-word-search-easy': '04962c12d932a851',
   'large-print-word-search-garden': 'fadb881520f36e02',
-  'large-print-word-search-jumbo': '878b77a95aeb8c60',
+  'large-print-word-search-jumbo': 'b3f77651881d0c47',
   'large-print-word-search-medium': '6eeea08a8f420e71',
   'large-print-word-search-music': '56f4c25ae1f41dc6',
   'large-print-word-search-nostalgia': '74476804e65a2e06',

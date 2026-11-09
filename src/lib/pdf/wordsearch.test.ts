@@ -2,12 +2,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { contentBox, getTrim, INTERIOR } from '@lib/kdp';
 import {
   addPage,
+  addPageOfSize,
   ANSWER_SHADE,
   answerMarks,
   createDocument,
   drawWordSearch,
   fitWordSearch,
+  fontMetrics,
+  JUMBO_PRINT,
   LARGE_PRINT_MIN_FONT_PT,
+  measureText,
+  printableLayout,
   puzzleHeading,
   SHADES,
   WORD_SEARCH_STYLES,
@@ -286,6 +291,66 @@ describe('drawWordSearch', () => {
       largest: { rows: expect.any(Number), cols: expect.any(Number) },
     });
     expect(page.elements).toEqual([]);
+  });
+
+  describe('jumbo print (minLetterPt, minBankPt)', () => {
+    const jumbo = { largePrint: true, ...JUMBO_PRINT } as const;
+    const tenByTen = sampleWordSearch({ seed: 21, size: 10, difficulty: 'easy', count: 10 });
+
+    it.each(['letter', 'a4'] as const)('keeps grid letters at 24 pt and the word bank at 18 pt or more on %s', async (pageSize) => {
+      const { size, box } = printableLayout(pageSize, { page: 1, credit: true, largePrint: true });
+      for (const mode of ['puzzle', 'answer'] as const) {
+        const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+        const page = addPageOfSize(doc, size);
+        const outcome = drawWordSearch(page, box, tenByTen, { ...jumbo, mode, title: 'Birds' });
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(outcome.layout.letterSize).toBeGreaterThanOrEqual(24);
+        expect(outcome.layout.bank!.size).toBeGreaterThanOrEqual(18);
+        expect(elementProblems(page.elements, box, { largePrint: true, minText: { letters: 24, other: 18 } })).toEqual([]);
+        expect(texts(page.elements).every((e) => e.kind === 'text' && e.font.startsWith('atkinson'))).toBe(true);
+      }
+    });
+
+    it('refuses a grid that cannot reach 24 pt, naming the largest that can, and draws nothing', async () => {
+      const big = sampleWordSearch({ seed: 4, size: 15, difficulty: 'easy', count: 10 });
+      const { box } = printableLayout('a4', { page: 1, credit: true, largePrint: true });
+      expect(fitWordSearch(box, wordSearchSpec(big), { largePrint: true }).ok).toBe(true);
+      const { page, outcome } = await draw(big, jumbo, box, '8.5x11');
+      expect(outcome).toEqual({
+        ok: false,
+        code: 'doesnt-fit',
+        error: expect.stringMatching(/15 × 15.*under the 24 pt minimum.*\d+ × \d+ or smaller/),
+        largest: { rows: expect.any(Number), cols: expect.any(Number) },
+      });
+      expect(page.elements).toEqual([]);
+      const { rows, cols } = outcome.largest!;
+      const words = wordSearchSpec(big).words;
+      expect(fitWordSearch(box, { rows, cols, words }, jumbo).ok).toBe(true);
+      expect(fitWordSearch(box, { rows: rows + 1, cols, words }, jumbo).ok).toBe(false);
+    });
+
+    it('refuses a word bank that only fits under 18 pt', () => {
+      // A box as wide as the longest word at 17 pt: large print sets the bank there, jumbo can't.
+      const words = wordSearchSpec(tenByTen).words;
+      const narrow = { ...box85x11, width: Math.max(...words.map((w) => measureText(fontMetrics('atkinson-regular'), w, 17))) + 0.5 };
+      const spec = { rows: 10, cols: 10, words };
+      expect(fitWordSearch(narrow, spec, { largePrint: true })).toMatchObject({ ok: false, error: expect.not.stringMatching(/word list/) });
+      expect(fitWordSearch(narrow, spec, jumbo)).toMatchObject({ ok: false, error: expect.stringMatching(/word list is too wide.*18 pt/) });
+    });
+
+    it('never lowers the large-print minimums', () => {
+      const spec = wordSearchSpec(tenByTen);
+      expect(fitWordSearch(box85x11, spec, { largePrint: true, minLetterPt: 8, minBankPt: 8 })).toEqual(fitWordSearch(box85x11, spec, { largePrint: true }));
+    });
+
+    it('is flagged by the harness when a grid letter falls under the jumbo minimum', async () => {
+      const { page, outcome } = await draw(tenByTen, { largePrint: true }, box6x9);
+      if (!outcome.ok) throw new Error(outcome.error);
+      expect(outcome.layout.letterSize).toBeLessThan(24);
+      expect(elementProblems(page.elements, box6x9, { largePrint: true, minText: { letters: 24, other: 18 } })).toContainEqual(
+        expect.stringMatching(/^text "[A-Z]" is [\d.]+ pt, under 24 pt for jumbo print$/),
+      );
+    });
   });
 
   it('gives the same drawing and the same bytes for the same input', async () => {

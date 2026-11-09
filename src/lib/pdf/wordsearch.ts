@@ -131,6 +131,13 @@ export interface WordSearchDrawOptions {
    * grid, and heading, grid and word bank are centred together in the box.
    */
   compact?: boolean;
+  /**
+   * Raise the grid letters' floor above the style's (jumbo print: `JUMBO_PRINT`). A grid that
+   * can't reach it doesn't fit. Never lowers the style's own minimum.
+   */
+  minLetterPt?: number;
+  /** Raise the word bank's floor (and its starting size) above the style's; never lowers it. */
+  minBankPt?: number;
 }
 
 /** What a word search page needs to be laid out, known before the puzzle is generated. */
@@ -278,6 +285,17 @@ function layout(
   return { ...doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.`), largest };
 }
 
+/** The style with its letter and word bank floors raised to the options' minimums (never lowered). */
+function withMinimums(style: WordSearchStyle, { minLetterPt, minBankPt }: Pick<WordSearchDrawOptions, 'minLetterPt' | 'minBankPt'>): WordSearchStyle {
+  if (minLetterPt === undefined && minBankPt === undefined) return style;
+  const bank = minBankPt ?? 0;
+  return {
+    ...style,
+    minLetterSize: Math.max(style.minLetterSize, minLetterPt ?? 0),
+    bank: { size: Math.max(style.bank.size, bank), minSize: Math.max(style.bank.minSize, bank) },
+  };
+}
+
 /**
  * Fit check for a word search page: the layout the renderer will use for this grid and
  * word list (its letter size), or why it doesn't fit; either way the largest grid that
@@ -285,7 +303,7 @@ function layout(
  */
 export function fitWordSearch(box: Box, spec: WordSearchSpec, options: WordSearchDrawOptions): WordSearchFit {
   const largePrint = options.largePrint ?? false;
-  return layout(largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard, box, spec, {
+  return layout(withMinimums(largePrint ? WORD_SEARCH_STYLES.largePrint : WORD_SEARCH_STYLES.standard, options), box, spec, {
     headingText: puzzleHeading(options),
     wordBank: options.wordBank !== false,
     largePrint,

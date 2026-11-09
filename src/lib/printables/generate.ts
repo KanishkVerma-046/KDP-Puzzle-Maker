@@ -1,6 +1,6 @@
 import type { PdfFontId } from '@lib/pdf/fit';
 import type { FontBytes, PackFontOptions, PrintablePackOptions, PrintablePackPuzzle, SudokuPackPuzzle } from '@lib/pdf';
-import { exportPrintablePack, printablePackFonts } from '@lib/pdf';
+import { exportPrintablePack, JUMBO_PRINT, printablePackFonts } from '@lib/pdf';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { levelLabel } from '@lib/tools/sudoku';
 import type { WordList } from '@lib/wordlists';
@@ -101,7 +101,7 @@ const wordSearchAnswers = (set: WordSearchSet) => (set.answers === 'pages' ? ({ 
 export function printablePackOptions(set: PrintableSet, content: PrintableContent, pageSize: PrintablePageSizeId): PrintablePackOptions {
   const common = { pageSize, largePrint: set.largePrint };
   if (set.type === 'wordsearch' && content.type === 'wordsearch') {
-    return { kind: 'wordsearch', ...common, puzzles: content.puzzles, numbered: set.puzzles > 1, answers: wordSearchAnswers(set) };
+    return { kind: 'wordsearch', ...common, puzzles: content.puzzles, numbered: set.puzzles > 1, answers: wordSearchAnswers(set), ...(set.jumbo && JUMBO_PRINT) };
   }
   if (set.type === 'sudoku' && content.type === 'sudoku') {
     return { kind: 'sudoku', ...common, puzzles: content.puzzles, perPage: set.perPage, heading: set.puzzleTitle, numbered: set.puzzles > 1 };

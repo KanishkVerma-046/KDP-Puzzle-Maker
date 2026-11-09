@@ -104,8 +104,9 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   it draws. Tests: `__tests__/harness.ts`. PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads
   only when large print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
 - Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black. Large print: Atkinson only,
-  all text ≥ 16 pt but the credit line and compact answer grids (`largePrintAnswers: 'compact'`, ≥ 12 pt; labels stay 16).
-  The harness enforces both. 16 pt is our standard (`src/lib/pdf`): copy says “our large-print standard”, never KDP’s.
+  all text ≥ 16 pt but the credit line and `largePrintAnswers: 'compact'` grids (≥ 12 pt); jumbo (`JUMBO_PRINT`, sets'
+  `jumbo`): letters ≥ 24, bank ≥ 18. Harness-enforced. 16 pt is our standard: copy says “our large-print standard”, not KDP’s.
+- Copy makes no health or medical claims (“keeps the mind sharp”, “prevents dementia”): puzzles are an enjoyable activity.
 - URLs are locked once published (changes need a 301). No trailing slash (`trailingSlash: 'never'`, `build.format:
   'file'`): `/word-search-maker`. `routePath()` gives the current path (at build `Astro.url.pathname` ends in `.html`).
   Slugs in `src/config/nav.ts` with `status` (`live` when a page ships); header, footer, 404 list live routes; RelatedTools
@@ -114,18 +115,17 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
-  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19 printable sets, holiday pages · T20 sudoku
-- [ ] **T21 ← current** Large print word search page (seniors) · T22 Printable mazes for kids (+ age pages)
+  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T21 printable pages
+- [ ] **T22 ← current** Printable mazes for kids (+ age pages)
 - [ ] T20b 4×4/6×6 kids sudoku · T23 KDP cover template · T24 builder page preview · `docs/backlog.md`
 
 ## Visual design and UI components
 
-`DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA
-pills, 6px controls, buttons 32/40/48px + 44px touch areas, status never by colour alone, no
-eyebrows, no third-party logos (factual name mentions are fine). Tokens in `global.css`
-`@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
-theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previews. Utilities:
-`page-gutter`, `touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
+`DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA pills, 6px controls, buttons
+32/40/48px + 44px touch areas, status never by colour alone, no eyebrows, no third-party logos (factual name mentions are
+fine). Tokens in `global.css` `@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
+theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previews. Utilities: `page-gutter`,
+`touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
 - `/styleguide` shows every component in every state (noindex). Islands: Preact + `@preact/signals`; tool UI
   lives once in `src/components/ui`, page-level pieces stay `.astro`; ids are explicit props (no `useId`);
   a Field and its control share one `.tsx` tree.
@@ -151,7 +151,7 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and
   first render. URL: settings + seed, never typed words.
 
-## Printable sets (T19, T20; T21–T22 reuse it)
+## Printable sets (T19–T21; T22 reuses it)
 
 - A set = `src/content/printables/<id>.json` (type `wordsearch` | `sudoku` (sheets, level runs) | `sudoku-blank`, puzzles,
   perPage, seed, date, Letter/A4…), validated by `src/lib/printables/sets.ts`. Static endpoints `src/pages/printables/[file].{pdf,svg,png}.ts`
@@ -169,11 +169,11 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Guides (GuideLayout, from T9c)
 
-- `src/content/guides/<slug>.mdx` (+ `published`, `updated`, `related` hrefs) → `GuideLayout`.
-  H2s make the contents; fixed anchors `## Heading \{#id}`. Tools: `EmbeddedTool` (one island,
-  `client:visible`, prefixed URL params). In-article ads only before an h2; sidebar ad on top.
-- Hubs (`src/content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3
-  guides, planned routes out of the sitemap (`src/config/sitemap.ts`). Copy: curly ’ (tested).
+- `src/content/guides/<slug>.mdx` (+ `published`, `updated`, `related` hrefs) → `GuideLayout`. H2s make the contents;
+  fixed anchors `## Heading \{#id}`. Tools: `EmbeddedTool` (one island, `client:visible`, prefixed URL params).
+  In-article ads only before an h2; sidebar ad on top.
+- Hubs (`src/content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3 guides, planned routes out
+  of the sitemap (`src/config/sitemap.ts`). Copy: curly ’ (tested).
 - Site pages (`content/info/`, PageLayout): `exempt` in the SEO map. Storage only via `@config/storage`
   (policy pages list it); built pages' licence wording is checked (`@config/licences`).
 - Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt
@@ -191,10 +191,10 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 
 ## Gotchas
 
-- Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are
-  excluded (`@source not` in `global.css`); exclude any new non-site HTML/MD folder or doc.
-- Skill links: `.claude/skills/` junctions into local `.agents/skills/` (CONTRIBUTING.md).
-  `nvm use` (nvm-windows) is global. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
+- Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are excluded (`@source not` in
+  `global.css`); exclude any new non-site HTML/MD folder or doc. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
+- Skill links: `.claude/skills/` junctions into `.agents/skills/` (CONTRIBUTING.md). `nvm use` (nvm-windows) is global.
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.
 - Vitest caches `import.meta.glob` results: after adding a word list or set, `rm -rf node_modules/.vitest-cache`.
+- Browser checks start their own server on a free port and stop it when done (stale ones pile up and hang).

@@ -1,0 +1,15 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Large print word search printables (T21): free large-print and jumbo-print PDFs from the
+ * printable sets in src/content/printables, made at build time. Copy and the list of sets:
+ * src/content/printable-pages/large-print-word-search.mdx.
+ */
+const entry = await getEntry('printablePages', 'large-print-word-search');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/large-print-word-search.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/large-print-word-search')]} />

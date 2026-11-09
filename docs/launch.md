@@ -56,8 +56,13 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     `blank.mdx` (guide, FAQ, card copy); the 20 sudoku and blank-grid sets' titles,
     descriptions and audiences in `src/content/printables/`; the new paragraph in
     `tool-guides/sudoku-generator.mdx` (classroom section)
-  - Word lists: `data/wordlists/*.json` (11 lists: the 6 starters and T19's christmas,
-    christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids), and write 50–100 more
+  - Large print word search page (T21): `src/content/printable-pages/large-print-word-search.mdx`
+    (guide, FAQ, card copy, the seller block) and the 9 `large-print-word-search-*` sets' titles,
+    descriptions and audiences in `src/content/printables/`; the new sentence in
+    `tool-guides/word-search-maker.mdx` (large print section)
+  - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
+    christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
+    birds, travel, music), and write 50–100 more
     (product plan §9)
   - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts`
 - [ ] Phone test on the deployed preview: the 500-puzzle book on a real phone. Note the

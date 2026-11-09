@@ -1,6 +1,7 @@
 ---
 import { Button } from '@components/ui/Button';
 import { Icon } from '@components/ui/Icon';
+import { isLive, navLink } from '@config/nav';
 import {
   difficultyLabel,
   PAGE_SIZE_LABELS,
@@ -17,7 +18,8 @@ import { pinterestShareUrl } from '@lib/printables/share';
  * One printable set (T19, T20): a preview of its first page, what it is, and its PDFs as plain
  * download links (no JS), plus a "Save to Pinterest" link built from Pinterest's share URL
  * (a plain link: no Pinterest script, nothing for the CSP to allow). `id` is the set's id,
- * so a pin links back to its card.
+ * so a pin links back to its card. A large print word search on another page (the holiday
+ * pages) links to the large print page once it is live (T21).
  */
 interface Props {
   set: PrintableSet;
@@ -37,6 +39,8 @@ const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 const blank = set.type === 'sudoku-blank';
 const level = difficultyLabel(set);
 const pages = printablePuzzlePages(set);
+const largePrintPage = navLink('/large-print-word-search');
+const moreLargePrint = set.type === 'wordsearch' && set.largePrint && set.page !== largePrintPage.href && isLive(largePrintPage);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The facts list: the level, how many, and for whom. */
@@ -96,6 +100,16 @@ const previewAlt =
           <span>
             Includes answer key <span class="text-mute">{answers}</span>
           </span>
+        </p>
+      )
+    }
+    {
+      moreLargePrint && (
+        <p class="text-body-sm text-body">
+          More puzzles like this:{' '}
+          <a href={largePrintPage.href} class="rounded-sm text-link underline underline-offset-2 hover:decoration-2 focus-visible:focus-ring">
+            large print word search printables
+          </a>
         </p>
       )
     }

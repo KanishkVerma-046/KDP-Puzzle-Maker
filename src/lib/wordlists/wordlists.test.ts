@@ -68,11 +68,13 @@ describe('starter word lists', () => {
 
   const STARTER = ['animals', 'garden', 'kitchen', 'ocean', 'sports', 'weather'];
   const HOLIDAY = ['christmas', 'christmas-kids', 'thanksgiving', 'thanksgiving-kids', 'winter-holidays'];
+  /** The large print page's themes (T21), for every age. */
+  const LARGE_PRINT = ['birds', 'music', 'nostalgia', 'travel'];
 
-  it('has the six starter lists (20–30 words) and the holiday lists (25–50, T19), none reviewed yet', () => {
-    expect(lists.map((l) => l.id).sort()).toEqual([...STARTER, ...HOLIDAY].sort());
+  it('has the six starter lists (20–30 words), the holiday lists (25–50, T19) and the large print themes (30–50, T21), none reviewed yet', () => {
+    expect(lists.map((l) => l.id).sort()).toEqual([...STARTER, ...HOLIDAY, ...LARGE_PRINT].sort());
     for (const list of lists) {
-      const [min, max] = HOLIDAY.includes(list.id) ? [25, 50] : [20, 30];
+      const [min, max] = HOLIDAY.includes(list.id) ? [25, 50] : LARGE_PRINT.includes(list.id) ? [30, 50] : [20, 30];
       expect(list.words.length, list.id).toBeGreaterThanOrEqual(min);
       expect(list.words.length, list.id).toBeLessThanOrEqual(max);
       expect(list.reviewed, list.id).toBe(false);
@@ -82,6 +84,13 @@ describe('starter word lists', () => {
   it('keeps the holiday kids’ lists to short, simple words', () => {
     for (const list of lists.filter((l) => HOLIDAY.includes(l.id) && l.audience === 'kids')) {
       for (const word of list.words) expect(word.replace(/\P{L}/gu, '').length, `${list.id}: ${word}`).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('keeps the large print themes to words of at most 12 letters, for every age (T21)', () => {
+    for (const list of lists.filter((l) => LARGE_PRINT.includes(l.id))) {
+      expect(list.audience, list.id).toBe('all');
+      for (const word of list.words) expect(word.replace(/\P{L}/gu, '').length, `${list.id}: ${word}`).toBeLessThanOrEqual(12);
     }
   });
 

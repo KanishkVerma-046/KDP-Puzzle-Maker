@@ -46,6 +46,8 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   // Printable pages: their first set's preview, the puzzle page as it prints (T19).
   '/christmas-word-search': { kind: 'single', source: { file: '/printables/christmas-word-search-kids.svg' }, paper: true },
   '/thanksgiving-word-search': { kind: 'single', source: { file: '/printables/thanksgiving-word-search-kids.svg' }, paper: true },
+  // The jumbo puzzle rather than the first set: its big letters still read at a social card's size.
+  '/large-print-word-search': { kind: 'single', source: { file: '/printables/large-print-word-search-jumbo.svg' }, paper: true },
   '/printable-sudoku': { kind: 'single', source: { file: '/printables/sudoku-sampler.svg' }, paper: true },
   '/printable-sudoku/easy': { kind: 'single', source: { file: '/printables/easy-sudoku-4-per-page.svg' }, paper: true },
   '/printable-sudoku/medium': { kind: 'single', source: { file: '/printables/medium-sudoku-4-per-page.svg' }, paper: true },

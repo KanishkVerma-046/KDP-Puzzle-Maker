@@ -59,6 +59,9 @@ export interface WordSearchPackOptions extends PackCommon {
   numbered: boolean;
   answers: PrintablePackAnswers;
   answerStyle?: WordSearchAnswerStyle;
+  /** Jumbo print (`JUMBO_PRINT`, T21): floors for the full pages' grid letters and word bank. */
+  minLetterPt?: number;
+  minBankPt?: number;
 }
 
 export interface SudokuPackOptions extends PackCommon {
@@ -166,6 +169,8 @@ export function renderPrintablePack(doc: PdfDocument, options: PrintablePackOpti
       title,
       ...(numbered && { puzzleNumber: index + 1 }),
       ...(options.answerStyle !== undefined && { answerStyle: options.answerStyle }),
+      ...(options.minLetterPt !== undefined && { minLetterPt: options.minLetterPt }),
+      ...(options.minBankPt !== undefined && { minBankPt: options.minBankPt }),
     });
     if (!fit.ok) throw new PdfFitError(`${numbered ? `Puzzle ${index + 1}` : title}: ${fit.error}`);
     pages.push({ page, content: layout.content, box: layout.box, mode, puzzles: [index] });

@@ -33,6 +33,13 @@ export const LARGE_PRINT_MIN_FONT_PT = 16;
  */
 export const LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT = 12;
 
+/**
+ * Jumbo print (T21): large print with higher floors, for printables that ask for it
+ * (`minLetterPt`, `minBankPt` on word search pages). Grid letters at least 24 pt, the word
+ * bank at least 18 pt; everything else keeps the large-print rule. Our own standard too.
+ */
+export const JUMBO_PRINT = { minLetterPt: 24, minBankPt: 18 } as const;
+
 /** Large-print answer thumbnails: 'compact' (letters and digits from 12 pt) or 'full' (16 pt, fewer to a page). */
 export type LargePrintAnswers = 'compact' | 'full';
 

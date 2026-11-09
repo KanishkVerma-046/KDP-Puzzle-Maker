@@ -30,6 +30,18 @@ describe('book presets', () => {
     expect(layout.pages.indexOf(solutions[0]!)).toBeGreaterThan(layout.pages.findLastIndex((p) => p.kind === 'puzzles'));
   });
 
+  it('large-print-word-search: 100 large-print word searches on 8.5 × 11 over the seniors themes, compact answers, no notes pages (T21)', () => {
+    const { spec } = bookPreset('large-print-word-search')!;
+    expect(spec).toMatchObject({ trim: '8.5x11', largePrint: true, largePrintAnswers: 'compact', blankPageStyle: 'blank' });
+    expect(spec.solutions.include).toBe(true);
+    const [section] = spec.sections;
+    expect(spec.sections).toHaveLength(1);
+    expect(section).toMatchObject({ type: 'wordsearch', count: 100, words: { source: 'themes', themes: ['nostalgia', 'birds', 'garden', 'travel', 'music'] } });
+    const layout = layoutBook(spec, { wordLists });
+    expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    expect(layout.pages.some((p) => p.kind === 'solutions')).toBe(true);
+  });
+
   it('round-trips as a settings file and hands out a fresh copy each time', () => {
     const a = bookPreset('christmas')!;
     a.spec.sections[0]!.count = 1;

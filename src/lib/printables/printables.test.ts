@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { allNavLinks, isLive } from '@config/nav';
 import { site } from '@config/site';
-import { createDocument, printableLayout, renderPrintablePack, SUDOKU_STYLES, type DrawnElement, type PackPage } from '@lib/pdf';
+import { createDocument, JUMBO_PRINT, LARGE_PRINT_MIN_FONT_PT, printableLayout, renderPrintablePack, SUDOKU_STYLES, type DrawnElement, type PackPage } from '@lib/pdf';
 import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
 import { verifySudoku, verifyWordSearch } from '@lib/puzzles';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
@@ -28,6 +28,7 @@ import {
 const fonts = loadFontBytes();
 const lists = new Map(loadWordLists().map((l) => [l.id, l]));
 const counts = new Map([...lists].map(([id, l]) => [id, l.words.length]));
+const longest = new Map([...lists].map(([id, l]) => [id, Math.max(...l.words.map((w) => w.replace(/\P{L}/gu, '').length))]));
 const sets = printableSets();
 const wordSearchSets = sets.filter((s): s is WordSearchSet => s.type === 'wordsearch');
 const sudokuSets = sets.filter((s): s is SudokuSet => s.type === 'sudoku');
@@ -133,6 +134,18 @@ describe('printableSetProblems', () => {
     expect(printableSetProblems({ ...goodSudoku, type: 'sudoku-blank', perPage: 3 }, 'test-set', counts)).toEqual(['perPage must be 1, 2, 4, 6, got "3"']);
   });
 
+  it('checks jumbo print and that every word fits the grid (T21)', () => {
+    expect(printableSetProblems({ ...good, largePrint: true, jumbo: true }, 'test-set', counts)).toEqual([]);
+    expect(printableSetProblems({ ...good, jumbo: 'yes' }, 'test-set', counts)).toEqual(['jumbo must be true or false']);
+    expect(printableSetProblems({ ...good, jumbo: true, answers: 4 }, 'test-set', counts)).toEqual([
+      'jumbo needs largePrint: true',
+      'jumbo needs answers: "pages" (an answer key’s thumbnails are smaller)',
+    ]);
+    expect(printableSetProblems({ ...good, gridSize: 10, wordLists: ['garden'] }, 'test-set', counts, longest)).toEqual([
+      'word list "garden" has words of 11 letters, too long for a 10 × 10 grid',
+    ]);
+  });
+
   it('runs the levels in even blocks and names them in order', () => {
     expect(Array.from({ length: 8 }, (_, i) => sudokuLevelOf(goodSudoku, i))).toEqual(['easy', 'easy', 'easy', 'easy', 'hard', 'hard', 'hard', 'hard']);
     expect(difficultyLabel(goodSudoku)).toBe('Easy and hard');
@@ -143,7 +156,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(29);
+    expect(sets.length).toBe(38);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -169,6 +182,31 @@ describe('the printable sets', () => {
         expect(set.gridSize, set.id).toBeGreaterThanOrEqual(18);
       }
     }
+  });
+
+  it('give the large print page easy, medium, jumbo and themed singles and a 12-puzzle pack, all large print with full answer pages (T21)', () => {
+    const page = onPage('/large-print-word-search') as WordSearchSet[];
+    const byId = (suffix: string) => page.find((s) => s.id === `large-print-word-search-${suffix}`)!;
+    for (const set of page) {
+      expect(set, set.id).toMatchObject({ type: 'wordsearch', largePrint: true, perPage: 1, answers: 'pages' });
+    }
+    const easy = byId('easy');
+    expect(easy.difficulty).toBe('easy');
+    expect(easy.gridSize).toBeGreaterThanOrEqual(10);
+    expect(easy.gridSize).toBeLessThanOrEqual(12);
+    const medium = byId('medium');
+    expect(medium.difficulty).toBe('medium');
+    expect(wordSearchPresets.medium.directions).toEqual(expect.arrayContaining(['SE', 'NE']));
+    expect(medium.gridSize).toBeGreaterThanOrEqual(13);
+    expect(medium.gridSize).toBeLessThanOrEqual(15);
+    expect(byId('jumbo')).toMatchObject({ jumbo: true, gridSize: 10, difficulty: 'easy' });
+    expect(wordSearchPresets.easy.directions).toEqual(['E', 'S']);
+    for (const theme of ['nostalgia', 'birds', 'garden', 'travel', 'music']) {
+      expect(byId(theme), theme).toMatchObject({ puzzles: 1, wordLists: [theme] });
+    }
+    const pack = byId('pack');
+    expect(pack.puzzles).toBe(12);
+    expect(new Set(pack.wordLists).size).toBeGreaterThan(1);
   });
 
   it('give each sudoku level page one, 4 and 6 per page and a 24-puzzle pack, 4 per page (T20)', () => {
@@ -204,9 +242,11 @@ describe('the printable sets', () => {
 
 /** Checks every page of a pack: guards, the credit line, puzzles first, answers mirroring and matching them. */
 function checkPages(set: PrintableSet, content: PrintableContent, pages: PackPage[]) {
+  const jumbo = set.type === 'wordsearch' && set.jumbo === true;
+  const checks = { largePrint: set.largePrint, ...(jumbo && { minText: { letters: JUMBO_PRINT.minLetterPt, other: JUMBO_PRINT.minBankPt } }) };
   for (const { page, content: area, box } of pages) {
-    expect(elementProblems(page.elements, area, { largePrint: set.largePrint })).toEqual([]);
-    expect(elementProblems(page.elements.filter((e) => e.role !== 'credit'), box, { largePrint: set.largePrint })).toEqual([]);
+    expect(elementProblems(page.elements, area, checks)).toEqual([]);
+    expect(elementProblems(page.elements.filter((e) => e.role !== 'credit'), box, checks)).toEqual([]);
     expect(page.elements.filter((e) => e.role === 'credit'), 'the credit line').toHaveLength(1);
   }
   expect(pages).toHaveLength(printablePageCount(set));
@@ -313,6 +353,51 @@ describe.each(sets.map((s) => [s.id, s] as const))('%s', (_, set) => {
   });
 });
 
+describe('large print word search (T21)', () => {
+  const large = wordSearchSets.filter((s) => s.largePrint);
+  type Text = Extract<DrawnElement, { kind: 'text' }>;
+  const textSizes = (pages: PackPage[], keep: (e: Text) => boolean) =>
+    pages.flatMap((p) => p.page.elements.flatMap((e) => (e.kind === 'text' && keep(e) ? [e.size] : [])));
+  const isLetter = (e: Text) => /^[A-Z]$/.test(e.text);
+
+  it.each(large.map((s) => [s.id, s] as const))('%s: every text item at least 16 pt except the credit line, in Atkinson, on Letter and A4', { timeout: 60_000 }, async (_, set) => {
+    const content = await contentOf(set);
+    for (const pageSize of set.pageSizes) {
+      const doc = await createDocument({ title: set.title, author: site.name, fonts, record: true });
+      const pages = renderPrintablePack(doc, printablePackOptions(set, content, pageSize));
+      expect(Math.min(...textSizes(pages, (e) => e.role !== 'credit'))).toBeGreaterThanOrEqual(LARGE_PRINT_MIN_FONT_PT);
+      expect(textSizes(pages, (e) => e.role === 'credit')).toHaveLength(pages.length);
+      expect(pages.flatMap((p) => p.page.elements).every((e) => e.kind !== 'text' || e.font.startsWith('atkinson'))).toBe(true);
+    }
+  });
+
+  it('jumbo: grid letters at least 24 pt and the word bank at least 18 pt, puzzle and answer pages, Letter and A4', async () => {
+    const set = wordSearchSets.find((s) => s.jumbo)!;
+    const content = await contentOf(set);
+    for (const pageSize of set.pageSizes) {
+      const doc = await createDocument({ title: set.title, author: site.name, fonts, record: true });
+      const pages = renderPrintablePack(doc, printablePackOptions(set, content, pageSize));
+      expect(pages.map((p) => p.mode)).toEqual(['puzzle', 'answer']);
+      expect(Math.min(...textSizes(pages, isLetter))).toBeGreaterThanOrEqual(JUMBO_PRINT.minLetterPt);
+      expect(Math.min(...textSizes(pages, (e) => e.role !== 'credit' && !isLetter(e)))).toBeGreaterThanOrEqual(JUMBO_PRINT.minBankPt);
+    }
+  });
+
+  it('jumbo: the preview draws the PDF’s first page at the jumbo letter size', async () => {
+    const files = await printableFiles(wordSearchSets.find((s) => s.jumbo)!.id);
+    if (files.content.type !== 'wordsearch') throw new Error(files.content.type);
+    const doc = await createDocument({ title: 'T', author: site.name, fonts, record: true });
+    const [first] = renderPrintablePack(doc, printablePackOptions(files.set, files.content, 'letter'));
+    const texts = first!.page.elements.filter((e): e is Text => e.kind === 'text');
+    expect((files.preview.match(/<use /g) ?? []).length).toBe(texts.reduce((n, e) => n + e.text.replace(/ /g, '').length, 0));
+    const page = wordSearchPage(files.content.puzzles[0]!.result, { pageSize: 'letter', largePrint: true, title: files.set.puzzleTitle, credit: null, mode: 'puzzle', ...JUMBO_PRINT });
+    if (!page.ok) throw new Error(page.error);
+    const letters = page.page.texts.filter((t) => t.role === 'letter');
+    expect(letters[0]!.size).toBe(texts.find(isLetter)!.size);
+    expect(letters[0]!.size).toBeGreaterThanOrEqual(JUMBO_PRINT.minLetterPt);
+  });
+});
+
 describe('large print sudoku', () => {
   it('keeps every digit and heading at 16 pt or more (the harness checks it page by page)', async () => {
     const set = sudokuSets.find((s) => s.largePrint)!;
@@ -391,6 +476,15 @@ const GOLDEN: Record<string, string> = {
   'christmas-word-search-large-print': '3c1679ecdbacdc73',
   'christmas-word-search-pack': '3e886794f56f8b5e',
   'easy-sudoku-1-per-page': '61d6994b6f6b36e0',
+  'large-print-word-search-birds': '49fa9318f0c04696',
+  'large-print-word-search-easy': '04962c12d932a851',
+  'large-print-word-search-garden': 'fadb881520f36e02',
+  'large-print-word-search-jumbo': '878b77a95aeb8c60',
+  'large-print-word-search-medium': '6eeea08a8f420e71',
+  'large-print-word-search-music': '56f4c25ae1f41dc6',
+  'large-print-word-search-nostalgia': '74476804e65a2e06',
+  'large-print-word-search-pack': 'e38243887a2ed291',
+  'large-print-word-search-travel': 'e7a1a334fce4e96f',
   'easy-sudoku-4-per-page': 'b0357a5985eb0d2a',
   'easy-sudoku-6-per-page': '9197bc7971222182',
   'easy-sudoku-pack': '066856c98eb62c33',

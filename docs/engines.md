@@ -448,7 +448,11 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   with `localeCompare(…, 'en')`, balanced columns of equal width, as many as fit; 11 pt,
   shrinking by 0.5 pt to 9 pt before the grid gives up. Large print: letters 0.6 × cell,
   ≥ 16 pt, cell ≤ 54 pt, bank 18 → 16 pt (never smaller: else "doesn't fit"), bold 24 pt
-  heading. Frame 1 pt (1.25 large print); optional grid lines 0.75 pt.
+  heading. Frame 1 pt (1.25 large print); optional grid lines 0.75 pt. Jumbo print (T21):
+  `minLetterPt` and `minBankPt` raise the style's floors (never lower them; the bank starts at
+  its floor if that is higher); `JUMBO_PRINT` is 24 pt letters and an 18 pt bank, used with
+  large print by printable sets marked `jumbo`. A grid that can't reach the floor doesn't fit,
+  with the usual "Use a grid of N × N or smaller". The harness checks it with `minText`.
 - Answer mode: `answerStyle` 'line' (default, `DEFAULT_ANSWER_STYLE`) or 'capsule', on
   pages, thumbnails (`answerStyle` in the word search thumbnail options) and printables. Capsule: an outline
   (1 pt, 1.5 large print, 60% grey) around each word from its first to its last cell

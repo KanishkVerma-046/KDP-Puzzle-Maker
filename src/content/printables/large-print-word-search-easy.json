@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-easy",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Easy large print word search",
+  "puzzleTitle": "Animals Word Search",
+  "description": "An easy large print word search: 10 animal words on an 11 × 11 grid, across and down only, with every letter at 16 pt or more.",
+  "audience": "Adults and seniors",
+  "difficulty": "easy",
+  "gridSize": 11,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "animals"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3101,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

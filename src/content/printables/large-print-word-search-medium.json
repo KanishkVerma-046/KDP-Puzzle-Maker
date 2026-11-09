@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-medium",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Medium large print word search",
+  "puzzleTitle": "Ocean Word Search",
+  "description": "A medium large print word search: 14 ocean words on a 14 × 14 grid that also run diagonally, always forwards.",
+  "audience": "Adults and seniors",
+  "difficulty": "medium",
+  "gridSize": 14,
+  "wordsPerPuzzle": 14,
+  "wordLists": [
+    "ocean"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3102,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

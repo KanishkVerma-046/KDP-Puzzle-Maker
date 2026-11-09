@@ -26,7 +26,7 @@ export const puzzleMakers: NavLink[] = [
 
 /**
  * Ready-made printables (T19–T22): pages of free puzzle PDFs to download, from the printable
- * sets in src/content/printables. Holiday pages first; the large print page is T21's.
+ * sets in src/content/printables. Holiday pages first, then sudoku and large print (T21).
  */
 export const printablePages: NavLink[] = [
   {
@@ -50,7 +50,7 @@ export const printablePages: NavLink[] = [
   {
     label: 'Large print word search',
     href: '/large-print-word-search',
-    status: 'planned',
+    status: 'live',
     description: 'Word searches with big, clear letters at 16 pt or more, for easier reading.',
   },
 ];

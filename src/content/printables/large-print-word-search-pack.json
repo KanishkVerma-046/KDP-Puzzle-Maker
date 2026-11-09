@@ -1,0 +1,30 @@
+{
+  "id": "large-print-word-search-pack",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print word search pack (12 puzzles)",
+  "puzzleTitle": "Large Print Word Search",
+  "description": "12 easy large print word searches in one PDF, two each of six themes, 10 words on a 12 × 12 grid, with full-size answers at the back.",
+  "audience": "Adults and seniors",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "nostalgia",
+    "birds",
+    "garden",
+    "travel",
+    "music",
+    "kitchen"
+  ],
+  "puzzles": 12,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3109,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

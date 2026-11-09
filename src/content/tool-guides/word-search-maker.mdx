@@ -59,6 +59,7 @@ faq:
       made on your device, so nothing you type is sent anywhere. The first PDF download fetches
       the fonts, so it needs a connection.</p>
 ---
+import NavMention from '@components/NavMention.astro';
 import LevelTable from '@components/tools/wordsearch/LevelTable.astro';
 import { LARGE_PRINT_MIN_FONT_PT, WORD_SEARCH_STYLES } from '@lib/pdf/fit';
 import { KDP_VALUES } from '@lib/kdp';
@@ -114,7 +115,9 @@ least {KDP_VALUES.interiorMinFontSizePt} pt, and regular puzzles here never go b
 Large print is for older solvers, anyone with tired eyes, and children who are still
 learning to read. Bigger letters need more room, so the grid size slider stops sooner: the
 note under it tells you the largest grid your page holds. On a small trim, a 12 × 12 or
-13 × 13 grid with a short word list usually works best.
+13 × 13 grid with a short word list usually works best. For puzzles ready to print, the
+<NavMention href="/large-print-word-search" text="large print word search printables" /> page
+has easy, medium and jumbo puzzles with their answer pages.
 
 ## A word search maker for teachers and kids \{#classroom}
 

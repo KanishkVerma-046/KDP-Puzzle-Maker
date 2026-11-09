@@ -170,6 +170,8 @@ issues from word lists that exist.
 |---|---|---|
 | `christmas` | "Christmas Word Search", seed 1225 | 60 word searches, 15 × 15, 15 words, medium, themes christmas and winter-holidays |
 | `thanksgiving` | "Thanksgiving Word Search", seed 1126 | 40 word searches, 15 × 15, 15 words, medium, theme thanksgiving |
+| `sudoku` (T20) | "Sudoku Puzzle Book", seed 2120, 8.5 × 11 | 120 sudoku, 34/33/33 easy/medium/hard, easiest first, 2 per page |
+| `large-print-word-search` (T21) | "Large Print Word Search", seed 2121, 8.5 × 11, large print, compact answers, blank pages blank | 100 word searches, 13 × 13, 12 words, easy, themes nostalgia, birds, garden, travel, music |
 
 The builder (`state.start`): with no draft, the preset opens at once (and becomes the draft);
 over a draft that differs from it, an inline notice asks first ("Open the … book" or "Keep my

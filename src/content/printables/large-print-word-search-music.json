@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-music",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print music word search",
+  "puzzleTitle": "Music Word Search",
+  "description": "Instruments and musical words, from the banjo to the lullaby: 10 words on a 12 × 12 grid, across and down.",
+  "audience": "Adults and seniors",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "music"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3108,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

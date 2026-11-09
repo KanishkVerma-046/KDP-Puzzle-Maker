@@ -27,8 +27,9 @@ behind each task: `docs/decisions.md`.
 - **T20** (done) Printable sudoku pages (`/printable-sudoku`, lead "sudoku printable"): the
   hub plus easy, medium, hard (with expert) and blank-grid pages, sudoku sheets and blank
   grids in the printable pack, the `sudoku` book preset (`docs/decisions.md`, T20).
-- **T21** Large print word search page (`/large-print-word-search`, lead "large print word
-  search printable"): the seniors angle, built on the large-print mode.
+- **T21** (done) Large print word search page (`/large-print-word-search`, lead "large print
+  word search printable"): the seniors angle, jumbo print (24 pt letters), four new word lists,
+  the `large-print-word-search` book preset (`docs/decisions.md`, T21).
 - **T22** Printable mazes for kids (`/printable-mazes`, lead "printable mazes for kids"),
   plus age pages ("for 5 year olds", "for 7 year olds").
 - **T20b** 4×4 and 6×6 sudoku for kids (engine: implement the size configs from T4,
@@ -54,6 +55,9 @@ behind each task: `docs/decisions.md`.
 ## Ideas (unscheduled)
 
 - PDF worker size: shrink the PDF chunk, mainly fontkit (~341 KB gzipped).
+- Printables build cache: content-addressed cache for generated PDFs, previews and pins, keyed by
+  set settings + engine outputVersion + renderer version. Build it once a full build passes about
+  60 s (T21 build time: `docs/decisions.md`, T21).
 - Maze sheets: Start/Finish beside the maze instead of above/below, for bigger mazes on
   multi-up sheets.
 - Word search with clues: a clue per word (the solver finds the answer, then the word),

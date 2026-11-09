@@ -10,6 +10,7 @@ export {
   assertLineWidth,
   assertShade,
   isAllowedShade,
+  JUMBO_PRINT,
   LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT,
   LARGE_PRINT_MIN_FONT_PT,
   PdfGuardError,

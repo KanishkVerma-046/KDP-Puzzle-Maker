@@ -4,7 +4,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { markParts } from '@config/brand';
 import { site } from '@config/site';
 import { lightTokens } from '@lib/og/card';
-import { BLANK_SUDOKU, sudokuPackSheets, type FontBytes } from '@lib/pdf';
+import { BLANK_SUDOKU, JUMBO_PRINT, sudokuPackSheets, type FontBytes } from '@lib/pdf';
 import { fontkit } from '@lib/pdf/fontkit';
 import { PDF_FONT_FEATURES, PDF_FONTS, type PdfFontId } from '@lib/pdf/fonts';
 import { sudokuPage } from '@lib/tools/sudoku-page';
@@ -101,7 +101,8 @@ function firstPage(set: PrintableSet, content: PrintableContent): { ok: true; pa
   const common = { pageSize: 'letter', largePrint: set.largePrint, credit: null, mode: 'puzzle' } as const;
   if (content.type === 'wordsearch') {
     const first = content.puzzles[0]!;
-    return wordSearchPage(first.result, { ...common, title: first.title, ...(set.puzzles > 1 && { puzzleNumber: 1 }) });
+    const jumbo = set.type === 'wordsearch' && set.jumbo === true;
+    return wordSearchPage(first.result, { ...common, title: first.title, ...(set.puzzles > 1 && { puzzleNumber: 1 }), ...(jumbo && JUMBO_PRINT) });
   }
   if (content.type === 'sudoku') {
     const [sheet] = sudokuPackSheets(content.puzzles.map((p) => p.level), set.perPage as 1 | 2 | 3 | 4 | 6, { numbered: set.puzzles > 1 });

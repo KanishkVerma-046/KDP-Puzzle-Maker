@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-nostalgia",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print nostalgia word search",
+  "puzzleTitle": "Nostalgia Word Search",
+  "description": "Everyday things from years gone by, from the milkman to the jukebox: 10 words on a 12 × 12 grid, across and down.",
+  "audience": "Adults and seniors",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "nostalgia"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3104,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-birds",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print bird word search",
+  "puzzleTitle": "Birds Word Search",
+  "description": "Garden and wild birds, from the robin to the pelican: 10 words on a 12 × 12 grid, across and down.",
+  "audience": "Adults and seniors",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "birds"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3105,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -78,6 +78,11 @@ export interface WordSearchSet extends SetCommon {
   answers: 'pages' | number;
   /** The job seed: puzzle N is seeded deriveSeed(seed, 'puzzle-N'), as in the makers. */
   seed: number;
+  /**
+   * Jumbo print (T21): large print with grid letters at 24 pt or more and the word bank at
+   * 18 pt or more (`JUMBO_PRINT`). Needs `largePrint` and full answer pages.
+   */
+  jumbo?: boolean;
 }
 
 export interface SudokuSet extends SetCommon {
@@ -136,7 +141,7 @@ function commonProblems(raw: Record<string, unknown>, fileId: string): string[] 
 
 const seedProblem = (raw: Record<string, unknown>): string[] => (isWhole(raw.seed, 0, MAX_SEED) ? [] : [`seed must be a whole number from 0 to ${MAX_SEED}`]);
 
-function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<string, number>): string[] {
+function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): string[] {
   const problems: string[] = [];
   const { maxAnswersPerPage, minWords, maxWords } = PRINTABLE_LIMITS;
   if (!WORD_SEARCH_DIFFICULTIES.includes(raw.difficulty as WordSearchDifficulty)) problems.push(`difficulty must be easy, medium or hard, got "${String(raw.difficulty)}"`);
@@ -151,11 +156,23 @@ function wordSearchProblems(raw: Record<string, unknown>, lists: ReadonlyMap<str
       else if (isWhole(raw.wordsPerPuzzle, minWords, maxWords) && count < raw.wordsPerPuzzle) {
         problems.push(`word list "${id}" has ${count} words, fewer than wordsPerPuzzle (${raw.wordsPerPuzzle})`);
       }
+      // The engine refuses a word longer than the grid, so a list must fit it whole.
+      const letters = longest?.get(id);
+      if (letters !== undefined && isWhole(raw.gridSize, MIN_GRID_SIZE, MAX_GRID_SIZE) && letters > raw.gridSize) {
+        problems.push(`word list "${id}" has words of ${letters} letters, too long for a ${raw.gridSize} × ${raw.gridSize} grid`);
+      }
     }
   }
   if (raw.perPage !== 1) problems.push('perPage must be 1: a word search takes a whole page');
   if (raw.answers !== 'pages' && !isWhole(raw.answers, 1, maxAnswersPerPage)) {
     problems.push(`answers must be "pages" or answers per page, 1 to ${maxAnswersPerPage}`);
+  }
+  if (raw.jumbo !== undefined) {
+    if (typeof raw.jumbo !== 'boolean') problems.push('jumbo must be true or false');
+    else if (raw.jumbo) {
+      if (raw.largePrint !== true) problems.push('jumbo needs largePrint: true');
+      if (raw.answers !== 'pages') problems.push('jumbo needs answers: "pages" (an answer key’s thumbnails are smaller)');
+    }
   }
   return [...problems, ...seedProblem(raw)];
 }
@@ -183,21 +200,22 @@ function sudokuProblems(raw: Record<string, unknown>): string[] {
 /**
  * Everything wrong with a parsed set file, in order; empty when it passes. `lists` gives
  * each known word list's word count, so a set can't name a missing list or ask for more
- * words than a list has. Whether the pages fit (large print on a 6-up sheet) is the
+ * words than a list has; `longest` (optional) each list's longest word in letters, so every
+ * word fits a word search set's grid. Whether the pages fit (large print on a 6-up sheet) is the
  * renderer's to say: a set that doesn't fit fails the build with its message.
  */
-export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>): string[] {
+export function printableSetProblems(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): string[] {
   if (!isRecord(raw)) return ['a printable set must be a JSON object'];
   const problems = commonProblems(raw, fileId);
-  if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists));
+  if (raw.type === 'wordsearch') problems.push(...wordSearchProblems(raw, lists, longest));
   else if (raw.type === 'sudoku') problems.push(...sudokuProblems(raw));
   else if (raw.type === 'sudoku-blank') problems.push(...sheetProblems(raw, BLANK_SUDOKU_SHEET_COUNTS, 'pages'));
   return problems;
 }
 
 /** The set, typed, or one error naming the file and listing every problem. */
-export function validatePrintableSet(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>): PrintableSet {
-  const problems = printableSetProblems(raw, fileId, lists);
+export function validatePrintableSet(raw: unknown, fileId: string, lists: ReadonlyMap<string, number>, longest?: ReadonlyMap<string, number>): PrintableSet {
+  const problems = printableSetProblems(raw, fileId, lists, longest);
   if (problems.length > 0) throw new Error(`src/content/printables/${fileId}.json:\n${problems.map((p) => `- ${p}`).join('\n')}`);
   return raw as unknown as PrintableSet;
 }

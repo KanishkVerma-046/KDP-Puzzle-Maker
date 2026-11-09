@@ -15,9 +15,11 @@ let cached: PrintableSet[] | null = null;
 /** All sets, validated, in file name order. Throws on the first invalid file, listing its problems. */
 export function printableSets(): PrintableSet[] {
   if (cached) return cached;
-  const lists = new Map(loadWordLists().map((list) => [list.id, list.words.length]));
+  const all = loadWordLists();
+  const lists = new Map(all.map((list) => [list.id, list.words.length]));
+  const longest = new Map(all.map((list) => [list.id, Math.max(...list.words.map((w) => w.replace(/\P{L}/gu, '').length))]));
   cached = Object.entries(files)
-    .map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists))
+    .map(([path, raw]) => validatePrintableSet(raw, fileId(path), lists, longest))
     .sort((a, b) => a.id.localeCompare(b.id, 'en'));
   return cached;
 }

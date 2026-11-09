@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-garden",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print garden word search",
+  "puzzleTitle": "Garden Word Search",
+  "description": "Flowers, tools and garden visitors: 12 words on a 13 × 13 grid, across, down and diagonally, always forwards.",
+  "audience": "Adults and seniors",
+  "difficulty": "medium",
+  "gridSize": 13,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "garden"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3106,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "large-print-word-search-travel",
+  "page": "/large-print-word-search",
+  "type": "wordsearch",
+  "title": "Large print travel word search",
+  "puzzleTitle": "Travel Word Search",
+  "description": "Suitcases, ferries and souvenirs: 12 travel words on a 14 × 14 grid, across, down and diagonally, always forwards.",
+  "audience": "Adults and seniors",
+  "difficulty": "medium",
+  "gridSize": 14,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "travel"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 3107,
+  "date": "2026-11-09",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

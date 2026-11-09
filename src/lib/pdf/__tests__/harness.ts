@@ -175,8 +175,14 @@ export function elementProblems(
   {
     largePrint = false,
     compactAnswers = [],
+    minText,
   }: {
     largePrint?: boolean;
+    /**
+     * Jumbo print (`JUMBO_PRINT`): grid letters (single-letter text items) need `letters` pt,
+     * every other text item but the credit line `other` pt.
+     */
+    minText?: { letters: number; other: number };
     /**
      * Large print with `largePrintAnswers: 'compact'`: the answer thumbnails' grids. Text
      * inside one (grid letters and digits) needs 12 pt, not 16; their labels sit outside.
@@ -201,6 +207,10 @@ export function elementProblems(
       const inGrid = compactAnswers.some((g) => b.x >= g.x - EPSILON && b.y >= g.y - EPSILON && b.x + b.width <= g.x + g.width + EPSILON && b.y + b.height <= g.y + g.height + EPSILON);
       const min = inGrid ? LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT : LARGE_PRINT_MIN_FONT_PT;
       if (element.size < min) problems.push(`${what} is ${element.size} pt, under ${min} pt for large print${inGrid ? ' answers' : ''}`);
+    }
+    if (minText && element.kind === 'text' && element.role !== 'credit') {
+      const min = /^[A-Z]$/.test(element.text) ? minText.letters : minText.other;
+      if (element.size < min) problems.push(`${what} is ${+element.size.toFixed(2)} pt, under ${min} pt for jumbo print`);
     }
     const b = element.bbox;
     if (

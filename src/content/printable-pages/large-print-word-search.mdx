@@ -1,0 +1,166 @@
+---
+title: Large print word search printables for seniors
+metaTitle: Large Print Word Search Printable PDFs, Free with Answers
+description: Free large print word search printable PDFs in clear, bold type, from easy to medium plus jumbo print, each with a full-size answer page. Letter and A4.
+intro: Every large print word search printable on this page is a free PDF with big, clear letters, ready for US Letter or A4 paper. Pick a puzzle, print it at actual size, and the answers are on the page after it.
+published: 2026-11-09
+updated: 2026-11-09
+reviewed: false
+sets:
+  - large-print-word-search-easy
+  - large-print-word-search-medium
+  - large-print-word-search-jumbo
+  - large-print-word-search-nostalgia
+  - large-print-word-search-birds
+  - large-print-word-search-garden
+  - large-print-word-search-travel
+  - large-print-word-search-music
+  - large-print-word-search-pack
+setsTitle: Large print word search puzzles to print
+setsIntro: An easy puzzle, a medium one, our jumbo print, five themes chosen for older solvers, and a pack of 12. Each picture is the first page exactly as it prints.
+makeYourOwn:
+  title: Get new puzzles in large print
+  text: The word search maker opens with large print switched on and the nostalgia theme loaded. Choose another theme or type your own words, such as family names or a favourite hobby, then download a new PDF with its answer page.
+  label: Get new puzzles
+  href: /word-search-maker?theme=nostalgia&lp=on
+sellers:
+  title: Make a large print word search book for KDP
+  text: The book builder opens a large print book of 100 easy word searches on 8.5 × 11 pages, drawn from the nostalgia, birds, garden, travel and music themes, with a title page, page numbers and the solutions at the back, all inside KDP’s margins. Change anything, then export the interior as one print-ready PDF.
+  label: Open the large print book in the builder
+  href: /book-builder?preset=large-print-word-search
+related:
+  - /word-search-maker
+  - /book-builder
+  - /christmas-word-search
+  - /thanksgiving-word-search
+faq:
+  - question: How big are the letters in these large print word searches?
+    answer: >-
+      <p>Every letter in the grid and every word in the list is at least 16 pt, our
+      large-print standard, and the headings are bigger. Small grids get bigger squares, so
+      most puzzles here print their letters well above that minimum. The jumbo puzzle
+      promises grid letters of at least 24 pt and a word list of at least 18 pt.</p>
+  - question: How do I print a large print word search without shrinking it?
+    answer: >-
+      <p>In the print dialog, choose “Actual size” or a scale of 100%. Avoid “Fit to page” or
+      “Shrink to fit”, which make everything smaller. Pick the PDF that matches your paper,
+      Letter or A4, so nothing needs resizing.</p>
+  - question: Is there an answer key?
+    answer: >-
+      <p>Yes, in the same PDF. Each puzzle’s answer page follows it and is just as big as the
+      puzzle: every word is marked with a grey line and its letters are in bold. The pack keeps
+      all 12 answer pages together at the back, in puzzle order.</p>
+  - question: Can I copy these for my group or care home?
+    answer: >-
+      <p>Yes. Print as many copies as you need for a residents’ activity, a library club, a
+      church group or a class. You can also share the PDF with families or other staff. No
+      permission or credit is needed, and commercial use is fine too.</p>
+  - question: Is there a large print word search printable PDF with several puzzles?
+    answer: >-
+      <p>The pack holds 12 easy puzzles in one PDF, two from each of six themes, followed by
+      their 12 answer pages. Print the first 12 pages for solvers and keep the rest as your
+      answer key.</p>
+  - question: Can I make my own large print word search?
+    answer: >-
+      <p>Yes. The <a href="/word-search-maker?theme=nostalgia&amp;lp=on">word search maker</a>
+      opens with large print already on. Choose a theme or type your own words, pick the
+      level, and download the PDF with its answer page. The maker only offers grids that keep
+      the letters at 16 pt or more on your paper size.</p>
+---
+
+import { JUMBO_PRINT, LARGE_PRINT_MIN_FONT_PT, WORD_SEARCH_STYLES } from '@lib/pdf/fit';
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { printableSet } from '@lib/printables/catalog';
+
+export const easy = printableSet('large-print-word-search-easy');
+export const medium = printableSet('large-print-word-search-medium');
+export const jumbo = printableSet('large-print-word-search-jumbo');
+export const pack = printableSet('large-print-word-search-pack');
+export const nostalgia = printableSet('large-print-word-search-nostalgia');
+
+## What makes these word searches large print \{#large-print}
+
+A large print word search is only as good as its smallest letter. On every puzzle here,
+nothing you need to read is smaller than {LARGE_PRINT_MIN_FONT_PT} pt, our large-print
+standard: not the grid, not the word list, not the puzzle number. The headings are set at
+{WORD_SEARCH_STYLES.largePrint.heading.size} pt.
+
+- **A typeface made for clear reading.** Everything is set in Atkinson Hyperlegible, which
+  the Braille Institute designed for readers with low vision. Letters that look alike in
+  other typefaces, such as I, l and 1, or O and 0, have shapes of their own.
+- **Black on white, with no grey letters.** Every letter prints in solid black. On the
+  answer pages the found words are marked with a grey line, but their letters stay black
+  and turn bold.
+- **Simple layouts.** One puzzle to a page, the grid in the middle and the word list below
+  it in large, evenly spaced columns, with plenty of white space and nothing else on the page.
+- **Big squares.** The grids stay small, from {jumbo.gridSize} × {jumbo.gridSize} to
+  {medium.gridSize} × {medium.gridSize}, so each letter gets a generous square of its own.
+
+### Jumbo large print word search
+
+The jumbo puzzle goes further. Its grid letters are at least {JUMBO_PRINT.minLetterPt} pt
+and its word list at least {JUMBO_PRINT.minBankPt} pt, on a {jumbo.gridSize} × {jumbo.gridSize}
+grid with just {jumbo.wordsPerPuzzle} words that read across and down. It is the one to choose
+for anyone who finds even ordinary large print a stretch, or for a puzzle that stays readable
+from arm’s length on a table.
+
+## Easy word search for seniors: choosing a level \{#levels}
+
+- **Easy:** {easy.wordsPerPuzzle} words on a {easy.gridSize} × {easy.gridSize} grid. Every
+  word reads forwards, left to right or top to bottom, so you can scan one row or column at
+  a time. The nostalgia, birds and music puzzles and the pack are easy too.
+- **Medium:** {medium.wordsPerPuzzle} words on a {medium.gridSize} × {medium.gridSize} grid.
+  Words also run diagonally, but always forwards, never backwards. The garden and travel
+  puzzles are medium.
+- **Jumbo:** the easy rules with the biggest letters, described above.
+
+If you are not sure, start with easy. A puzzle that is finished with a smile is better than
+one put down half done, and the medium ones are there for the next round.
+
+## Themes chosen for older solvers \{#themes}
+
+Five of the puzzles have themes picked for adults who like familiar words. **Nostalgia**
+gathers everyday things from years gone by, such as the milkman, the jukebox and the
+washboard, and it tends to start conversations. **Birds**, **garden**, **travel** and
+**music** cover favourite pastimes, from the robin at the feeder to the harmonica. The pack
+mixes all five with a kitchen theme, two puzzles each.
+
+## Printing tips: actual size, never fit to page \{#printing}
+
+The letters are only as big as your printer makes them, so it is worth a moment in the print
+dialog.
+
+- **Print at 100% or “Actual size”.** Never choose “Fit to page” or “Shrink to fit”: they
+  scale the whole page down, and the letters shrink with it.
+- **Pick the right paper size.** Choose **Letter** in the United States and Canada and **A4**
+  almost everywhere else. Each PDF already keeps a {HOME_MARGIN_IN} in margin on every side,
+  so nothing gets cut off at actual size.
+- **Print only the puzzle pages.** The answers always come after the puzzles. For a single
+  puzzle print page 1; for the pack, pages 1 to {pack.puzzles}.
+- **Black ink is all you need.** Everything prints in black, and the answer lines in grey.
+  Thicker paper or card stock holds up well to a pen and a firm hand.
+
+## Large print word search for seniors, at home and in groups \{#groups}
+
+**Activity coordinators and care homes.** Hand out the same puzzle to a table and solve it
+together, calling out each word as it is found, or give quicker solvers the medium puzzle.
+The nostalgia theme makes a good warm-up for a chat about how things used to be. Keep the
+answer pages for yourself, or tape one to the wall for anyone who gets stuck.
+
+**Caregivers and family.** A word search is a calm activity to share over a cup of tea or
+to leave by an armchair with a pen. Grandchildren can join in: the easy puzzle suits young
+readers too, and two people can share one big page.
+
+**Libraries, clubs and churches.** Print a stack for a coffee morning, a waiting room or a
+newsletter insert. Each PDF is a single file, so it is easy to email to volunteers.
+
+## Free for any use, copies for your group included \{#free}
+
+There is no account to create, no email address to give and no watermark on the puzzles.
+Print as many copies as you like, for one person or a whole home, and share the PDFs with
+anyone. Commercial use is fine too, and no credit is needed.
+
+For the holidays, the [Christmas word search](/christmas-word-search) page has a large print
+puzzle among its printables, and the [Thanksgiving word search](/thanksgiving-word-search)
+page has more puzzles for November. To make something of your own, the
+[word search maker](/word-search-maker?theme=nostalgia&lp=on) works in large print too.

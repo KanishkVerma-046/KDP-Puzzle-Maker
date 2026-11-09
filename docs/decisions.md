@@ -1305,3 +1305,57 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     noindex. axe: 0 violations at 375 and 1280 px, light and dark, on all five. Without JS
     every preview loads and every download returns 200. Deployed: the five pages, their OG
     images and all 80 files return 200; PDFs `max-age=86400`.
+- Large print word search (T21, 9 November 2026):
+  - Housekeeping: three `wrangler pages dev dist --port 8788` trees left by the T18b, T19 and T20
+    sessions (30 October, 4 and 5 November; hung, no longer answering) were stopped; `astro
+    preview` servers from other projects were left alone. Rule (CLAUDE.md Gotchas): browser checks
+    start their own server on a free port and stop it when done. Backlog: a content-addressed
+    printables build cache, once a full build passes about 60 s.
+  - Jumbo print: `minLetterPt` and `minBankPt` on `fitWordSearch` / `drawWordSearch` (and the
+    page model, the printable pack) raise the style's floors and never lower them; `JUMBO_PRINT`
+    (`guards.ts`) is 24 pt grid letters and an 18 pt word bank. Used with large print, so headings
+    stay Atkinson Bold 24 pt and the 16 pt rule still holds for everything else. The fit check
+    refuses a grid that can't reach 24 pt and names the largest that can (tested on A4 with
+    15 × 15). A set opts in with `jumbo: true`, which needs `largePrint` and full answer pages
+    (key thumbnails are smaller). The harness's `minText: { letters, other }` checks single-letter
+    text items (the grid) and every other item but the credit line. A large-print 10 × 10 grid
+    already reaches 32.3 pt on Letter and 31.3 pt on A4 (the 54 pt cell cap); jumbo is the
+    guarantee, and the fit check holds any later jumbo set to it.
+  - Set validator: every word of a set's lists must fit its grid (the engine throws otherwise):
+    "word list "garden" has words of 11 letters, too long for a 10 × 10 grid".
+  - Word lists (`reviewed: false`, audience all, at most 12 letters each): nostalgia (40; everyday
+    things from the past, no brands or titles), birds (40), travel (40), music (40; instruments
+    and terms). The blocklist caught "Pocket Watch" (a blocked substring); it became "Cuckoo
+    Clock". "Sewing Machine" (13 letters) became "Thimble"; travel's "Postcard" and "Picnic"
+    became "Map" and "Day Trip", so the five large print themes share no word or substring.
+    They join the maker's and the builder's theme lists automatically (the catalog).
+  - Sets (seeds 3101–3109, date 2026-11-09, Letter and A4, one per page, full answer pages, all
+    large print, audience "Adults and seniors"): easy (animals, 11 × 11, 10 words), medium
+    (ocean, 14 × 14, 14), jumbo (kitchen, 10 × 10, 8), nostalgia, birds and music (easy,
+    12 × 12, 10), garden (medium, 13 × 13, 12), travel (medium, 14 × 14, 12), and a pack of 12
+    (easy, 12 × 12, 10 words, two each of nostalgia, birds, garden, travel, music and kitchen,
+    the 12 answer pages at the back). "Mixed" read as mixed themes; one level keeps the pack easy.
+  - Page `/large-print-word-search` (PrintablesLayout): H1 "Large print word search printables
+    for seniors", title "Large Print Word Search Printable PDFs, Free with Answers"; 869 guide
+    words plus 6 FAQs (`reviewed: false`); FAQPage, CollectionPage/ItemList and BreadcrumbList
+    JSON-LD from the layout. Numbers in the copy come from code (`LARGE_PRINT_MIN_FONT_PT`,
+    `JUMBO_PRINT`, the sets, `HOME_MARGIN_IN`). No health or medical claims; "with dementia"
+    appears nowhere (the FAQ about it was left out rather than risk the wording). The new copy
+    rule is in CLAUDE.md conventions. OG image: the jumbo preview (big letters read at card size).
+  - "Get new puzzles": `/word-search-maker?theme=nostalgia&lp=on` (the maker's URL already had
+    `lp`). Seller block to `/book-builder?preset=large-print-word-search` (8.5 × 11, large
+    print, compact answers, blank pages blank, 100 easy 13 × 13 puzzles over nostalgia, birds,
+    garden, travel and music; no blocking issues, tested).
+  - Links: nav.ts marks the page live, so the Christmas copy's and the sudoku hub's `NavMention`
+    and the Christmas related card turned into links (checked in the build). `PrintableCard`
+    adds "More puzzles like this: large print word search printables" to a large-print word
+    search card on another page (the Christmas large print card). The maker guide's large print
+    section names the page with `NavMention`.
+  - Measured: build 33.1–33.4 s before (the T20 commit, built in a worktree on the same
+    machine), 37.8–39.1 s after (about 5 s more, well under the 60 s cache threshold);
+    36 new files add 2.02 MB to `dist/printables` (PDFs 16–21 KB single, 70–83 KB the pack;
+    previews 31–43 KB; pins 124–144 KB). Lighthouse at 375 and 1280 px: performance,
+    accessibility and best practices 100, SEO 69 only for the pre-launch noindex (93 KB
+    transferred at 375 px, 139 KB at 1280). axe: 0 violations at both widths, light and dark.
+    Without JS every preview loads and all 18 downloads are plain links; all 38 page, file and
+    pin URLs return 200 locally.

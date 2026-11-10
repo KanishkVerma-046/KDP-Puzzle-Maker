@@ -67,6 +67,7 @@ faq:
 
 import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
 import { CoverDiagram } from '@components/tools/cover/CoverDiagram';
+import { CANVA_SIZE_HELP_URL } from '@components/tools/shared/CoverTemplateDownloads';
 import CoverTable from '@components/tools/cover/CoverTable.astro';
 import { COVER_TEMPLATE_URL, formatLength, formatPages, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
 import { formatWidth } from '@lib/tools/book';
@@ -164,20 +165,21 @@ Every area is also named on the template, and its legend repeats this list.
 
 ## Using the KDP book cover template in Canva \{#setting-up-a-custom-size-in-canva}
 
-Canva works in pixels, so use the PNG. Its size is the full cover at {kdp.coverMinImageDpi} DPI,
-rounded up to whole pixels, since a canvas can only be whole pixels and a smaller one would fall
-short; for the 6 × 9 in example it is {one.pixels.width} × {one.pixels.height} px.
+Make the Canva design in inches, not pixels: Canva caps custom sizes in pixels, and a cover at
+{kdp.coverMinImageDpi} DPI is often past the cap (an 8.5 × 11 in cover is {two.pixels.height} px tall).
+The PNG then goes on top, stretched to the page.
 
-1. On Canva’s home page, choose **Custom size**, set the unit to **px** and enter the PNG’s width and
-   height, shown under the download buttons. If Canva won’t take a size, its help page on size
-   limits explains why.
-2. Upload the PNG (on white or transparent) and add it to the design. Stretch it to fill the page
-   edge to edge, and keep it on top of everything else.
+1. On Canva’s home page, choose **Custom size**, set the unit to **in** and enter the full cover
+   width and height the calculator shows; for the 6 × 9 in example, {formatSize(one.layout.width, one.layout.height, 'in')}.
+2. Upload the {kdp.coverMinImageDpi} DPI PNG (on white or transparent) and add it to the design.
+   Stretch it to fill the page edge to edge, and keep it as the top layer.
 3. With the template selected, choose **Transparency** on the toolbar and lower it until your
    design shows through.
 4. Design underneath it: background into the red bleed, text inside the green safe zones, nothing
    in the amber barcode area.
 5. Delete the template, then download through **Share**, **Download** and the **PDF Print** file type.
+
+Canva lists its size limits on its <a href={CANVA_SIZE_HELP_URL}>help page on custom sizes</a>.
 
 ## A KDP paperback cover template in other apps \{#other-apps}
 

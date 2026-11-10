@@ -137,7 +137,7 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
         <div class={row}>
           <dt class="text-mute">Pixels</dt>
           <dd class="text-ink">
-            Rounded up to whole pixels for Canva and other design apps. Rounding down would leave the canvas a
+            Rounded up to whole pixels for the PNG template and image apps; in Canva, set the size in inches. Rounding down would leave the canvas a
             fraction smaller than the cover; the extra sliver falls in the bleed.
           </dd>
         </div>

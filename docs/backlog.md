@@ -38,9 +38,9 @@ behind each task: `docs/decisions.md`.
   sudoku printable (70).
 - **T23** (done) KDP cover template generator: PDF, PNG (white, transparent) and SVG templates
   on the cover calculator, the builder's review and the page count planner (`docs/decisions.md`, T23).
-  Follow-ups: a post-build check that no page's static chunks import pdf-lib (T23 caught a
-  Rolldown runtime move by hand); test the largest PNG on a real iPhone; hardcover templates
-  with Phase 2 hardcovers.
+  Follow-ups: the post-build bundle check (done: `npm run check:bundle`, in CI); test the
+  largest PNG on a real iPhone (owner, `docs/launch.md`); hardcover templates with Phase 2
+  hardcovers.
 - **T24** Book builder page-by-page preview (moved from T16b).
 
 ## Later, in keyword-map order

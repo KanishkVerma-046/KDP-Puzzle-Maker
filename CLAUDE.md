@@ -41,8 +41,9 @@ any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 ## Commands
 
 `npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`, `npm run build`,
-`npm run check:links` / `check:seo` (after a build; links warn on planned routes; SEO fails on any problem). CI: `npm ci`,
-check, test, build, both checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`). Mark edited: `npm run icons`.
+`npm run check:links` / `check:seo` / `check:bundle` (after a build; links warn on planned routes; SEO fails on any
+problem; bundle fails if a page's first load reaches pdf-lib, fontkit, the PDF worker or cover template code). CI: `npm ci`,
+check, test, build, all three checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`). Mark edited: `npm run icons`.
 
 ## Folder map
 
@@ -63,7 +64,7 @@ src/layouts/             BaseLayout (HTML shell, meta/OG, fonts, theme), ToolLay
 src/content/            tool-guides/, guides/, hubs/, printable-pages/, pages/, info/ (MDX, CC BY 4.0); book/, printables/ (JSON)
 src/styles/global.css   design tokens (@theme), base styles, print CSS, utilities
 src/assets/fonts(-pdf)/ web woff2 (Geist, Mono, Atkinson preview); PDF TTFs (Geist, Atkinson); OFL beside · brand/mark.svg
-scripts/                check-links.mjs, check-seo.mjs (both on dist/), gen-font-metrics.mjs, gen-icons.mjs
+scripts/                check-links, check-seo, check-bundle (.mjs, all on dist/), gen-font-metrics.mjs, gen-icons.mjs
 docs/                   kdp-rules, engines, book, seo-map, backlog, launch, decisions · private/: plan, keyword map
 .agents/skills/         agent skills, local only (gitignored, like private/; sources in skills-lock.json)
 ```
@@ -186,8 +187,9 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 - Owner (full list: `docs/launch.md`): edit every `reviewed: false` file (tool guides, hub, guide, home, printable pages,
   `how-to-play.json`, the `content/info/` drafts; legal ones reviewed by someone qualified), both
   `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics token, Search
-  Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book on a real phone; make
-  the repo public (the old `-archive` repo stays private).
+  Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book and the largest cover PNG on
+  a real iPhone; make the repo public (the old `-archive` repo stays private).
+- Owner tests an 8.5×11 cover template in Canva using inches.
 
 ## Gotchas
 

@@ -82,8 +82,10 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     the download block's copy (`components/tools/shared/CoverTemplateDownloads.tsx`); the text
     printed on the template itself (labels, legend, guide note: `src/lib/cover/template.ts`).
     Check the Canva steps in Canva itself: its help pages blocked our fetch, so they were
-    checked only through search results (Custom size in px, Transparency, Share → Download →
-    PDF Print)
+    checked only through search results (Custom size in inches, Transparency, Share → Download →
+    PDF Print). Canva caps pixel sizes at 8000 × 3125 px, so the steps use inches
+  - Test an 8.5×11 cover template in Canva using inches: a Custom size in inches at the full
+    cover size, the 300 DPI PNG stretched to fill it on top, then a PDF Print download
   - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more
@@ -91,7 +93,8 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
   - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts`
 - [ ] Phone test on the deployed preview: the 500-puzzle book on a real phone. Note the
       device, browser, the seconds for "Making puzzles" and "Building pages", and whether it
-      finished or crashed.
+      finished or crashed. Also the largest cover PNG on a real iPhone (8.27 × 11.69 in, 730
+      pages, cream: 5585 × 3582 px), on white and transparent.
 - [ ] Publish your own sample book on KDP and order a printed proof (product plan §9). Check it
       against KDP's Print Previewer and on paper.
 

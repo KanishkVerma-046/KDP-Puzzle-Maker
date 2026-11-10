@@ -22,3 +22,4 @@ jobs:
       - run: npm run build
       - run: npm run check:links
       - run: npm run check:seo
+      - run: npm run check:bundle

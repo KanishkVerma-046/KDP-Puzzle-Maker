@@ -1574,3 +1574,26 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     375 and 1280 px, light and dark, disclosures open, no sideways scroll. Lighthouse at 375
     and 1280 px: 100/100/100, SEO 66 only for the pre-launch noindex. No CSP violations on
     any download (blob: downloads need no new source).
+- T23 follow-ups (10 November 2026, before T24):
+  - Canva in inches: Canva's help pages list custom sizes of 40 × 40 to 8000 × 3125 px, so a
+    pixel-sized 8.5 × 11 in cover (3375 px tall at 300 DPI) is refused. The guide's Canva steps
+    and the download block now say: create the design in inches at the full cover size the
+    calculator shows, upload the 300 DPI PNG and stretch it to fill the page as the top layer.
+    One link to Canva's custom size help page (`CANVA_SIZE_HELP_URL` in
+    `CoverTemplateDownloads.tsx`, imported by the guide). The calculator's Pixels row no longer
+    says the pixel size is for Canva. Not yet tried in Canva itself (owner, `docs/launch.md`),
+    nor the largest PNG on a real iPhone (added to the phone test).
+  - Post-build bundle check (`scripts/check-bundle.mjs`, `npm run check:bundle`, in CI after
+    check:seo): for each built page, the scripts it loads before any interaction (island
+    component and renderer URLs, module script src, inline module imports, modulepreloads)
+    and their static imports, walked through dist/. Dynamic `import()` and `new Worker(new
+    URL(...))` are not followed. Chunks are recognised by a string only that code holds
+    (pdf-lib `PDFDocument`, fontkit `Unknown font format`, `pdf.worker-` by file name, the
+    template's `GUIDE_NOTE`, the `kdp-cover-template-` file names, the PNG encoder's `IHDR`,
+    the template PDF's subject line), not by chunk name, since Rolldown names a chunk after
+    any of its modules and moves code between chunks. Each signature must match some built
+    chunk, so a renamed string fails the check. Proved by a static import of
+    `coverTemplatePdf` in `CoverTemplateDownloads`: 45 problems on 30 pages, with the same
+    Rolldown move T23 found (`signals.module` → the cover-template chunk on every generator
+    page); reverted. The vitest source walk (`pdf-chunk.test.ts`) stays: it catches the
+    mistake before a build, this one catches the bundler.

@@ -4,6 +4,7 @@ import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
 import { COVER, coverPixels, coverSize, formatDimensions, getTrim, withUnit } from '@lib/kdp';
 import type { TemplateBook, TemplateFormat } from '@lib/cover/files';
+import { formatSize } from '@lib/tools/cover';
 
 /*
  * Cover template downloads (PDF, PNG on white, transparent PNG, SVG) for one book. Used
@@ -11,6 +12,9 @@ import type { TemplateBook, TemplateFormat } from '@lib/cover/files';
  * and the page count planner. The template code (and pdf-lib for the PDF) loads only
  * when a button is pressed (@lib/cover/export).
  */
+
+/** Canva's help page with its custom size limits (pixel sizes stop at 8000 × 3125 px). */
+export const CANVA_SIZE_HELP_URL = 'https://www.canva.com/help/design-from-scratch/';
 
 const LABELS: Record<TemplateFormat, string> = {
   pdf: 'PDF',
@@ -63,6 +67,7 @@ export function CoverTemplateDownloads({ book, id, variant, formats }: CoverTemp
 
   const layout = coverSize({ trim: getTrim(book.trim), pageCount: book.pageCount, paper: book.paper });
   const pixels = formatDimensions(coverPixels(layout.width), coverPixels(layout.height), 'px');
+  const inches = formatSize(layout.width, layout.height, 'in');
 
   async function download(format: TemplateFormat) {
     if (busy) return;
@@ -110,7 +115,12 @@ export function CoverTemplateDownloads({ book, id, variant, formats }: CoverTemp
   const sizes = (
     <p class="text-body-sm text-body tabular-nums">
       PNGs are {pixels} at {withUnit(COVER.minImageDpi, 'DPI')}
-      {offered.includes('svg') ? '; the PDF and SVG are vector' : '; the PDF is vector'}, exactly the full cover size.
+      {offered.includes('svg') ? '; the PDF and SVG are vector' : '; the PDF is vector'}, exactly the full cover size. In Canva,
+      create the design in inches ({inches}), upload the PNG and stretch it to fill the page as the top layer (
+      <a href={CANVA_SIZE_HELP_URL} class="text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring">
+        Canva’s size limits
+      </a>
+      ).
     </p>
   );
   const feedback = (

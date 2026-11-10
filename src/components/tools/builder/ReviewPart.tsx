@@ -10,6 +10,7 @@ import { formatDimensions, formatLength, formatPages, inkPaperPhrase, roundForDi
 import { PART_IDS } from '@lib/tools/builder';
 import { parseSeed } from '@lib/tools/generator';
 import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
+import { PreviewSlot } from './PreviewSlot';
 import { state } from './state';
 
 const inches = (n: number) => formatLength(roundForDisplay(n, 3));
@@ -114,6 +115,8 @@ export function ReviewPart() {
 
       <div class="mt-6 flex flex-col gap-8">
         {report && <Report report={report} />}
+
+        <PreviewSlot />
 
         <div class="flex flex-col gap-3">
           <h3 class="text-body-lg font-semibold text-ink">Issues</h3>

@@ -4,7 +4,7 @@ import { ENGINE_MIN_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/lim
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
-import type { Box, PathCommand, PdfPage, Point } from './page';
+import type { Box, PathCommand, DrawSurface, Point } from './surface';
 import { capsulePath } from './shapes';
 import { measureText } from './text';
 
@@ -386,7 +386,7 @@ export function answerMarks(
 
 /** Draws a laid-out word search (from fitWordSearch or fitWordSearchThumbnail). */
 export function renderWordSearch(
-  page: PdfPage,
+  page: DrawSurface,
   fit: WordSearchLayout,
   result: WordSearchResult,
   { mode, gridLines, answerStyle }: { mode: PuzzleMode; gridLines: boolean; answerStyle: WordSearchAnswerStyle },
@@ -441,7 +441,7 @@ export function renderWordSearch(
  * bank, and in answer mode a grey mark on each placed word (capsule or line) with its
  * letters in semibold. Returns fitWordSearch's answer; draws nothing when it doesn't fit.
  */
-export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
+export function drawWordSearch(page: DrawSurface, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
   const fit = fitWordSearch(box, wordSearchSpec(result), options);
   if (fit.ok) {
     renderWordSearch(page, fit.layout, result, {
@@ -454,7 +454,7 @@ export function drawWordSearch(page: PdfPage, box: Box, result: WordSearchResult
 }
 
 /** A compact solution: grid with grey answer marks and a label, no word bank. */
-export function drawWordSearchThumbnail(page: PdfPage, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
+export function drawWordSearchThumbnail(page: DrawSurface, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
   const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
   if (fit.ok) renderWordSearch(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE });
   return fit;

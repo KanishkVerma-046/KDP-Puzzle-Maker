@@ -41,7 +41,10 @@ behind each task: `docs/decisions.md`.
   Follow-ups: the post-build bundle check (done: `npm run check:bundle`, in CI); test the
   largest PNG on a real iPhone (owner, `docs/launch.md`); hardcover templates with Phase 2
   hardcovers.
-- **T24** Book builder page-by-page preview (moved from T16b).
+- **T24** (done) Book builder page-by-page preview (moved from T16b): spreads, margins overlay,
+  page map, puzzles on demand from the export's job plan (`docs/decisions.md`, T24).
+
+Next: the launch tasks (`docs/launch.md`), then the "Later" list below.
 
 ## Later, in keyword-map order
 

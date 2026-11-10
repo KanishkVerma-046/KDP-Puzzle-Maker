@@ -557,6 +557,8 @@ All buttons smaller than 44px get the touch hit-area extension (see Touch Target
 
 ## Print
 
+Paper previews (the generators' pages and the book builder's page-by-page preview) draw the PDF's own inks on `paper` white in both themes: `paper-ink` (black), `paper-mark` (the 60% answer grey), and for the book's notes lines and light fills `paper-rule` (30%) and `paper-light` (15%). The book preview's "Show margins" overlay is an illustration on top of the paper: a black trim line, a dashed `link` content box, a violet-tinted gutter labelled "Gutter" and an amber page-number band, each also named in a legend.
+
 Printed pages carry content only: the header, footer, navigation, ads, theme toggle and anything marked `.no-print` are hidden, and text prints pure black (#000) on white whatever the theme, so puzzles print at full contrast. `.print-only` content appears only on paper. Single-page puzzle generators rely on this to print just the puzzle.
 
 ## Do's and Don'ts

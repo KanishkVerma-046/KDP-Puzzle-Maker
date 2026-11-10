@@ -1597,3 +1597,55 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     Rolldown move T23 found (`signals.module` → the cover-template chunk on every generator
     page); reverted. The vitest source walk (`pdf-chunk.test.ts`) stays: it catches the
     mistake before a build, this one catches the bundler.
+- Book builder page-by-page preview (T24, 10 November 2026):
+  - One drawing, two outputs: the renderers now draw on a `DrawSurface` (`src/lib/pdf/surface.ts`,
+    no pdf-lib: `path` and `text`; lines, polylines, rectangles and fills moved there from
+    `PdfPage` unchanged, so every surface gets the same calls). `PdfPage` extends it;
+    `DisplayList` records calls and replays them; `svgPage` writes a list as SVG shapes. The
+    book's per-page drawing moved from `render.ts` to `src/lib/book/page-drawing.ts`
+    (`drawBookPage`, leaf imports only); `renderBook` records each page and replays it onto
+    the PDF page. The PDF is unchanged: sha256 goldens for the seven render cases, recorded
+    before the change, pass, as do every printable and maker golden. `template-mode.test`
+    exempts `surface.ts` (it now holds the colour types), and the SVG writer refuses colour.
+  - Agreement test (`page-drawing.test.ts`): five books (mixed sections with start-on-right
+    blanks and solutions, large print with notes blanks and the credit, large-print compact
+    answers, 6 × 6 and 4 × 4 sudoku with per-section numbers, no page numbers), every page:
+    same size, same texts in order (font, size, shade, role, baseline to 0.01 pt), same
+    paths in order (stroke, fill, role, bounds where no square caps or curves).
+  - Puzzles: on demand, export-exact. A subset job gives the same puzzles because seeds
+    follow labels, except two cases found reading `run-job.ts` and `bookOrder`: easiest-first
+    sudoku sections (sorted by the whole section's ratings: any page needs all of it) and
+    4 × 4 / 6 × 6 sudoku (the job remakes a repeat of an earlier one of its size, so the
+    preview's job includes every earlier one of that size, cached or not, and the cache key
+    hashes them). Proved with a 340-puzzle 4 × 4 section whose full job remakes some
+    puzzles: the test fails without the rule. Consequence: rerolling a small-sudoku section
+    also remakes later small-sudoku sections of the same size in the preview (their puzzles
+    may truly change); every other reroll or setting change remakes only its own section.
+  - Views in view first, the next view prefetched; a job for a view left behind is aborted
+    (the client then starts a fresh worker). Items that fail (a word list still loading)
+    are shown as "couldn't be made" for that key; a new key retries.
+  - Layout: in the review, after the report. Spreads from 48rem (two 6 × 9 pages fit at
+    768 px), single pages below. Toolbar of 6px tool buttons, a page field, "Show margins"
+    switch, jump buttons. The overlay is its own SVG on top of the paper (outside the
+    paper's grayscale filter, so its colours stay): black trim (paper ink, so it shows in
+    dark mode too), dashed link content box, violet gutter labelled "Gutter", amber band,
+    named in a legend. Page map: 24 × 32 px blocks (axe's 24 px target size), front matter
+    link-soft, puzzles ink, solutions mute, blank hatched (`blank-hatch`), a gap between
+    spreads, one tab stop, the page in view outlined. New tokens `paper-rule` (30%) and
+    `paper-light` (15%) for the notes lines and light fills; icons chevronLeft,
+    chevronsLeft, chevronsRight.
+  - Loading: the preview's code (24.5 KB, 10.1 KB gzipped: the preview, page drawing,
+    renderers and SVG writer not already on the page) loads when the review comes within
+    800 px of the screen (`PreviewSlot`, IntersectionObserver; at once without it). First
+    built into the island: +24.6 KB raw, +9.2 KB gzipped on the builder's first load and
+    Lighthouse mobile 91 against the pre-T24 build's 93 on the same machine. Lazy: first
+    load 212.8 KB / 87.1 KB gzipped (pre-T24 210.0 / 85.2), mobile 93–94, desktop 100.
+    The page map isn't virtualised (at most 828 pages; one tab stop).
+  - Measured (headless Chrome 1280, preview build, sample book plus a maze section, 120
+    pages): first puzzle spread 64–83 ms from the jump, worker start included; a spread from
+    cache 38–61 ms; the prefetched next spread 43–97 ms; the solutions spread 377–385 ms.
+    Jobs counted through the Worker: front matter none; a jump to the maze section made
+    its spread's 2 puzzles, then the next spread's 2; a reroll of section 2 made only
+    `s2-v1-*` items. axe 0 violations at 375 and 1280 px, light and dark, margins on.
+    Lighthouse /book-builder: 1280 100/100/100, 375 93–94/100/100 (the same machine gives
+    the pre-T24 build 93; T23's 100 was another run), SEO 66 only for the pre-launch noindex.

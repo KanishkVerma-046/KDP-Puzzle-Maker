@@ -1,5 +1,5 @@
 import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
-import type { Box, PdfPage } from './page';
+import type { Box, DrawSurface } from './surface';
 import { isSheetCount, PRINTABLE_SHEET_COUNTS, SHEET_COUNTS, sheetCells, type PrintableSheetCount, type SheetCount } from './sheet';
 import type { SudokuGridSize } from '@lib/puzzles';
 import { blankSudoku, fitSudoku, gridSizeOf, renderSudoku, SUDOKU_STYLES, type SudokuGrids, type SudokuLayout } from './sudoku';
@@ -108,7 +108,7 @@ export function fitSudokuSheet(
  * grid size) in puzzle or answer mode. Returns fitSudokuSheet's answer; draws nothing when
  * it doesn't fit.
  */
-export function drawSudokuSheet(page: PdfPage, box: Box, results: readonly SudokuGrids[], options: Omit<SudokuSheetOptions, 'count' | 'size'>): SudokuSheetFit {
+export function drawSudokuSheet(page: DrawSurface, box: Box, results: readonly SudokuGrids[], options: Omit<SudokuSheetOptions, 'count' | 'size'>): SudokuSheetFit {
   const count = results.length;
   if (!(PRINTABLE_SHEET_COUNTS as readonly number[]).includes(count)) {
     throw new Error(`A sudoku sheet holds ${PRINTABLE_SHEET_COUNTS.join(', ')} puzzles, not ${count}.`);
@@ -140,7 +140,7 @@ export const fitBlankSudokuSheet = (box: Box, { count, title, largePrint = false
   fitSudokuSheet(box, { count, mode: 'puzzle', title, largePrint, unlabelled: true, size });
 
 /** Draws `count` empty grids under the title line: thin and thick lines only, no digits. */
-export function drawBlankSudokuSheet(page: PdfPage, box: Box, options: BlankSudokuSheetOptions): SudokuSheetFit {
+export function drawBlankSudokuSheet(page: DrawSurface, box: Box, options: BlankSudokuSheetOptions): SudokuSheetFit {
   const blank = blankSudoku(options.size ?? 9);
   return drawSudokuSheet(page, box, Array.from({ length: options.count }, () => blank), {
     mode: 'puzzle',

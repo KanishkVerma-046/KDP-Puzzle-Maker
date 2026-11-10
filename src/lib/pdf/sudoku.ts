@@ -4,7 +4,7 @@ import { SUDOKU_BOXES } from '@lib/puzzles/sudoku/bands';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
-import type { Box, PdfPage } from './page';
+import type { Box, DrawSurface } from './surface';
 import { measureText } from './text';
 import type { ThumbnailOptions } from './wordsearch';
 
@@ -197,7 +197,7 @@ export function fitSudokuThumbnail(box: Box, { label, largePrint = false, largeP
 }
 
 /** Draws a laid-out sudoku (from fitSudoku, fitSudokuThumbnail or a sheet). */
-export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGrids, mode: PuzzleMode): void {
+export function renderSudoku(page: DrawSurface, fit: SudokuLayout, result: SudokuGrids, mode: PuzzleMode): void {
   const { style, heading, grid, cell, digitSize, size: N } = fit;
   const drawn = gridSizeOf(result);
   if (drawn !== N) throw new Error(`This layout is for a ${N} × ${N} sudoku, not ${drawn} × ${drawn}.`);
@@ -245,13 +245,13 @@ export function renderSudoku(page: PdfPage, fit: SudokuLayout, result: SudokuGri
  * digits (regular, answer shade) with the givens in bold. Returns fitSudoku's answer;
  * draws nothing when it doesn't fit.
  */
-export function drawSudoku(page: PdfPage, box: Box, result: SudokuResult, options: SudokuDrawOptions): SudokuFit {
+export function drawSudoku(page: DrawSurface, box: Box, result: SudokuResult, options: SudokuDrawOptions): SudokuFit {
   const fit = fitSudoku(box, { ...options, size: gridSizeOf(result) });
   if (fit.ok) renderSudoku(page, fit.layout, result, options.mode);
   return fit;
 }
 
-export function drawSudokuThumbnail(page: PdfPage, box: Box, result: SudokuResult, options: ThumbnailOptions): SudokuFit {
+export function drawSudokuThumbnail(page: DrawSurface, box: Box, result: SudokuResult, options: ThumbnailOptions): SudokuFit {
   const fit = fitSudokuThumbnail(box, options, gridSizeOf(result));
   if (fit.ok) renderSudoku(page, fit.layout, result, 'answer');
   return fit;

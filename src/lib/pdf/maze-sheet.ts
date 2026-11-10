@@ -1,7 +1,7 @@
 import type { MazeResult, MazeSide } from '@lib/puzzles';
 import type { DoesntFit, HeadingLayout, PuzzleMode } from './layout';
 import { fitMaze, MAZE_STYLES, mazeSpec, renderMaze, type MazeLayout, type MazeSpec } from './maze';
-import type { Box, PdfPage } from './page';
+import type { Box, DrawSurface } from './surface';
 import { isSheetCount, SHEET_COUNTS, sheetCells, type SheetCount } from './sheet';
 
 /*
@@ -98,7 +98,7 @@ export function fitMazeSheet(
  * puzzle or answer mode. Returns fitMazeSheet's answer; draws nothing when it doesn't fit.
  */
 export function drawMazeSheet(
-  page: PdfPage,
+  page: DrawSurface,
   box: Box,
   results: readonly MazeResult[],
   options: Omit<MazeSheetOptions, 'count' | 'spec' | 'exitSides'>,

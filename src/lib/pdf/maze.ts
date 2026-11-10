@@ -4,7 +4,7 @@ import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
-import type { Box, PdfPage, Point } from './page';
+import type { Box, DrawSurface, Point } from './surface';
 import { measureText } from './text';
 import { mostCells, type ThumbnailOptions } from './wordsearch';
 
@@ -353,7 +353,7 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
 }
 
 /** Draws a laid-out maze (from fitMaze, fitMazeThumbnail or a sheet, with its exit side known). */
-export function renderMaze(page: PdfPage, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
+export function renderMaze(page: DrawSurface, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
   const { heading, path, walls, wallWidth, markers } = mazeDrawing(fit, maze, mode);
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
   if (path) page.polyline(path.points, { width: path.width, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
@@ -380,14 +380,14 @@ export function renderMaze(page: PdfPage, fit: MazeLayout, maze: MazeResult, mod
  * the solution path in the answer shade. Returns fitMaze's answer; draws nothing when it
  * doesn't fit.
  */
-export function drawMaze(page: PdfPage, box: Box, maze: MazeResult, options: MazeDrawOptions): MazeFit {
+export function drawMaze(page: DrawSurface, box: Box, maze: MazeResult, options: MazeDrawOptions): MazeFit {
   const fit = fitMaze(box, { ...mazeSpec(maze), ...options });
   if (fit.ok) renderMaze(page, fit.layout, maze, options.mode);
   return fit;
 }
 
 /** A compact solution: walls, the grey path and a label; no Start/Finish markers. */
-export function drawMazeThumbnail(page: PdfPage, box: Box, maze: MazeResult, options: ThumbnailOptions): MazeFit {
+export function drawMazeThumbnail(page: DrawSurface, box: Box, maze: MazeResult, options: ThumbnailOptions): MazeFit {
   const fit = fitMazeThumbnail(box, mazeSpec(maze), options);
   if (fit.ok) renderMaze(page, fit.layout, maze, 'answer');
   return fit;

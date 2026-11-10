@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { getTrim, inToPt, validateInterior } from '@lib/kdp';
 import { pageSizePt, type DrawnElement, type PdfPage } from '@lib/pdf';
@@ -93,6 +94,20 @@ const CASES: { name: string; spec: BookSpec }[] = [
   },
 ];
 
+/**
+ * sha256 (first 16 hex) of each case's PDF, recorded from renderBook before T24 moved its
+ * drawing into page display lists: the PDF must not change. Golden: never edit to pass.
+ */
+const BYTES_GOLDEN: Record<string, string> = {
+  'one word search section, 8.5 × 11': 'c8fcd2b19524343f',
+  'three mixed sections, 6 × 9, multi-up pages': '9d8301746fa62802',
+  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '2b05cae2781b5aa9',
+  'large print 8.5 × 11 with notes blanks and the copyright credit': '94154fd195fdd9cd',
+  'large print word search, 8.5 × 11, compact answers 4 a page': 'a92b8dc510023a34',
+  'large print, 8.5 × 11, full-size answers 2 a page': 'de080e7b126a91cb',
+  '8 × 10, notes blanks, no page numbers': '767858447e0380d3',
+};
+
 /** The puzzles of a laid-out book, made in this thread as the worker would make them. */
 async function puzzlesFor(layout: BookLayout): Promise<BookResults> {
   const jobs = planJobs(layout, context);
@@ -151,7 +166,7 @@ function placed(r: Rendered): Map<string, PuzzleItem> {
   return bySlot;
 }
 
-describe.each(CASES)('renderBook: $name', ({ spec }) => {
+describe.each(CASES)('renderBook: $name', ({ name, spec }) => {
   let r: Rendered;
   beforeAll(async () => {
     r = await render(spec);
@@ -299,6 +314,11 @@ describe.each(CASES)('renderBook: $name', ({ spec }) => {
     const twice = await renderBook(r.layout, r.results, { fonts, creationDate: DATE });
     expect(again).toEqual(twice);
     expect(again.length).toBe(r.bytes.length);
+  });
+
+  it('makes the bytes it made before the page display lists (T24)', async () => {
+    const bytes = await renderBook(r.layout, r.results, { fonts, creationDate: DATE });
+    expect(createHash('sha256').update(bytes).digest('hex').slice(0, 16)).toBe(BYTES_GOLDEN[name]);
   });
 });
 

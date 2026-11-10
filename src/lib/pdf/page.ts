@@ -30,26 +30,9 @@ import {
 import type { PdfFontId } from './fonts';
 import type { PdfDocument } from './document';
 import { assertFontSize, assertLineWidth, assertShade, PdfGuardError, SHADES, type Shade } from './guards';
+import { DrawSurface, type Box, type ElementRole, type PathCommand, type PathOptions, type PathStyle, type PdfColor, type Point, type TextOptions } from './surface';
 
-/** A rectangle in PDF points, origin at the bottom-left of the page (a `ContentBox` fits). */
-export interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Path commands in page points: move, line, cubic Bézier, close. */
-export type PathCommand =
-  | { op: 'M'; x: number; y: number }
-  | { op: 'L'; x: number; y: number }
-  | { op: 'C'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
-  | { op: 'Z' };
+export type { Box, ElementRole, LineCap, PathCommand, PathOptions, PathStyle, PdfColor, Point, Stroke, TextOptions } from './surface';
 
 /**
  * What a page is for. 'interior' (every KDP interior and printable): DeviceGray only, from
@@ -58,66 +41,10 @@ export type PathCommand =
  */
 export type PageMode = 'interior' | 'template';
 
-/** An RGB colour (0–1 channels) with optional opacity: template pages only. */
-export interface PdfColor {
-  readonly rgb: readonly [number, number, number];
-  /** 0–1, default 1. */
-  readonly opacity?: number;
-}
-
-export interface Stroke {
-  /** At least KDP's 0.75 pt. */
-  width: number;
-  /** Default black. */
-  shade?: Shade;
-  /** Template pages only: draws in this colour instead of the shade. */
-  color?: PdfColor;
-  /** Dash and gap lengths in points; solid when absent. */
-  dash?: readonly [number, number];
-}
-
-export interface PathStyle {
-  stroke?: Stroke;
-  fill?: Shade;
-  /** Template pages only: fills in this colour (instead of `fill`). */
-  fillColor?: PdfColor;
-}
-
-/**
- * What an element is, for the checks: 'answer' marks the answer layer of a solution
- * (drawn in the 60% shade), 'credit' the optional footer line (exempt from large print).
- */
-export type ElementRole = 'answer' | 'credit';
-
-/** Line ends: butt (the default), square (reaching half the width past the end), round. */
-export type LineCap = 'butt' | 'square' | 'round';
-
-export interface PathOptions {
-  role?: ElementRole;
-  cap?: LineCap;
-  /** Default round; rectangles use miter. */
-  join?: 'round' | 'miter';
-}
-
 /** What a page recorded about one drawing call (when the document records). */
 export type DrawnElement =
   | { kind: 'path'; bbox: Box; stroke?: { width: number; shade: Shade }; fill?: Shade; role?: ElementRole; colored?: true }
   | { kind: 'text'; bbox: Box; text: string; font: PdfFontId; size: number; shade: Shade; role?: ElementRole; colored?: true };
-
-export interface TextOptions {
-  /** Left end of the baseline. */
-  x: number;
-  y: number;
-  font: PdfFontId;
-  size: number;
-  /** Default black. */
-  shade?: Shade;
-  /** Template pages only: draws in this colour instead of the shade. */
-  color?: PdfColor;
-  /** A quarter turn clockwise around (x, y): the text reads top to bottom, like a spine title. */
-  turn?: 'clockwise';
-  role?: ElementRole;
-}
 
 const CAPS = { butt: LineCapStyle.Butt, square: LineCapStyle.Projecting, round: LineCapStyle.Round } as const;
 
@@ -129,7 +56,7 @@ const CAPS = { butt: LineCapStyle.Butt, square: LineCapStyle.Projecting, round: 
  * square caps, so corners close), so a stroke reaches at most half its width past the
  * path, or past a square cap's extended end: that's the recorded box.
  */
-export class PdfPage {
+export class PdfPage extends DrawSurface {
   readonly elements: DrawnElement[] = [];
   /** Each font's resource name on this page, registered on first use (pdf-lib's drawText adds one per call). */
   readonly #fontKeys = new Map<PdfFontId, PDFName>();
@@ -140,7 +67,9 @@ export class PdfPage {
     readonly doc: PdfDocument,
     readonly page: PDFPage,
     readonly mode: PageMode = 'interior',
-  ) {}
+  ) {
+    super();
+  }
 
   /** Colour is for template pages only: an interior that asks for it is a bug. */
   #assertColor(color: PdfColor): void {
@@ -165,16 +94,16 @@ export class PdfPage {
     return name;
   }
 
-  get width(): number {
+  override get width(): number {
     return this.page.getWidth();
   }
 
-  get height(): number {
+  override get height(): number {
     return this.page.getHeight();
   }
 
   /** Any path: outlined, filled, or both. */
-  path(commands: readonly PathCommand[], style: PathStyle, { role, cap = 'butt', join = 'round' }: PathOptions = {}): void {
+  override path(commands: readonly PathCommand[], style: PathStyle, { role, cap = 'butt', join = 'round' }: PathOptions = {}): void {
     const { stroke, fill, fillColor } = style;
     if (!stroke && fill === undefined && !fillColor) throw new PdfGuardError('A path needs a stroke, a fill or both.');
     if (fill !== undefined && fillColor) throw new PdfGuardError('A path takes a fill shade or a fill colour, not both.');
@@ -267,48 +196,8 @@ export class PdfPage {
     }
   }
 
-  line(from: Point, to: Point, stroke: Stroke, options?: PathOptions): void {
-    this.path(
-      [
-        { op: 'M', ...from },
-        { op: 'L', ...to },
-      ],
-      { stroke },
-      options,
-    );
-  }
-
-  polyline(points: readonly Point[], stroke: Stroke, { closed = false, ...options }: PathOptions & { closed?: boolean } = {}): void {
-    if (points.length < 2) throw new PdfGuardError('A polyline needs at least 2 points.');
-    const [first, ...rest] = points;
-    const commands: PathCommand[] = [{ op: 'M', ...first! }, ...rest.map((p) => ({ op: 'L' as const, ...p }))];
-    if (closed) commands.push({ op: 'Z' });
-    this.path(commands, { stroke }, options);
-  }
-
-  /** A rectangle, outlined and/or filled. The outline is centred on the edges. */
-  rect(box: Box, style: PathStyle, { role }: { role?: ElementRole } = {}): void {
-    const { x, y, width, height } = box;
-    this.path(
-      [
-        { op: 'M', x, y },
-        { op: 'L', x: x + width, y },
-        { op: 'L', x: x + width, y: y + height },
-        { op: 'L', x, y: y + height },
-        { op: 'Z' },
-      ],
-      style,
-      { role, join: 'miter' },
-    );
-  }
-
-  /** A filled rectangle with no outline. */
-  fill(box: Box, shade: Shade): void {
-    this.rect(box, { fill: shade });
-  }
-
   /** One line of text (black unless a shade is given), left end of its baseline at (x, y). */
-  text(text: string, { x, y, font: id, size, shade = SHADES.black, color, turn, role }: TextOptions): void {
+  override text(text: string, { x, y, font: id, size, shade = SHADES.black, color, turn, role }: TextOptions): void {
     assertFontSize(size);
     assertShade(shade);
     if (color) this.#assertColor(color);

@@ -1,6 +1,6 @@
 import type { MazeResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
-import type { Box, PdfPage } from './page';
+import type { Box, DrawSurface } from './surface';
 import { drawSudokuThumbnail, fitSudokuThumbnail, type SudokuFit } from './sudoku';
 import {
   drawWordSearchThumbnail,
@@ -57,7 +57,7 @@ export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec
 
 export function drawAnswerThumbnail<K extends PuzzleKind>(
   kind: K,
-  page: PdfPage,
+  page: DrawSurface,
   box: Box,
   result: PuzzleResults[K],
   options: ThumbnailOptionsByKind[K],

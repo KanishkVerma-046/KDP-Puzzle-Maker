@@ -79,6 +79,9 @@
   --color-paper: #ffffff;
   --color-paper-ink: #000000;
   --color-paper-mark: #666666;
+  /* SHADES.mid (30%: notes-page lines) and SHADES.light (15%), for the book preview. */
+  --color-paper-rule: #b3b3b3;
+  --color-paper-light: #d9d9d9;
 
   /* Fonts: the variables come from <Font /> (astro.config.mjs). */
   --font-sans: var(--font-geist), Arial, sans-serif;
@@ -355,6 +358,20 @@ html:has(.builder-summary) {
 }
 
 /* Print-only content; hidden on screen. */
+/* Blank pages in the book preview's page map: diagonal hatching, so blank never relies on colour. */
+@utility blank-hatch {
+  background-image: linear-gradient(
+    -45deg,
+    var(--color-input) 25%,
+    transparent 25%,
+    transparent 50%,
+    var(--color-input) 50%,
+    var(--color-input) 75%,
+    transparent 75%
+  );
+  background-size: 6px 6px;
+}
+
 @utility print-only {
   display: none;
 }

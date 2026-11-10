@@ -12,6 +12,8 @@
 - `front-matter.ts`, `examples.ts`: the book's own pages (title, copyright, belongs-to,
   how-to-play with worked examples, notes, the solutions heading), laid out from font
   metrics alone.
+- `page-drawing.ts`: `drawBookPage`, one layout page as drawing calls on any surface, and
+  `bookPageList`, that page as a display list (no pdf-lib: the preview uses it too).
 - `render.ts`: `renderBook(layout, results)`, the interior PDF (runs in the PDF worker).
 - `preflight.ts`: `preflightBook(layout)`, the report for the UI (pages, margins, spine,
   cover, issues, the KDP upload checklist).
@@ -338,6 +340,18 @@ large print). The copyright {year} is the creation date's (UTC); `layoutBook` ta
 Every page is the layout's page: one PDF page each, the trim (or trim plus bleed) in size,
 everything drawn inside its content box through PdfPage's guards.
 
+One drawing, two outputs (T24): `drawBookPage(surface, layout, page, { year, puzzle })`
+draws a page onto any `DrawSurface` (`src/lib/pdf/surface.ts`: `path` and `text`, with
+lines, polylines and rectangles built from them once). `renderBook` draws each page into a
+`DisplayList` (`src/lib/pdf/display-list.ts`, which records the calls) and replays it onto
+the PDF page, so the PDF gets exactly the calls it got before, in order: the seven render
+cases' bytes are pinned by sha256 goldens recorded before the change. The builder's
+preview writes the same list as SVG (`src/lib/pdf/svg-writer.ts`). The renderers
+(`renderWordSearch`, `renderSudoku`, `renderMaze`, `drawAnswerThumbnail`, the sheets) take a
+`DrawSurface`; `PdfPage` is one. A slot whose puzzle `puzzle(slot)` doesn't return is left
+empty and listed in `missing` (the preview's placeholders; a PDF never has one, since
+`renderBook` checks every puzzle first).
+
 - **Puzzles**: each slot is drawn from its own fit check (`fitPuzzleSlot` with the made
   puzzle's words, level or exit side), by `renderWordSearch`, `renderSudoku` or
   `renderMaze`. The heading is the puzzle's label, so a one-a-page puzzle has the makers'
@@ -399,7 +413,41 @@ Vitest worker.
 `renderBook` takes `onPage(done, total)`, awaited after each page: the export reports
 progress and checks for a cancel there.
 
-## Export (`exportBook`, T15b)
+## Preview (T24, the builder's "Page by page")
+
+The review shows the book page by page before any PDF is made: `src/lib/tools/book-preview.ts`
+(logic), `src/components/tools/builder/preview.ts` (state and the puzzle runner),
+`BookPreview.tsx` and `BookPageSvg.tsx` (UI), loaded by `PreviewSlot.tsx` only when the
+review comes within 800 px of the screen (about 24.5 KB, 10 KB gzipped, off the first load).
+
+- **Pages**: each page is `bookPageList` → `svgPage`: the PDF's own calls as SVG, in its
+  order (texts by font, size, shade and baseline; paths by stroke, fill and bounds; tested
+  page by page against the recorded PDF for five books). No pdf-lib on the main thread
+  (`check:bundle`). Large print uses the Atkinson preview woff2, loaded only then.
+- **Spreads**: page 1 alone on the right, then 2–3, 4–5, …; an even last page alone on the
+  left. Spreads from 48rem wide, single pages below. "Show margins" overlays the trim, the
+  content box, the gutter (the inside margin: left on right-hand pages, right on left-hand
+  ones) and the page-number band (`marginGuides`).
+- **Puzzles**: made through the puzzle worker from `planJobs` (the export's labels, options
+  and book seed, so the export's seeds), first for the pages in view, then for the next view
+  (prefetched); a job for a view that's no longer needed is aborted. Cached by
+  `previewKeys`: the book seed and the item (label and options), so a change to one section
+  (settings or a reroll) remakes only that section. Two cases need more than the slots shown:
+  an easiest-first sudoku section is sorted by rating, so any of its pages needs the whole
+  section; and a 4 × 4 or 6 × 6 sudoku depends on every earlier sudoku of its size in the
+  job (the job remakes repeats, `run-job.ts`), so its job includes them all, in job order,
+  and its key carries a hash of theirs (a test with a 340-puzzle 4 × 4 section, where the
+  full job remakes some, checks the preview gets the same puzzles; 9 × 9 never repeats).
+- **Navigator**: first, previous, next, last, a page field, jump buttons (title page, each
+  section's first page, solutions), arrow keys, Page Up/Down, Home and End on the focused
+  stage; a polite live region reads "Page 7 of 120: Puzzle 1 (Word search)". Each page SVG
+  is `role="img"` with "Page 7, right-hand page: …".
+- **Page map**: one block per page (front matter, puzzles, solutions, blank), each a button
+  named "Page 12: Blank page", one tab stop (arrow keys move, Enter shows); blank pages are
+  hatched as well as named; the page in view is outlined. Not virtualised: KDP's 828-page
+  maximum keeps it small enough.
+
+
 
 ```ts
 const pdf = createPdfClient();

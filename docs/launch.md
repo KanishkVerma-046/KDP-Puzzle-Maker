@@ -86,6 +86,10 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     PDF Print). Canva caps pixel sizes at 8000 × 3125 px, so the steps use inches
   - Test an 8.5×11 cover template in Canva using inches: a Custom size in inches at the full
     cover size, the 300 DPI PNG stretched to fill it on top, then a PDF Print download
+  - Book preview (T24): the "Page by page" block in the builder's review (heading,
+    intro, legends: `components/tools/builder/BookPreview.tsx`, `PreviewSlot.tsx`), the page
+    names it reads out (`src/lib/tools/book-preview.ts`), and the new "Page by page" line in
+    `tool-guides/book-builder.mdx`'s review list
   - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more

@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { saveFile } from './save-file';
 import { createPdfClient, type BookExport, type BookExportOptions, type PdfClient, type PdfStatus, type PrintableRequest } from '@lib/workers';
 
 /*
@@ -19,20 +20,9 @@ function pdfClient(): PdfClient {
   return client;
 }
 
-export const prefetchPdf = (): void => pdfClient().prefetch();
+export { saveFile };
 
-/** Saves bytes as a file download. */
-export function saveFile(bytes: Uint8Array | Blob, fileName: string, type = 'application/pdf'): void {
-  const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.rel = 'noopener';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
+export const prefetchPdf = (): void => pdfClient().prefetch();
 
 /** Makes the printable in the PDF worker and saves it. Rejects with PdfExportError. */
 export async function downloadPrintable(printable: PrintableRequest, fileName: string): Promise<void> {

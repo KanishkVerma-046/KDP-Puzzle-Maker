@@ -1,8 +1,8 @@
 ---
-title: KDP cover calculator
-metaTitle: KDP Cover Calculator with Spine Width
-description: Free KDP cover calculator for paperbacks. Get the full cover size with spine width and bleed in inches, mm and pixels, and its safe zones drawn to scale.
-intro: This KDP cover calculator gives the full wrap-around cover size of a paperback from your trim size, page count and paper, in inches, millimetres and pixels, with a to-scale layout of the panels, safe zones and barcode box.
+title: KDP cover calculator and template generator
+metaTitle: KDP Cover Calculator and Cover Template Generator
+description: Free KDP cover calculator and template generator. Get the full cover size with spine and bleed in inches, mm and pixels, and a PDF or PNG template.
+intro: This KDP cover calculator gives the full wrap-around cover size of a paperback from your trim size, page count and paper, in inches, millimetres and pixels, and makes a matching cover template to download as a PDF, PNG or SVG.
 reviewed: false
 faq:
   - question: How do I calculate KDP cover dimensions?
@@ -23,11 +23,21 @@ faq:
       isn’t made or endorsed by Amazon. KDP has its own cover calculator and template
       generator. Enter the same trim size, page count and paper in both and the sizes should
       match; the section on checking against the KDP cover template above says how.</p>
-  - question: Where do I get a KDP cover template?
+  - question: Where do I get a KDP book cover template?
     answer: >-
-      <p>From KDP’s own template generator, linked in the guide above: it makes a template file for your
-      exact trim size, page count and paper, with the spine, bleed and barcode area marked.
-      Check its full size and spine against this calculator before you design on it.</p>
+      <p>Right here: enter your trim size, page count and paper, then download the template under the
+      result as a PDF, a PNG on white, a transparent PNG or an SVG. It marks the bleed, trim and fold
+      lines, the spine, the safe zones and the barcode area for your exact book. KDP’s own template
+      generator, linked in the guide above, makes one too, and the two should give the same sizes.</p>
+  - question: Can I use this KDP paperback cover template for a hardcover?
+    answer: >-
+      <p>No. Hardcover covers wrap round the boards, so they are larger, with their own margins and
+      hinge. This template is for paperbacks only; use KDP’s own template for a hardcover.</p>
+  - question: Do I upload the template with my cover?
+    answer: >-
+      <p>No. The template is a guide layer: hide or delete it before you export, so only your artwork
+      goes into the PDF you upload. Every template says so in its corner, and KDP asks for covers with
+      no template text left on them.</p>
   - question: How many pixels should my KDP cover be?
     answer: >-
       <p>KDP asks for at least {coverMinImageDpi} DPI, so multiply the full cover size in inches
@@ -58,7 +68,7 @@ faq:
 import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
 import { CoverDiagram } from '@components/tools/cover/CoverDiagram';
 import CoverTable from '@components/tools/cover/CoverTable.astro';
-import { COVER, COVER_TEMPLATE_URL, formatLength, formatPages, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
+import { COVER_TEMPLATE_URL, formatLength, formatPages, inkPaperPhrase, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
 import { formatWidth } from '@lib/tools/book';
 import { calculateCover, formatSize } from '@lib/tools/cover';
 
@@ -71,7 +81,6 @@ export const cover = (trim, pages, paper) => {
 export const exact = (inches) => formatLength(inches, { decimals: 6 });
 export const one = cover('6x9', 120, 'black-white');
 export const two = cover('8.5x11', 100, 'black-cream');
-export const px = (inches) => Math.round(inches * COVER.minImageDpi * 100) / 100;
 export const coverCreatorCount = kdp.coverCreatorSpineTextMinPages;
 
 ## What a full-wrap cover is
@@ -127,22 +136,63 @@ text, keep {kdp.spineTextClearance} in clear on each side of it: on the 6 × 9 i
 If you don’t supply your own barcode, KDP prints one in a {kdp.barcodeWidth} × {kdp.barcodeHeight} in
 white box in the lower right corner of the back cover, on top of whatever is there. Keep that corner
 free of text and important artwork. KDP’s help pages give the size of the box but not its exact
-distance from the edges, so the diagram places it inside the safe zone as a guide; the template
-KDP generates for your book shows the exact spot.
+distance from the edges, so the diagram and our template place it inside the safe zone as a guide;
+the template KDP generates for your book shows the exact spot.
 
-## Setting up a custom size in Canva
+## The KDP cover template generator \{#cover-template}
 
-Canva and other design apps that work in pixels need the cover size at {kdp.coverMinImageDpi} DPI,
-KDP’s minimum for cover images.
+Under the result, the calculator makes a template for the exact cover it has just sized: the same
+trim, page count and paper, so the same width, spine and folds. Download it as a vector PDF, a
+{kdp.coverMinImageDpi} DPI PNG on white, a transparent PNG to lay over your artwork, or an SVG. Each
+one is the full cover size with bleed, so it lines up with your design canvas edge to edge. It is
+made in your browser, for any KDP paperback trim. The template is a guide, not a cover: it is in
+colour and carries notes, so it never goes into the file you upload.
 
-1. Enter your trim size, page count and paper in the calculator and note the full cover size in pixels.
-   It is rounded up, since a canvas can only be whole pixels and a smaller one would fall short of the
-   cover. For the 6 × 9 in example it is {one.pixels.width} × {one.pixels.height} px.
-2. Create a design with a custom size, choose pixels as the unit, and enter that width and height.
-3. Mark the zones before you design. On the example, the trim line is {px(COVER.bleed)} px in from
-   every edge, and the spine runs from {px(one.layout.spine.x)} px to {px(one.layout.spine.x + one.layout.spine.width)} px across.
-4. Export a PDF of the whole wrap, then check it against KDP’s file rules: one PDF with all three
-   panels, fonts embedded, transparencies flattened and images in CMYK.
+### What each colour means \{#template-colours}
+
+- **Red tint: bleed.** The outer {kdp.coverBleed} in is trimmed off. Extend your background into it.
+- **Blue line: trim line.** Where the printed cover is cut.
+- **Purple dashed lines and tint: the folds and the spine.** The folds can shift {kdp.coverFoldVariance} in
+  either way, so keep spine artwork well inside them.
+- **Green dashed boxes: safe zones.** Keep text and key art inside, {kdp.coverTextSafeInset} in from the
+  trim and fold lines. From {kdp.spineTextMinPages} pages the spine gets one too, {kdp.spineTextClearance} in
+  from each fold, for the title and author name.
+- **Amber box: the barcode area.** KDP’s {kdp.barcodeWidth} × {kdp.barcodeHeight} in box in the lower right
+  of the back cover. Its exact position isn’t published, so treat the box as approximate.
+
+Every area is also named on the template, and its legend repeats this list.
+
+## Using the KDP book cover template in Canva \{#setting-up-a-custom-size-in-canva}
+
+Canva works in pixels, so use the PNG. Its size is the full cover at {kdp.coverMinImageDpi} DPI,
+rounded up to whole pixels, since a canvas can only be whole pixels and a smaller one would fall
+short; for the 6 × 9 in example it is {one.pixels.width} × {one.pixels.height} px.
+
+1. On Canva’s home page, choose **Custom size**, set the unit to **px** and enter the PNG’s width and
+   height, shown under the download buttons. If Canva won’t take a size, its help page on size
+   limits explains why.
+2. Upload the PNG (on white or transparent) and add it to the design. Stretch it to fill the page
+   edge to edge, and keep it on top of everything else.
+3. With the template selected, choose **Transparency** on the toolbar and lower it until your
+   design shows through.
+4. Design underneath it: background into the red bleed, text inside the green safe zones, nothing
+   in the amber barcode area.
+5. Delete the template, then download through **Share**, **Download** and the **PDF Print** file type.
+
+## A KDP paperback cover template in other apps \{#other-apps}
+
+In Affinity, InDesign, Illustrator, Photoshop or GIMP, make a document the full cover size with no
+extra bleed (the template already includes it). Place the PDF, or the SVG in a vector app, at 100%
+on its own layer at the top, lined up with the page’s top-left corner, and lock that layer. Design
+on the layers below, then hide or delete the template layer before you export the cover PDF. KDP’s
+file rules still apply to that PDF: all three panels in one file, fonts embedded, transparencies
+flattened and images in CMYK.
+
+## Remove the template before you upload \{#remove-the-template}
+
+KDP asks for a cover with no template text left on it, and the colours and notes would print.
+Before you export, hide or delete the template, then open the exported PDF and check that no
+coloured line or label is left. Each template’s back cover says the same in its lower-left corner.
 
 ## Common mistakes
 
@@ -164,7 +214,8 @@ against the other:
 1. Enter the same trim size, final page count and paper in both.
 2. Compare the full cover width and height, and the spine width.
 3. If they differ, one of the inputs has changed, usually the page count or the paper.
-4. Design on KDP’s template, keeping text inside the safe zones and clear of the barcode box.
+4. Lay KDP’s template over ours: the trim and fold lines should meet. KDP’s shows the exact spot
+   for the barcode box, which ours only places near the corner.
 5. Order a printed proof before you publish and check the spine against the folds.
 
 ## KDP cover size chart \{#cover-size-chart}
@@ -182,7 +233,7 @@ margins for your page count. The <a href={pagePlanner.href}>page count planner</
 book’s pages before you size the cover, and the <a href={bookBuilder.href}>KDP puzzle book maker</a>
 makes the whole interior as one print-ready PDF.
 
-Checked against KDP’s help pages on {kdp.verifiedOn}:
+Checked against KDP’s help pages on {kdp.coverVerifiedOn}:
 <a href={SOURCES.cover}>Create a paperback cover</a>,
 <a href={SOURCES.submission}>Paperback submission guidelines</a> and
 <a href={SOURCES.lowContent}>Low-content books</a> (the barcode box).

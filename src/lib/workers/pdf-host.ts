@@ -4,9 +4,12 @@
  * book (exportBookBytes: puzzles and pages, with progress and cancel) and posts the bytes
  * back. Also the main-thread fallback where Worker is missing.
  */
+import { coverTemplate } from '@lib/cover/template';
+import { getTrim } from '@lib/kdp';
 import { creditDefault, exportPrintable, PdfFitError, PdfGuardError, printableFonts, type FontBytes, type PdfFontId } from '@lib/pdf';
+import { COVER_TEMPLATE_FONTS, coverTemplatePdf } from '@lib/pdf/cover-template';
 import { BookExportError, exportBookBytes, type BookExportJob } from './book-export';
-import { PDF_PROTOCOL_VERSION, type PdfErrorCode, type PdfEvent, type PrintableRequest } from './pdf-protocol';
+import { PDF_PROTOCOL_VERSION, type CoverTemplateRequest, type PdfErrorCode, type PdfEvent, type PrintableRequest } from './pdf-protocol';
 import { yieldToEventLoop } from './yield';
 
 /** Fetches font files by id. */
@@ -52,6 +55,24 @@ export function createPdfHost(post: (event: PdfEvent, transfer?: Transferable[])
     }
   }
 
+  /** A cover template: one colour page on a template page (src/lib/pdf/cover-template.ts). */
+  async function coverTemplateFile(id: string, request: CoverTemplateRequest) {
+    try {
+      const fonts = await loadFonts(COVER_TEMPLATE_FONTS).catch((error: unknown) => {
+        throw new FontsUnavailable(error instanceof Error ? error.message : String(error));
+      });
+      const template = coverTemplate({ trim: getTrim(request.trim), pageCount: request.pageCount, paper: request.paper });
+      const bytes = await coverTemplatePdf(template, { fonts, ...(request.creationDate && { creationDate: new Date(request.creationDate) }) });
+      const buffer = bytes.slice().buffer;
+      post({ type: 'done', protocolVersion: PDF_PROTOCOL_VERSION, id, bytes: buffer }, [buffer]);
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      if (error instanceof PdfGuardError) fail(id, 'guard', text);
+      else if (error instanceof FontsUnavailable) fail(id, 'fonts', `The PDF fonts couldn’t be loaded: ${text}`);
+      else fail(id, 'internal', text);
+    }
+  }
+
   async function book(id: string, job: BookExportJob) {
     try {
       const { bytes, fileName, report } = await exportBookBytes(job, {
@@ -81,11 +102,12 @@ export function createPdfHost(post: (event: PdfEvent, transfer?: Transferable[])
       const isObject = (v: unknown): v is object => typeof v === 'object' && v !== null;
       if (m.type === 'export' && isObject(m.printable)) return printable(id, m.printable as PrintableRequest);
       if (m.type === 'export-book' && isObject(m.book) && isObject((m.book as BookExportJob).wordLists)) return book(id, m.book as BookExportJob);
+      if (m.type === 'export-cover-template' && isObject(m.template)) return coverTemplateFile(id, m.template as CoverTemplateRequest);
       if (m.type === 'cancel') {
         cancelled.add(id);
         return;
       }
-      fail(id, 'protocol', 'Expected an export request with a printable, an export-book request with a book, or a cancel.');
+      fail(id, 'protocol', 'Expected an export request with a printable, an export-book request with a book, an export-cover-template request, or a cancel.');
     },
   };
 }

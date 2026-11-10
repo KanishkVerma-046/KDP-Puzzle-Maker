@@ -87,6 +87,17 @@ describe('the PDF worker chunk', () => {
     expect(client).not.toMatch(/^import (?!type )[^;]*from '\.\/pdf-host'/m);
   });
 
+  it('leaves the cover template to a click: no island reaches its code, which loads pdf-lib only for the PDF', () => {
+    const rel = [...reached(islands).files].map((f) => relative(SRC, f).replaceAll('\\', '/'));
+    expect(rel.filter((f) => f.startsWith('lib/cover/') || f === 'lib/pdf/cover-template.ts')).toEqual([]);
+    const downloads = readFileSync(join(SRC, 'components/tools/shared/CoverTemplateDownloads.tsx'), 'utf8');
+    expect(downloads).toMatch(/await import\('@lib\/cover\/export'\)/);
+    // The export module itself reaches pdf-lib only through import().
+    const { files, packages } = reached([join(SRC, 'lib/cover/export.ts')]);
+    expect([...packages].filter((p) => p.includes('pdf-lib') || p.includes('fontkit'))).toEqual([]);
+    expect([...files].map((f) => relative(SRC, f).replaceAll('\\', '/'))).not.toContain('lib/pdf/cover-template.ts');
+  });
+
   it('holds the book export: the worker reaches the export pipeline, the engines and pdf-lib', () => {
     const { files, packages } = reached([join(SRC, 'lib/workers/pdf.worker.ts')]);
     const rel = [...files].map((f) => relative(SRC, f).replaceAll('\\', '/'));

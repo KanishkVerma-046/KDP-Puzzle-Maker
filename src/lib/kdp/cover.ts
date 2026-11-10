@@ -1,7 +1,7 @@
 import type { InkPaperId, TrimSize } from './data';
 import { BARCODE, COVER } from './data';
 import { getInkPaper, normalizePageCount } from './trims';
-import { formatPages } from './units';
+import { formatPages, roundForDisplay } from './units';
 
 /** Spine width in inches. */
 export function spineWidth(pageCount: number, paper: InkPaperId): number {
@@ -117,4 +117,14 @@ export function coverSize({
     foldVariance: COVER.foldVariance,
     barcode: { width: BARCODE.width, height: BARCODE.height, panel: BARCODE.panel, corner: BARCODE.corner },
   };
+}
+
+/**
+ * Inches to pixels at KDP's minimum cover resolution (300 DPI), rounded up: design apps
+ * take whole pixels, and rounding down would leave the canvas a fraction short of the
+ * cover. Rounding to 6 decimals first stops floating-point noise (90.00000000000001)
+ * from adding a pixel.
+ */
+export function coverPixels(inches: number): number {
+  return Math.ceil(roundForDisplay(inches * COVER.minImageDpi, 6));
 }

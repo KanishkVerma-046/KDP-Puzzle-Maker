@@ -2,7 +2,7 @@
 export * from './data';
 export { fillKdpValues, KDP_VALUES } from './copy';
 export type { KdpValueName } from './copy';
-export { coverSize, spineTextAllowed, spineWidth } from './cover';
+export { coverPixels, coverSize, spineTextAllowed, spineWidth } from './cover';
 export type { CoverLayout, Rect, Span, SpineTextRule } from './cover';
 export {
   contentBox,

@@ -9,6 +9,12 @@ import { formatDimensions } from './units';
 
 export const VERIFIED_ON = '2026-10-26';
 
+/**
+ * The cover rules (cover, spine factors, barcode box) were checked again for the cover
+ * template (T23); the interior and trim tables keep VERIFIED_ON.
+ */
+export const COVER_VERIFIED_ON = '2026-11-10';
+
 export const SOURCES = {
   margins: 'https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6',
   printOptions: 'https://kdp.amazon.com/en_US/help/topic/G201834180',
@@ -50,7 +56,7 @@ export interface InkPaper {
 export const INK_PAPERS: Sourced & { readonly types: readonly InkPaper[] } = {
   // Cover page splits standard and premium colour; the submission page adds groundwood.
   sourceUrl: SOURCES.cover,
-  verifiedOn: VERIFIED_ON,
+  verifiedOn: COVER_VERIFIED_ON,
   verified: true,
   types: [
     { id: 'black-white', label: 'Black ink, white paper', ink: 'black', paper: 'white', spinePerPage: 0.002252 },
@@ -229,7 +235,7 @@ export const COVER: Sourced & {
   readonly recommendedFileMb: number;
 } = {
   sourceUrl: SOURCES.cover,
-  verifiedOn: VERIFIED_ON,
+  verifiedOn: COVER_VERIFIED_ON,
   verified: true,
   bleed: 0.125,
   textSafeInset: 0.125,
@@ -257,7 +263,7 @@ export const BARCODE: Sourced & {
   readonly corner: 'bottom-right';
 } = {
   sourceUrl: SOURCES.lowContent,
-  verifiedOn: VERIFIED_ON,
+  verifiedOn: COVER_VERIFIED_ON,
   verified: true,
   width: 2,
   height: 1.2,

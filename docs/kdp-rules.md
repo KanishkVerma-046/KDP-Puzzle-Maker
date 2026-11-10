@@ -1,6 +1,8 @@
 # KDP rules
 
-Verified on 2026-10-26 against the KDP help pages linked under each table. In code, these
+Verified on 2026-10-26 against the KDP help pages linked under each table; the cover
+rules (spine factors, the cover table, the barcode box: `COVER_VERIFIED_ON`) again on
+2026-11-10 for the cover template (T23), with no changes. In code, these
 rules live in ONE module, `src/lib/kdp` (data in `data.ts`, each table with its
 `sourceUrl` and `verifiedOn`). Nothing else may hard-code a KDP number.
 
@@ -125,6 +127,18 @@ trims are allowed (width 4–8.5", height 6–11.69") but not supported by this 
 | Barcode | [L]: KDP places it "in a 2" (50.8 mm) by 1.2" (30.5 mm) white box in the lower right-hand corner of your book's back cover" when you don't supply one. [C] and [S] give no size. No paperback page gives its offset from the trim or spine (the hardcover page's 0.76" from the bottom and 0.25" from the hinge are hardcover rules), so `coverSize()` stores the size and corner only |
 | Colour | [C]: images in CMYK; spot colours converted to CMYK; colour profiles are removed; avoid mixing colour spaces |
 | File | [C]: flatten transparencies, embed fonts, no locked or encrypted files |
+
+Re-check 2026-11-10 (T23): [C], [S] and [L] still give every value above. Noted, no change:
+[S] adds "Any content you don't intend to be trimmed off should be a minimum of 0.25" (6.4 mm)
+from the outside cover edge", which is the file's edge, so 0.125" of bleed plus our 0.125"
+safe inset; [C] still has the "0.0125" (3.2mm)" spine shift typo; [C] still gives no
+groundwood spine factor (we keep [S]'s 0.00235"). KDP's cover calculator page now validates
+page counts "between 24 - 830" and "76 - 550" without saying which binding each is for; the
+help pages' 828 maximum stays our rule.
+
+Our cover template (`coverTemplate()`, `src/lib/cover`) draws these values and nothing
+else: bleed, trim and fold lines, the safe zones, the spine text area from 79 pages, and the
+barcode box at the corner of the back safe zone (approximate, as above). Paperback only.
 
 Our cover safe zones (`coverSize()`): front and back panels inset 0.125" on every side
 (covers the trim lines and the fold variance); spine safe zone inset 0.0625" left and

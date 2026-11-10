@@ -8,19 +8,33 @@ import type { BookExportProgress } from '@lib/book/export';
 import type { BookIssue } from '@lib/book/layout';
 import type { PreflightReport } from '@lib/book/preflight';
 import type { BookPuzzleRef } from '@lib/book/render';
+import type { InkPaperId } from '@lib/kdp';
 import type { PrintableInput, PrintableOptions } from '@lib/pdf';
 import type { BookExportJob } from './book-export';
 
-export const PDF_PROTOCOL_VERSION = 2;
+export const PDF_PROTOCOL_VERSION = 3;
 
 /** A single-page printable: exportPrintable's input without the font bytes (the worker fetches them). */
 export type PrintableRequest = PrintableOptions & PrintableInput;
+
+/** A paperback cover template (T23): the book it is for, and a fixed date for byte-identical files. */
+export interface CoverTemplateRequest {
+  /** A trim id ("6x9"). */
+  trim: string;
+  /** The even page count KDP prints. */
+  pageCount: number;
+  paper: InkPaperId;
+  /** ISO date; default now. */
+  creationDate?: string;
+}
 
 /** Page → worker. */
 export type PdfRequest =
   | { type: 'export'; protocolVersion: number; id: string; printable: PrintableRequest }
   /** A whole book: the spec and its theme lists' words (the worker fetches only fonts). */
   | { type: 'export-book'; protocolVersion: number; id: string; book: BookExportJob }
+  /** A cover template PDF (one page, colour: a design guide, not an interior). */
+  | { type: 'export-cover-template'; protocolVersion: number; id: string; template: CoverTemplateRequest }
   /** Stops a book export between puzzles or pages. */
   | { type: 'cancel'; protocolVersion: number; id: string };
 

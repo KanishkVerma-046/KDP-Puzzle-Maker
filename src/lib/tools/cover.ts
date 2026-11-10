@@ -1,11 +1,11 @@
 import {
   COVER,
+  coverPixels,
   coverSize,
   formatDimensions,
   formatPages,
   getTrim,
   inkPaperPhrase,
-  roundForDisplay,
   withUnit,
   type CoverLayout,
   type PageLimits,
@@ -64,15 +64,8 @@ export function calculateCover(settings: BookSettings): CoverOutcome {
   };
 }
 
-/**
- * Inches to pixels at KDP's minimum cover resolution (300 DPI), rounded up: design apps
- * take whole pixels, and rounding down would leave the canvas a fraction short of the
- * cover. Rounding to 6 decimals first stops floating-point noise (90.00000000000001)
- * from adding a pixel.
- */
-export function coverPixels(inches: number): number {
-  return Math.ceil(roundForDisplay(inches * COVER.minImageDpi, 6));
-}
+/** Inches to whole pixels at 300 DPI (moved to @lib/kdp for the cover template, T23). */
+export { coverPixels };
 
 /**
  * Where the diagram draws KDP's barcode box: in the lower right of the back cover, at the

@@ -8,15 +8,18 @@ import {
   INTERIOR,
   LARGE_TRIM,
   PAPERBACK_TRIMS,
+  COVER_VERIFIED_ON,
   VERIFIED_ON,
 } from './data';
 
+/** Re-checked for the cover template (T23). */
+const COVER_TABLES = new Set<unknown>([BARCODE, COVER, INK_PAPERS]);
 const TABLES = { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS };
 
 describe('KDP data tables', () => {
   it.each(Object.entries(TABLES))('%s names a KDP help page and a check date', (_, table) => {
     expect(table.sourceUrl).toMatch(/^https:\/\/kdp\.amazon\.com\/.*help\/topic\/\w+$/);
-    expect(table.verifiedOn).toBe(VERIFIED_ON);
+    expect(table.verifiedOn).toBe(COVER_TABLES.has(table) ? COVER_VERIFIED_ON : VERIFIED_ON);
     expect(typeof table.verified).toBe('boolean');
   });
 

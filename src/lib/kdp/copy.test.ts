@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillKdpValues, KDP_VALUES } from './copy';
-import { BARCODE, COVER, INK_PAPERS, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { BARCODE, COVER, INK_PAPERS, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
 import { getInkPaper } from './trims';
 
 describe('KDP_VALUES', () => {
@@ -36,6 +36,8 @@ describe('KDP_VALUES', () => {
   it('writes the verification date out in words', () => {
     expect(VERIFIED_ON).toBe('2026-10-26');
     expect(KDP_VALUES.verifiedOn).toBe('October 26, 2026');
+    expect(COVER_VERIFIED_ON).toBe('2026-11-10');
+    expect(KDP_VALUES.coverVerifiedOn).toBe('November 10, 2026');
   });
 
   it('has a spine factor for every ink and paper type', () => {

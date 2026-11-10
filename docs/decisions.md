@@ -1489,3 +1489,88 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     sideways scroll. Browser: the size switch regenerates (4 × 4 shows four rows of text),
     the URL restores size, level and count, Download gives a valid two-page PDF. Without JS
     all 5 previews load and the 10 PDF links work; all 20 files and pins return 200.
+- T20b decisions accepted (owner, 10 November 2026): headings that name the grid size on
+  single puzzles ("Sudoku · 4 × 4 · Easy"); the kids set sizes and pack order; the
+  `kids-sudoku` preset; the 288-puzzle cap for 4 × 4 sections; fixed clue counts for small
+  medium puzzles.
+- KDP cover template generator (T23, 10 November 2026):
+  - KDP re-check: "Create a paperback cover", the submission guidelines and the low-content
+    page give the same values as `src/lib/kdp` (bleed, the width formula, all five spine
+    factors, spine text from 79 pages, 0.0625" clearance and fold variance, 0.125" safe
+    inset, the 2 × 1.2" barcode box in the lower right). Nothing changed; the cover tables
+    (`COVER`, `BARCODE`, `INK_PAPERS`) carry `COVER_VERIFIED_ON` (2026-11-10), the others keep
+    `VERIFIED_ON`; the cover and spine guides show the new date (`kdp.coverVerifiedOn`).
+    Notes in `docs/kdp-rules.md` (the submission page's 0.25" from the file edge matches our
+    0.125" bleed + 0.125" inset; KDP's cover calculator form says 24–830 pages, the help
+    pages 828: kept 828).
+  - Geometry: `coverTemplate()` in `src/lib/cover/template.ts` (pure; inches, y down from
+    the top-left): everything from `coverSize()` plus label positions measured with the PDF
+    font metrics, so the PDF, PNG and SVG draw one layout. `src/lib/cover/drawing.ts` turns it
+    into one list of rects, lines and texts with colours; three writers draw that list.
+    Tested against `coverSize()` for 7 cases, and every trim × paper × (min, 80, max) pages
+    for labels inside their regions, no overlaps, clear of the barcode box.
+  - Barcode position: KDP publishes the size and corner only, so the box sits at the corner
+    of the back safe zone (as the diagram has since T9b) and says "Approximate position".
+  - Colours (one per area, each also named on the template and in its legend, never colour
+    alone): bleed red tint, trim blue line, folds purple dashed with a purple spine tint, safe
+    zones green dashed (the spine text area too, from 79 pages), barcode amber. Labels name
+    sizes in inches (4 decimals) and mm (2 decimals). Spine label turned to read top to
+    bottom, only when the spine is wide enough (9, 8 or 7 pt). Guide note in the back cover's
+    lower left: "Guide only: hide or delete this layer before exporting your cover."
+  - PDF: a `'template'` mode on `PdfPage` (`mode` constructor argument; `addTemplatePage` in
+    `src/lib/pdf/template-page.ts` is the only way to get one). It allows `color` (RGB,
+    optional opacity through an ExtGState) on strokes, fills and text; every other guard
+    stays (0.75 pt lines, 7 pt text). Interior pages throw on any colour (tested), and
+    `template-mode.test.ts` scans the source: only `cover-template.ts` adds template pages,
+    only the PDF host imports it, no interior, book or printable code passes a colour. Also
+    new, both modes: `dash` on strokes, `turn: 'clockwise'` on text. Interiors are unchanged
+    (every golden and printable byte test still passes). MediaBox = the full cover in points;
+    Geist Regular, Medium and SemiBold embedded as subsets; 23 KB.
+  - The PDF is made in the PDF worker (`export-cover-template` request, protocol version 3,
+    `createPdfClient().exportCoverTemplate`), not on the main thread. First built on the main
+    thread; the browser check then found Rolldown had moved its tiny runtime helper
+    (`__export`) into the pdf-lib chunk (1.1 MB), which the shared signals chunk imported, so
+    every island page would have loaded pdf-lib on view. A `codeSplitting` group can't pin
+    the runtime (Rolldown doesn't pass it to group tests). Through the worker, the runtime is
+    back in `rolldown-runtime` (same hash as the live site) and no page chunk imports pdf-lib.
+    Worth a build check later (`docs/backlog.md`).
+  - PNG: 300 DPI, each side `ceil(inches × 300)` (`coverPixels`, moved to `@lib/kdp`), pHYs
+    11811 px/m, RGB on white or RGBA transparent. Drawn on a canvas in strips of at most
+    4 million pixels (a quarter of iPhone Safari's ~16.7 million) and streamed into our own
+    encoder (`src/lib/cover/png.ts`: CRC-32 and chunks around the platform's
+    `CompressionStream('deflate')`, no dependency; 1.77 KB minified, 1.0 KB gzipped; the PNG
+    chunk with the canvas drawing is 3.8 KB, 2.0 KB gzipped). Two fixes from the browser
+    check: the strip canvas asks for `willReadFrequently` (Chrome moves a GPU canvas to the
+    CPU after its first read, so strips 2+ rasterised differently), and pixel positions snap
+    to 1/64 px before the strip's top is taken off (float rounding moved one fill edge by a
+    unit). Strips then match a single pass byte for byte in Chrome and WebKit (6 × 9, 15
+    strips). Labels use the page's Geist (`document.fonts.load` first).
+  - The largest real cover is 8.27 × 11.69 in at 730 pages on cream (5585 × 3582 px, 20.0
+    million pixels), larger than 8.5 × 11 at 550 on cream (5588 × 3375, 18.9 million). Both
+    made in headless Chrome under an emulated 16.7 million pixel canvas cap (largest canvas
+    4.0 million) in about 0.5–0.9 s, and in Playwright WebKit 27.2 (PNG on white, transparent
+    PNG, PDF and SVG). Not tested on a real iPhone.
+  - SVG: same list, transparent, viewBox in points with the size in inches on the root; about
+    5 KB. File names `kdp-cover-template-<trim>-<pages>-pages-<paper>.pdf|png|svg`, with
+    `-transparent` on the transparent PNG.
+  - UI: `CoverTemplateDownloads` (shared): a titled block under the cover calculator's result
+    (PDF, PNG on white, Transparent PNG, SVG; the PNG pixel size under them), and a disclosure
+    "Download cover template (PDF / PNG)" in the builder's review (beside "Open the cover
+    calculator for this book", from the report's final page count, trim and paper) and in the
+    page count planner's results. The template code loads on click (`import('@lib/cover/export')`;
+    tested in `pdf-chunk.test.ts`, checked in the browser); `saveFile` moved to its own module
+    so the cover page doesn't pull the PDF client in.
+  - Copy (`reviewed: false`): H1 "KDP cover calculator and template generator", title "KDP
+    Cover Calculator and Cover Template Generator"; H2s "The KDP cover template generator"
+    (H3 "What each colour means"), "Using the KDP book cover template in Canva" (keeps the old
+    anchor), "A KDP paperback cover template in other apps", "Remove the template before you
+    upload"; FAQs on getting a KDP book cover template, hardcovers and uploading the template.
+    About 600 words net with the FAQs (the old Canva steps replaced), a little over the 300–500 asked. Canva's help pages
+    answered our fetch with 403; the steps (Custom size in px, Transparency on the toolbar,
+    Share → Download → PDF Print) come from its help pages through search results, and the
+    rest stays general (no lock step, no size limit). JSON-LD WebApplication description names
+    the template.
+  - Measured (preview build): axe 0 violations on the cover calculator, builder and hub at
+    375 and 1280 px, light and dark, disclosures open, no sideways scroll. Lighthouse at 375
+    and 1280 px: 100/100/100, SEO 66 only for the pre-launch noindex. No CSP violations on
+    any download (blob: downloads need no new source).

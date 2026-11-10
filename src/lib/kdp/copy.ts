@@ -1,4 +1,4 @@
-import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS, VERIFIED_ON } from './data';
+import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
 import { MARGIN_ALLOWANCES } from './margins';
 import { getInkPaper } from './trims';
 
@@ -10,6 +10,8 @@ import { getInkPaper } from './trims';
 const limits = PAPERBACK_TRIMS.trims.flatMap((trim) => Object.values(trim.pageLimits)).filter((l) => l !== null);
 const { bands } = GUTTER_BANDS;
 const factor = (id: Parameters<typeof getInkPaper>[0]) => String(getInkPaper(id).spinePerPage);
+
+const longDate = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
 
 export const KDP_VALUES = {
   spinePerPageWhite: factor('black-white'),
@@ -47,7 +49,9 @@ export const KDP_VALUES = {
   trimCount: String(PAPERBACK_TRIMS.trims.length),
   minPages: String(Math.min(...limits.map((l) => l.min))),
   maxPages: String(Math.max(...limits.map((l) => l.max))),
-  verifiedOn: new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(VERIFIED_ON)),
+  verifiedOn: longDate(VERIFIED_ON),
+  /** When the cover rules were last checked (cover and spine pages). */
+  coverVerifiedOn: longDate(COVER_VERIFIED_ON),
 } as const;
 
 export type KdpValueName = keyof typeof KDP_VALUES;

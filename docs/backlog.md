@@ -36,8 +36,11 @@ behind each task: `docs/decisions.md`.
   uniqueness and a simple rater; then a `/printable-sudoku/kids` page and options in the
   maker). Keywords: printable sudoku for kids (600), 4x4 sudoku printable (130), 6x6
   sudoku printable (70).
-- **T23** KDP cover template generator: a downloadable PDF/PNG cover template on the cover
-  calculator page ("kdp cover template", about 4,300 searches a month on Wordtracker).
+- **T23** (done) KDP cover template generator: PDF, PNG (white, transparent) and SVG templates
+  on the cover calculator, the builder's review and the page count planner (`docs/decisions.md`, T23).
+  Follow-ups: a post-build check that no page's static chunks import pdf-lib (T23 caught a
+  Rolldown runtime move by hand); test the largest PNG on a real iPhone; hardcover templates
+  with Phase 2 hardcovers.
 - **T24** Book builder page-by-page preview (moved from T16b).
 
 ## Later, in keyword-map order

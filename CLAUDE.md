@@ -14,9 +14,8 @@ any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 
 ## Reference docs
 
-- `docs/engines.md` before work in `src/lib/puzzles`, `workers` or `pdf` (output changes:
-  `CHANGELOG.md`); `docs/book.md` before `src/lib/book` or the builder; `docs/kdp-rules.md`.
-- `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16, T18b).
+- `docs/engines.md` before `src/lib/puzzles`, `workers`, `pdf` (output: `CHANGELOG.md`); `docs/book.md` (book, builder); `docs/kdp-rules.md`.
+- `docs/decisions.md` (append; before PDF or tool work read its "T7 follow-ups", T10b, T11, T16, T18b, T23).
 - `docs/launch.md`: what's left before and after launch (owner and Claude Code tasks); tick items off there.
 
 ## Constraints (non-negotiable)
@@ -53,10 +52,10 @@ src/config/             site.ts (launch values, owner placeholders), indexing, h
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, renderBook, preflight
-src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri
+src/lib/tools/          pure tool logic (book.ts, generator.ts shared) · lib/markdown/: Sätteri · lib/cover/: cover template
 src/lib/printables/     printable sets: sets.ts (validator, paths), catalog, generate, preview, pin, build.ts (Node)
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy); lists: data/wordlists/
-src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers; __tests__/harness.ts
+src/lib/pdf/            PDF writer: document, PdfPage + KDP guards, text, renderers, cover-template; __tests__/harness.ts
 src/lib/workers/        puzzle + PDF workers, protocols, runJob, book-export, clients; run-now.ts
 src/components/         AdSlot, Breadcrumbs, JsonLd, FAQ, Prose, RelatedTools, NavMention; generator/; guides/; shell/;
                         printables/; tools/<tool>/ (islands, state.ts; shared/; builder/); ui/ (Preact kit; /styleguide)
@@ -100,7 +99,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - Units: inches in the KDP module (`contentBox()` also returns points); PDF points (×72) only in `src/lib/pdf`, via
   `@lib/kdp` helpers. Shown values take a no-break space: `withUnit`, `formatPages`, `formatDimensions`, `formatLength`;
   prose, frontmatter: `nbspUnits` (`unitSpaces`).
-- PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`, text ≥ 7 pt, DeviceGray).
+- PDF: draw only through `PdfPage` (guards throw, in production too: lines ≥ 0.75 pt, `SHADES`, text ≥ 7 pt, DeviceGray;
+  colour only on `'template'` pages (`addTemplatePage`, cover template only, `template-mode.test.ts`; PNG: ≤ 4 MP strips).
   Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`, `fitAnswerThumbnail`; no fonts needed) is the layout
   it draws. Tests: `__tests__/harness.ts`. PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads
   only when large print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
@@ -116,8 +116,8 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Task checklist
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
-  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T22, T20b printable pages, kids sudoku
-- [ ] **T23 ← current** KDP cover template · T24 builder page preview · `docs/backlog.md`
+  T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T18b launch · T19–T22, T20b printables · T23 cover template
+- [ ] **T24 ← current** builder page preview · `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -197,4 +197,4 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
 - `astro dev`/`preview` reuse a running server (port varies). Git Bash rewrites `/path` args:
   `MSYS_NO_PATHCONV=1`. Vitest hides passing tests' logs under Claude Code: `env -u CLAUDECODE -u AI_AGENT`.
 - Vitest caches `import.meta.glob` results: after adding a word list or set, `rm -rf node_modules/.vitest-cache`.
-- Browser checks start their own server on a free port and stop it when done (stale ones pile up and hang).
+- Browser checks start their own server on a free port and stop it after (stale ones hang). No page chunk imports pdf-lib (T23).

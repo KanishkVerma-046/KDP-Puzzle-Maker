@@ -44,6 +44,21 @@ describe('createPdfHost', () => {
     const [protocol] = await run({ type: 'export', protocolVersion: 99, id: 'd', printable });
     expect(protocol).toMatchObject({ code: 'protocol', id: 'd' });
   });
+
+  it('makes a cover template: one page the full cover size, byte-identical for a fixed date', async () => {
+    const template = { trim: '6x9', pageCount: 120, paper: 'black-white' as const, creationDate: '2026-11-10T00:00:00.000Z' };
+    const [a] = await run({ type: 'export-cover-template', protocolVersion: PDF_PROTOCOL_VERSION, id: 't', template });
+    const [b] = await run({ type: 'export-cover-template', protocolVersion: PDF_PROTOCOL_VERSION, id: 't', template });
+    expect(a).toMatchObject({ type: 'done', id: 't' });
+    const bytes = new Uint8Array((a as { bytes: ArrayBuffer }).bytes);
+    expect(Buffer.from(bytes).equals(Buffer.from((b as { bytes: ArrayBuffer }).bytes))).toBe(true);
+    const pdf = await inspectPdf(bytes);
+    expect(pdf.pageCount).toBe(1);
+    expect(pdf.pages[0]!.mediaBox.width).toBeCloseTo(12.52024 * 72, 3);
+    expect(pdf.pages[0]!.mediaBox.height).toBeCloseTo(9.25 * 72, 3);
+    const [bad] = await run({ type: 'export-cover-template', protocolVersion: PDF_PROTOCOL_VERSION, id: 'u', template: { ...template, pageCount: 2000 } });
+    expect(bad).toMatchObject({ type: 'error', id: 'u', code: 'internal' });
+  });
 });
 
 describe('createPdfClient', () => {

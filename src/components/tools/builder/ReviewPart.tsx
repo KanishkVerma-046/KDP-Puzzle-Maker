@@ -9,6 +9,7 @@ import type { PreflightReport } from '@lib/book/preflight';
 import { formatDimensions, formatLength, formatPages, inkPaperPhrase, roundForDisplay } from '@lib/kdp';
 import { PART_IDS } from '@lib/tools/builder';
 import { parseSeed } from '@lib/tools/generator';
+import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
 import { state } from './state';
 
 const inches = (n: number) => formatLength(roundForDisplay(n, 3));
@@ -70,9 +71,12 @@ function Report({ report }: { report: PreflightReport }) {
         value={cover ? formatDimensions(roundForDisplay(cover.width, 3), roundForDisplay(cover.height, 3), 'in') : 'Not yet: fix the page count'}
         note={
           coverCalculator && (
-            <a href={coverCalculator.href} class="text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring">
-              Open the cover calculator for this book
-            </a>
+            <span class="flex flex-col gap-2">
+              <a href={coverCalculator.href} class="self-start text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring">
+                Open the cover calculator for this book
+              </a>
+              <CoverTemplateDownloads id="builder-cover-template" variant="disclosure" book={{ trim: coverCalculator.params.trim, pageCount: coverCalculator.params.pages, paper: coverCalculator.params.paper }} />
+            </span>
           )
         }
       />

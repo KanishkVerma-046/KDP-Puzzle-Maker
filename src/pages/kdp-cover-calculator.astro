@@ -26,7 +26,9 @@ const jsonLd = {
   '@type': 'WebApplication',
   name: toolName,
   url: new URL(path, Astro.site).href,
-  description,
+  description:
+    'Calculates the full KDP paperback cover size (back cover, spine, front cover and bleed) in inches, millimetres and pixels, ' +
+    'and makes a matching cover template to download as a PDF, a 300 DPI PNG or an SVG, with the trim, fold lines, safe zones and barcode area marked.',
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any',
   browserRequirements: 'Requires JavaScript',

@@ -24,6 +24,7 @@ import {
 } from '@lib/tools/planner';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { TrimField, UnitsField } from '../shared/BookFields';
+import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
 import { sectionIds, state } from './state';
 
 const PREFIX = 'plan';
@@ -292,13 +293,16 @@ function ResultView({ plan, units: u }: { plan: BookPlan; units: Units }) {
       </section>
 
       {!issue && (
-        <div class="flex flex-wrap gap-3">
-          <Button href={links.spine} variant="secondary">
-            Open in the spine calculator
-          </Button>
-          <Button href={links.cover} variant="secondary">
-            Open in the cover calculator
-          </Button>
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-wrap gap-3">
+            <Button href={links.spine} variant="secondary">
+              Open in the spine calculator
+            </Button>
+            <Button href={links.cover} variant="secondary">
+              Open in the cover calculator
+            </Button>
+          </div>
+          <CoverTemplateDownloads id="planner-cover-template" variant="disclosure" book={{ trim: settings.trim, pageCount: plan.totalPages, paper: settings.paper }} />
         </div>
       )}
     </>

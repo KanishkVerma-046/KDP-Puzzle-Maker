@@ -375,11 +375,11 @@ const bytes = await pdf.exportPrintable(printableRequest, { signal });   // expo
 const { blob, fileName, report } = await pdf.exportBook(spec, { onProgress, signal });   // docs/book.md, "Export"
 ```
 
-- Files: `pdf-protocol.ts` (`PDF_PROTOCOL_VERSION` 2; `export`, `export-book` and
-  `cancel` requests; `ready`, `done` with a transferred ArrayBuffer, `progress`,
+- Files: `pdf-protocol.ts` (`PDF_PROTOCOL_VERSION` 3; `export`, `export-book`,
+  `export-cover-template` (T23) and `cancel` requests; `ready`, `done` with a transferred ArrayBuffer, `progress`,
   `book-done` with the file name and preflight report, `error` with `issues` or `puzzle`),
-  `pdf-host.ts` (checks the request, fetches the fonts it needs, calls `exportPrintable`
-  or `exportBookBytes`), `book-export.ts` (the book pipeline), `pdf-fonts.ts`
+  `pdf-host.ts` (checks the request, fetches the fonts it needs, calls `exportPrintable`,
+  `exportBookBytes` or `coverTemplatePdf`), `book-export.ts` (the book pipeline), `pdf-fonts.ts`
   (`?url` imports of the TTFs; fetched once per worker, never on page load),
   `pdf.worker.ts`, `pdf-client.ts`.
 - Errors reject with `PdfExportError { code }`: `doesnt-fit` (PdfFitError, the

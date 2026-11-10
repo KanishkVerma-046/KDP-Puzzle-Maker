@@ -74,6 +74,16 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     preset's title and subtitle (`src/lib/book/presets.ts`); the sudoku how-to-play `rules`
     templates in `src/content/book/how-to-play.json`; the maze label fixes (T22 follow-up:
     the 7 year olds' two-maze set, the adults' "Quick" set and the adults page copy)
+  - Cover template (T23): in `tool-guides/kdp-cover-calculator.mdx` the new title, H1,
+    description and intro, the sections "The KDP cover template generator" (with "What each
+    colour means"), "Using the KDP book cover template in Canva", "A KDP paperback cover
+    template in other apps" and "Remove the template before you upload", the reworded barcode
+    and "Checking against the KDP cover template" steps, and the three new or reworded FAQs;
+    the download block's copy (`components/tools/shared/CoverTemplateDownloads.tsx`); the text
+    printed on the template itself (labels, legend, guide note: `src/lib/cover/template.ts`).
+    Check the Canva steps in Canva itself: its help pages blocked our fetch, so they were
+    checked only through search results (Custom size in px, Transparency, Share → Download →
+    PDF Print)
   - Word lists: `data/wordlists/*.json` (15 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more

@@ -11,7 +11,7 @@ import type { PreflightReport } from '@lib/book/preflight';
 import type { BookPuzzleRef } from '@lib/book/render';
 import type { BookWordList, WordLists } from '@lib/book/sections';
 import type { PdfHost } from './pdf-host';
-import { PDF_PROTOCOL_VERSION, type PdfErrorCode, type PdfEvent, type PdfRequest, type PrintableRequest } from './pdf-protocol';
+import { PDF_PROTOCOL_VERSION, type CoverTemplateRequest, type PdfErrorCode, type PdfEvent, type PdfRequest, type PrintableRequest } from './pdf-protocol';
 
 /** The part of `Worker` the client uses (a fake in tests). */
 export interface PdfWorkerLike {
@@ -70,6 +70,8 @@ export interface PdfClient {
    * signal's reason when aborted.
    */
   exportBook(spec: unknown, options?: BookExportOptions): Promise<BookExport>;
+  /** A paperback cover template PDF (T23); rejects with PdfExportError, or the signal's reason when aborted. */
+  exportCoverTemplate(template: CoverTemplateRequest, options?: { signal?: AbortSignal }): Promise<Uint8Array>;
   dispose(): void;
 }
 
@@ -150,7 +152,7 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
   }
 
   /** Sends an export to the worker or the main-thread host; resolves with its done event. */
-  function send(request: Extract<PdfRequest, { type: 'export' | 'export-book' }>, signal?: AbortSignal, onProgress?: Pending['onProgress']): Promise<Finished> {
+  function send(request: Extract<PdfRequest, { type: 'export' | 'export-book' | 'export-cover-template' }>, signal?: AbortSignal, onProgress?: Pending['onProgress']): Promise<Finished> {
     const { id } = request;
     return new Promise<Finished>((resolve, reject) => {
       const onAbort = () => {
@@ -260,6 +262,12 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       const event = await send({ type: 'export-book', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, book }, signal, onProgress);
       const { bytes, fileName, report } = event as Extract<Finished, { type: 'book-done' }>;
       return { blob: new Blob([bytes], { type: 'application/pdf' }), fileName, report };
+    },
+    async exportCoverTemplate(template, { signal } = {}) {
+      signal?.throwIfAborted();
+      start();
+      const event = await send({ type: 'export-cover-template', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, template }, signal);
+      return new Uint8Array(event.bytes);
     },
     dispose() {
       crash('The PDF client was disposed.');

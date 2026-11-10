@@ -5,6 +5,7 @@ import { Icon } from '@components/ui/Icon';
 import { COVER, formatDimensions, formatPages, inkPaperPhrase, withUnit } from '@lib/kdp';
 import { formatWidth, otherUnit, type Units } from '@lib/tools/book';
 import { coverSummary, formatSize, type CoverResult as Result } from '@lib/tools/cover';
+import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
 import { CoverDiagram } from './CoverDiagram';
 import { state } from './state';
 
@@ -147,6 +148,12 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
           </dd>
         </div>
       </dl>
+
+      <CoverTemplateDownloads
+        id="cover-template"
+        variant="block"
+        book={{ trim: trim.id, pageCount: result.printedPages, paper: settings.paper }}
+      />
     </>
   );
 }

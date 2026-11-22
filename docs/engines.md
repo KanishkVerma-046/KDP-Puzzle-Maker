@@ -99,7 +99,8 @@ Decisions:
 - Cleanup scans listed + blocked words in 8 directions. A listed word wholly inside one
   placement is allowed (CAT in CATS: warned). Anything else gets just its filler cells
   redrawn, max 100 passes, then throw; one made only of placed letters restarts
-  placement. The golden test uses an empty custom blocklist, so new blocklist versions
+  placement. After 3 rounds it throws `WordSearchFillError`, which `runJob` retries from
+  `deriveSeed(seed, 'repeat-N')` (up to `REPEAT_TRIES`); fit and input errors stand. The golden test uses an empty custom blocklist, so new blocklist versions
   cannot change it.
 
 ## Sudoku (`sudoku/`)

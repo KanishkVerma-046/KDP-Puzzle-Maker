@@ -42,8 +42,9 @@ npm run dev
 
 ## Running your own copy
 
-Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublisherId`
-(ads stay off while it is `null`).
+Edit `src/config/site.ts`: set your site name, the owner details, `PAGES_DEV_URL` (your
+Pages project's address) and `domain` (the site's URL follows it), and your own
+`adsensePublisherId` (ads stay off while it is `null`).
 
 ## Licenses
 
@@ -51,7 +52,7 @@ Edit `src/config/site.ts`: set your site name, URL, and your own `adsensePublish
 | :--- | :------ |
 | Website app (this repo) | [AGPL-3.0](LICENSE) |
 | Puzzle engines (`src/lib/puzzles`, an npm package later) | [MIT](src/lib/puzzles/LICENSE) |
-| Word lists (`data/wordlists`) and guide content (`src/content`) | CC BY 4.0 |
+| Word lists (`data/wordlists`) and guide content (`src/content`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
 
 The full terms for generated puzzles, and the site's privacy and cookie policies, are on the

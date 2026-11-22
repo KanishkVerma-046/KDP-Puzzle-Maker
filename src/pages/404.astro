@@ -4,7 +4,8 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 import { isLive, mainNav, printablePages, puzzleMakers } from '@config/nav';
 
 const links = [
-  ...puzzleMakers.map((link) => ({ ...link, label: `${link.label} maker` })),
+  // Named as their pages are: Word search maker, Sudoku generator, Maze generator.
+  ...puzzleMakers.map((link) => ({ ...link, label: `${link.label} ${link.href.endsWith('-generator') ? 'generator' : 'maker'}` })),
   ...printablePages,
   ...mainNav,
 ].filter(isLive);

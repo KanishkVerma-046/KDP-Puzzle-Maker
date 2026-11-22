@@ -7,6 +7,7 @@ import {
   inkPaperPhrase,
   inToMm,
   NBSP,
+  COVER_INCH_DECIMALS,
   roundForDisplay,
   withUnit,
   type CoverLayout,
@@ -118,7 +119,7 @@ const LINE = 1.35;
 const SWATCH = { width: 0.26, height: 0.16, gap: 0.12 } as const;
 const pt = (points: number) => points / 72;
 
-const inch = (value: number) => String(roundForDisplay(value, 4));
+const inch = (value: number) => String(roundForDisplay(value, COVER_INCH_DECIMALS));
 const mm = (value: number) => String(roundForDisplay(inToMm(value), 2));
 /** "0.2702 in (6.86 mm)". */
 export const lengthLabel = (inches: number): string => `${withUnit(inch(inches), 'in')} (${withUnit(mm(inches), 'mm')})`;

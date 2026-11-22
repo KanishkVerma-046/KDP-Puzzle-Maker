@@ -8,6 +8,7 @@ import {
   generateSudoku,
   generateWordSearch,
   seedToUint32,
+  WordSearchFillError,
   type SudokuResult,
 } from '@lib/puzzles';
 import {
@@ -34,13 +35,28 @@ const generators: { [K in PuzzleKind]: (item: Extract<JobItem, { kind: K }>, see
   maze: (item, seed) => generateMaze({ ...item.options, seed }),
 };
 
-/** Fresh seeds a repeated sudoku tries before the job gives up on it (T20b). */
+/** Fresh seeds a repeated sudoku, or a word search whose filler can't be cleaned, tries before the job gives up on it. */
 export const REPEAT_TRIES = 30;
 
 /** The sudoku a job has made so far: no puzzle may come twice, and solutions not where avoidable. */
 interface Seen {
   puzzles: Set<string>;
   solutions: Set<string>;
+}
+
+/**
+ * A word search whose filler kept spelling a blocked word (`WordSearchFillError`) is made
+ * again from `deriveSeed(seed, 'repeat-N')`, up to `REPEAT_TRIES` times; other errors stand.
+ */
+function makeWordSearch(make: (seed: number) => unknown, seed: number): { result: unknown; seed: number } {
+  for (let attempt = 0; ; attempt++) {
+    const s = attempt === 0 ? seed : deriveSeed(seed, `repeat-${attempt}`);
+    try {
+      return { result: make(s), seed: s };
+    } catch (err) {
+      if (!(err instanceof WordSearchFillError) || attempt === REPEAT_TRIES) throw err;
+    }
+  }
 }
 
 /**
@@ -52,6 +68,7 @@ interface Seen {
  */
 function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; seed: number } {
   const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
+  if (item.kind === 'wordsearch') return makeWordSearch(make, seed);
   const first = make(seed);
   if (item.kind !== 'sudoku') return { result: first, seed };
   const keys = (r: SudokuResult) => ({ puzzle: r.puzzle.join(''), solution: r.solution.join(''), fixed: r.settings.deck !== undefined });
@@ -135,8 +152,8 @@ function validate(job: Job): void {
 
 /**
  * Makes every item of `job` in order, each seeded with `deriveSeed(job.bookSeed, label)`
- * (a sudoku that repeats an earlier one in the job is made again from a seed derived from
- * that one: makeItem).
+ * (a sudoku that repeats an earlier one in the job, or a word search whose filler can't be
+ * cleaned, is made again from a seed derived from that one: makeItem, makeWordSearch).
  * Emits progress (throttled), one item or item-error event per item, and exactly one
  * of complete, cancelled or fatal at the end. `isCancelled` is checked before each item.
  * Never throws: every failure becomes an event.

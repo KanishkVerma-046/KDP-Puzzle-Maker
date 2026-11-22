@@ -17,6 +17,9 @@ export {
 export type { ContentBox, MarginProfile, Margins, Size } from './margins';
 export { getInkPaper, getTrim, inkPaperPhrase, normalizePageCount, pageLimitsFor, pageRangeFor } from './trims';
 export {
+  COVER_INCH_DECIMALS,
+  formatCoverInches,
+  formatCoverSize,
   formatDimensions,
   formatLength,
   formatPages,

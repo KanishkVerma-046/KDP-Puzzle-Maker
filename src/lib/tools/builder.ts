@@ -2,7 +2,7 @@ import type { BookIssue } from '@lib/book/layout';
 import type { BookLimits } from '@lib/book/limits';
 import type { PreflightReport } from '@lib/book/preflight';
 import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
-import { formatLength, formatPages, PAPERBACK_TRIMS, roundForDisplay } from '@lib/kdp';
+import { formatCoverInches, formatPages, PAPERBACK_TRIMS } from '@lib/kdp';
 import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import type { PuzzleKind } from '@lib/workers/protocol';
@@ -239,7 +239,7 @@ export const rerollSection = (spec: BookSpec, id: string): BookSpec => ({ ...spe
 /** What the page count's live region says: "124 pages, spine 0.28 in. 2 issues to fix." */
 export function bookAnnouncement(report: PreflightReport): string {
   const pages = formatPages(report.pages.total);
-  const spine = report.spine ? `, spine ${formatLength(roundForDisplay(report.spine.width, 3))}` : '';
+  const spine = report.spine ? `, spine ${formatCoverInches(report.spine.width)}` : '';
   const blocking = report.issues.blocking.length;
   const issues = blocking === 0 ? 'Ready to export.' : `${blocking} ${blocking === 1 ? 'issue' : 'issues'} to fix.`;
   return `${pages}${spine}. ${issues}`;

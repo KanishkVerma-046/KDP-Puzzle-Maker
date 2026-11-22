@@ -22,6 +22,7 @@ export {
   ENGINE_MIN_GRID_SIZE,
   MIN_GRID_SIZE,
   WORD_SEARCH_OUTPUT_VERSION,
+  WordSearchFillError,
 } from './generate';
 export { normalizeWord, normalizeWords } from './normalize';
 export type { NormalizedWord } from './normalize';

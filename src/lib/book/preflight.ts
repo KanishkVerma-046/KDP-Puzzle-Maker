@@ -1,12 +1,11 @@
 import {
+  formatCoverInches,
+  formatCoverSize,
   coverSize,
-  formatDimensions,
-  formatLength,
   getInkPaper,
   getTrim,
   inkPaperPhrase,
   marginsFor,
-  roundForDisplay,
   spineTextAllowed,
   validateInterior,
   type InkPaperId,
@@ -72,7 +71,6 @@ const PROFILE_NAMES: Record<MarginProfile, string> = {
   recommended: 'Recommended (KDP minimum plus room for trimming)',
 };
 
-const inches = (n: number) => formatLength(roundForDisplay(n, 3));
 
 /** The preflight report of a laid-out book. */
 export function preflightBook(layout: BookLayout): PreflightReport {
@@ -96,7 +94,7 @@ export function preflightBook(layout: BookLayout): PreflightReport {
     `Upload this PDF as it is, without resizing it, and set KDP’s bleed option to match it: ${spec.bleed ? 'bleed' : 'no bleed'}.`,
     `Choose the same trim size and paper in KDP: ${trim.label}, ${inkPaperPhrase(spec.paper)}.`,
     cover
-      ? `Make the cover ${formatDimensions(roundForDisplay(cover.width, 3), roundForDisplay(cover.height, 3), 'in')} (bleed included, spine ${inches(cover.spineWidth)}), for ${pageCount} pages.`
+      ? `Make the cover ${formatCoverSize(cover.width, cover.height)} (bleed included, spine ${formatCoverInches(cover.spineWidth)}), for ${pageCount} pages.`
       : 'Fix the page count before making the cover: its size depends on it.',
     'Check every page in KDP’s previewer before you publish.',
     'Order a printed proof and check it before you sell the book.',

@@ -17,6 +17,9 @@ export function roundForDisplay(value: number, decimals: number): number {
   return Number(`${Math.round(Number(`${value}e${decimals}`))}e-${decimals}`);
 }
 
+/** Decimals for spine and cover lengths in inches, wherever they're shown: calculators, builder, cover template. */
+export const COVER_INCH_DECIMALS = 4;
+
 /** Formats an inch value for display, e.g. `formatLength(0.27024)` → "0.27 in" (no-break space). */
 export function formatLength(
   inches: number,
@@ -24,6 +27,13 @@ export function formatLength(
 ): string {
   return withUnit(roundForDisplay(FROM_INCHES[unit](inches), decimals), unit);
 }
+
+/** A spine or cover length as the calculators and the cover template show it: "0.1847 in". */
+export const formatCoverInches = (inches: number): string => formatLength(inches, { decimals: COVER_INCH_DECIMALS });
+
+/** A full-wrap cover size: "17.4347 × 11.25 in". */
+export const formatCoverSize = (width: number, height: number): string =>
+  formatDimensions(roundForDisplay(width, COVER_INCH_DECIMALS), roundForDisplay(height, COVER_INCH_DECIMALS), 'in');
 
 /*
  * Every value shown with a unit ("0.4 in", "120 pages", "6 × 9 in", "16 pt") joins the

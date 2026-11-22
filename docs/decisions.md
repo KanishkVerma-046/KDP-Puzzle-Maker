@@ -1649,3 +1649,16 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     `s2-v1-*` items. axe 0 violations at 375 and 1280 px, light and dark, margins on.
     Lighthouse /book-builder: 1280 100/100/100, 375 93–94/100/100 (the same machine gives
     the pre-T24 build 93; T23's 100 was another run), SEO 66 only for the pre-launch noindex.
+- Pre-launch audit (2026-11-22, one read-only reviewer: build, browser flows, axe, CSP, PDFs).
+  - Word search filler failures are seed luck: the large-print preset's puzzle 24 never
+    exported. The engine throws `WordSearchFillError` for them and `runJob` retries from
+    `deriveSeed(seed, 'repeat-N')`, as with sudoku repeats. Only items that used to fail
+    change, so no golden or `outputVersion` moves. `presets-generate.test.ts` runs every
+    preset and the sample book through `planJobs` + `runJobNow`: re-run it after a
+    blocklist edit.
+  - Spine and cover lengths show 4 decimals everywhere (`COVER_INCH_DECIMALS`,
+    `formatCoverInches`, `formatCoverSize`); margins keep 3.
+  - Every pages.dev host answers `X-Robots-Tag: noindex` (`_headers` host rules), because
+    preview deployments stay reachable after launch.
+  - `check:seo` fails on a `style="…"` attribute in built HTML (the CSP refuses it);
+    `ProgressBar` sets its fill's `scale` through CSSOM.

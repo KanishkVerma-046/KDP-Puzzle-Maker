@@ -1,4 +1,5 @@
 import {
+  COVER_INCH_DECIMALS,
   formatLength,
   formatPages,
   getTrim,
@@ -120,7 +121,7 @@ export function checkBook(settings: BookSettings): BookCheck {
   return { ok: true, pages, printedPages, addedBlankPages: printedPages - pages, limits };
 }
 
-const DECIMALS: Record<Units, number> = { in: 4, mm: 2 };
+const DECIMALS: Record<Units, number> = { in: COVER_INCH_DECIMALS, mm: 2 };
 
 /** "0.2702 in", "6.86 mm". */
 export function formatWidth(inches: number, units: Units): string {

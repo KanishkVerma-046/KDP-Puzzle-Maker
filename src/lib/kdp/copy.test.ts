@@ -31,6 +31,9 @@ describe('KDP_VALUES', () => {
     const limits = PAPERBACK_TRIMS.trims.flatMap((trim) => Object.values(trim.pageLimits)).filter((l) => l !== null);
     expect(KDP_VALUES.minPages).toBe(String(Math.min(...limits.map((l) => l.min))));
     expect(KDP_VALUES.maxPages).toBe(String(Math.max(...limits.map((l) => l.max))));
+    const color = PAPERBACK_TRIMS.trims.flatMap((trim) => trim.pageLimits['standard-color'] ?? []);
+    expect(KDP_VALUES.standardColorMinPages).toBe(String(Math.min(...color.map((l) => l.min))));
+    expect(Number(KDP_VALUES.standardColorMinPages)).toBeGreaterThan(Number(KDP_VALUES.minPages));
   });
 
   it('writes the verification date out in words', () => {

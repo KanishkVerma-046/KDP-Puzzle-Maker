@@ -23,8 +23,12 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       `kdp-puzzle-maker.pages.dev`, target `https://<domain>`, 301, with "Preserve query
       string", "Subpath matching" and "Preserve path suffix" on; then a Bulk Redirect rule
       that uses the list. Leave "Include subdomains" off, so preview deployments
-      (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable. This can't live in
+      (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable; every pages.dev host answers
+      `X-Robots-Tag: noindex` (`_headers`), so they're never indexed. This can't live in
       `_redirects`: Pages redirects can't match on the host name.
+- [ ] `www.<domain>`: add it as a second custom domain on the Pages project, then a
+      Redirect Rule in the domain's zone sending `www.<domain>/*` to `https://<domain>/${1}`
+      (301, preserve the query string), so links to either host land on the one indexed.
 - [ ] HSTS for the domain: SSL/TLS, Edge Certificates, HTTP Strict Transport Security.
       Start with max-age 6 months without "include subdomains" or "preload"; both are hard
       to undo. (pages.dev is already HSTS-preloaded, as is every `.dev` domain.) Also turn
@@ -94,7 +98,8 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, and T21's nostalgia,
     birds, travel, music), and write 50–100 more
     (product plan §9)
-  - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts`
+  - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts` (then `npm test`:
+    `presets-generate.test.ts` checks every preset book still generates)
 - [ ] Phone test on the deployed preview: the 500-puzzle book on a real phone. Note the
       device, browser, the seconds for "Making puzzles" and "Building pages", and whether it
       finished or crashed. Also the largest cover PNG on a real iPhone (8.27 × 11.69 in, 730

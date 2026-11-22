@@ -134,6 +134,11 @@ describe('ProgressBar', () => {
     expect(shown.some((el) => el.getAttribute('role') === 'status')).toBe(true);
   });
 
+  it('fills to the count through CSSOM, not a style prop (check:seo refuses style="…" in server HTML)', () => {
+    const { container } = render(<ProgressBar id="job" label="Generating puzzles" progress={{ done: 30, total: 120 }} />);
+    expect(container.querySelector<HTMLElement>('[role="progressbar"] > div')!.style.scale).toBe('0.25 1');
+  });
+
   it('is indeterminate without a count', () => {
     render(<ProgressBar id="job" label="Building the PDF" progress={null} pendingText="Preparing pages…" />);
     const bar = screen.getByRole('progressbar', { name: 'Building the PDF' });

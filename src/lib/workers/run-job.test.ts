@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { deriveSeed } from '@lib/puzzles';
+import { bookPreset } from '@lib/book/presets';
+import { layoutBook } from '@lib/book/layout';
+import { planJobs } from '@lib/book/jobs';
+import { deriveSeed, generateWordSearch, WordSearchFillError } from '@lib/puzzles';
+import { loadWordLists } from '@lib/wordlists/catalog';
 import type { Job, JobEvent, JobItem } from './protocol';
 import { runJob } from './run-job';
 import {
@@ -11,6 +15,7 @@ import {
   ofType,
   sudokuItem,
   wordSearchItem,
+  WORDS,
 } from './__tests__/fixtures';
 
 async function collect(job: Job, isCancelled = () => false, now?: () => number): Promise<JobEvent[]> {
@@ -117,6 +122,31 @@ describe('runJob', () => {
     expect(ofType(events, 'item-error').map((e) => [e.index, e.label])).toEqual([[0, 'a'], [2, 'c']]);
     expect(ofType(events, 'item').map((e) => e.index)).toEqual([1, 3]);
     expect(events.at(-1)).toEqual({ type: 'complete', total: 4, failed: 2 });
+  });
+
+  it('makes a word search again from a derived seed when its filler cannot be cleaned', async () => {
+    // Puzzle 24 of the large-print preset: its first seed's filler keeps spelling a blocked word.
+    const wordLists = Object.fromEntries(loadWordLists().map((l) => [l.id, { title: l.title, words: l.words }]));
+    const plan = planJobs(layoutBook(bookPreset('large-print-word-search')!.spec, { wordLists }), { wordLists });
+    const item = plan.items.find((i) => i.label === 's1-p24')!;
+    expect(item.kind).toBe('wordsearch');
+    const seed = deriveSeed(plan.bookSeed, item.label);
+    expect(() => generateWordSearch({ ...(item.options as Parameters<typeof generateWordSearch>[0]), seed })).toThrow(WordSearchFillError);
+
+    const events = await collect(mixedJob({ bookSeed: plan.bookSeed, items: [item] }));
+    const [made] = ofType(events, 'item');
+    expect(made?.seed).not.toBe(seed);
+    expect(Array.from({ length: 30 }, (_, n) => deriveSeed(seed, `repeat-${n + 1}`))).toContain(made?.seed);
+    expect(made?.result).toEqual(generateWordSearch({ ...(item.options as Parameters<typeof generateWordSearch>[0]), seed: made!.seed }));
+    expect(events.at(-1)).toEqual({ type: 'complete', total: 1, failed: 0 });
+  });
+
+  it('does not retry a word search that fails for any other reason', async () => {
+    const item: JobItem = { kind: 'wordsearch', label: 'too long', options: { words: [...WORDS.slice(0, 5), 'ABCDEFGHIJKLMNOP'], size: 8, directions: ['E', 'S'] } };
+    const events = await collect(mixedJob({ items: [item] }));
+    const [error] = ofType(events, 'item-error');
+    expect(error?.seed).toBe(deriveSeed(mixedJob().bookSeed, 'too long'));
+    expect(error?.message).toMatch(/too long/);
   });
 
   it('rejects an unknown kind before making anything', async () => {

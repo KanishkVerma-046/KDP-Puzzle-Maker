@@ -6,14 +6,16 @@ import { Icon } from '@components/ui/Icon';
 import { ProgressBar } from '@components/ui/ProgressBar';
 import type { BookIssue } from '@lib/book/layout';
 import type { PreflightReport } from '@lib/book/preflight';
-import { formatDimensions, formatLength, formatPages, inkPaperPhrase, roundForDisplay } from '@lib/kdp';
+import { formatCoverInches, formatCoverSize, formatLength, formatPages, inkPaperPhrase, roundForDisplay } from '@lib/kdp';
 import { PART_IDS } from '@lib/tools/builder';
 import { parseSeed } from '@lib/tools/generator';
 import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
 import { PreviewSlot } from './PreviewSlot';
 import { state } from './state';
 
+/** Margins and other page lengths (0.375 in); spine and cover use `formatCoverInches`. */
 const inches = (n: number) => formatLength(roundForDisplay(n, 3));
+
 
 /** One fact of the report: its name, value and a note under it. */
 function Fact({ name, value, note }: { name: string; value: preact.ComponentChildren; note?: preact.ComponentChildren }) {
@@ -64,12 +66,12 @@ function Report({ report }: { report: PreflightReport }) {
       />
       <Fact
         name="Spine"
-        value={spine ? inches(spine.width) : 'Not yet: fix the page count'}
+        value={spine ? formatCoverInches(spine.width) : 'Not yet: fix the page count'}
         note={spine ? (spine.textAllowed ? 'Long enough for text on the spine.' : `Too thin for spine text: KDP needs ${spine.textMinPages} pages or more.`) : undefined}
       />
       <Fact
         name="Cover, full wrap"
-        value={cover ? formatDimensions(roundForDisplay(cover.width, 3), roundForDisplay(cover.height, 3), 'in') : 'Not yet: fix the page count'}
+        value={cover ? formatCoverSize(cover.width, cover.height) : 'Not yet: fix the page count'}
         note={
           coverCalculator && (
             <span class="flex flex-col gap-2">

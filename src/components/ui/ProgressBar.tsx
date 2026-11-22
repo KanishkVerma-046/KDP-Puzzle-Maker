@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RunCallbacks } from '@lib/workers';
 import { Button } from './Button';
 import { cx } from './cx';
@@ -59,6 +59,11 @@ export function ProgressBar({
   const ratio = determinate ? Math.min(1, Math.max(0, progress!.done / progress!.total)) : 0;
   const complete = determinate && progress!.done >= progress!.total;
 
+  // Set through CSSOM, not a style attribute: the CSP refuses style="…" in server HTML.
+  const fill = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (fill.current) fill.current.style.scale = `${ratio} 1`;
+  }, [ratio, determinate]);
   const [announcement, setAnnouncement] = useState('');
   const lastAnnounced = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -104,8 +109,8 @@ export function ProgressBar({
         >
           {determinate ? (
             <div
-              class="absolute inset-0 origin-left rounded-full bg-primary transition-transform duration-(--duration-base) ease-out"
-              style={{ transform: `scaleX(${ratio})` }}
+              ref={fill}
+              class="absolute inset-0 origin-left scale-x-0 rounded-full bg-primary transition-transform duration-(--duration-base) ease-out"
             />
           ) : (
             // Full-width moving stripes: reads as "working" in a still frame and with reduced motion.

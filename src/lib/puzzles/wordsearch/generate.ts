@@ -55,6 +55,15 @@ const REFILL_LIMIT = 100;
 const FILLERS: readonly FillerMode[] = ['frequency', 'wordLetters'];
 
 /**
+ * Thrown when the words fit but the filler kept spelling a blocked word or an extra copy
+ * of a listed word: bad luck with this seed, so another seed usually works (`runJob`
+ * retries from a derived seed).
+ */
+export class WordSearchFillError extends Error {
+  override readonly name = 'WordSearchFillError';
+}
+
+/**
  * Generates a word search puzzle. Pure and deterministic: the same options (including
  * the seed) always give the same grid and placements.
  *
@@ -66,7 +75,7 @@ const FILLERS: readonly FillerMode[] = ['frequency', 'wordLetters'];
  * clean. A listed word containing a strict blocked word is rejected up front.
  *
  * Throws on invalid input (with a message naming the problem word or setting), when
- * the words cannot fit, or when the filler cannot be cleaned.
+ * the words cannot fit, or when the filler cannot be cleaned (`WordSearchFillError`).
  */
 export function generateWordSearch(options: WordSearchOptions): WordSearchResult {
   const { words, warnings } = normalizeWords(chooseWords(options));
@@ -155,7 +164,7 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
   }
 
   if (repeated) {
-    throw new Error(
+    throw new WordSearchFillError(
       `Could not keep ${[...new Set(repeated)].join(', ')} from appearing more than once in a ` +
         `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.`,
     );

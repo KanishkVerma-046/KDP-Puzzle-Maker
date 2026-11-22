@@ -58,6 +58,7 @@ faq:
       the letters at 16 pt or more on your paper size.</p>
 ---
 
+import { withArticle } from '@lib/kdp';
 import { JUMBO_PRINT, LARGE_PRINT_MIN_FONT_PT, WORD_SEARCH_STYLES } from '@lib/pdf/fit';
 import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
 import { printableSet } from '@lib/printables/catalog';
@@ -89,7 +90,7 @@ standard: not the grid, not the word list, not the puzzle number. The headings a
 ### Jumbo large print word search
 
 The jumbo puzzle goes further. Its grid letters are {JUMBO_PRINT.minLetterPt} to {JUMBO_PRINT.maxLetterPt} pt
-and its word list at least {JUMBO_PRINT.minBankPt} pt, on an {jumbo.gridSize} × {jumbo.gridSize}
+and its word list at least {JUMBO_PRINT.minBankPt} pt, on {withArticle(`${jumbo.gridSize} × ${jumbo.gridSize}`)}
 grid with just {jumbo.wordsPerPuzzle} short words, none longer than {jumbo.maxLetters} letters,
 that read across and down. It is the one to choose
 for anyone who finds even ordinary large print a stretch, or for a puzzle that stays readable
@@ -97,10 +98,10 @@ from arm’s length on a table.
 
 ## Easy word search for seniors: choosing a level \{#levels}
 
-- **Easy:** {easy.wordsPerPuzzle} words on a {easy.gridSize} × {easy.gridSize} grid. Every
+- **Easy:** {easy.wordsPerPuzzle} words on {withArticle(`${easy.gridSize} × ${easy.gridSize}`)} grid. Every
   word reads forwards, left to right or top to bottom, so you can scan one row or column at
   a time. The nostalgia, birds and music puzzles and the pack are easy too.
-- **Medium:** {medium.wordsPerPuzzle} words on a {medium.gridSize} × {medium.gridSize} grid.
+- **Medium:** {medium.wordsPerPuzzle} words on {withArticle(`${medium.gridSize} × ${medium.gridSize}`)} grid.
   Words also run diagonally, but always forwards, never backwards. The garden and travel
   puzzles are medium.
 - **Jumbo:** the easy rules with the biggest letters, described above.

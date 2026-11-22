@@ -210,7 +210,7 @@ const blockText = (html) =>
       .replace(/<[^>]+>/g, ' '),
   );
 
-// On every built page (noindex ones too): the disclaimer, and no licence statement that
+// On every built page (noindex ones too): the disclaimer, no style attribute, and no licence statement that
 // contradicts src/config/licences.ts (the app AGPL-3.0, engines MIT, guides and word lists
 // CC BY 4.0, generated puzzles free for any use).
 // Nested pages too (/printable-sudoku/easy is printable-sudoku/easy.html).
@@ -225,6 +225,10 @@ for (const name of builtPages.sort()) {
   const path = name === 'index.html' ? '/' : `/${name.replace(/\.html$/, '')}`;
   if (!paths.includes(path) && !/<meta name="robots" content="noindex"/.test(html)) errors.push(`${name}: outside the sitemap but not noindex`);
   const body = html.slice(html.indexOf('<body'));
+  // The CSP has no 'unsafe-inline' for styles: a style="…" attribute in server HTML is refused.
+  if (/<[a-z][^>]*\sstyle=/i.test(body.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' '))) {
+    errors.push(`${name}: a style="…" attribute in the server HTML, which the CSP refuses (set it through CSSOM)`);
+  }
   for (const problem of licenceProblems(blockText(body))) errors.push(`${name}: licence statement ${problem}`);
 }
 

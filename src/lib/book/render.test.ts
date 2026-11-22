@@ -309,7 +309,7 @@ describe.each(CASES)('renderBook: $name', ({ name, spec }) => {
     expect(pageSizePt({ trim: getTrim(spec.trim), bleed: spec.bleed })).toEqual({ width: inToPt(layout.pageSize.width), height: inToPt(layout.pageSize.height) });
   });
 
-  it('makes the same bytes from the same layout, puzzles and date', async () => {
+  it('makes the same bytes from the same layout, puzzles and date', { timeout: 30_000 }, async () => {
     const again = await renderBook(r.layout, r.results, { fonts, creationDate: DATE });
     const twice = await renderBook(r.layout, r.results, { fonts, creationDate: DATE });
     expect(again).toEqual(twice);

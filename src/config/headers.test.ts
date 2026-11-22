@@ -44,6 +44,11 @@ describe('headersFile (Cloudflare Pages _headers)', () => {
     return block?.trim().split('\n').slice(1).map((line) => line.trim()) ?? [];
   };
 
+  it('keeps every pages.dev host out of search results: previews and the production alias (launch.md)', () => {
+    expect(rule('https://:project.pages.dev/*')).toEqual(['X-Robots-Tag: noindex']);
+    expect(rule('https://:version.:project.pages.dev/*')).toEqual(['X-Robots-Tag: noindex']);
+  });
+
   it('sends the security headers on every response', () => {
     expect(rule('/*')).toEqual([
       'X-Content-Type-Options: nosniff',

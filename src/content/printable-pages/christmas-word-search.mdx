@@ -56,6 +56,7 @@ faq:
       from the words themselves, so it is full of near misses.</p>
 ---
 
+import { withArticle } from '@lib/kdp';
 import NavMention from '@components/NavMention.astro';
 import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
@@ -76,8 +77,8 @@ person at the table.
   {kids.gridSize} × {kids.gridSize} grid. Every word reads left to right or top to bottom,
   the way children read, so they can scan row by row.
 - **For adults:** {adults.wordsPerPuzzle} longer words, like Decorations and Mistletoe, on
-  a {adults.gridSize} × {adults.gridSize} grid. Words also run diagonally, always forwards.
-- **Hard:** {hard.wordsPerPuzzle} words on a {hard.gridSize} × {hard.gridSize} grid, in all
+  {withArticle(`${adults.gridSize} × ${adults.gridSize}`)} grid. Words also run diagonally, always forwards.
+- **Hard:** {hard.wordsPerPuzzle} words on {withArticle(`${hard.gridSize} × ${hard.gridSize}`)} grid, in all
   eight directions, backwards included. Half the spare letters come from the words
   themselves, so a NUTCRACKE that stops one letter short is the kind of trap to expect.
 - **Large print:** every letter at {LARGE_PRINT_MIN_FONT_PT} pt or more, our large-print

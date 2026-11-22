@@ -105,6 +105,12 @@ const DAY = 86_400;
  * fonts, the PDF fonts and word lists under /_astro/) are immutable; the files with fixed
  * names (icons, manifest, social images, the printables' PDFs, previews and pins) are cached
  * for a day: their URLs are stable, and a deploy can change what they hold.
+ *
+ * Every pages.dev host answers `noindex`, whatever `site.indexable` says: preview
+ * deployments (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable after launch (the Bulk
+ * Redirect leaves subdomains alone, docs/launch.md), and only the custom domain is indexed.
+ * Indexing on pages.dev itself is already blocked: `site.test.ts` refuses `indexable` while
+ * `site.url` is the pages.dev address.
  */
 export function headersFile(): string {
   const rules: [string, string[]][] = [
@@ -118,6 +124,9 @@ export function headersFile(): string {
         "Content-Security-Policy: frame-ancestors 'none'",
       ],
     ],
+    ...['https://:project.pages.dev/*', 'https://:version.:project.pages.dev/*'].map(
+      (host): [string, string[]] => [host, ['X-Robots-Tag: noindex']],
+    ),
     ['/_astro/*', [`Cache-Control: public, max-age=${YEAR}, immutable`]],
     ...['/og/*', '/printables/*', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icon-*', '/site.webmanifest'].map(
       (path): [string, string[]] => [path, [`Cache-Control: public, max-age=${DAY}`]],

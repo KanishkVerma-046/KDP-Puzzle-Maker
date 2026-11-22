@@ -49,6 +49,8 @@ export const KDP_VALUES = {
   trimCount: String(PAPERBACK_TRIMS.trims.length),
   minPages: String(Math.min(...limits.map((l) => l.min))),
   maxPages: String(Math.max(...limits.map((l) => l.max))),
+  /** Standard colour ink's own minimum, higher than the others'. */
+  standardColorMinPages: String(Math.min(...PAPERBACK_TRIMS.trims.flatMap((t) => t.pageLimits['standard-color'] ?? []).map((l) => l.min))),
   verifiedOn: longDate(VERIFIED_ON),
   /** When the cover rules were last checked (cover and spine pages). */
   coverVerifiedOn: longDate(COVER_VERIFIED_ON),

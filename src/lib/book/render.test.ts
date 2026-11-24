@@ -98,15 +98,15 @@ const CASES: { name: string; spec: BookSpec }[] = [
  * sha256 (first 16 hex) of each case's PDF, recorded from renderBook before T24 moved its
  * drawing into page display lists: the PDF must not change. Golden: never edit to pass.
  */
+// These follow `site.name` (each book's Producer and Creator) and the credit line's host.
 const BYTES_GOLDEN: Record<string, string> = {
-  'one word search section, 8.5 × 11': 'c8fcd2b19524343f',
-  'three mixed sections, 6 × 9, multi-up pages': '9d8301746fa62802',
-  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '2b05cae2781b5aa9',
-  // The credit line prints the site's host (`copyrightCreditText`): this one follows `site.domain`.
-  'large print 8.5 × 11 with notes blanks and the copyright credit': '1ef7efc51cab6f66',
-  'large print word search, 8.5 × 11, compact answers 4 a page': 'a92b8dc510023a34',
-  'large print, 8.5 × 11, full-size answers 2 a page': 'de080e7b126a91cb',
-  '8 × 10, notes blanks, no page numbers': '767858447e0380d3',
+  'one word search section, 8.5 × 11': '5e0e3c6d841daf49',
+  'three mixed sections, 6 × 9, multi-up pages': '5163ca1df34f5fa8',
+  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '20f5a44a678bf991',
+  'large print 8.5 × 11 with notes blanks and the copyright credit': '82971212445c4eca',
+  'large print word search, 8.5 × 11, compact answers 4 a page': '4776b5d147d88d53',
+  'large print, 8.5 × 11, full-size answers 2 a page': '587027b4c0b98063',
+  '8 × 10, notes blanks, no page numbers': '4c402f7e56662a2c',
 };
 
 /** The puzzles of a laid-out book, made in this thread as the worker would make them. */

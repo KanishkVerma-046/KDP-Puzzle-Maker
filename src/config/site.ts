@@ -63,7 +63,7 @@ const domain = 'kdppuzzlemaker.com';
 const url = isPlaceholder(domain) ? PAGES_DEV_URL : `https://${domain}`;
 
 export const site: SiteConfig = {
-  name: 'Puzzle Book Maker',
+  name: 'KDP Puzzle Maker',
   description:
     'Free, open-source puzzle book maker for Amazon KDP. Make print-ready word search, sudoku and maze interiors in your browser.',
   url,
@@ -73,14 +73,13 @@ export const site: SiteConfig = {
   indexable: false,
   cloudflareAnalyticsToken: null,
   searchConsoleVerification: null,
-  // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
-  author: { type: 'Organization', name: 'Puzzle Book Maker', url },
-  // TODO(owner): your GitHub name (the LICENSE copyright line) and the public contact address,
-  // hello@<domain> through Cloudflare Email Routing (docs/launch.md).
-  owner: { name: '[YOUR NAME]', email: '[CONTACT EMAIL]' },
+  author: { type: 'Organization', name: 'KDP Puzzle Maker', url },
+  // TODO(owner): your GitHub name (the LICENSE copyright line). The contact address goes
+  // through Cloudflare Email Routing (docs/launch.md).
+  owner: { name: '[YOUR NAME]', email: 'hello@kdppuzzlemaker.com' },
   domain,
-  // TODO(owner): the Google Form's embed address (docs/launch.md).
-  feedbackFormUrl: null,
+  // The Google Form's embed address (docs/launch.md).
+  feedbackFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfSTZTWqgEibXn__bdQafpzHER4vNjLqptijTDBvMipc2A58A/viewform?embedded=true',
 };
 
 /** What the site runs, from the values above: the legal pages and the CSP follow these. */

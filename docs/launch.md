@@ -15,7 +15,7 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
 ### Owner
 
 - [x] Buy the domain (`kdppuzzlemaker.com`, 24 November 2026; on the Pages project, `domain` set
-      in `site.ts`). Still open: the brand name (`site.name` is "Puzzle Book Maker").
+      in `site.ts`). Brand name: KDP Puzzle Maker (`site.name`, 24 November 2026).
       The steps, for reference: add it to the Cloudflare Pages project
       `kdp-puzzle-maker` as a custom domain (Workers & Pages, the project, Custom domains,
       Set up a custom domain), as the bare domain (`example.com`, not `www.`). Then set
@@ -49,7 +49,8 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       Start with max-age 6 months without "include subdomains" or "preload"; both are hard
       to undo. (pages.dev is already HSTS-preloaded, as is every `.dev` domain.) Also turn
       on "Always Use HTTPS" there.
-- [ ] Fill in the placeholders in `src/config/site.ts`: `owner.name`, your GitHub name (the
+- [ ] Fill in the placeholders in `src/config/site.ts` (`domain` and `owner.email` set on
+      24 November 2026; `owner.name` left for now): `owner.name`, your GitHub name (the
       copyright line in `src/lib/puzzles/LICENSE`, which you change with it; a test keeps them
       equal; no page shows it), `owner.email` (`hello@<domain>`, below; shown on the Contact and
       legal pages and the `security.txt` contact), `domain`. A test fails if the site is
@@ -57,14 +58,17 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
 - [ ] Set up Cloudflare Email Routing for `hello@<domain>`: the domain's zone, Email, Email
       Routing, Get started (it adds the MX and SPF records), then a custom address `hello`
       forwarding to your own inbox (verify the destination address from the email Cloudflare
-      sends). Send a test message to it before setting `owner.email`.
+      sends). Send a test message to it before setting `owner.email`. `owner.email` is
+      already set (24 November 2026), but the domain had no MX records yet: until routing is
+      on, mail to it bounces. Deploy once a test message arrives.
 - [ ] Turn off Cloudflare Email Obfuscation (Scrape Shield) for this domain: the zone,
       Security (or Scrape Shield), Settings, Email Address Obfuscation, Off. It rewrites email
       addresses in the HTML and injects a script our CSP blocks; the site already writes the
       address as character references itself (`src/components/obfuscate-email.ts`).
 - [ ] Check Cloudflare's AI crawler and managed robots.txt settings for the domain: keep them
       off, or make sure they match our robots.txt (`src/config/indexing.ts`).
-- [ ] Create the feedback Google Form (ratings, bugs and ideas): a rating question (Linear
+- [x] Create the feedback Google Form (24 November 2026, `feedbackFormUrl` set; check its
+      questions and "Do not collect" against the list below) (ratings, bugs and ideas): a rating question (Linear
       scale, 1–5), "What happened, or what would you like?" (Paragraph), and an optional
       "Email, if you’d like a reply" (Short answer). In Settings, Responses, leave "Collect
       email addresses" on "Do not collect" (the privacy policy says the form asks for no

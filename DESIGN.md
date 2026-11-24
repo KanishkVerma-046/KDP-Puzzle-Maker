@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Puzzle Book Maker
-description: The visual design system for Puzzle Book Maker (placeholder name) — a stark black-on-near-white tool aesthetic where a single ink tone carries every heading, CTA, and border, and the only decorative color is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono sets technical values, and pill-shaped black buttons mark the main CTAs while 6px square buttons handle tool and nav chrome.
+name: KDP Puzzle Maker
+description: The visual design system for KDP Puzzle Maker — a stark black-on-near-white tool aesthetic where a single ink tone carries every heading, CTA, and border, and the only decorative color is a multi-stop mesh gradient (cyan / blue / violet / magenta / amber) confined to the hero. Geist Sans drives tightly-tracked display type, Geist Mono sets technical values, and pill-shaped black buttons mark the main CTAs while 6px square buttons handle tool and nav chrome.
 
 colors:
   primary: "#171717"
@@ -479,7 +479,7 @@ Cards are rectangles at 12–16px radius; CTA buttons and category tabs are full
 ### Navigation
 
 **`nav-bar`** — top navigation
-- Background `{colors.canvas}`, bottom border `{colors.border}`, text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.sm} {spacing.lg}`. Holds the site name (Puzzle Book Maker, placeholder) in ink, ghost nav links, and a small "Open book builder" button at right.
+- Background `{colors.canvas}`, bottom border `{colors.border}`, text `{colors.body}`, type `{typography.body-md}`, padding `{spacing.sm} {spacing.lg}`. Holds the site name (KDP Puzzle Maker) in ink, ghost nav links, and a small "Open book builder" button at right.
 
 **`nav-link`** — individual nav item
 - Body-grey text `{colors.body}`, type `{typography.body-md}`, fully rounded hit area `{rounded.full}`, padding `{spacing.xs} {spacing.sm}`. Transparent until interacted.

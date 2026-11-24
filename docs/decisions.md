@@ -1764,3 +1764,10 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     line naming the built index, and no Disallow in a non-training group covering a sitemap
     page or a noindex page (`hiddenPaths`, longest rule wins as in RFC 9309). Cloudflare's own
     AI crawler and managed robots.txt settings are an owner check in `docs/launch.md`.
+- Owner details (owner, 2026-11-24): brand name **KDP Puzzle Maker** (`site.name`, the author and
+  DESIGN.md; it was the placeholder "Puzzle Book Maker"), domain `kdppuzzlemaker.com`, contact
+  `hello@kdppuzzlemaker.com`, the feedback Google Form's embed address (`viewform?embedded=true`).
+  `owner.name` stays a placeholder for now. Every book PDF's goldens (`render.test.ts`) moved
+  with the name: it is each book's Producer and Creator, and the copyright credit prints it with
+  the host. `check:links` now decodes numeric character references, so ContactEmail's obfuscated
+  `mailto:` is skipped like any other mailto link.

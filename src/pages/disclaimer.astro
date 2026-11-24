@@ -1,6 +1,5 @@
 ---
 import { getEntry } from 'astro:content';
-import { navLink } from '@config/nav';
 import PageLayout from '@layouts/PageLayout.astro';
 
 // Copy: src/content/info/disclaimer.mdx.
@@ -8,4 +7,4 @@ const entry = await getEntry('info', 'disclaimer');
 if (!entry) throw new Error('Missing page copy: src/content/info/disclaimer.mdx');
 ---
 
-<PageLayout entry={entry} link={navLink('/disclaimer')} />
+<PageLayout entry={entry} />

@@ -1726,3 +1726,25 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     margin.
   - Checks: axe 0 violations on all five pages at 375 and 1280 px, light and dark; Lighthouse
     mobile 100/100/100 on each, SEO 66 only for the pre-launch noindex.
+- Company and legal pages without breadcrumbs; the owner's answers on the Stockade-style pages
+  (2026-11-24).
+  - `/about`, `/contact`, `/privacy`, `/terms` and `/disclaimer` (`PageLayout`) show no
+    breadcrumbs and emit no BreadcrumbList JSON-LD, as on Stockade: the small label above the
+    H1 ("About", "Contact", "Legal") does that job, and a one-step Home › Page trail on a
+    page reached from the footer adds nothing. This replaces "Breadcrumbs stay" in the entry
+    above; `PageLayout` lost its `link` prop. Every other page keeps both (tools, builder,
+    guides, hubs, /guides, printables). `check:seo` enforces it: exempt rows have neither the
+    `Breadcrumb` nav nor a BreadcrumbList, every other sitemap page but `/` has both.
+  - Footer (item 1): the Printables column stays (the printable pages keep their site-wide
+    links) and GitHub sits under Company, beside About and Contact, rather than in a column of
+    its own.
+  - Copyright line (item 3): no "All rights reserved". It would be untrue for an AGPL-3.0 app
+    with MIT engines and CC BY 4.0 content; the line names the licences instead.
+  - Privacy (item 4): the "Your rights" section (`/privacy#rights`) stays, though we hold no
+    personal data from use of the site: it covers messages people send us and the EEA/UK right
+    to complain to a data protection authority.
+  - New owner tasks (in `docs/launch.md`, Before launch): create the feedback Google Form and
+    set `feedbackFormUrl`; Cloudflare Email Routing for `hello@<domain>` before setting
+    `owner.email`; turn off Cloudflare Email Obfuscation; the legal review notes (the Terms'
+    general governing-law wording, the children's-privacy wording, AdSense's child-directed
+    settings before ads).

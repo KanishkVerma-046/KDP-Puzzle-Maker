@@ -41,7 +41,8 @@ owns which lead keyword. A new page passes it from its first build: there is no 
 
 Status: **live** (built), **planned** (in the plan), **new** (added by the keyword map),
 **exempt** (built, in the sitemap, no lead keyword: About and the legal pages; the check
-still gives them one H1, unique titles and descriptions, two links, and no other page's lead).
+still gives them one H1, unique titles and descriptions, two links, and no other page's lead,
+and they carry no breadcrumbs or BreadcrumbList, which every other page but home has).
 Slugs are ours; where the keyword map differs, the note says so.
 
 | Page (our slug) | Lead keyword | Secondary keywords | Status | Task | Notes |

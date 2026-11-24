@@ -8,7 +8,9 @@
 // rows share a lead, and no title or H1 holds another row's lead keyword unless it sits inside
 // the page's own (the home page's "create low content books for free" holds the planned
 // guide's "low content books"). Rows marked exempt (About, the legal pages) need no lead
-// keyword, but still may not use another row's. Every built page carries the Amazon
+// keyword, but still may not use another row's. Exempt pages show no breadcrumbs and no
+// BreadcrumbList (their label above the H1 stands in); every other sitemap page but the home
+// page has both. Every built page carries the Amazon
 // disclaimer in its footer, and no built page states a licence that contradicts
 // src/config/licences.ts. Launch settings (src/config/site.ts) are checked against the build:
 // each sitemap page's own Open Graph image (1200 × 630, under OG_MAX_BYTES, alt = its H1),
@@ -134,6 +136,10 @@ for (const path of paths) {
       }
     }
   }
+  // Breadcrumbs: none on About, Contact and the legal pages (exempt), on every other page but home.
+  const crumbs = [html.includes('<nav aria-label="Breadcrumb"'), html.includes('"BreadcrumbList"')];
+  if (row?.status === 'exempt' && crumbs.some(Boolean)) problems.push('breadcrumbs on a company or legal page (its label stands in)');
+  if (row?.status === 'live' && path !== '/' && !crumbs.every(Boolean)) problems.push('no breadcrumbs, or no BreadcrumbList JSON-LD');
   // Social card: the page's own image, made from its H1.
   const image = new URL(ogImagePath(path), origin).href;
   if (meta('property', 'og:image') !== image) problems.push(`og:image is “${meta('property', 'og:image')}”, expected “${image}”`);

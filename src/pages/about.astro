@@ -1,6 +1,5 @@
 ---
 import { getEntry } from 'astro:content';
-import { navLink } from '@config/nav';
 import { organizationJsonLd } from '@config/site';
 import PageLayout from '@layouts/PageLayout.astro';
 
@@ -11,7 +10,6 @@ if (!entry) throw new Error('Missing page copy: src/content/info/about.mdx');
 
 <PageLayout
   entry={entry}
-  link={navLink('/about')}
   pageType="AboutPage"
   jsonLd={[organizationJsonLd(new URL('/', Astro.site).href)]}
 />

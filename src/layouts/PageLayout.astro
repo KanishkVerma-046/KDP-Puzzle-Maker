@@ -1,31 +1,28 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
-import Breadcrumbs from '@components/Breadcrumbs.astro';
 import Prose from '@components/Prose.astro';
-import type { NavLink } from '@config/nav';
 import { routePath } from '@config/routes';
 import BaseLayout from '@layouts/BaseLayout.astro';
 
 /**
  * The site's own pages (src/content/info): About, Contact, Privacy, Terms, Disclaimer. One
- * reading column: breadcrumbs, the page's label ("About", "Contact" or "Legal": the owner's
- * house style, the one place DESIGN.md allows a label above a heading), the H1, "Last updated:
- * Month D, YYYY" on legal pages, the intro, then the MDX body in Prose. No ads and no sidebar.
+ * reading column: the page's label ("About", "Contact" or "Legal": the owner's house style,
+ * the one place DESIGN.md allows a label above a heading), the H1, "Last updated: Month D,
+ * YYYY" on legal pages, the intro, then the MDX body in Prose. No breadcrumbs (the label does
+ * their job, as on Stockade; every other layout keeps them), no ads and no sidebar.
  *
- * JSON-LD: a WebPage of `pageType` (AboutPage, ContactPage), plus anything in `jsonLd`
- * and the BreadcrumbList from Breadcrumbs.
+ * JSON-LD: a WebPage of `pageType` (AboutPage, ContactPage), plus anything in `jsonLd`. No
+ * BreadcrumbList.
  */
 interface Props {
   entry: CollectionEntry<'info'>;
-  /** This page's nav link (src/config/nav.ts): the breadcrumb. */
-  link: NavLink;
   /** schema.org type of the page. */
   pageType?: 'WebPage' | 'AboutPage' | 'ContactPage';
   /** More JSON-LD (the About page's Organization). */
   jsonLd?: object[];
 }
 
-const { entry, link, pageType = 'WebPage', jsonLd = [] } = Astro.props;
+const { entry, pageType = 'WebPage', jsonLd = [] } = Astro.props;
 const { Content } = await render(entry);
 const { label, title, metaTitle, description, intro, updated } = entry.data;
 const url = new URL(routePath(Astro.url.pathname), Astro.site).href;
@@ -45,10 +42,9 @@ const page = {
 ---
 
 <BaseLayout title={metaTitle} heading={title} description={description} jsonLd={[page, ...jsonLd]}>
-  <article class="page-gutter pt-6 pb-20 sm:pt-8">
+  <article class="page-gutter pt-14 pb-20 sm:pt-20">
     <header class="max-w-reading">
-      <Breadcrumbs items={[link]} />
-      <p class="mt-8 text-label-sm text-mute">{label}</p>
+      <p class="text-label-sm text-mute">{label}</p>
       <h1 class="mt-2 text-heading-lg text-balance">{title}</h1>
       {
         label === 'Legal' && (

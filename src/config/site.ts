@@ -35,16 +35,20 @@ export interface SiteConfig {
   /** Byline for guides (Article JSON-LD). */
   author: { type: 'Organization' | 'Person'; name: string; url: string };
   /**
-   * Who runs the site: the About, Contact and Privacy pages, and the copyright line in
-   * src/lib/puzzles/LICENSE (a test keeps the two in step). A value in [square brackets] is a
-   * placeholder (`isPlaceholder`): pages show it as it is, and a test fails while the site is
-   * indexable with one left.
+   * Who runs the site. `name` is the copyright holder in src/lib/puzzles/LICENSE (a test keeps
+   * the two in step; no page shows it). `email` is the contact address on the Contact and legal
+   * pages and in security.txt. A value in [square brackets] is a placeholder (`isPlaceholder`):
+   * pages show it as it is, and a test fails while the site is indexable with one left.
    */
   owner: { name: string; email: string };
   /** The custom domain without https://, e.g. "example.com". `url` follows it once it is set. */
   domain: string;
-  /** Whose law governs the Terms (“the laws of …”): the owner's choice, ideally with advice. */
-  governingLaw: string;
+  /**
+   * The Google Form for ratings, bugs and ideas: its embed address (Send, the <> tab, the
+   * iframe's `src`, ending `viewform?embedded=true`), or null. Set, /contact embeds it, the
+   * CSP allows frames from docs.google.com, and /privacy describes Google Forms.
+   */
+  feedbackFormUrl: string | null;
 }
 
 /** True for a value still in [square brackets]: an owner detail not decided yet. */
@@ -71,25 +75,41 @@ export const site: SiteConfig = {
   searchConsoleVerification: null,
   // Placeholder until the brand name is chosen (see CLAUDE.md, pending decisions).
   author: { type: 'Organization', name: 'Puzzle Book Maker', url },
-  // TODO(owner): your name and the public contact address (docs/launch.md).
+  // TODO(owner): your GitHub name (the LICENSE copyright line) and the public contact address,
+  // hello@<domain> through Cloudflare Email Routing (docs/launch.md).
   owner: { name: '[YOUR NAME]', email: '[CONTACT EMAIL]' },
   domain,
-  // TODO(owner): the governing law for /terms, e.g. a country or state (have it reviewed).
-  governingLaw: '[GOVERNING LAW]',
+  // TODO(owner): the Google Form's embed address (docs/launch.md).
+  feedbackFormUrl: null,
 };
 
 /** What the site runs, from the values above: the legal pages and the CSP follow these. */
 export const siteFeatures = {
   analytics: site.cloudflareAnalyticsToken !== null,
   ads: site.adsensePublisherId !== null,
+  form: site.feedbackFormUrl !== null,
 } as const;
 
 /** A condition on a site feature: legal copy shown only while it is on (`ads`) or off (`no-ads`). */
-export type FeatureCondition = 'analytics' | 'no-analytics' | 'ads' | 'no-ads';
-export const FEATURE_CONDITIONS = ['analytics', 'no-analytics', 'ads', 'no-ads'] as const satisfies readonly FeatureCondition[];
+export type FeatureCondition = 'analytics' | 'no-analytics' | 'ads' | 'no-ads' | 'form' | 'no-form';
+export const FEATURE_CONDITIONS = [
+  'analytics',
+  'no-analytics',
+  'ads',
+  'no-ads',
+  'form',
+  'no-form',
+] as const satisfies readonly FeatureCondition[];
 
 export const featureCondition = (when: FeatureCondition): boolean =>
   when.startsWith('no-') ? !siteFeatures[when.slice(3) as keyof typeof siteFeatures] : siteFeatures[when as keyof typeof siteFeatures];
+
+/** The Google Form's own page (the embed address without `embedded=true`), for a plain link. */
+export const feedbackFormLink = (embedUrl: string): string => {
+  const url = new URL(embedUrl);
+  url.searchParams.delete('embedded');
+  return url.href;
+};
 
 /** Every owner detail still a placeholder, by name. */
 export const sitePlaceholders = (): string[] =>
@@ -97,7 +117,6 @@ export const sitePlaceholders = (): string[] =>
     'owner.name': site.owner.name,
     'owner.email': site.owner.email,
     domain: site.domain,
-    governingLaw: site.governingLaw,
   })
     .filter(([, value]) => isPlaceholder(value))
     .map(([name]) => name);

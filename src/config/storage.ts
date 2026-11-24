@@ -1,5 +1,5 @@
 /**
- * Everything the site keeps in the visitor's browser. The Privacy and Cookies pages list
+ * Everything the site keeps in the visitor's browser. The privacy policy lists
  * these entries, so code that stores something new adds it here first (a test fails on a
  * localStorage call in a file that doesn't use these keys). No cookies are set.
  */

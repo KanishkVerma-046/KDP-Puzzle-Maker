@@ -2,7 +2,6 @@ import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { navLink } from '@config/nav';
-import { FEATURE_CONDITIONS, featureCondition } from '@config/site';
 import { fillKdpValues, nbspUnits } from '@lib/kdp';
 
 /*
@@ -115,34 +114,25 @@ const pages = defineCollection({
 });
 
 /*
- * The site's own pages (T18): About, Contact, Privacy, Terms and Cookies, rendered with
- * PageLayout. One MDX file each, named after its slug; the body is the page. Each starts as
- * a draft for the owner to rewrite (legal pages: to have reviewed), so `reviewed` stays
- * false until then.
+ * The site's own pages: About, Contact, and the legal pages Privacy, Terms and Disclaimer
+ * (the house style of the owner's other site, docs/decisions.md), rendered with PageLayout.
+ * One MDX file each, named after its slug; the body is the page. Each is a draft for the
+ * owner to rewrite (legal pages: to have reviewed), so `reviewed` stays false until then.
  */
 const info = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/info' }),
   schema: z.object({
+    /** The small label above the H1. Legal pages also show "Last updated" under it. */
+    label: z.enum(['About', 'Contact', 'Legal']),
     /** The H1. */
     title: text,
     /** The <title>, before the site name. */
     metaTitle: text,
     /** Meta description: 120–160 characters (check:seo). */
     description: text.pipe(z.string().max(160)),
-    /** One or two sentences under the H1 (plain text). */
-    intro: text,
-    /**
-     * The page's main points (trusted HTML: links), in an "In short" box above the body. Leave
-     * out for none. A point given as `{ text, when }` shows only while that site feature is on
-     * (`analytics`, `ads`) or off (`no-analytics`, `no-ads`), as `<SiteFeature>` does in the body.
-     */
-    summary: z
-      .array(z.union([text, z.object({ text, when: z.enum(FEATURE_CONDITIONS) })]))
-      .default([])
-      .transform((points) =>
-        points.flatMap((point) => (typeof point === 'string' ? [point] : featureCondition(point.when) ? [point.text] : [])),
-      ),
-    /** YYYY-MM-DD, shown as "Last updated". */
+    /** One or two sentences under the H1 (plain text), or none: the body opens the page. */
+    intro: text.optional(),
+    /** YYYY-MM-DD: "Last updated" on legal pages, and every page's JSON-LD dateModified. */
     updated: z.coerce.date(),
     /** True once the owner has edited the copy (legal pages: once reviewed). */
     reviewed: z.boolean(),

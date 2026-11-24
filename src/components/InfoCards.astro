@@ -1,0 +1,32 @@
+---
+/**
+ * Cards inside a page's prose (the About page's "What the site gives you"): an H3 title that
+ * links the whole card, and one or two sentences. Two columns from `sm`, which fits the
+ * reading width. `data-related` keeps check:seo counting only the links in the copy itself.
+ */
+export interface InfoCard {
+  title: string;
+  href: string;
+  text: string;
+}
+
+interface Props {
+  items: InfoCard[];
+}
+const { items } = Astro.props;
+---
+
+<ul class="not-prose my-6 grid gap-4 sm:grid-cols-2" data-related>
+  {
+    items.map((item) => (
+      <li class="relative flex flex-col gap-1.5 rounded-md border border-border bg-surface p-5 transition-colors duration-(--duration-fast) ease-out hover:bg-border-soft">
+        <h3 class="text-label-sm text-ink">
+          <a href={item.href} class="after:absolute after:inset-0 after:rounded-md">
+            {item.title}
+          </a>
+        </h3>
+        <p class="text-body-md text-body">{item.text}</p>
+      </li>
+    ))
+  }
+</ul>

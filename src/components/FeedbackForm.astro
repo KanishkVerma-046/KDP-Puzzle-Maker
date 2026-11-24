@@ -1,0 +1,32 @@
+---
+import { feedbackFormLink, site } from '@config/site';
+
+/**
+ * The Google Form for ratings, bugs and ideas on /contact, while `site.feedbackFormUrl` is set
+ * (the CSP then allows frames from docs.google.com, src/config/headers.ts): an iframe with a
+ * title, and a plain link to the form's own page for anyone who'd rather not use the frame.
+ * Renders nothing while the setting is null.
+ */
+const url = site.feedbackFormUrl;
+---
+
+{
+  url && (
+    <div class="not-prose my-6 flex flex-col gap-3">
+      <iframe
+        src={url}
+        title="Feedback form: rate the site, report a bug or suggest an idea"
+        loading="lazy"
+        referrerpolicy="strict-origin-when-cross-origin"
+        class="h-[56rem] w-full rounded-md border border-border bg-surface"
+      >
+        <a href={feedbackFormLink(url)}>Open the feedback form</a>
+      </iframe>
+      <p class="text-body-md text-body">
+        <a href={feedbackFormLink(url)} target="_blank" rel="noopener" class="text-link underline hover:text-ink">
+          Open the form in a new tab
+        </a>
+      </p>
+    </div>
+  )
+}

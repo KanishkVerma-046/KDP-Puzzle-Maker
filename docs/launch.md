@@ -4,9 +4,11 @@ Everything left before and right after launch. Written 30 October 2026 (T18); ti
 off here as they are done. "Claude Code" tasks are code changes in this repo; "Owner"
 tasks need your accounts, money, judgement or a real device.
 
-The legal pages (`/privacy`, `/terms`, `/cookies`) and `/about` are drafts that describe
-what the site does today. They say nothing on the page about being drafts: have them
-reviewed (ideally by someone qualified) before launch, and again before ads go live.
+The legal pages (`/privacy`, `/terms`, `/disclaimer`), `/about` and `/contact` are drafts in
+the house style of the owner's other site (Stockade) that describe what the site does today.
+They say nothing on the page about being drafts: have them reviewed (ideally by someone
+qualified) before launch, and again before ads go live. `/cookies` was merged into
+`/privacy#cookies` (a 301 in `public/_redirects`).
 
 ## Before launch
 
@@ -44,10 +46,32 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       Start with max-age 6 months without "include subdomains" or "preload"; both are hard
       to undo. (pages.dev is already HSTS-preloaded, as is every `.dev` domain.) Also turn
       on "Always Use HTTPS" there.
-- [ ] Fill in the placeholders in `src/config/site.ts`: `owner.name` (also the copyright
-      line in `src/lib/puzzles/LICENSE`; a test keeps them equal), `owner.email` (also the
-      `security.txt` contact), `domain`, `governingLaw`. A test fails if the site is
+- [ ] Fill in the placeholders in `src/config/site.ts`: `owner.name`, your GitHub name (the
+      copyright line in `src/lib/puzzles/LICENSE`, which you change with it; a test keeps them
+      equal; no page shows it), `owner.email` (`hello@<domain>`, below; shown on the Contact and
+      legal pages and the `security.txt` contact), `domain`. A test fails if the site is
       indexable while any is still in [square brackets].
+- [ ] Set up Cloudflare Email Routing for `hello@<domain>`: the domain's zone, Email, Email
+      Routing, Get started (it adds the MX and SPF records), then a custom address `hello`
+      forwarding to your own inbox (verify the destination address from the email Cloudflare
+      sends). Send a test message to it before setting `owner.email`.
+- [ ] Turn off Cloudflare Email Obfuscation (Scrape Shield) for this domain: the zone,
+      Security (or Scrape Shield), Settings, Email Address Obfuscation, Off. It rewrites email
+      addresses in the HTML and injects a script our CSP blocks; the site already writes the
+      address as character references itself (`src/components/obfuscate-email.ts`).
+- [ ] Create the feedback Google Form (ratings, bugs and ideas): a rating question (Linear
+      scale, 1–5), "What happened, or what would you like?" (Paragraph), and an optional
+      "Email, if you’d like a reply" (Short answer). In Settings, Responses, leave "Collect
+      email addresses" on "Do not collect" (the privacy policy says the form asks for no
+      personal details). Then Send, the `<>` (embed) tab, and copy the iframe's `src` (it
+      ends `viewform?embedded=true`) into `feedbackFormUrl` in `src/config/site.ts`. The next
+      build embeds it on /contact, lets the CSP frame `https://docs.google.com`, and adds the
+      Google Forms paragraph to /privacy; change `updated` in `src/content/info/privacy.mdx`
+      to that day.
+- [ ] Legal review notes for whoever reviews the pages: the Terms' governing law uses
+      general "applicable laws" wording; optionally name a jurisdiction after legal review.
+      Have the children's-privacy wording (`/privacy#children`) reviewed, and check AdSense's
+      settings for child-directed content before enabling ads.
 - [x] Decide on the public-repo audit (T18 report): history rewritten and pushed to a new
       repository (30 October 2026; `docs/decisions.md`).
 - [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
@@ -61,8 +85,11 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
   - Guide and hub: `src/content/guides/kdp-trim-sizes.mdx`, `src/content/hubs/kdp-calculators.mdx`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
-  - About and legal pages: `src/content/info/` `about.mdx` (rewrite in your own words),
-    `contact.mdx`, `privacy.mdx`, `terms.mdx`, `cookies.mdx` (have the last three reviewed)
+  - About, Contact and the legal pages (Stockade house style, 24 November 2026):
+    `src/content/info/` `about.mdx` (rewrite in your own words, including the
+    "What the site gives you" cards), `contact.mdx`, `privacy.mdx` (cookies included),
+    `terms.mdx` and `disclaimer.mdx` (have the last three reviewed); the label above each H1
+    (`label` in the frontmatter)
   - Printable pages (T19): `src/content/printable-pages/` `christmas-word-search.mdx`,
     `thanksgiving-word-search.mdx` (guide, FAQ, card copy), and the set titles and
     descriptions in `src/content/printables/*.json`
@@ -139,9 +166,9 @@ Two ways to turn it on. We use the first:
    Add a site, enter the domain, choose the manual (JavaScript snippet) setup. The snippet
    holds `data-cf-beacon='{"token": "…"}'`: copy the 32-character token into
    `cloudflareAnalyticsToken` in `src/config/site.ts`, change `updated` in
-   `src/content/info/privacy.mdx` and `cookies.mdx` to the day it goes live, rebuild and
-   deploy. From then on, production builds load the beacon, the CSP allows exactly its two
-   hosts, and `/privacy` and `/cookies` describe it (they render from the setting).
+   `src/content/info/privacy.mdx` to the day it goes live, rebuild and deploy. From then on,
+   production builds load the beacon, the CSP allows exactly its two hosts, and `/privacy`
+   describes it (it renders from the setting).
 2. **Pages automatic setup.** Workers & Pages, the project, Metrics, Web Analytics,
    Enable: Cloudflare injects the beacon into every page on the next deployment. Simpler
    (no token), but the site doesn't know about it: our CSP blocks the injected script
@@ -175,7 +202,7 @@ The beacon is cookieless and stores nothing in the browser, so it needs no conse
       consent tool (CMP) for the EEA, the UK and Switzerland.
 - [ ] Claude Code: load the ad script only after consent (the hook in `BaseLayout.astro`),
       check the CSP's ads mode (`src/config/headers.ts`) in the browser console with real
-      ads, and rewrite the ads branches of `/privacy` and `/cookies` (marked
+      ads, and rewrite the ads branches of `/privacy` (marked
       `TODO(owner, AdSense)`; a test fails while they remain and ads are on), with a new
       "Last updated" date. Owner reviews the wording. `ads.txt` appears by itself once
       `adsensePublisherId` is set.

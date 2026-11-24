@@ -7,9 +7,10 @@ import { routePath } from '@config/routes';
 import BaseLayout from '@layouts/BaseLayout.astro';
 
 /**
- * The site's own pages (src/content/info): About, Contact, Privacy, Terms, Cookies. One
- * reading column: breadcrumbs, H1, intro, "Last updated", the "In short" box (when the
- * entry has a summary), then the MDX body in Prose. No ads and no sidebar.
+ * The site's own pages (src/content/info): About, Contact, Privacy, Terms, Disclaimer. One
+ * reading column: breadcrumbs, the page's label ("About", "Contact" or "Legal": the owner's
+ * house style, the one place DESIGN.md allows a label above a heading), the H1, "Last updated:
+ * Month D, YYYY" on legal pages, the intro, then the MDX body in Prose. No ads and no sidebar.
  *
  * JSON-LD: a WebPage of `pageType` (AboutPage, ContactPage), plus anything in `jsonLd`
  * and the BreadcrumbList from Breadcrumbs.
@@ -26,7 +27,7 @@ interface Props {
 
 const { entry, link, pageType = 'WebPage', jsonLd = [] } = Astro.props;
 const { Content } = await render(entry);
-const { title, metaTitle, description, intro, summary, updated } = entry.data;
+const { label, title, metaTitle, description, intro, updated } = entry.data;
 const url = new URL(routePath(Astro.url.pathname), Astro.site).href;
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
@@ -47,28 +48,17 @@ const page = {
   <article class="page-gutter pt-6 pb-20 sm:pt-8">
     <header class="max-w-reading">
       <Breadcrumbs items={[link]} />
-      <h1 class="mt-6 text-heading-lg">{title}</h1>
-      <p class="mt-3 text-body-lg text-body">{intro}</p>
-      <p class="mt-4 text-body-md text-mute">
-        Last updated <time datetime={isoDate(updated)}>{longDate.format(updated)}</time>
-      </p>
+      <p class="mt-8 text-label-sm text-mute">{label}</p>
+      <h1 class="mt-2 text-heading-lg text-balance">{title}</h1>
+      {
+        label === 'Legal' && (
+          <p class="mt-3 text-body-md text-mute">
+            Last updated: <time datetime={isoDate(updated)}>{longDate.format(updated)}</time>
+          </p>
+        )
+      }
+      {intro && <p class="mt-4 text-body-lg text-body">{intro}</p>}
     </header>
-
-    {
-      summary.length > 0 && (
-        <section
-          class="mt-8 max-w-reading rounded-md border border-border bg-surface p-6"
-          aria-labelledby="summary-title"
-        >
-          <h2 id="summary-title" class="text-heading-md text-ink">
-            In short
-          </h2>
-          <ul class="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-body-lg text-body marker:text-mute">
-            {summary.map((point) => <li set:html={point} />)}
-          </ul>
-        </section>
-      )
-    }
 
     <Prose class="mt-10">
       <Content />

@@ -1,14 +1,19 @@
 ---
 import GridMark from '@components/shell/GridMark.astro';
-import { footerNav, isLive, mainNav, printablePages, puzzleMakers } from '@config/nav';
+import { companyNav, isLive, legalNav, mainNav, printablePages, puzzleMakers } from '@config/nav';
 import { AMAZON_DISCLAIMER, site } from '@config/site';
 
-// Only built pages; a group with none left is dropped.
+// Product, Printables, Company and Legal (the Stockade layout, plus our printables). Only built
+// pages; a group with none left is dropped. Makers are named as their pages are.
+const makers = puzzleMakers.map((link) => ({
+  ...link,
+  label: `${link.label} ${link.href.endsWith('-generator') ? 'generator' : 'maker'}`,
+}));
 const groups = [
-  { title: 'Puzzle makers', links: puzzleMakers.filter(isLive) },
+  { title: 'Product', links: [...makers, ...mainNav].filter(isLive) },
   { title: 'Printables', links: printablePages.filter(isLive) },
-  { title: 'Tools and guides', links: mainNav.filter(isLive) },
-  { title: 'About', links: [...footerNav.filter(isLive), { label: 'GitHub', href: site.repoUrl }] },
+  { title: 'Company', links: [...companyNav.filter(isLive), { label: 'GitHub', href: site.repoUrl }] },
+  { title: 'Legal', links: legalNav.filter(isLive) },
 ].filter((group) => group.links.length > 0);
 const year = new Date().getFullYear();
 ---

@@ -123,10 +123,10 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 ## Visual design and UI components
 
 `DESIGN.md` is the source of truth for all UI: ink on #fafafa, Geist Sans/Mono, black CTA pills, 6px controls, buttons
-32/40/48px + 44px touch areas, status never by colour alone, no eyebrows, no third-party logos (factual name mentions are
-fine). Tokens in `global.css` `@theme`; token utilities only, never raw hex, no `dark:`; `data-theme` on `<html>` forces a
-theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previews. Utilities: `page-gutter`,
-`touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
+32/40/48px + 44px touch areas, status never by colour alone, no eyebrows (info pages' label aside), no third-party
+logos (factual name mentions are fine). Tokens in `global.css` `@theme`; token utilities only, never raw hex, no
+`dark:`; `data-theme` on `<html>` forces a theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for
+previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-visible:`), `mesh-gradient`, `progress-stripes`.
 - `/styleguide` shows every component in every state (noindex). Islands: Preact + `@preact/signals`; tool UI lives once
   in `src/components/ui`, page-level pieces stay `.astro`; ids are explicit props (no `useId`); Field + control, one tree.
 
@@ -174,19 +174,19 @@ theme. Print: `.no-print`, `.print-only`, `.print-pages`; paper tokens for previ
   fixed anchors `## Heading \{#id}`. Tools: `EmbeddedTool` (one island, `client:visible`, prefixed URL params).
   In-article ads only before an h2; sidebar ad on top.
 - Hubs (`content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3 guides, planned routes out of
-  the sitemap (`config/sitemap.ts`). Copy: curly ’ (tested). Site pages (`content/info/`, PageLayout): `exempt` in the SEO
-  map. Storage only via `@config/storage` (policy pages list it); licence wording checked (`@config/licences`).
-- Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt
-  and legal copy (`<SiteFeature when>`) follow them; check:seo checks the build. CSP: no `style="…"` in server
-  HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call `Astro.csp.insertScriptHash`.
-  Sitemap pages pass their H1 as BaseLayout `heading` (OG image from the built page, `src/config/og.ts`).
+  sitemap. Copy: curly ’ (tested). Site pages (`content/info/`, PageLayout, Stockade style: `label`, Legal dated): SEO `exempt`;
+  moved pages 301 in `public/_redirects`. Storage via `@config/storage` (privacy lists it); licence wording checked.
+- Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt and
+  legal copy (`<SiteFeature when>`: analytics, ads, form) follow them; email only via `ContactEmail` (obfuscated). CSP:
+  no `style="…"` in server HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call
+  `Astro.csp.insertScriptHash`. Sitemap pages pass their H1 as BaseLayout `heading` (OG image, `src/config/og.ts`).
 
 ## Pending decisions
 
 - Owner (full list: `docs/launch.md`): edit every `reviewed: false` file and the copy listed there (legal ones reviewed by
   someone qualified), both `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics,
-  Search Console, the `site.ts` placeholders (a test blocks `indexable`); the 500-puzzle book and the largest cover PNG
-  on a real iPhone; make the repo public (the old `-archive` repo stays private).
+  Search Console, `site.ts` placeholders (a test blocks `indexable`), Google Form, Email Routing; the 500-puzzle book and
+  the largest cover PNG on a real iPhone; make the repo public (the old `-archive` repo stays private).
 - Owner tests an 8.5×11 cover template in Canva using inches.
 
 ## Gotchas

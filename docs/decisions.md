@@ -1683,3 +1683,46 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   - www (item 10): the bare domain is the one address; `www.<domain>` is a proxied DNS
     record plus a zone Redirect Rule (301, path and query kept) to it, not a Pages custom
     domain (`docs/launch.md`). `site.test.ts` refuses a `www.` domain.
+- About, Contact and legal pages in the owner's Stockade style (2026-11-24).
+  - House style for `src/content/info` (`PageLayout`): a small sentence-case `label` above the
+    H1 ("About", "Contact" or "Legal"; the one place DESIGN.md allows a label over a heading),
+    the H1, "Last updated: Month D, YYYY" on Legal pages only, an optional intro, then the
+    body. The "In short" summary box is gone (Overview sections replace it). Breadcrumbs stay
+    (BreadcrumbList JSON-LD). Wording follows the structure of Stockade's pages, rewritten for
+    this site and checked against the code; all five stay `reviewed: false`.
+  - Pages: `/about` (tagline H1, "About this project" with the honest limits: paperback only,
+    three puzzle types, A–Z word searches, the template isn't artwork, big books are made on
+    your device; "What the site gives you" as `InfoCards`; "Not affiliated with Amazon"; "Get
+    in touch" pill to /contact), `/contact`, `/privacy` (absorbs `/cookies`: `public/_redirects`
+    301s `/cookies` to `/privacy#cookies`, checked by `redirects.test.ts` and in
+    `wrangler pages dev`), `/terms` ("Terms of service"), `/disclaimer` (new, an "Important"
+    `Callout`; the KDP check dates come from `KDP_VALUES`). No page shows the owner's name any
+    more (`site.test.ts`); `owner.name` is only the LICENSE copyright line.
+  - `site.governingLaw` is removed: the Terms use Stockade's general "applicable laws" wording
+    (launch.md: optionally name a jurisdiction after legal review). Placeholders that still
+    block `indexable`: `owner.name`, `owner.email`, `domain`.
+  - `site.feedbackFormUrl` (null): set, `/contact` embeds the Google Form (an iframe with a
+    title plus an "Open the form in a new tab" link, `FeedbackForm.astro`), the CSP's
+    `frame-src` gains `https://docs.google.com` (`siteFeatures.form`, `astroCsp`), and /privacy
+    renders its Google Forms paragraph (`<SiteFeature when="form">`). Null: email and GitHub
+    only, with "Email us" in place of "Prefer email?". Checked with a throwaway build.
+  - Email obfuscation is ours: `ContactEmail` writes the address and its mailto as HTML
+    character references (decimal and hex alternating, `obfuscate-email.ts`), so it works
+    without JavaScript and never appears in plain text in the HTML. Cloudflare's Email
+    Obfuscation must be off (it injects a script the CSP blocks); launch.md lists it with
+    Email Routing for `hello@<domain>`.
+  - Privacy: the ads sections (AdSense, Consent Mode, advertising cookies, Google's required
+    disclosures, opt-outs, scope) render only with ads on and keep the `TODO(owner, AdSense)`
+    marker until the consent tool is chosen. Usage data and the Cloudflare analytics section
+    render only with the token set. Fonts are self-hosted, and the page says so.
+  - Footer: Product (makers, builder, calculators, guides), Printables (kept, so the printable
+    pages keep their site-wide links), Company (About, Contact, GitHub), Legal (Privacy, Terms,
+    Disclaimer); the copyright line keeps the licences ("All rights reserved" would be untrue
+    for open source), and the Amazon disclaimer is the bottom note. `nav.ts`: `companyNav` and
+    `legalNav` replace `footerNav`.
+  - Prose's h2/h3 rules now skip `.not-prose` content (through `:where`, so specificity is
+    unchanged), as its link and list rules already did. The About cards needed it, and it also
+    fixes EmbeddedTool's title, which Prose had been shrinking to body size with an 8-unit top
+    margin.
+  - Checks: axe 0 violations on all five pages at 375 and 1280 px, light and dark; Lighthouse
+    mobile 100/100/100 on each, SEO 66 only for the pre-launch noindex.

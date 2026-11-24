@@ -77,11 +77,12 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/dot-to-dot-printables` | dot to dot printables | free dot to dot printables, extreme dot to dot printables, dot to dot printables for adults, dot to dot printables 1-100, free dot to dot printables 1-1000 pdf | planned | Later | |
 | `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | planned | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | planned | Later | |
-| `/about` | — | — | exempt | T18 | Who built the site and why. Exempt: no lead keyword. |
-| `/contact` | — | — | exempt | T18 | Email and GitHub issues. Exempt. |
-| `/privacy` | — | — | exempt | T18 | Privacy policy. Exempt. |
-| `/terms` | — | — | exempt | T18 | Terms of use, including the terms for generated puzzles. Exempt. |
-| `/cookies` | — | — | exempt | T18 | Cookie policy. Exempt. |
+| `/about` | — | — | exempt | T18 | Who built the site and why, what it gives you (cards), not affiliated with Amazon. H1 a tagline with no lead keyword. Exempt: no lead keyword. |
+| `/contact` | — | — | exempt | T18 | Feedback form (once `feedbackFormUrl` is set), email, GitHub issues. Exempt. |
+| `/privacy` | — | — | exempt | T18 | Privacy policy, cookies included (`#cookies`; `/cookies` 301s there). Exempt. |
+| `/terms` | — | — | exempt | T18 | Terms of service, including the terms for generated puzzles. Exempt. |
+| `/disclaimer` | — | — | exempt | Legal pages | Not affiliated with Amazon, KDP rules change, your book your responsibility. Exempt. |
 
 Pages with no lead keyword: `/guides` (an index, noindex below three guides), `/404`,
-`/styleguide` (noindex), and the exempt rows above (About, Contact and the legal pages, T18).
+`/styleguide` (noindex), and the exempt rows above (About, Contact and the legal pages).
+`/cookies` is gone: merged into `/privacy#cookies`, with a 301 in `public/_redirects`.

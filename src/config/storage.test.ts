@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BROWSER_STORAGE, STORAGE_KEYS } from '@config/storage';
 
-// The Privacy and Cookies pages list BROWSER_STORAGE, so every use of browser storage in the
+// The privacy policy lists BROWSER_STORAGE, so every use of browser storage in the
 // site's code must go through STORAGE_KEYS (inline scripts, which can't import, use the
 // literal key). Reads files from disk, like the curly quotes test.
 const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })

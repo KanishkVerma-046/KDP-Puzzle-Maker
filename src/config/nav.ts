@@ -147,13 +147,19 @@ export const mainNav: NavLink[] = [
   guidesIndex,
 ];
 
-/** The site's own pages (T18, src/content/info), in the footer's About group. */
-export const footerNav: NavLink[] = [
+/**
+ * The site's own pages (src/content/info), the footer's Company and Legal groups. /cookies
+ * was merged into /privacy#cookies (a 301 in public/_redirects).
+ */
+export const companyNav: NavLink[] = [
   { label: 'About', href: '/about', status: 'live' },
   { label: 'Contact', href: '/contact', status: 'live' },
+];
+
+export const legalNav: NavLink[] = [
   { label: 'Privacy', href: '/privacy', status: 'live' },
   { label: 'Terms', href: '/terms', status: 'live' },
-  { label: 'Cookies', href: '/cookies', status: 'live' },
+  { label: 'Disclaimer', href: '/disclaimer', status: 'live' },
 ];
 
 /** The trim sizes guide (T9c); the margin and gutter calculator sits in its #margins section. */
@@ -205,7 +211,8 @@ export const allNavLinks: NavLink[] = [
   bookBuilder,
   kdpCalculatorsHub,
   ...mainNav,
-  ...footerNav,
+  ...companyNav,
+  ...legalNav,
   trimSizesGuide,
   ...kdpCalculators,
 ];

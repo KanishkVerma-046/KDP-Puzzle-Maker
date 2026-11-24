@@ -1,34 +1,51 @@
 ---
-title: Contact
+label: Contact
+title: Tell us what you think
 metaTitle: Contact
-description: How to reach the person behind this site by email, and how to report a bug or suggest a feature for the puzzle makers and book builder on GitHub.
-intro: There is no contact form, because the site has no server to send one. Email works, and so does GitHub.
-updated: 2026-10-30
+description: Rate the puzzle makers and book builder, report a bug or suggest an idea by email, or open an issue on GitHub. We read every message we get.
+intro: Tell us how the site worked for you, report a bug, or suggest an idea for the puzzle makers, the book builder or the KDP calculators. We read every message.
+updated: 2026-11-24
 reviewed: false
 ---
 
 import ContactEmail from '@components/ContactEmail.astro';
+import FeedbackForm from '@components/FeedbackForm.astro';
+import SiteFeature from '@components/SiteFeature.astro';
 import { site } from '@config/site';
 
-## Email \{#email}
+<SiteFeature when="form">
 
-Write to <ContactEmail />. Questions about using the tools, privacy, the terms, or a book you
-are making are all welcome. Replies may take a few days.
+Rate your experience and leave a comment, a bug report or an idea in the form below. It takes
+a minute, and you don’t need an account.
 
-## Report a bug or suggest a feature \{#github}
+<FeedbackForm />
 
-The code is open source, so bugs and ideas are tracked in public on GitHub. Before you open a
-new one, check the <a href={`${site.repoUrl}/issues`}>existing issues</a>; then
-<a href={`${site.repoUrl}/issues/new`}>open an issue</a>. For a bug, say which tool you used,
+</SiteFeature>
+
+Looking for a quick answer? The [frequently asked questions on the home page](/#faq-title)
+cover the basics, and each tool page ends with a guide and its own questions.
+
+<SiteFeature when="form">
+
+## Prefer email? \{#email}
+
+</SiteFeature>
+
+<SiteFeature when="no-form">
+
+## Email us \{#email}
+
+</SiteFeature>
+
+The site is built and maintained independently, so your email goes straight to the person
+who runs it: <ContactEmail />. Questions about using the tools, privacy, the terms, or a book
+you are making are all welcome. Replies may take a few days. What we do with your message is
+in the [privacy policy](/privacy#contacting-us).
+
+## Found a bug or want a feature? \{#github}
+
+Open an issue on <a href={`${site.repoUrl}/issues`}>GitHub</a>. The code is open source, so
+bugs and ideas are tracked there in public. Check the existing issues first, then
+<a href={`${site.repoUrl}/issues/new`}>open a new one</a>. For a bug, say which tool you used,
 your browser and device, and the settings (the page address holds most of them). You need a
-free GitHub account to post.
-
-Ideas for new puzzle types or tools are welcome there too. If you’d rather not use GitHub,
-email works just as well.
-
-## Before you write \{#before}
-
-Many answers are already on the site: each tool page ends with a guide and its frequently
-asked questions, and the [book builder](/book-builder) and
-[KDP calculators](/kdp-calculators) cover most questions about KDP’s print rules. What
-happens to your data is in the [privacy policy](/privacy).
+free GitHub account to post; if you’d rather not make one, email works just as well.

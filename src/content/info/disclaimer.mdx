@@ -1,0 +1,77 @@
+---
+label: Legal
+title: Disclaimer
+metaTitle: Disclaimer
+description: This site is not affiliated with Amazon. KDP rules can change, your book is your responsibility, and puzzles aren’t guaranteed to be unique. The details.
+updated: 2026-11-24
+reviewed: false
+---
+
+import Callout from '@components/ui/Callout';
+import ContactEmail from '@components/ContactEmail.astro';
+import { KDP_VALUES } from '@lib/kdp';
+import { AMAZON_DISCLAIMER, site } from '@config/site';
+
+<div class="not-prose my-6">
+  <Callout title="Important">
+    {site.name} is an independent, free tool, not affiliated with or endorsed by Amazon. Its
+    KDP numbers are guidance, KDP can change its rules at any time, and you are responsible
+    for the books you publish. Always check KDP’s own previewer and a printed proof copy
+    before you publish.
+  </Callout>
+</div>
+
+## Not affiliated with Amazon \{#amazon}
+
+{AMAZON_DISCLAIMER} They are named on this site only to describe what the tools are for.
+Amazon has not reviewed, approved or endorsed the site, its tools or anything they make.
+
+## KDP specifications can change \{#kdp-specs}
+
+Our trim sizes, page limits, margins, spine widths and cover sizes come from KDP’s help pages.
+We last checked the interior rules on {KDP_VALUES.verifiedOn} and the cover and spine rules on
+{KDP_VALUES.coverVerifiedOn}, and the [KDP calculators](/kdp-calculators) and the
+[KDP trim sizes guide](/kdp-trim-sizes) show the dates they use. KDP can change its rules at
+any time, so before you publish, confirm your cover with KDP’s own cover calculator and your
+files in KDP’s previewer.
+
+## Your book, your responsibility \{#your-book}
+
+You are the publisher of any book you make here. Meeting KDP’s content and quality
+guidelines, its limits on titles and descriptions, and its other rules is up to you, and so is
+how you answer KDP’s question about AI-generated content. We don’t guarantee that KDP or any
+other store will accept a book made with the site, or that it will sell or rank.
+
+## Generated puzzles \{#puzzles}
+
+Every puzzle is made by an algorithm, not an AI model, and checked by our code: each sudoku
+has exactly one solution, each maze exactly one path, and our tests run solvers over them.
+Because puzzles come from an algorithm and a seed number, someone else could make an
+identical one, so they are not guaranteed to be exclusive to you. Check your printed proof
+copy for anything a screen doesn’t show.
+
+## Printables for children and large print \{#printables}
+
+The printables for children and the large print puzzles are activities to enjoy, nothing
+more. We make no educational, developmental or health claims about them. Every child and
+every reader is different: the adults choosing the puzzles decide what suits each person.
+
+## Accuracy of information \{#accuracy}
+
+We work to keep the site accurate, but we make no promise that its information, numbers or
+output are complete, correct or right for your purpose. The [terms of service](/terms#warranties)
+set out what we do and don’t promise.
+
+## Third-party links \{#links}
+
+The site links to other sites, such as KDP’s help pages, Canva and GitHub. We don’t control
+them and aren’t responsible for their content, or for any loss from using them.
+
+## Changes to this disclaimer \{#changes}
+
+We may update this disclaimer. When we do, the “Last updated” date at the top changes with
+it. Using the site after a change means you accept the new version.
+
+## Contact \{#contact}
+
+Questions about this disclaimer: <ContactEmail />.

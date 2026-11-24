@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { footerNav, mainNav, puzzleMakers } from '@config/nav';
+import { companyNav, legalNav, mainNav, puzzleMakers } from '@config/nav';
 import { routePath } from '@config/routes';
 
 describe('routePath', () => {
@@ -16,7 +16,7 @@ describe('routePath', () => {
 
 describe('nav links', () => {
   it('follow the no-trailing-slash policy', () => {
-    for (const link of [...puzzleMakers, ...mainNav, ...footerNav]) {
+    for (const link of [...puzzleMakers, ...mainNav, ...companyNav, ...legalNav]) {
       expect(link.href).toMatch(/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/);
     }
   });

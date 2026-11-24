@@ -55,8 +55,8 @@ Pages project's address) and `domain` (the site's URL follows it), and your own
 | Word lists (`data/wordlists`) and guide and page copy (`src/content`) | [CC BY 4.0](LICENSE-CONTENT) |
 | Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
 
-The full terms for generated puzzles, and the site's privacy and cookie policies, are on the
-site: `/terms`, `/privacy` and `/cookies`.
+The full terms for generated puzzles, the privacy policy (cookies included) and the disclaimer
+are on the site: `/terms`, `/privacy` and `/disclaimer`.
 
 ### Third-party assets
 

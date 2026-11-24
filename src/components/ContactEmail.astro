@@ -1,16 +1,13 @@
 ---
+import { obfuscatedMailto } from '@components/obfuscate-email';
 import { isPlaceholder, site } from '@config/site';
 
-/** The owner's contact address as a mailto link, or the placeholder as plain text until it is set (site.ts). */
+/**
+ * The owner's contact address as a mailto link, written as character references so the HTML
+ * never holds it in plain text (obfuscate-email.ts), or the placeholder as plain text until it
+ * is set (site.ts). Works without JavaScript.
+ */
 const { email } = site.owner;
 ---
 
-{
-  isPlaceholder(email) ? (
-    <span>{email}</span>
-  ) : (
-    <a href={`mailto:${email}`} translate="no" class="wrap-anywhere">
-      {email}
-    </a>
-  )
-}
+{isPlaceholder(email) ? <span>{email}</span> : <Fragment set:html={obfuscatedMailto(email, 'wrap-anywhere')} />}

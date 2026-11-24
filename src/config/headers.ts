@@ -41,9 +41,14 @@ const ADSENSE = {
   frames: ['https://*.googlesyndication.com', 'https://*.doubleclick.net', 'https://*.google.com'],
 };
 
+/** The Google Form embedded on /contact (`site.feedbackFormUrl`). */
+export const GOOGLE_FORMS_ORIGIN = 'https://docs.google.com';
+
 export interface CspFeatures {
   analytics: boolean;
   ads: boolean;
+  /** The feedback form is set: frames from Google Forms. */
+  form: boolean;
 }
 
 /** Astro's `security.csp` object form. */
@@ -51,10 +56,11 @@ export type AstroCsp = Exclude<NonNullable<AstroUserConfig['security']>['csp'], 
 type Resource = NonNullable<NonNullable<AstroCsp['styleDirective']>['resources']>[number];
 
 /** The `security.csp` option for astro.config.mjs. */
-export function astroCsp({ analytics, ads }: CspFeatures): AstroCsp & Required<Pick<AstroCsp, 'directives' | 'scriptDirective' | 'styleDirective'>> {
+export function astroCsp({ analytics, ads, form }: CspFeatures): AstroCsp & Required<Pick<AstroCsp, 'directives' | 'scriptDirective' | 'styleDirective'>> {
   const scripts = ["'self'", ...(analytics ? [CLOUDFLARE_ANALYTICS.scriptOrigin] : []), ...(ads ? ADSENSE.scripts : [])];
   const styles: Resource[] = ["'self'", ...(ads ? [{ resource: "'unsafe-inline'", kind: 'attribute' } as const] : [])];
   const connect = ["'self'", ...(analytics ? [CLOUDFLARE_ANALYTICS.reportOrigin] : []), ...(ads ? ['https:'] : [])];
+  const frames = [...(ads ? ADSENSE.frames : []), ...(form ? [GOOGLE_FORMS_ORIGIN] : [])];
   return {
     algorithm: 'SHA-256',
     directives: [
@@ -66,7 +72,7 @@ export function astroCsp({ analytics, ads }: CspFeatures): AstroCsp & Required<P
       // The puzzle and PDF workers are bundled files on our origin.
       "worker-src 'self'",
       "manifest-src 'self'",
-      `frame-src ${ads ? ADSENSE.frames.join(' ') : "'none'"}`,
+      `frame-src ${frames.length > 0 ? frames.join(' ') : "'none'"}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

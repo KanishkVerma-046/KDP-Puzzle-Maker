@@ -1,0 +1,3 @@
+# Cloudflare Pages redirects (copied to dist/ as is). URLs are locked once published, so a
+# page that moves gets a 301 here. redirects.test.ts checks each one.
+/cookies /privacy#cookies 301

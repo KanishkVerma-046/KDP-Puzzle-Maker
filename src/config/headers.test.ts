@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { astroCsp, CLOUDFLARE_ANALYTICS, headersFile, PERMISSIONS_POLICY } from './headers';
+import { astroCsp, CLOUDFLARE_ANALYTICS, GOOGLE_FORMS_ORIGIN, headersFile, PERMISSIONS_POLICY } from './headers';
 
-const strict = { analytics: false, ads: false };
+const strict = { analytics: false, ads: false, form: false };
 const directive = (directives: string[], name: string) => directives.find((d) => d.startsWith(`${name} `));
 
 describe('astroCsp (the per-page <meta> policy)', () => {
@@ -23,17 +23,27 @@ describe('astroCsp (the per-page <meta> policy)', () => {
   });
 
   it('adds Cloudflare Web Analytics only when it is on', () => {
-    const csp = astroCsp({ analytics: true, ads: false });
+    const csp = astroCsp({ ...strict, analytics: true });
     expect(csp.scriptDirective.resources).toEqual(["'self'", CLOUDFLARE_ANALYTICS.scriptOrigin]);
     expect(directive(csp.directives, 'connect-src')).toBe(`connect-src 'self' ${CLOUDFLARE_ANALYTICS.reportOrigin}`);
   });
 
   it('broadens the policy in ads mode, without unsafe-eval or inline scripts', () => {
-    const csp = astroCsp({ analytics: false, ads: true });
+    const csp = astroCsp({ ...strict, ads: true });
     expect(csp.scriptDirective.resources).toContain('https://pagead2.googlesyndication.com');
     expect(csp.styleDirective.resources).toContainEqual({ resource: "'unsafe-inline'", kind: 'attribute' });
     expect(directive(csp.directives, 'frame-src')).toMatch(/googlesyndication/);
     expect(JSON.stringify(csp.scriptDirective)).not.toMatch(/unsafe/);
+  });
+
+  it('frames nothing by default, and only Google Forms once the feedback form is set', () => {
+    expect(directive(astroCsp(strict).directives, 'frame-src')).toBe("frame-src 'none'");
+    const form = astroCsp({ ...strict, form: true });
+    expect(directive(form.directives, 'frame-src')).toBe(`frame-src ${GOOGLE_FORMS_ORIGIN}`);
+    expect(form.scriptDirective.resources).toEqual(["'self'"]);
+    const both = directive(astroCsp({ ...strict, ads: true, form: true }).directives, 'frame-src');
+    expect(both).toMatch(/googlesyndication/);
+    expect(both).toContain(GOOGLE_FORMS_ORIGIN);
   });
 });
 

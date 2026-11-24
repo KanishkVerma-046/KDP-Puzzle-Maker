@@ -389,7 +389,7 @@ The system runs entirely on **Geist** (SIL Open Font License, so it can also be 
 ### Principles
 - Display type is defined by tight negative tracking — the larger the heading, the tighter (-2.4px at hero scale, -1.28px at section scale). Body type sits at neutral spacing.
 - Three weights only: 600 for headings, 500 for buttons and labels, 400 for everything else. There is no light or black weight, and no italic.
-- Geist Mono is reserved for code and technical values (seeds, dimensions, page counts). It is never used for decorative labels, and sections have no eyebrow labels above their headings.
+- Geist Mono is reserved for code and technical values (seeds, dimensions, page counts). It is never used for decorative labels, and sections have no eyebrow labels above their headings. One exception, the owner’s house style: the About, Contact and legal pages carry a small sentence-case page label (“About”, “Contact”, “Legal”) above their H1 (`PageLayout`).
 
 ### Note on Font Substitutes
 Geist Sans and Geist Mono are free and open-source (SIL OFL, via Google Fonts and the Geist repository). If unavailable, **Inter** (sans) and **JetBrains Mono** (mono) are the closest open substitutes; keep heading weight at 600 and preserve the negative display tracking.

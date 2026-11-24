@@ -1,65 +1,95 @@
 ---
-title: About this site
+label: About
+title: Built for people who make puzzle books, not just solve them.
 metaTitle: About
-description: Who built this free, open-source puzzle book maker for Amazon KDP and why, how its puzzles are made by algorithms rather than AI, and where to find the code.
-intro: A free, open-source set of tools for making puzzle books, built by one person and paid for, later, by ads around the tools.
-updated: 2026-10-30
+description: Who built this free, open-source puzzle book maker for Amazon KDP and why, what it covers, how its puzzles are made by algorithms, not AI, and its limits.
+intro: A free, open-source set of tools for making print-ready puzzle books for Amazon KDP. Word search, sudoku and maze interiors are made in your browser, with no account, no watermark and no paid tier.
+updated: 2026-11-24
 reviewed: false
 ---
 
+import Button from '@components/ui/Button';
+import InfoCards from '@components/InfoCards.astro';
 import { AMAZON_DISCLAIMER, site } from '@config/site';
 
-{/* TODO(owner): this is a first draft in your voice; rewrite it with your own story before launch. */}
+{/* TODO(owner): a first draft in the site's voice; rewrite it in your own words before launch. */}
 
-## Who built it \{#who}
+## About this project \{#project}
 
-I’m {site.owner.name}, and I built {site.name} on my own.
+{site.name} is built and maintained by an independent developer with a background in
+Computer Science and Engineering. It started with a simple problem: making a puzzle book for
+Amazon KDP took far more work than it should. The tools that do it well mostly cost money.
+Many free puzzle generators are for “personal use only”, which rules out selling the result.
+And with the puzzles in hand, the KDP chores are still left: the trim size, margins that grow
+with the page count, numbering every puzzle and matching it to an answer at the back.
 
-Puzzle books are some of the most popular low content books on Amazon KDP: word searches for
-seniors in large print, sudoku collections, maze books for kids. Making one by hand is slow.
-Every puzzle has to be generated, laid out to KDP’s exact page size and margins, numbered,
-and matched with an answer at the back. The tools that do this well usually cost money, and
-many free puzzle sites only allow personal use, which rules out selling the result.
+So the site does that whole job, for free. The [word search maker](/word-search-maker), the
+[sudoku generator](/sudoku-generator) and the [maze generator](/maze-generator) make single
+puzzle pages. The [book builder](/book-builder) turns them into a whole interior as one
+print-ready PDF. The [KDP calculators](/kdp-calculators) work out spine width, cover size,
+margins and page counts, and ready-made printables such as [printable sudoku](/printable-sudoku)
+and [printable mazes for kids](/printable-mazes) are free to download.
 
-I wanted one place that does the whole job for free, gets KDP’s print rules right, and lets
-you sell what you make. That is this site.
+It has limits, and the pages they apply to say so. It makes paperback interiors only, not
+hardcovers. There are three puzzle types so far. Word searches use the letters A to Z, so
+accented letters become plain ones. The cover template marks out KDP’s cover areas, but the
+artwork is yours to make. And every book is made on your own device, so a big one takes
+longer on a slower phone or computer.
 
-## Free, and open source \{#open-source}
+Every puzzle comes from an algorithm and a seed number, not from an AI model. Each sudoku is
+checked to have exactly one solution and graded by the techniques it needs, each maze has
+exactly one path from start to finish, and the same settings and seed always make the same
+puzzles. The code is open source on <a href={site.repoUrl}>GitHub</a>: the app is AGPL-3.0,
+the puzzle engines are MIT, and the guides and word lists are CC BY 4.0. It is an independent
+project, not affiliated with Amazon.
 
-Everything here is free: no account, no watermark, no paid tier. The puzzles and PDFs you
-make are yours to use for anything, commercial use included, with no credit required. The
-[terms of use](/terms) put that in writing.
+## What the site gives you \{#features}
 
-The code is public on <a href={site.repoUrl}>GitHub</a>, so anyone can read exactly how it
-works, report a problem or suggest an improvement. The app is AGPL-3.0, the puzzle engines
-are MIT, so other developers can use them in their own projects, and the guides and word
-lists are CC BY 4.0.
-
-Running the site costs little, because it has no server: the pages are static files and
-your browser does all the work. Ads will be added around the tools later to cover the costs.
-They will never appear inside the tools or in your PDFs.
-
-## How the puzzles are made \{#how}
-
-Every puzzle comes from an algorithm and a seed number, not from an AI model. The word
-search places your words by rules, fills the rest with letters, then checks the grid so no
-word turns up a second time by accident and no rude words hide in the filler. Each sudoku is checked to have exactly one solution, and graded
-by the solving techniques it needs. Each maze has exactly one path from start to finish.
-The same settings and seed always make the same puzzles, so a book can be made again
-exactly.
-
-All of it runs in your browser. Nothing you type is uploaded; the
-[privacy policy](/privacy) has the details.
-
-## Where to start \{#start}
-
-The [book builder](/book-builder) makes a whole puzzle book interior as one print-ready PDF.
-For a single page, try the [word search maker](/word-search-maker), the
-[sudoku generator](/sudoku-generator) or the [maze generator](/maze-generator). The
-[KDP calculators](/kdp-calculators) work out spine width, cover size and margins.
-
-Questions, bugs and ideas are welcome on the [contact page](/contact).
+<InfoCards
+  items={[
+    {
+      title: 'Puzzle makers',
+      href: '/#makers-title',
+      text: 'Word search, sudoku and maze makers, easy to hard, each with an answer key, as a printable PDF.',
+    },
+    {
+      title: 'A whole book in one PDF',
+      href: '/book-builder',
+      text: 'Up to six puzzle sections with a title page, how-to-play pages and solutions, laid out to your KDP trim size.',
+    },
+    {
+      title: 'KDP calculators',
+      href: '/kdp-calculators',
+      text: 'Spine width, full cover size, margins and gutter, and a page count planner, from KDP’s published rules.',
+    },
+    {
+      title: 'A cover template',
+      href: '/kdp-cover-calculator#cover-template',
+      text: 'A template at your book’s exact cover size, with the bleed, spine and barcode areas marked, as a PDF, PNG or SVG.',
+    },
+    {
+      title: 'Free printables',
+      href: '/printable-sudoku',
+      text: 'Ready-made PDFs to download: sudoku, mazes, large print and holiday word searches, with their answers.',
+    },
+    {
+      title: 'Free, commercial use included',
+      href: '/terms#your-puzzles',
+      text: 'No account, no watermark, no paid tier. Sell what you make, with no credit required.',
+    },
+  ]}
+/>
 
 ## Not affiliated with Amazon \{#amazon}
 
-{AMAZON_DISCLAIMER}
+{AMAZON_DISCLAIMER} The KDP numbers here come from KDP’s own help pages, but KDP has not
+reviewed or approved this site, and it can change its rules at any time. The
+[disclaimer](/disclaimer) has the details.
+
+## Get in touch \{#contact}
+
+Questions, bug reports and ideas are all welcome, and they shape what gets built next.
+
+<div class="not-prose mt-6">
+  <Button href="/contact">Contact us</Button>
+</div>

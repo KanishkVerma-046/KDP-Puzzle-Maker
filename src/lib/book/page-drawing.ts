@@ -118,6 +118,8 @@ export interface BookPuzzleRef {
   label: string;
   seed: number;
   shown: string;
+  /** "Section 2 (Animals)", when the label alone doesn't say (a filler failure). */
+  section?: string;
 }
 
 /** Draws a slot's puzzle; an error keeps its class and gains the puzzle it came from. */

@@ -52,7 +52,7 @@ Pages project's address) and `domain` (the site's URL follows it), and your own
 | :--- | :------ |
 | Website app (this repo) | [AGPL-3.0](LICENSE) |
 | Puzzle engines (`src/lib/puzzles`, an npm package later) | [MIT](src/lib/puzzles/LICENSE) |
-| Word lists (`data/wordlists`) and guide content (`src/content`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Word lists (`data/wordlists`) and guide and page copy (`src/content`) | [CC BY 4.0](LICENSE-CONTENT) |
 | Puzzles and PDFs you generate | Unrestricted, yours to use and sell |
 
 The full terms for generated puzzles, and the site's privacy and cookie policies, are on the

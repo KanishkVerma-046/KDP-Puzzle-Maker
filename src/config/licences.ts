@@ -12,7 +12,7 @@ export const LICENCES = {
   app: 'AGPL-3.0',
   /** The puzzle engines in src/lib/puzzles: src/lib/puzzles/LICENSE. */
   engines: 'MIT',
-  /** Guides (src/content) and word lists (data/wordlists). */
+  /** Guide and page copy (src/content) and word lists (data/wordlists): LICENSE-CONTENT. */
   content: 'CC BY 4.0',
 } as const;
 

@@ -85,7 +85,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 - TypeScript strict; `import type` for types (verbatimModuleSyntax). Tests colocated `src/**/*.test.{ts,tsx}` (node;
   Preact: `// @vitest-environment happy-dom`). Golden values (fixed seed → exact output): never edit to make a test pass.
 - Engines: pure `generateX({ ...options, seed })` → plain data + `verifyX(result)`; clear errors; RNG `createRng`/`fork`.
-  Sudoku `size` 9/6/4 (small: easy, medium, singles); 4 × 4 take a `deck` place; `runJob` reseeds repeats, `WordSearchFillError`.
+  Sudoku `size` 9/6/4 (small: easy, medium, singles); 4 × 4 take a `deck` place; `runJob` reseeds repeats, `WordSearchFillError` (then code `filler`).
 - All generation goes through `createPuzzleClient()` (`@lib/workers`, worker, progress, abort); never call engines from
   pages or components (build time: `runJobNow`); page code imports engine values from leaf modules, never barrels
   (`engine-imports.test.ts`). Items: `deriveSeed(bookSeed, label)`. PDFs: `createPdfClient()`; islands use `@lib/pdf/fit`.

@@ -6,7 +6,7 @@
  */
 import { bookFileName, exportProgress, exportWeights, type BookExportPhase, type BookExportProgress } from '@lib/book/export';
 import { planJobs } from '@lib/book/jobs';
-import { layoutBook, sectionName, type BookIssue } from '@lib/book/layout';
+import { layoutBook, puzzleLabel, sectionName, type BookIssue } from '@lib/book/layout';
 import { preflightBook, type PreflightReport } from '@lib/book/preflight';
 import { bookFonts, puzzleOfError, renderBook, resultsByLabel, type BookPuzzleRef } from '@lib/book/render';
 import type { WordLists } from '@lib/book/sections';
@@ -31,12 +31,14 @@ export interface BookExportResult {
 /**
  * - `blocked`: the layout has blocking issues (`issues`, in plain English).
  * - `engine`: a puzzle couldn't be made (`puzzle` says which, with its seed).
+ * - `filler`: a word search's filler kept spelling a word kept out of puzzles (`puzzle`:
+ *   its printed label, "Puzzle 24", and its section).
  * - `doesnt-fit`, `guard`: drawing a puzzle failed (`puzzle` when one was being drawn).
  * - `fonts`: the font files couldn't be fetched.
  * - `cancelled`: stopped by the page.
  * - `internal`: anything else.
  */
-export type BookExportErrorCode = 'blocked' | 'engine' | 'doesnt-fit' | 'guard' | 'fonts' | 'cancelled' | 'internal';
+export type BookExportErrorCode = 'blocked' | 'engine' | 'filler' | 'doesnt-fit' | 'guard' | 'fonts' | 'cancelled' | 'internal';
 
 export class BookExportError extends Error {
   override name = 'BookExportError';
@@ -100,17 +102,28 @@ export async function exportBookBytes(
   // 1. Puzzles.
   const items: PuzzleItem[] = [];
   let failure = null as BookExportError | null;
+  const sectionOf = (index: number) => plan.sections.find((section) => index >= section.first && index < section.first + section.count)!;
   /** "Section 2 (Sudoku), puzzle 17": an item by its section and place, as generated. */
   const shown = (index: number) => {
-    const s = plan.sections.find((section) => index >= section.first && index < section.first + section.count)!;
+    const s = sectionOf(index);
     return `${sectionName(layout.spec, s.section)}, puzzle ${index - s.first + 1}`;
+  };
+  /** A word search's printed label ("Puzzle 24"; word search sections keep the generated order) and section. */
+  const printed = (index: number) => {
+    const s = sectionOf(index);
+    return { shown: puzzleLabel(layout.spec, s.section, index - s.first), section: sectionName(layout.spec, s.section) };
   };
   await runJob(
     { jobId: 'book', bookSeed: plan.bookSeed, items: plan.items, onItemError: 'abort' },
     (event) => {
       if (event.type === 'progress') progress('puzzles', event.done, event.total);
       else if (event.type === 'item') items.push(event);
-      else if (event.type === 'item-error') failure = new BookExportError('engine', event.message, { puzzle: { label: event.label, seed: event.seed, shown: shown(event.index) } });
+      else if (event.type === 'item-error') {
+        const ref = { label: event.label, seed: event.seed };
+        failure = event.code === 'filler'
+          ? new BookExportError('filler', event.message, { puzzle: { ...ref, ...printed(event.index) } })
+          : new BookExportError('engine', event.message, { puzzle: { ...ref, shown: shown(event.index) } });
+      }
       else if (event.type === 'cancelled') failure = cancelled();
       else if (event.type === 'fatal') failure ??= new BookExportError('internal', event.message);
     },

@@ -53,13 +53,16 @@ export interface Job {
 /**
  * Why something failed:
  * - `engine`: the engine threw for this item (bad options, impossible puzzle).
+ * - `filler`: a word search's filler kept spelling a word kept out of puzzles (a blocked
+ *   word, or a second copy of a listed one), from every fresh seed `runJob` tried. Also the
+ *   fatal code when such an item stops the job, so a page can say what to do.
  * - `bad-job`: the job is malformed (unknown kind, duplicate label, bad seed, …).
  * - `protocol`: a message had the wrong shape or `protocolVersion`.
  * - `busy`: the worker got a second job while one was running.
  * - `item-failed`: an item failed and `onItemError` is 'abort'.
  * - `internal`: a bug in the worker code itself.
  */
-export type ErrorCode = 'engine' | 'bad-job' | 'protocol' | 'busy' | 'item-failed' | 'internal';
+export type ErrorCode = 'engine' | 'filler' | 'bad-job' | 'protocol' | 'busy' | 'item-failed' | 'internal';
 
 /** A finished puzzle, with the seed it was made from (to record or regenerate it). */
 export type PuzzleItem = {

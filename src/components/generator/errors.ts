@@ -33,6 +33,11 @@ export function toolError(error: unknown, { puzzle, seed, describeEngine, log = 
   const console = log ? globalThis.console : { warn() {}, error() {} };
   const report = `Report it with seed ${seed} if it keeps happening.`;
 
+  // A word search whose filler kept spelling a blocked word, from every seed tried: never name the word.
+  if (error instanceof PuzzleJobError && error.code === 'filler') {
+    console.warn(`[${puzzle}] seed ${seed}: ${error.message}`);
+    return { title: `This ${puzzle} can’t be made`, message: 'This puzzle kept hiding a word we keep out of puzzles. Press “New puzzle” to try again.' };
+  }
   if (error instanceof PuzzleJobError && (error.code === 'item-failed' || error.code === 'engine')) {
     console.warn(`[${puzzle}] seed ${seed}: ${error.message}`);
     const message = error.message.replace(/^Item \d+ \(".*?"\) failed: /, '');
@@ -50,6 +55,13 @@ export function toolError(error: unknown, { puzzle, seed, describeEngine, log = 
     if (where) {
       const log = `[${puzzle}] ${where.shown} (${where.label}), seed ${where.seed}:`;
       const which = `${where.shown} (seed ${where.seed})`;
+      if (error.code === 'filler') {
+        console.warn(log, error.message);
+        return {
+          title: where.section ? `${where.section}: a puzzle couldn’t be made` : 'A puzzle couldn’t be made',
+          message: `${where.shown} kept hiding a word we keep out of puzzles. Press “New puzzles for this section” to try different puzzles, or use a bigger grid.`,
+        };
+      }
       if (error.code === 'engine') {
         console.warn(log, error.message);
         return { title: 'A puzzle couldn’t be made', message: `${which}: ${curly(error.message)} Change the book’s seed or that section’s settings.` };

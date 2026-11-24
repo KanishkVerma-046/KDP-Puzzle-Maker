@@ -14,7 +14,8 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
 
 - [ ] Choose the brand name and buy the domain. Add it to the Cloudflare Pages project
       `kdp-puzzle-maker` as a custom domain (Workers & Pages, the project, Custom domains,
-      Set up a custom domain). Then set `domain` in `src/config/site.ts` (no `https://`):
+      Set up a custom domain), as the bare domain (`example.com`, not `www.`). Then set
+      `domain` in `src/config/site.ts` to it (no `https://`, no `www.`):
       canonical URLs, the sitemap, robots.txt, Open Graph tags and images, structured data
       and security.txt all follow it on the next build.
 - [ ] Redirect the pages.dev address to the domain, so only one host is ever indexed:
@@ -26,9 +27,19 @@ reviewed (ideally by someone qualified) before launch, and again before ads go l
       (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable; every pages.dev host answers
       `X-Robots-Tag: noindex` (`_headers`), so they're never indexed. This can't live in
       `_redirects`: Pages redirects can't match on the host name.
-- [ ] `www.<domain>`: add it as a second custom domain on the Pages project, then a
-      Redirect Rule in the domain's zone sending `www.<domain>/*` to `https://<domain>/${1}`
-      (301, preserve the query string), so links to either host land on the one indexed.
+- [ ] `www.<domain>` redirects to the bare domain, the site's one address (decided
+      24 November 2026). In the domain's Cloudflare zone:
+      1. DNS, Records, Add record: type `A`, name `www`, IPv4 address `192.0.2.1` (a
+         placeholder: Cloudflare answers before any origin), Proxy status **Proxied**. It
+         must be proxied, or the redirect rule never sees the request. Don't add `www` as a
+         custom domain on the Pages project.
+      2. Rules, Redirect Rules, Create rule (or the "Redirect from WWW to root" template):
+         when Hostname equals `www.<domain>`, then Dynamic redirect to the expression
+         `concat("https://<domain>", http.request.uri.path)`, status 301, with "Preserve
+         query string" on. The path is kept: `www.<domain>/sudoku-generator?level=hard`
+         lands on `https://<domain>/sudoku-generator?level=hard`.
+      3. Check: `curl -sI https://www.<domain>/sudoku-generator` answers 301 with that
+         `location`. Search Console needs only the bare domain's property.
 - [ ] HSTS for the domain: SSL/TLS, Edge Certificates, HTTP Strict Transport Security.
       Start with max-age 6 months without "include subdomains" or "preload"; both are hard
       to undo. (pages.dev is already HSTS-preloaded, as is every `.dev` domain.) Also turn

@@ -341,8 +341,10 @@ client.dispose();
   at most every 50 ms, and at the end), `item { index, label, kind, seed, result }`,
   `item-error { index, label, kind, seed, code, message }`, then exactly one of
   `complete { total, failed }`, `cancelled { done, total }`, `fatal { code, message,
-  index?, label? }`. Engine throws become `{ code: 'engine', message }`.
-- Error codes: `engine`, `bad-job` (checked before any item: unknown kind, duplicate or
+  index?, label? }`. Engine throws become `{ code: 'engine', message }`; a
+  `WordSearchFillError` left after every reseed becomes `{ code: 'filler', message }`, and
+  `filler` is then also the fatal code (instead of `item-failed`) when it stops the job.
+- Error codes: `engine`, `filler`, `bad-job` (checked before any item: unknown kind, duplicate or
   empty label, bad seed, bad `onItemError`), `protocol`, `busy`, `item-failed` (with
   'abort'), `internal`. Messages count items from 1 ("Item 2 (\"maze-2\")"), `index`
   from 0. The client rejects `fatal` with `PuzzleJobError { code, index?, label? }`.
@@ -385,7 +387,7 @@ const { blob, fileName, report } = await pdf.exportBook(spec, { onProgress, sign
   `pdf.worker.ts`, `pdf-client.ts`.
 - Errors reject with `PdfExportError { code }`: `doesnt-fit` (PdfFitError, the
   renderer's message), `guard` (PdfGuardError: a bug), `fonts` (fetch failed), `blocked`
-  and `engine` (books), `protocol`, `internal`, `crashed` (worker error event; the next
+  `engine` and `filler` (books), `protocol`, `internal`, `crashed` (worker error event; the next
   export starts a fresh worker). Aborting a book export terminates the worker too.
 - `pdf-chunk.test.ts` walks every island's static imports: none reaches pdf-lib, the
   host, the book export, `run-job` or an engine; the client loads them only with

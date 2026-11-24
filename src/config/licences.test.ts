@@ -54,4 +54,22 @@ describe('licence files', () => {
     // The copyright holder is the site owner: change both together.
     expect(engines).toMatch(new RegExp(`^Copyright \\(c\\) \\d{4} ${site.owner.name.replace(/[[\]]/g, '\\$&')}$`, 'm'));
   });
+
+  it('LICENSE-CONTENT is the CC BY 4.0 legal code, under a header naming the folders it covers', () => {
+    const content = readFileSync('LICENSE-CONTENT', 'utf8');
+    expect(LICENCES.content).toBe('CC BY 4.0');
+    const [header = '', ...rest] = content.split(/^=+$/m);
+    for (const folder of ['src/content', 'data/wordlists']) expect(header).toContain(folder);
+    expect(header).toContain('(CC BY 4.0)');
+    const legal = rest.join('');
+    expect(legal).toMatch(/^Creative Commons Attribution 4\.0 International Public License$/m);
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) expect(legal).toMatch(new RegExp(`^Section ${n} -- `, 'm'));
+  });
+
+  it('are each linked from the footer and the README', () => {
+    const footer = readFileSync('src/components/shell/SiteFooter.astro', 'utf8');
+    for (const file of ['LICENSE', 'src/lib/puzzles/LICENSE', 'LICENSE-CONTENT']) expect(footer).toContain(`/blob/master/${file}\``);
+    const readme = readFileSync('README.md', 'utf8');
+    for (const file of ['LICENSE', 'src/lib/puzzles/LICENSE', 'LICENSE-CONTENT']) expect(readme).toContain(`](${file})`);
+  });
 });

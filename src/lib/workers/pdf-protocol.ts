@@ -45,11 +45,12 @@ export type PdfRequest =
  * - `fonts`: the font files couldn't be fetched (offline?).
  * - `blocked`: the book has blocking issues (`issues`).
  * - `engine`: a book's puzzle couldn't be made (`puzzle`).
+ * - `filler`: a book's word search kept hiding a word kept out of puzzles (`puzzle`).
  * - `cancelled`: the page cancelled it.
  * - `protocol`: a message had the wrong shape or version.
  * - `internal`: anything else.
  */
-export type PdfErrorCode = 'doesnt-fit' | 'guard' | 'fonts' | 'blocked' | 'engine' | 'cancelled' | 'protocol' | 'internal';
+export type PdfErrorCode = 'doesnt-fit' | 'guard' | 'fonts' | 'blocked' | 'engine' | 'filler' | 'cancelled' | 'protocol' | 'internal';
 
 /** Worker → page. `ready` is sent once the PDF code has loaded. */
 export type PdfEvent =

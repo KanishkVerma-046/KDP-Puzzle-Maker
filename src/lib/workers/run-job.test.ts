@@ -141,12 +141,30 @@ describe('runJob', () => {
     expect(events.at(-1)).toEqual({ type: 'complete', total: 1, failed: 0 });
   });
 
+  it('gives a word search whose filler never comes clean the filler code', async () => {
+    // Eight rows of eight, every pair of these letters blocked: any two neighbouring rows spell one.
+    const letters = 'ABCDEFGH';
+    const pairs = [...letters].flatMap((a) => [...letters].filter((b) => b !== a).map((b) => a + b));
+    const options: Omit<Parameters<typeof generateWordSearch>[0], 'seed'> = { words: [...letters].map((l) => l.repeat(8)), size: 8, directions: ['E'], blocklist: { gridOnly: pairs } };
+    const item: JobItem = { kind: 'wordsearch', label: 'hopeless', options };
+    expect(() => generateWordSearch({ ...options, seed: 1 })).toThrow(WordSearchFillError);
+
+    const aborted = await collect(mixedJob({ items: [item] }));
+    expect(ofType(aborted, 'item-error')[0]).toMatchObject({ code: 'filler', seed: deriveSeed(mixedJob().bookSeed, 'hopeless') });
+    expect(aborted.at(-1)).toMatchObject({ type: 'fatal', code: 'filler', index: 0, label: 'hopeless' });
+
+    const kept = await collect(mixedJob({ items: [item], onItemError: 'continue' }));
+    expect(ofType(kept, 'item-error')[0]?.code).toBe('filler');
+    expect(kept.at(-1)).toEqual({ type: 'complete', total: 1, failed: 1 });
+  });
+
   it('does not retry a word search that fails for any other reason', async () => {
     const item: JobItem = { kind: 'wordsearch', label: 'too long', options: { words: [...WORDS.slice(0, 5), 'ABCDEFGHIJKLMNOP'], size: 8, directions: ['E', 'S'] } };
     const events = await collect(mixedJob({ items: [item] }));
     const [error] = ofType(events, 'item-error');
     expect(error?.seed).toBe(deriveSeed(mixedJob().bookSeed, 'too long'));
     expect(error?.message).toMatch(/too long/);
+    expect(error?.code).toBe('engine');
   });
 
   it('rejects an unknown kind before making anything', async () => {

@@ -472,7 +472,9 @@ const { blob, fileName, report } = await pdf.exportBook(spec, { onProgress, sign
   next export starts a fresh one. On the main-thread fallback the host gets `cancel` and
   stops at its next pause between puzzles or pages.
 - Errors (`PdfExportError`): `blocked` (`issues`), `engine` (`puzzle`: item label, seed and
-  "Section 2 (Sudoku), puzzle 17"), `guard` and `doesnt-fit` (`puzzle` when drawing one),
+  "Section 2 (Sudoku), puzzle 17"), `filler` (a word search's filler kept spelling a blocked
+  word from every seed; `puzzle.shown` is the printed label, "Puzzle 24", and
+  `puzzle.section` "Section 1 (Animals)"; the copy never names the word), `guard` and `doesnt-fit` (`puzzle` when drawing one),
   `fonts`, `internal`. `toolError` turns each into page copy and logs the puzzle's seed.
 - File name: `bookFileName`, the title as a slug then the trim (`big-book-of-word-search-6x9.pdf`;
   no title: `puzzle-book-…`).

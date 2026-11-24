@@ -199,25 +199,25 @@ export async function runJob(
       const { kind, label } = item;
       let seed = deriveSeed(job.bookSeed, label);
       // Only the engine call is guarded: an emit failure is not the item's fault.
-      let outcome: { result: unknown } | { error: string };
+      let outcome: { result: unknown } | { error: string; code: 'engine' | 'filler' };
       try {
         const made = makeItem(item, seed, seen);
         seed = made.seed;
         outcome = { result: made.result };
       } catch (err) {
-        outcome = { error: errorMessage(err) };
+        outcome = { error: errorMessage(err), code: err instanceof WordSearchFillError ? 'filler' : 'engine' };
       }
       done++;
       if ('result' in outcome) {
         emit({ type: 'item', index, label, kind, seed, result: outcome.result } as PuzzleItem);
       } else {
         failed++;
-        const message = outcome.error;
-        emit({ type: 'item-error', index, label, kind, seed, code: 'engine', message });
+        const { error: message, code } = outcome;
+        emit({ type: 'item-error', index, label, kind, seed, code, message });
         if (abortOnError) {
           emit({
             type: 'fatal',
-            code: 'item-failed',
+            code: code === 'filler' ? 'filler' : 'item-failed',
             message: `${itemName(index, label)} failed: ${message}`,
             index,
             label,

@@ -1662,3 +1662,24 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     preview deployments stay reachable after launch.
   - `check:seo` fails on a `style="…"` attribute in built HTML (the CSP refuses it);
     `ProgressBar` sets its fill's `scale` through CSSOM.
+- Pre-launch audit, owner decisions (2026-11-24).
+  - Filler failures (item 2) get their own copy, never naming the word: `runJob` gives a
+    `WordSearchFillError` left after every reseed the code `filler` (item error, and the fatal
+    code when it stops the job), the book export carries it as `PdfExportError('filler')`
+    with the puzzle's printed label (`puzzleLabel`: word search sections keep the generated
+    order) and its section, and `toolError` says “Puzzle 24 kept hiding a word we keep out of
+    puzzles. Press “New puzzles for this section” …” (title names the section) or, in a
+    maker, “This puzzle kept hiding … Press “New puzzle” to try again.” The refill-cap error
+    stays an `engine` error: no real blocklist reaches it.
+  - Builder FAQ “Does it make the cover too?” (item 6): not the artwork; the review panel
+    gives the full-wrap size and the cover template download, linked to
+    `/kdp-cover-calculator#cover-template`.
+  - Terms (item 7): the makers' “Made with” line is optional, the printable PDFs include it,
+    and neither is a condition of use. Terms stay `reviewed: false`.
+  - Content licence (item 9): `LICENSE-CONTENT` at the root is the official CC BY 4.0 legal
+    code (creativecommons.org `legalcode.txt`, unchanged) under a header naming
+    `src/content` and `data/wordlists`; the footer and the README link it, and
+    `licences.test.ts` checks the file, its header and both links.
+  - www (item 10): the bare domain is the one address; `www.<domain>` is a proxied DNS
+    record plus a zone Redirect Rule (301, path and query kept) to it, not a Pages custom
+    domain (`docs/launch.md`). `site.test.ts` refuses a `www.` domain.

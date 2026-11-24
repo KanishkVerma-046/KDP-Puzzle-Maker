@@ -23,6 +23,8 @@ describe('owner details', () => {
       expect(site.url).toBe(PAGES_DEV_URL);
     } else {
       expect(site.domain).toMatch(/^[a-z0-9.-]+\.[a-z]{2,}$/);
+      // The bare domain is the one address; www.<domain> only redirects to it (docs/launch.md).
+      expect(site.domain).not.toMatch(/^www\./);
       expect(site.url).toBe(`https://${site.domain}`);
     }
     if (site.indexable) expect(site.url).not.toBe(PAGES_DEV_URL);

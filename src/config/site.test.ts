@@ -11,11 +11,13 @@ describe('site config (smoke test)', () => {
 });
 
 describe('owner details', () => {
-  it('are all set before the site is indexable', () => {
-    // The contact email shows on the Contact and legal pages and in security.txt, the owner's
-    // name is the LICENSE copyright line, and the domain is the canonical address.
+  it('that the pages show are set before the site is indexable', () => {
+    // The contact email shows on the Contact and legal pages and in security.txt, and the
+    // domain is the canonical address. The owner's name is only the engines package's LICENSE
+    // copyright line (never on the site), so it may stay a placeholder at launch (owner,
+    // 2026-11-24); it must be set before that package is published.
     expect(sitePlaceholders().every((name) => ['owner.name', 'owner.email', 'domain'].includes(name))).toBe(true);
-    if (site.indexable) expect(sitePlaceholders()).toEqual([]);
+    if (site.indexable) expect(sitePlaceholders().filter((name) => name !== 'owner.name')).toEqual([]);
   });
 
   it('keep the owner’s name off the pages (only the LICENSE uses it)', () => {

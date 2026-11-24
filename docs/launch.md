@@ -161,8 +161,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       images, security and cache headers with a CSP, `ads.txt` and `security.txt`
       (`docs/decisions.md`, T18b). The steps only you can do are under "Owner" above and
       below.
-- [ ] Flip the switch: `site.indexable = true` (owner's go-ahead; a test refuses it while
-      any `site.ts` placeholder, the domain included, remains). `check:seo` then confirms
+- [x] Flip the switch: `site.indexable = true` (owner's go-ahead, 2026-11-24; a test refuses
+      it while the domain or email is a placeholder; `owner.name` may stay one, as only the
+      engines package's LICENSE uses it). `check:seo` then confirms
       only pages outside the sitemap (404, the style
       guide, a thin /guides) keep `noindex`.
 - [ ] Rebuild and deploy; run `check:links` and `check:seo` against the build.

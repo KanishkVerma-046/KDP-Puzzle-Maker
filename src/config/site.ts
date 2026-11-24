@@ -76,7 +76,7 @@ export const site: SiteConfig = {
   repoUrl: 'https://github.com/KanishkVerma-046/KDP-Puzzle-Maker',
   adsensePublisherId: null,
   // The launch switch: true only on the owner's go-ahead (docs/launch.md).
-  indexable: false,
+  indexable: true,
   cloudflareAnalyticsToken: null,
   googleTagManagerId: 'GTM-W444Q76B',
   searchConsoleVerification: null,

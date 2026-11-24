@@ -1797,3 +1797,8 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   always ends with `Sitemap: <origin>/sitemap.xml`, so robots.txt no longer depends on
   `site.indexable` (only the pages' noindex does). Replaces the T18b rule above that left the
   line out until launch; `check:seo` checks the line in both states.
+- Indexing on (owner, 2026-11-24): `site.indexable = true` with `owner.name` still a
+  placeholder. The name is only the copyright line of `src/lib/puzzles/LICENSE` (the future
+  MIT package), never on the site, so `site.test.ts` now gates `indexable` on the domain and
+  email only. Set the name before publishing that package. pages.dev hosts stay noindex via
+  `X-Robots-Tag` in `_headers` (`headers.ts`).

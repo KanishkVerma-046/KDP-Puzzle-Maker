@@ -43,8 +43,7 @@ any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 `npm run dev` (agents: `npx astro dev --background`; stop `astro dev stop`), `npm run check`, `npm test`, `npm run build`,
 `npm run check:links` / `check:seo` / `check:bundle` (after a build; links warn on planned routes; SEO fails on any
 problem; bundle fails if a page's first load reaches pdf-lib, fontkit, the PDF worker or cover template code). CI: `npm ci`,
-check, test, build, all three checks. Deploy: `npm run deploy` (Pages `kdp-puzzle-maker`; no `--force`), then `npm run indexnow`
-(submits sitemap URLs; checks the live key file). Mark edited: `npm run icons`.
+check, test, build, all three checks. Deploy: `npm run deploy` (Pages; no `--force`), then `npm run indexnow`. Mark edited: `npm run icons`.
 
 ## Folder map
 

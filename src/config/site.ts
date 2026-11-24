@@ -57,9 +57,9 @@ export const isPlaceholder = (value: string): boolean => /^\[[^\]]*\]$/.test(val
 /** The Cloudflare Pages address: the canonical origin until the custom domain is set. */
 export const PAGES_DEV_URL = 'https://kdp-puzzle-maker.pages.dev';
 
-// TODO(owner): the domain you bought, bare, e.g. 'example.com' (docs/launch.md): the site's
-// one address; www redirects to it. Everything that names the site's address follows it.
-const domain = '[DOMAIN]';
+// The custom domain, bare (docs/launch.md): the site's one address; www redirects to it.
+// Everything that names the site's address follows it.
+const domain = 'kdppuzzlemaker.com';
 const url = isPlaceholder(domain) ? PAGES_DEV_URL : `https://${domain}`;
 
 export const site: SiteConfig = {

@@ -14,7 +14,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
 
 ### Owner
 
-- [ ] Choose the brand name and buy the domain. Add it to the Cloudflare Pages project
+- [x] Buy the domain (`kdppuzzlemaker.com`, 24 November 2026; on the Pages project, `domain` set
+      in `site.ts`). Still open: the brand name (`site.name` is "Puzzle Book Maker").
+      The steps, for reference: add it to the Cloudflare Pages project
       `kdp-puzzle-maker` as a custom domain (Workers & Pages, the project, Custom domains,
       Set up a custom domain), as the bare domain (`example.com`, not `www.`). Then set
       `domain` in `src/config/site.ts` to it (no `https://`, no `www.`):
@@ -29,7 +31,8 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       (`<hash>.kdp-puzzle-maker.pages.dev`) stay reachable; every pages.dev host answers
       `X-Robots-Tag: noindex` (`_headers`), so they're never indexed. This can't live in
       `_redirects`: Pages redirects can't match on the host name.
-- [ ] `www.<domain>` redirects to the bare domain, the site's one address (decided
+- [ ] `www.<domain>` redirects to the bare domain (on 24 November 2026 `www` still served the site
+      with a 200: remove it from the Pages custom domains first), the site's one address (decided
       24 November 2026). In the domain's Cloudflare zone:
       1. DNS, Records, Add record: type `A`, name `www`, IPv4 address `192.0.2.1` (a
          placeholder: Cloudflare answers before any origin), Proxy status **Proxied**. It

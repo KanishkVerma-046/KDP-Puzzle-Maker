@@ -102,7 +102,8 @@ const BYTES_GOLDEN: Record<string, string> = {
   'one word search section, 8.5 × 11': 'c8fcd2b19524343f',
   'three mixed sections, 6 × 9, multi-up pages': '9d8301746fa62802',
   '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '2b05cae2781b5aa9',
-  'large print 8.5 × 11 with notes blanks and the copyright credit': '94154fd195fdd9cd',
+  // The credit line prints the site's host (`copyrightCreditText`): this one follows `site.domain`.
+  'large print 8.5 × 11 with notes blanks and the copyright credit': '1ef7efc51cab6f66',
   'large print word search, 8.5 × 11, compact answers 4 a page': 'a92b8dc510023a34',
   'large print, 8.5 × 11, full-size answers 2 a page': 'de080e7b126a91cb',
   '8 × 10, notes blanks, no page numbers': '767858447e0380d3',

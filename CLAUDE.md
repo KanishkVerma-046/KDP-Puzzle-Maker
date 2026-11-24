@@ -184,7 +184,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 ## Pending decisions
 
 - Owner (full list: `docs/launch.md`): edit every `reviewed: false` file and the copy listed there (legal ones reviewed by
-  someone qualified), both `blocklist.ts` tiers, 50–100 word lists; brand, domain (pages.dev redirect, HSTS), analytics,
+  someone qualified), both `blocklist.ts` tiers, 50–100 word lists; brand, domain redirects (www, pages.dev) and HSTS, analytics,
   Search Console, `site.ts` placeholders (a test blocks `indexable`), Google Form, Email Routing; the 500-puzzle book and
   the largest cover PNG on a real iPhone; make the repo public (the old `-archive` repo stays private).
 - Owner tests an 8.5×11 cover template in Canva using inches.

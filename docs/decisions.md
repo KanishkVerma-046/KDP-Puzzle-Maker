@@ -1748,3 +1748,19 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     `owner.email`; turn off Cloudflare Email Obfuscation; the legal review notes (the Terms'
     general governing-law wording, the children's-privacy wording, AdSense's child-directed
     settings before ads).
+- Stockade-style robots.txt (owner, 2026-11-24).
+  - Generated from `src/config/indexing.ts`: `*` and the AI assistant and search crawlers
+    (`ALLOWED_AI_CRAWLERS`: ClaudeBot, Claude-User, Claude-SearchBot) get `Allow: /` and
+    `Disallow: /404`; the AI-training crawlers (`BLOCKED_AI_TRAINING_CRAWLERS`: Amazonbot,
+    Applebot-Extended, Bytespider, CCBot, GPTBot, Google-Extended, meta-externalagent) get
+    `Disallow: /`. Both lists are arrays there, to edit later. Applebot-Extended is added to
+    Stockade's list; AI search and assistant crawlers stay allowed (they send visitors, and
+    the puzzles are free to use anyway); training crawlers are blocked.
+  - No `/500` line (no 500 page); paths without trailing slashes. /styleguide and /guides stay
+    crawlable, since they rely on their noindex (T8b). Only the Sitemap line depends on
+    `site.indexable`; it names `sitemap-index.xml` from `SITEMAP_FILENAME_BASE`, which
+    astro.config.mjs passes to `@astrojs/sitemap` as `filenameBase`.
+  - Tests and `check:seo` (on the built file): the exact output in both states, the Sitemap
+    line naming the built index, and no Disallow in a non-training group covering a sitemap
+    page or a noindex page (`hiddenPaths`, longest rule wins as in RFC 9309). Cloudflare's own
+    AI crawler and managed robots.txt settings are an owner check in `docs/launch.md`.

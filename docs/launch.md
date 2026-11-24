@@ -59,6 +59,8 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       Security (or Scrape Shield), Settings, Email Address Obfuscation, Off. It rewrites email
       addresses in the HTML and injects a script our CSP blocks; the site already writes the
       address as character references itself (`src/components/obfuscate-email.ts`).
+- [ ] Check Cloudflare's AI crawler and managed robots.txt settings for the domain: keep them
+      off, or make sure they match our robots.txt (`src/config/indexing.ts`).
 - [ ] Create the feedback Google Form (ratings, bugs and ideas): a rating question (Linear
       scale, 1–5), "What happened, or what would you like?" (Paragraph), and an optional
       "Email, if you’d like a reply" (Short answer). In Settings, Responses, leave "Collect

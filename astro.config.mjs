@@ -8,6 +8,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 import { astroCsp } from './src/config/headers.ts';
+import { SITEMAP_FILENAME_BASE } from './src/config/indexing.ts';
 import { site, siteFeatures } from './src/config/site.ts';
 import { countGuides, sitemapFilter } from './src/config/sitemap.ts';
 import { launchFiles } from './src/integrations/launch-files.ts';
@@ -41,7 +42,8 @@ export default defineConfig({
   integrations: [
     // The style guide is noindex and stays out of the sitemap; so does /guides while it
     // lists fewer than three guides (src/config/sitemap.ts).
-    sitemap({ filter: sitemapFilter(countGuides()) }),
+    // robots.txt names its index file from the same base (src/config/indexing.ts).
+    sitemap({ filenameBase: SITEMAP_FILENAME_BASE, filter: sitemapFilter(countGuides()) }),
     preact(),
     // Tool guide copy (src/content/tool-guides) is MDX, so it can import KDP values.
     mdx(),

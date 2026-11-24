@@ -14,7 +14,8 @@
 // disclaimer in its footer, and no built page states a licence that contradicts
 // src/config/licences.ts. Launch settings (src/config/site.ts) are checked against the build:
 // each sitemap page's own Open Graph image (1200 × 630, under OG_MAX_BYTES, alt = its H1),
-// noindex and robots.txt as the indexing switch says, the _headers file, ads.txt only with a
+// noindex and robots.txt as the indexing switch says (its Sitemap line naming the built sitemap
+// index, no Disallow covering a sitemap page or a page outside it that relies on noindex), the _headers file, ads.txt only with a
 // publisher ID, security.txt, the manifest and icons, and the analytics beacon only with a
 // token. Any problem fails the check.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -37,7 +38,7 @@ const TITLE_MAX = Number(/TITLE_MAX = (\d+)/.exec(readFileSync(join(root, 'src/l
 const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { licenceProblems } = await load('src/config/licences.ts');
 const { AMAZON_DISCLAIMER: disclaimer, site } = await load('src/config/site.ts');
-const { pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
+const { ERROR_PAGE, SITEMAP_FILENAME_BASE, SITEMAP_INDEX, hiddenPaths, pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
 const { CLOUDFLARE_ANALYTICS, headersFile } = await load('src/config/headers.ts');
 const { OG_MAX_BYTES, OG_SIZE, ogImagePath } = await load('src/config/og.ts');
 const origin = new URL(site.url).origin;
@@ -58,7 +59,7 @@ const fold = (s) => s.toLowerCase().replace(/\s+/g, ' ');
 const fileOf = (path) => join(dist, path === '/' ? 'index.html' : `${path.slice(1)}.html`);
 
 // The pages search engines will see: the sitemap's.
-const sitemaps = readdirSync(dist).filter((name) => /^sitemap-\d+\.xml$/.test(name));
+const sitemaps = readdirSync(dist).filter((name) => new RegExp(`^${SITEMAP_FILENAME_BASE}-\\d+\\.xml$`).test(name));
 const paths = sitemaps.flatMap((name) =>
   [...readFileSync(join(dist, name), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => {
     const path = new URL(m[1]).pathname.replace(/\/$/, '');
@@ -194,7 +195,18 @@ function pngProblems(file) {
 
 // Launch files, from site.ts.
 const read = (path) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), 'utf8') : null);
-if (read('robots.txt') !== robotsTxt({ indexable: site.indexable, origin })) errors.push('robots.txt doesn’t match the indexing switch');
+const robots = read('robots.txt') ?? '';
+if (robots !== robotsTxt({ indexable: site.indexable, origin })) errors.push('robots.txt doesn’t match the indexing switch');
+// The Sitemap line: only once indexable, and naming the index the build wrote, which lists every sitemap file.
+const sitemapLines = [...robots.matchAll(/^Sitemap: (.*)$/gm)].map((m) => m[1]);
+const sitemapIndex = read(SITEMAP_INDEX) ?? '';
+if (site.indexable && (sitemapLines.length !== 1 || sitemapLines[0] !== `${origin}/${SITEMAP_INDEX}`)) {
+  errors.push(`robots.txt must name the sitemap once, as ${origin}/${SITEMAP_INDEX}`);
+}
+if (!site.indexable && sitemapLines.length > 0) errors.push('robots.txt names a sitemap, though the site isn’t indexable');
+if (sitemaps.length === 0 || sitemaps.some((name) => !sitemapIndex.includes(`<loc>${origin}/${name}</loc>`))) {
+  errors.push(`${SITEMAP_INDEX} is missing or doesn’t list ${sitemaps.join(', ') || 'any sitemap file'}`);
+}
 if (read('_headers') !== headersFile()) errors.push('_headers isn’t headersFile() (src/config/headers.ts)');
 if ((read('ads.txt') !== null) !== (site.adsensePublisherId !== null)) errors.push('ads.txt must exist exactly when site.adsensePublisherId is set');
 if (!read('.well-known/security.txt')?.includes(`Canonical: ${origin}/.well-known/security.txt`)) {
@@ -236,6 +248,12 @@ for (const name of builtPages.sort()) {
     errors.push(`${name}: a style="…" attribute in the server HTML, which the CSP refuses (set it through CSSOM)`);
   }
   for (const problem of licenceProblems(blockText(body))) errors.push(`${name}: licence statement ${problem}`);
+}
+
+// robots.txt hides no sitemap page and no page that relies on its noindex (all built pages but the error page).
+const crawlable = [...new Set([...paths, ...builtPages.map((name) => (name === 'index.html' ? '/' : `/${name.replace(/\.html$/, '')}`))])];
+for (const path of hiddenPaths(robots, crawlable.filter((path) => path !== ERROR_PAGE))) {
+  errors.push(`robots.txt disallows ${path}, which ${paths.includes(path) ? 'is in the sitemap' : 'relies on its noindex'}`);
 }
 
 // Which page owns which lead keyword, with the measurements.

@@ -42,7 +42,8 @@ export default defineConfig({
   integrations: [
     // The style guide is noindex and stays out of the sitemap; so does /guides while it
     // lists fewer than three guides (src/config/sitemap.ts).
-    // robots.txt names its index file from the same base (src/config/indexing.ts).
+    // robots.txt names its index file from the same base (src/config/indexing.ts); launchFiles,
+    // which must stay after it, renames sitemap-index.xml to sitemap.xml.
     sitemap({ filenameBase: SITEMAP_FILENAME_BASE, filter: sitemapFilter(countGuides()) }),
     preact(),
     // Tool guide copy (src/content/tool-guides) is MDX, so it can import KDP values.

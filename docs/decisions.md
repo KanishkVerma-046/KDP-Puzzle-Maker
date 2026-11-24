@@ -1787,3 +1787,13 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
     `_ga_<id>`, not set in the EEA, the UK and Switzerland) and rights; "no analytics" and "no
     cookies" show only with both analytics off. Its description no longer says "no cookies".
   - `check:seo`: the container loads on every built page exactly when the ID is set.
+- Sitemap renamed (owner, 2026-11-24): the sitemap index is published as `sitemap.xml`, not
+  `sitemap-index.xml`. `@astrojs/sitemap` can't name its index, so `launchFiles` (after the
+  sitemap integration) renames `SITEMAP_INDEX_BUILT` to `SITEMAP_INDEX` in `astro:build:done`;
+  the page lists stay `sitemap-0.xml`…. robots.txt, the `<link rel="sitemap">` and
+  `docs/launch.md` follow `SITEMAP_INDEX`; `check:seo` fails if `sitemap-index.xml` is left in
+  dist/. No redirect: the old name was never submitted (the site isn't indexable yet).
+- robots.txt names the sitemap before launch too (owner, 2026-11-24): `robotsTxt({ origin })`
+  always ends with `Sitemap: <origin>/sitemap.xml`, so robots.txt no longer depends on
+  `site.indexable` (only the pages' noindex does). Replaces the T18b rule above that left the
+  line out until launch; `check:seo` checks the line in both states.

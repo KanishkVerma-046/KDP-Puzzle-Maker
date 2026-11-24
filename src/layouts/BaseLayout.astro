@@ -9,7 +9,7 @@ import SiteFooter from '@components/shell/SiteFooter.astro';
 import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
 import { BRAND_COLORS } from '@config/brand';
-import { pageNoindex } from '@config/indexing';
+import { SITEMAP_INDEX, pageNoindex } from '@config/indexing';
 import { OG_DEFAULT_PATH, OG_SIZE, ogImagePath } from '@config/og';
 import { routePath } from '@config/routes';
 import { site } from '@config/site';
@@ -73,7 +73,7 @@ const ogImage = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="sitemap" href={`/${SITEMAP_INDEX}`} />
 
     <meta property="og:type" content={article ? 'article' : 'website'} />
     {

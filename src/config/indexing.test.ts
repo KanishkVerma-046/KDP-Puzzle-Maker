@@ -9,6 +9,7 @@ import {
   robotsTxt,
   SITEMAP_FILENAME_BASE,
   SITEMAP_INDEX,
+  SITEMAP_INDEX_BUILT,
 } from './indexing';
 import { allNavLinks } from './nav';
 
@@ -72,9 +73,6 @@ describe('before launch (indexable false)', () => {
     expect(pageNoindex({ indexable: false, page: true })).toBe(true);
   });
 
-  it('writes the full robots.txt without a Sitemap line', () => {
-    expect(robotsTxt({ indexable: false, origin })).toBe(BODY);
-  });
 });
 
 describe('after launch (indexable true)', () => {
@@ -84,19 +82,23 @@ describe('after launch (indexable true)', () => {
     expect(pageNoindex({ indexable: true, page: true })).toBe(true);
   });
 
-  it('writes the same robots.txt plus the Sitemap line', () => {
-    expect(robotsTxt({ indexable: true, origin })).toBe(`${BODY}\nSitemap: https://example.com/sitemap-index.xml\n`);
-  });
-
-  it('names the index file the sitemap integration writes', () => {
-    expect(SITEMAP_INDEX).toBe(`${SITEMAP_FILENAME_BASE}-index.xml`);
-    // astro.config.mjs hands the same base to @astrojs/sitemap (check:seo confirms the built file).
-    expect(readFileSync('astro.config.mjs', 'utf8')).toMatch(/sitemap\(\{ filenameBase: SITEMAP_FILENAME_BASE\b/);
+  it('publishes the sitemap index as sitemap.xml, renamed from the file the integration writes', () => {
+    expect(SITEMAP_INDEX).toBe('sitemap.xml');
+    expect(SITEMAP_INDEX_BUILT).toBe(`${SITEMAP_FILENAME_BASE}-index.xml`);
+    // astro.config.mjs hands the same base to @astrojs/sitemap, and launchFiles (which renames
+    // the index) comes after it; check:seo confirms the built file.
+    const config = readFileSync('astro.config.mjs', 'utf8');
+    expect(config).toMatch(/sitemap\(\{ filenameBase: SITEMAP_FILENAME_BASE\b/);
+    expect(config.indexOf('launchFiles()')).toBeGreaterThan(config.indexOf('sitemap({'));
   });
 });
 
-describe.each([false, true])('robots.txt rules (indexable %s)', (indexable) => {
-  const robots = robotsTxt({ indexable, origin });
+describe('robots.txt', () => {
+  const robots = robotsTxt({ origin });
+
+  it('is the same before and after launch, ending with the Sitemap line', () => {
+    expect(robots).toBe(`${BODY}\nSitemap: https://example.com/sitemap.xml\n`);
+  });
 
   it('hides no page from the crawlers we let in, /styleguide and /guides included', () => {
     expect(pages).toEqual(expect.arrayContaining(['/', '/styleguide', '/guides', '/word-search-maker', '/printable-sudoku']));

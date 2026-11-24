@@ -20,8 +20,8 @@ export interface SiteConfig {
    */
   adsensePublisherId: string | null;
   /**
-   * While false, every page is noindex and robots.txt lists no sitemap, so a
-   * pre-launch deploy stays out of search results. Set true at launch.
+   * While false, every page is noindex, so a pre-launch deploy stays out of search
+   * results. Set true at launch.
    */
   indexable: boolean;
   /**

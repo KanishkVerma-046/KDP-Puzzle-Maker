@@ -163,7 +163,7 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       below.
 - [ ] Flip the switch: `site.indexable = true` (owner's go-ahead; a test refuses it while
       any `site.ts` placeholder, the domain included, remains). `check:seo` then confirms
-      robots.txt names the sitemap and only pages outside the sitemap (404, the style
+      only pages outside the sitemap (404, the style
       guide, a thin /guides) keep `noindex`.
 - [ ] Rebuild and deploy; run `check:links` and `check:seo` against the build.
 
@@ -210,7 +210,7 @@ The beacon is cookieless and stores nothing in the browser, so it needs no conse
 - [ ] Google Search Console: add the domain property and verify it with the DNS TXT
       record in Cloudflare (verifies every host and protocol at once). If you'd rather use
       the HTML tag, put its `content` value in `searchConsoleVerification` in `site.ts`
-      and deploy. Then submit `/sitemap-index.xml` and inspect a few URLs to confirm they
+      and deploy. Then submit `/sitemap.xml` and inspect a few URLs to confirm they
       render without JavaScript.
 - [ ] Bing Webmaster Tools: import the site from Search Console (simplest; no code), or
       verify with Bing's DNS record, and submit the sitemap.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { astroCsp, CLOUDFLARE_ANALYTICS, GOOGLE_FORMS_ORIGIN, headersFile, PERMISSIONS_POLICY } from './headers';
+import { astroCsp, CLOUDFLARE_ANALYTICS, GOOGLE_FORMS_ORIGIN, GOOGLE_TAG_MANAGER, headersFile, PERMISSIONS_POLICY } from './headers';
 
-const strict = { analytics: false, ads: false, form: false };
+const strict = { analytics: false, gtm: false, ads: false, form: false };
 const directive = (directives: string[], name: string) => directives.find((d) => d.startsWith(`${name} `));
 
 describe('astroCsp (the per-page <meta> policy)', () => {
@@ -26,6 +26,19 @@ describe('astroCsp (the per-page <meta> policy)', () => {
     const csp = astroCsp({ ...strict, analytics: true });
     expect(csp.scriptDirective.resources).toEqual(["'self'", CLOUDFLARE_ANALYTICS.scriptOrigin]);
     expect(directive(csp.directives, 'connect-src')).toBe(`connect-src 'self' ${CLOUDFLARE_ANALYTICS.reportOrigin}`);
+  });
+
+  it('adds Google Tag Manager and Google Analytics only when GTM is on, with no inline anything', () => {
+    const csp = astroCsp({ ...strict, gtm: true });
+    expect(csp.scriptDirective.resources).toEqual(["'self'", 'https://*.googletagmanager.com']);
+    expect(directive(csp.directives, 'connect-src')).toBe(`connect-src 'self' ${GOOGLE_TAG_MANAGER.connect.join(' ')}`);
+    expect(directive(csp.directives, 'img-src')).toBe(`img-src 'self' data: ${GOOGLE_TAG_MANAGER.images.join(' ')}`);
+    expect(directive(csp.directives, 'frame-src')).toBe("frame-src 'none'");
+    expect(JSON.stringify(csp)).not.toMatch(/unsafe-(inline|eval)/);
+    // Ads mode's https: already covers Google Analytics' images and reports.
+    const both = astroCsp({ ...strict, gtm: true, ads: true });
+    expect(directive(both.directives, 'img-src')).toBe("img-src 'self' data: https:");
+    expect(directive(both.directives, 'connect-src')).toBe("connect-src 'self' https:");
   });
 
   it('broadens the policy in ads mode, without unsafe-eval or inline scripts', () => {

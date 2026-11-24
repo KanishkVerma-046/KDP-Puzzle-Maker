@@ -28,6 +28,19 @@ export const CLOUDFLARE_ANALYTICS = {
   reportOrigin: 'https://cloudflareinsights.com',
 } as const;
 
+/**
+ * Google Tag Manager and the Google Analytics 4 tag it loads: Google's published CSP for them
+ * (developers.google.com/tag-platform/security/guides/csp). A container tag of another kind
+ * (a Custom HTML tag, another vendor) needs its own hosts here, and GTM's preview mode isn't
+ * allowed; check the browser console after publishing a container change.
+ */
+export const GOOGLE_TAG_MANAGER = {
+  container: 'https://www.googletagmanager.com/gtm.js',
+  scripts: ['https://*.googletagmanager.com'],
+  connect: ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+  images: ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+} as const;
+
 /** Google AdSense hosts for ads mode: the loader, its ad frames and the consent messages. */
 const ADSENSE = {
   scripts: [
@@ -46,6 +59,8 @@ export const GOOGLE_FORMS_ORIGIN = 'https://docs.google.com';
 
 export interface CspFeatures {
   analytics: boolean;
+  /** Google Tag Manager is set (`site.googleTagManagerId`). */
+  gtm: boolean;
   ads: boolean;
   /** The feedback form is set: frames from Google Forms. */
   form: boolean;
@@ -56,17 +71,29 @@ export type AstroCsp = Exclude<NonNullable<AstroUserConfig['security']>['csp'], 
 type Resource = NonNullable<NonNullable<AstroCsp['styleDirective']>['resources']>[number];
 
 /** The `security.csp` option for astro.config.mjs. */
-export function astroCsp({ analytics, ads, form }: CspFeatures): AstroCsp & Required<Pick<AstroCsp, 'directives' | 'scriptDirective' | 'styleDirective'>> {
-  const scripts = ["'self'", ...(analytics ? [CLOUDFLARE_ANALYTICS.scriptOrigin] : []), ...(ads ? ADSENSE.scripts : [])];
+export function astroCsp({ analytics, gtm, ads, form }: CspFeatures): AstroCsp & Required<Pick<AstroCsp, 'directives' | 'scriptDirective' | 'styleDirective'>> {
+  const scripts = [
+    "'self'",
+    ...(analytics ? [CLOUDFLARE_ANALYTICS.scriptOrigin] : []),
+    ...(gtm ? GOOGLE_TAG_MANAGER.scripts : []),
+    ...(ads ? ADSENSE.scripts : []),
+  ];
   const styles: Resource[] = ["'self'", ...(ads ? [{ resource: "'unsafe-inline'", kind: 'attribute' } as const] : [])];
-  const connect = ["'self'", ...(analytics ? [CLOUDFLARE_ANALYTICS.reportOrigin] : []), ...(ads ? ['https:'] : [])];
+  const connect = [
+    "'self'",
+    ...(analytics ? [CLOUDFLARE_ANALYTICS.reportOrigin] : []),
+    ...(gtm && !ads ? GOOGLE_TAG_MANAGER.connect : []),
+    ...(ads ? ['https:'] : []),
+  ];
+  // Ads draw images from many hosts (https: covers Google Analytics too).
+  const images = ["'self'", 'data:', ...(ads ? ['https:'] : gtm ? GOOGLE_TAG_MANAGER.images : [])];
   const frames = [...(ads ? ADSENSE.frames : []), ...(form ? [GOOGLE_FORMS_ORIGIN] : [])];
   return {
     algorithm: 'SHA-256',
     directives: [
       "default-src 'self'",
-      // data: for small SVGs in the CSS (Tailwind); ads draw images from many hosts.
-      `img-src 'self' data:${ads ? ' https:' : ''}`,
+      // data: for small SVGs in the CSS (Tailwind).
+      `img-src ${images.join(' ')}`,
       "font-src 'self'",
       `connect-src ${connect.join(' ')}`,
       // The puzzle and PDF workers are bundled files on our origin.

@@ -1771,3 +1771,19 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   with the name: it is each book's Producer and Creator, and the copyright credit prints it with
   the host. `check:links` now decodes numeric character references, so ContactEmail's obfuscated
   `mailto:` is skipped like any other mailto link.
+- Google Tag Manager and Google Analytics (owner, 2026-11-24): container `GTM-W444Q76B`
+  (`site.googleTagManagerId`, feature `gtm`), next to the optional Cloudflare Web Analytics.
+  - The owner's snippet (gtm.js by ID, the dataLayer, `gtag('js', …)`) runs in production only,
+    after Google Consent Mode defaults (`src/config/gtm.ts`): with no cookie banner, every
+    storage type is denied in the EEA, the UK and Switzerland (32 regions), analytics storage is
+    granted elsewhere, and ad storage, ad user data and ad personalisation are denied everywhere.
+    A consent banner is the later way to let EEA, UK and Swiss visitors opt in.
+  - CSP: Google's published hosts for GTM and GA4 (`GOOGLE_TAG_MANAGER`: scripts from
+    `*.googletagmanager.com`; connect and images to `*.google-analytics.com`,
+    `*.analytics.google.com`, `*.googletagmanager.com`). The inline script's hash goes in by
+    hand like ThemeScript's; still no 'unsafe-inline' or 'unsafe-eval', so Custom HTML tags and
+    GTM's Preview mode are blocked.
+  - /privacy: `gtm` sections for usage statistics, the Google services, the cookies (`_ga`,
+    `_ga_<id>`, not set in the EEA, the UK and Switzerland) and rights; "no analytics" and "no
+    cookies" show only with both analytics off. Its description no longer says "no cookies".
+  - `check:seo`: the container loads on every built page exactly when the ID is set.

@@ -17,7 +17,7 @@
 // noindex and robots.txt as the indexing switch says (its Sitemap line naming the built sitemap
 // index, no Disallow covering a sitemap page or a page outside it that relies on noindex), the _headers file, ads.txt only with a
 // publisher ID, security.txt, the manifest and icons, and the analytics beacon only with a
-// token. Any problem fails the check.
+// token, and Google Tag Manager only with a container ID. Any problem fails the check.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,7 +39,7 @@ const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { licenceProblems } = await load('src/config/licences.ts');
 const { AMAZON_DISCLAIMER: disclaimer, site } = await load('src/config/site.ts');
 const { ERROR_PAGE, SITEMAP_FILENAME_BASE, SITEMAP_INDEX, hiddenPaths, pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
-const { CLOUDFLARE_ANALYTICS, headersFile } = await load('src/config/headers.ts');
+const { CLOUDFLARE_ANALYTICS, GOOGLE_TAG_MANAGER, headersFile } = await load('src/config/headers.ts');
 const { OG_MAX_BYTES, OG_SIZE, ogImagePath } = await load('src/config/og.ts');
 const origin = new URL(site.url).origin;
 
@@ -238,6 +238,10 @@ for (const name of builtPages.sort()) {
   if (!text(html).includes(disclaimer)) errors.push(`${name}: no Amazon disclaimer in the footer`);
   if (html.includes(CLOUDFLARE_ANALYTICS.beacon) !== (site.cloudflareAnalyticsToken !== null)) {
     errors.push(`${name}: the analytics beacon must load exactly when site.cloudflareAnalyticsToken is set`);
+  }
+  const gtm = site.googleTagManagerId;
+  if (html.includes(GOOGLE_TAG_MANAGER.container) !== (gtm !== null) || (gtm !== null && !html.includes(`gtm.js?id=${gtm}"`))) {
+    errors.push(`${name}: Google Tag Manager must load exactly when site.googleTagManagerId is set, with that ID`);
   }
   // Pages outside the sitemap (404, the style guide, a thin /guides) are always noindex.
   const path = name === 'index.html' ? '/' : `/${name.replace(/\.html$/, '')}`;

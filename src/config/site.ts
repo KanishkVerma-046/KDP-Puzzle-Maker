@@ -30,6 +30,12 @@ export interface SiteConfig {
    * beacon, the CSP allows it and /privacy describes it.
    */
   cloudflareAnalyticsToken: string | null;
+  /**
+   * Google Tag Manager container ID ("GTM-XXXXXXX"), or null. Set, production builds load the
+   * container with Google Consent Mode defaults (src/config/gtm.ts), the CSP allows Google Tag
+   * Manager and Google Analytics, and /privacy describes them.
+   */
+  googleTagManagerId: string | null;
   /** The Google Search Console HTML-tag value (the `content` of google-site-verification), or null. */
   searchConsoleVerification: string | null;
   /** Byline for guides (Article JSON-LD). */
@@ -72,6 +78,7 @@ export const site: SiteConfig = {
   // The launch switch: true only on the owner's go-ahead (docs/launch.md).
   indexable: false,
   cloudflareAnalyticsToken: null,
+  googleTagManagerId: 'GTM-W444Q76B',
   searchConsoleVerification: null,
   author: { type: 'Organization', name: 'KDP Puzzle Maker', url },
   // TODO(owner): your GitHub name (the LICENSE copyright line). The contact address goes
@@ -85,15 +92,18 @@ export const site: SiteConfig = {
 /** What the site runs, from the values above: the legal pages and the CSP follow these. */
 export const siteFeatures = {
   analytics: site.cloudflareAnalyticsToken !== null,
+  gtm: site.googleTagManagerId !== null,
   ads: site.adsensePublisherId !== null,
   form: site.feedbackFormUrl !== null,
 } as const;
 
 /** A condition on a site feature: legal copy shown only while it is on (`ads`) or off (`no-ads`). */
-export type FeatureCondition = 'analytics' | 'no-analytics' | 'ads' | 'no-ads' | 'form' | 'no-form';
+export type FeatureCondition = 'analytics' | 'no-analytics' | 'gtm' | 'no-gtm' | 'ads' | 'no-ads' | 'form' | 'no-form';
 export const FEATURE_CONDITIONS = [
   'analytics',
   'no-analytics',
+  'gtm',
+  'no-gtm',
   'ads',
   'no-ads',
   'form',

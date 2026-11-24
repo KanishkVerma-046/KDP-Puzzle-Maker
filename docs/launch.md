@@ -167,6 +167,23 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       guide, a thin /guides) keep `noindex`.
 - [ ] Rebuild and deploy; run `check:links` and `check:seo` against the build.
 
+### Google Tag Manager and Google Analytics (owner)
+
+- [x] Container `GTM-W444Q76B` in `site.googleTagManagerId` (24 November 2026). Production builds
+      load it on every page after Google Consent Mode defaults (`src/config/gtm.ts`): every
+      storage type denied in the EEA, the UK and Switzerland (no cookie banner, so no consent
+      is ever asked), analytics storage granted elsewhere, ad storage denied everywhere.
+- [ ] In the container, use only the Google Analytics 4 tag (Google tag). The CSP allows Google
+      Tag Manager and Google Analytics hosts only (`GOOGLE_TAG_MANAGER`, `src/config/headers.ts`):
+      a Custom HTML tag or another vendor's tag is blocked until its hosts are added there, and
+      GTM's Preview mode is blocked too. After publishing a container change, open the site with
+      the browser console open and look for CSP errors.
+- [ ] Google Analytics, Admin, Data retention: pick 2 or 14 months (/privacy says "the
+      retention period set in Google Analytics"). Leave Google signals off: /privacy says the
+      cookies aren't used for advertising.
+- [ ] Legal review: the GTM sections of /privacy (usage statistics, the Google section, cookies,
+      rights) are new; a cookie banner would let EEA, UK and Swiss visitors opt in.
+
 ### Cloudflare Web Analytics (owner, before or at launch)
 
 Two ways to turn it on. We use the first:

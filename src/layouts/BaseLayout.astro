@@ -4,6 +4,7 @@ import { Font } from 'astro:assets';
 import { getEntry } from 'astro:content';
 import JsonLd from '@components/JsonLd.astro';
 import Analytics from '@components/shell/Analytics.astro';
+import GoogleTagManager from '@components/shell/GoogleTagManager.astro';
 import SiteFooter from '@components/shell/SiteFooter.astro';
 import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
@@ -103,6 +104,7 @@ const ogImage = {
     {jsonLd && <JsonLd data={jsonLd} />}
     <slot name="head" />
     <Analytics />
+    <GoogleTagManager />
 
     {
       /*

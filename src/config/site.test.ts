@@ -54,10 +54,13 @@ describe('owner details', () => {
 describe('launch settings', () => {
   it('derive the features the legal pages and the CSP follow', () => {
     expect(siteFeatures.analytics).toBe(site.cloudflareAnalyticsToken !== null);
+    expect(siteFeatures.gtm).toBe(site.googleTagManagerId !== null);
     expect(siteFeatures.ads).toBe(site.adsensePublisherId !== null);
     expect(siteFeatures.form).toBe(site.feedbackFormUrl !== null);
     expect(featureCondition('analytics')).toBe(siteFeatures.analytics);
     expect(featureCondition('no-analytics')).toBe(!siteFeatures.analytics);
+    expect(featureCondition('gtm')).toBe(siteFeatures.gtm);
+    expect(featureCondition('no-gtm')).toBe(!siteFeatures.gtm);
     expect(featureCondition('ads')).toBe(siteFeatures.ads);
     expect(featureCondition('no-ads')).toBe(!siteFeatures.ads);
     expect(featureCondition('form')).toBe(siteFeatures.form);
@@ -66,6 +69,7 @@ describe('launch settings', () => {
 
   it('take bare values, not markup', () => {
     if (site.cloudflareAnalyticsToken !== null) expect(site.cloudflareAnalyticsToken).toMatch(/^[0-9a-f]{32}$/);
+    if (site.googleTagManagerId !== null) expect(site.googleTagManagerId).toMatch(/^GTM-[A-Z0-9]+$/);
     if (site.searchConsoleVerification !== null) expect(site.searchConsoleVerification).toMatch(/^[\w-]+$/);
     if (site.adsensePublisherId !== null) expect(site.adsensePublisherId).toMatch(/^ca-pub-\d{16}$/);
     // The CSP frames docs.google.com only, so the form must be a Google Form's embed address.
@@ -98,7 +102,7 @@ describe('legal pages', () => {
   });
 
   it('describe analytics, ads and the feedback form from the settings, not by hand', () => {
-    for (const when of ['analytics', 'no-analytics', 'ads', 'no-ads', 'form']) {
+    for (const when of ['analytics', 'no-analytics', 'gtm', 'no-gtm', 'ads', 'no-ads', 'form']) {
       expect(page('privacy.mdx')).toContain(`<SiteFeature when="${when}">`);
     }
     expect(page('contact.mdx')).toContain('<FeedbackForm');

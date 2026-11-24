@@ -177,7 +177,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
   sitemap. Copy: curly ’ (tested). Site pages (`content/info/`, PageLayout, Stockade style: `label`, Legal dated, no
   breadcrumbs): SEO `exempt`; moved pages 301 in `public/_redirects`. Storage via `@config/storage`; licences checked.
 - Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt and
-  legal copy (`<SiteFeature when>`: analytics, ads, form) follow them; email only via `ContactEmail` (obfuscated). CSP:
+  legal copy (`<SiteFeature when>`: analytics, gtm, ads, form) follow them; email only via `ContactEmail` (obfuscated). CSP:
   no `style="…"` in server HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call
   `Astro.csp.insertScriptHash`. Sitemap pages pass their H1 as BaseLayout `heading` (OG image, `src/config/og.ts`).
 

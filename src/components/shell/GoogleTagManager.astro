@@ -1,0 +1,25 @@
+---
+import { cspHash } from '@config/headers';
+import { gtmInlineScript, gtmSrc } from '@config/gtm';
+import { site } from '@config/site';
+
+/**
+ * Google Tag Manager, only in production builds and only once `site.googleTagManagerId` is
+ * set. The inline script (Consent Mode defaults, then the dataLayer; src/config/gtm.ts) runs
+ * before the container, so its first tag already sees them. The CSP allows the container and
+ * Google Analytics then (src/config/headers.ts) and /privacy describes them (<SiteFeature when="gtm">).
+ */
+const id = import.meta.env.PROD ? site.googleTagManagerId : null;
+const code = gtmInlineScript();
+// Not processed by Astro, so its hash goes into the page's CSP by hand.
+if (id) Astro.csp?.insertScriptHash(cspHash(code));
+---
+
+{
+  id && (
+    <>
+      <script is:inline set:html={code} />
+      <script is:inline async src={gtmSrc(id)} />
+    </>
+  )
+}

@@ -2,7 +2,7 @@
 label: Legal
 title: Privacy policy
 metaTitle: Privacy Policy
-description: How this site handles your data. Puzzles and PDFs are made in your browser and never uploaded, there are no accounts, and no cookies are set today.
+description: How this site handles your data. Puzzles and PDFs are made in your browser and never uploaded, there are no accounts, and what we measure is named.
 updated: 2026-11-24
 reviewed: false
 ---
@@ -20,9 +20,11 @@ information and have no user accounts.** The puzzle makers, the [book builder](/
 and the calculators run in your browser, and what you type stays on your device.
 
 <SiteFeature when="no-analytics">
+<SiteFeature when="no-gtm">
 
 There are no analytics on the site: nothing counts or follows your visits.
 
+</SiteFeature>
 </SiteFeature>
 
 ## Data we collect \{#data}
@@ -66,6 +68,27 @@ can’t identify you. We use it to see which tools people use and what to improv
 
 </SiteFeature>
 
+<SiteFeature when="gtm">
+
+### Usage statistics \{#google-analytics}
+
+We measure how the site is used with Google Analytics, loaded through Google Tag Manager. It
+records the pages you view, the site that sent you, your browser, device type and approximate
+location (country and city, from your IP address, which Google Analytics doesn’t store), and
+which tools you use. We see it only in aggregate and use it to decide what to improve. We
+don’t send it the words you type, your puzzles or anything that identifies you.
+
+**In the European Economic Area, the UK and Switzerland** analytics cookies are off: the site
+has no cookie banner, so it never asks, and Google Analytics stores nothing in your browser.
+Google may still receive a cookieless signal that a page was viewed, without an identifier
+that links your visits. **Elsewhere**, Google Analytics sets its own cookies (below) to tell
+new visits from returning ones.
+
+To opt out everywhere, use Google’s [Analytics opt-out browser add-on](https://tools.google.com/dlpage/gaoptout),
+or block cookies for this site in your browser.
+
+</SiteFeature>
+
 ### If you contact us \{#contacting-us}
 
 If you email us, we use your address and message only to reply, and keep them only as long as
@@ -89,6 +112,20 @@ don’t use them to identify anyone.
 The page view counts above come from Cloudflare’s analytics script, which loads from
 Cloudflare and reports to it. Cloudflare handles this data under the same
 [privacy policy](https://www.cloudflare.com/privacypolicy/).
+
+</SiteFeature>
+
+<SiteFeature when="gtm">
+
+### Google Tag Manager and Google Analytics \{#google-tag-manager}
+
+Google Tag Manager loads the Google Analytics tag from Google’s servers, and Google Analytics
+sends the usage statistics above to Google. Google handles this data under
+[Google’s privacy policy](https://policies.google.com/privacy) and explains it in
+[how Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites).
+Google Consent Mode tells both which storage you allow: advertising storage, ad user data and
+ad personalisation are denied for everyone, and analytics storage is denied in the EEA, the UK
+and Switzerland.
 
 </SiteFeature>
 
@@ -137,14 +174,25 @@ Cookies are small text files a website stores in your browser to remember things
 visits. Local storage works in a similar way.
 
 <SiteFeature when="no-ads">
+<SiteFeature when="no-gtm">
 
 **This site sets no cookies today**, and nothing it loads does either.
+
+</SiteFeature>
+</SiteFeature>
+
+<SiteFeature when="gtm">
+
+The site itself sets no cookies. Outside the EEA, the UK and Switzerland, Google Analytics sets
+two of its own: `_ga`, which tells one visitor from another, and `_ga_` followed by an ID, which
+keeps track of a visit. They last up to two years, we don’t use them for advertising, and they
+go when you clear this site’s cookies. In the EEA, the UK and Switzerland they are not set.
 
 </SiteFeature>
 
 <SiteFeature when="form">
 
-The one exception is the Google Form on the contact page, which may set Google’s own cookies
+The Google Form on the contact page may set Google’s own cookies
 inside the form.
 
 </SiteFeature>
@@ -220,6 +268,14 @@ Because we hold no personal data from your use of the site, there is nothing for
 up, correct or delete, apart from messages you send us. Ask about those at any time. If you
 are in the EEA or the UK you also have the right to complain to your data protection
 authority.
+
+<SiteFeature when="gtm">
+
+Google Analytics keeps its usage statistics under a random identifier rather than your name,
+for the retention period set in Google Analytics, so we can’t find one person’s visits in it.
+The opt-out above stops it collecting more.
+
+</SiteFeature>
 
 ## Links to other sites \{#links}
 

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { feedbackFormLink, featureCondition, isPlaceholder, PAGES_DEV_URL, site, siteFeatures, sitePlaceholders } from '@config/site';
+import { INDEXNOW_KEY } from '@config/well-known';
 
 describe('site config (smoke test)', () => {
   it('resolves path aliases and keeps ads disabled by default', () => {
@@ -73,6 +74,7 @@ describe('launch settings', () => {
     if (site.cloudflareAnalyticsToken !== null) expect(site.cloudflareAnalyticsToken).toMatch(/^[0-9a-f]{32}$/);
     if (site.googleTagManagerId !== null) expect(site.googleTagManagerId).toMatch(/^GTM-[A-Z0-9]+$/);
     if (site.searchConsoleVerification !== null) expect(site.searchConsoleVerification).toMatch(/^[\w-]+$/);
+    if (site.indexNowKey !== null) expect(site.indexNowKey).toMatch(INDEXNOW_KEY);
     if (site.adsensePublisherId !== null) expect(site.adsensePublisherId).toMatch(/^ca-pub-\d{16}$/);
     // The CSP frames docs.google.com only, so the form must be a Google Form's embed address.
     if (site.feedbackFormUrl !== null) {

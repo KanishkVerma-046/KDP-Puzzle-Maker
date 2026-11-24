@@ -215,6 +215,8 @@ The beacon is cookieless and stores nothing in the browser, so it needs no conse
       render without JavaScript.
 - [ ] Bing Webmaster Tools: import the site from Search Console (simplest; no code), or
       verify with Bing's DNS record, and submit the sitemap.
+- [x] IndexNow (Bing and others): `site.indexNowKey` makes the build write `/<key>.txt`;
+      after a deploy that adds or changes pages, `npm run indexnow` submits every sitemap URL.
 - [ ] Cloudflare Web Analytics: confirm page views are arriving.
 - [ ] Check a shared link's preview (the Open Graph image) with a social network's card
       inspector, once the domain is live.

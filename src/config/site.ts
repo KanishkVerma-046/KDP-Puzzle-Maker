@@ -38,6 +38,11 @@ export interface SiteConfig {
   googleTagManagerId: string | null;
   /** The Google Search Console HTML-tag value (the `content` of google-site-verification), or null. */
   searchConsoleVerification: string | null;
+  /**
+   * IndexNow key (Bing and other IndexNow search engines), or null. Set, the build writes
+   * `/<key>.txt` holding it, and `npm run indexnow` submits every sitemap URL after a deploy.
+   */
+  indexNowKey: string | null;
   /** Byline for guides (Article JSON-LD). */
   author: { type: 'Organization' | 'Person'; name: string; url: string };
   /**
@@ -80,6 +85,7 @@ export const site: SiteConfig = {
   cloudflareAnalyticsToken: null,
   googleTagManagerId: 'GTM-W444Q76B',
   searchConsoleVerification: null,
+  indexNowKey: 'f4c63a792a61463e95f24d440bc9b689',
   author: { type: 'Organization', name: 'KDP Puzzle Maker', url },
   // TODO(owner): your GitHub name (the LICENSE copyright line). The contact address goes
   // through Cloudflare Email Routing (docs/launch.md).

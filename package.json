@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "astro": "astro",
-    "icons": "node scripts/gen-icons.mjs"
+    "icons": "node scripts/gen-icons.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.5",

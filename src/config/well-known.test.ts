@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { adsTxt, securityTxt } from './well-known';
+import { adsTxt, indexNowKeyFile, securityTxt } from './well-known';
+
+describe('indexNowKeyFile', () => {
+  it('is no file while there is no key', () => {
+    expect(indexNowKeyFile(null)).toBeNull();
+  });
+
+  it('is /<key>.txt holding the key', () => {
+    expect(indexNowKeyFile('f4c63a792a61463e95f24d440bc9b689')).toEqual({
+      path: 'f4c63a792a61463e95f24d440bc9b689.txt',
+      text: 'f4c63a792a61463e95f24d440bc9b689',
+    });
+  });
+
+  it('refuses a key IndexNow would reject', () => {
+    expect(() => indexNowKeyFile('short')).toThrow(/IndexNow key/);
+    expect(() => indexNowKeyFile('has spaces in it')).toThrow(/IndexNow key/);
+  });
+});
 
 describe('adsTxt', () => {
   it('is no file while there is no publisher ID', () => {

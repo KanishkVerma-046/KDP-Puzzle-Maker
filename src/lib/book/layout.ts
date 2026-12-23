@@ -244,7 +244,8 @@ export function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): Pu
   if (section.type === 'wordsearch') {
     const pool = wordPool(section, slot.index, lists);
     if (!pool || pool.length < section.wordsPerPuzzle) return null;
-    return [{ words: [...pool].sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle) }];
+    // Trimmed as the engine draws them: a stray tab or BOM is not part of the word.
+    return [{ words: pool.map((w) => w.trim()).sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle) }];
   }
   if (section.type === 'sudoku') {
     // 'easiest-first' reorders after generation, so any of the section's levels may land here.
@@ -412,7 +413,7 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   // The seller's own words are printed in the word banks.
   const words = spec.sections.flatMap((s, i): BookIssue[] => {
     if (s.type !== 'wordsearch' || s.words.source !== 'custom') return [];
-    const message = characterProblem(`${sectionName(spec, i)}: your word list`, s.words.list.join(' '), spec.largePrint, 'the book’s fonts');
+    const message = characterProblem(`${sectionName(spec, i)}: your word list`, s.words.list.map((w) => w.trim()).join(' '), spec.largePrint, 'the book’s fonts');
     return message ? [{ code: 'unsupported-character', severity: 'error', path: `sections[${i}].words.list`, message }] : [];
   });
   const typed = [...fields].flatMap(([path, { name, text }]): BookIssue[] => {

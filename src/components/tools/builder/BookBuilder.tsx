@@ -1,6 +1,5 @@
-import { takeEarlyInput } from '@components/generator/early-input';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
 import { Checkbox } from '@components/ui/Checkbox';
@@ -77,12 +76,18 @@ function PresetNotice() {
 
 export default function BookBuilder({ themes, initialLists, buildYear }: BookBuilderProps) {
   state.init({ themes, initialLists, buildYear });
+  // The page holds the builder inert until it has started (see inert-until-started.js):
+  // a control changed earlier could not be applied over a saved book safely.
+  const root = useRef<HTMLDivElement>(null);
+  const [started, setStarted] = useState(false);
   useEffect(() => {
-    // What the visitor changed before now is theirs: hand it to the running builder.
-    const replay = takeEarlyInput();
     state.start();
-    replay();
+    setStarted(true);
   }, []);
+  // After the render that shows the saved book.
+  useLayoutEffect(() => {
+    if (started) root.current!.inert = false;
+  }, [started]);
 
   // Focus what the last change asked for, once its render is in the DOM (see the planner's note).
   const focusTarget = state.pendingFocus.value;
@@ -93,7 +98,7 @@ export default function BookBuilder({ themes, initialLists, buildYear }: BookBui
   }, [focusTarget]);
 
   return (
-    <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm} data-early-input>
+    <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm} ref={root} data-builder>
       <ErrorAnnouncer />
       <SummaryBar />
       <PresetNotice />

@@ -7,8 +7,10 @@ import Prose from '@components/Prose.astro';
 import RelatedTools from '@components/RelatedTools.astro';
 import BookBuilder from '@components/tools/builder/BookBuilder';
 import { kdpCalculators, kdpCalculatorsHub, puzzleMakers, trimSizesGuide } from '@config/nav';
+import { cspHash } from '@config/headers';
 import { routePath } from '@config/routes';
 import BaseLayout from '@layouts/BaseLayout.astro';
+import inertUntilStarted from '@components/tools/builder/inert-until-started.js?raw';
 import { SAMPLE_THEMES } from '@lib/tools/builder';
 import { loadWordLists, wordListIndex } from '@lib/wordlists/catalog';
 
@@ -47,6 +49,9 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 
+// Not processed by Astro, so its hash goes into the page's CSP by hand.
+Astro.csp?.insertScriptHash(cspHash(inertUntilStarted));
+
 const [, coverCalculator] = kdpCalculators;
 const related = [...puzzleMakers, coverCalculator!, kdpCalculatorsHub, trimSizesGuide];
 ---
@@ -71,6 +76,7 @@ const related = [...puzzleMakers, coverCalculator!, kdpCalculatorsHub, trimSizes
 
     <div class="mt-8">
       <BookBuilder client:load themes={wordListIndex()} initialLists={initialLists} buildYear={new Date().getUTCFullYear()} />
+      <script is:inline set:html={inertUntilStarted} />
     </div>
 
     <AdSlot type="below-tool" class="mt-12" />

@@ -142,7 +142,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 ## Generators (pattern from T11–T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state changes after all 3 mount
-  (`createIslandStart`; `early-input.ts` replays clicks made before then in `[data-early-input]`), so hydration matches.
+  (`createIslandStart`; `early-input.ts` replays earlier clicks; the builder is `inert` until started), so hydration matches.
 - `components/generator/`: `createPuzzleRunner` (cached per item, debounced), `output.ts` (Download, Print, print pages use
   only results for the settings shown), `ErrorAnnouncer`, `SeedField`, `syncUrl`. Typed text: `lib/printable-text.ts` first.
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;

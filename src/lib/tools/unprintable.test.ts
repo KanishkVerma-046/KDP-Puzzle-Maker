@@ -47,6 +47,11 @@ describe('the book builder', () => {
   it('reports words its fonts can’t draw instead of throwing', () => {
     expect(messages(custom([...animals, 'Ωmega']))).toContain('your word list has “Ω”, which the book’s fonts can’t print.');
   });
+  it('trims words as the engine does, long or short', () => {
+    for (const word of ['Cat\t', 'Cat\r', '\uFEFFCat', '\u3000Cat', 'Hippopotamuses\t']) {
+      expect(messages(custom([...animals, word])), JSON.stringify(word)).not.toContain('can’t print');
+    }
+  });
   it('cuts an over-long word short', () => {
     for (const list of [[...animals, 'a'.repeat(5000)], [...animals, `${'a'.repeat(5000)}1`]]) {
       expect(messages(custom(list)).length).toBeLessThan(600);

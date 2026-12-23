@@ -12,7 +12,7 @@
 // BreadcrumbList (their label above the H1 stands in); every other sitemap page but the home
 // page has both. Every built page carries the Amazon
 // disclaimer in its footer, and no built page states a licence that contradicts
-// src/config/licences.ts. Launch settings (src/config/site.ts) are checked against the build:
+// src/config/licences.ts, and every JSON-LD block parses. Launch settings (src/config/site.ts) are checked against the build:
 // each sitemap page's own Open Graph image (1200 × 630, under OG_MAX_BYTES, alt = its H1),
 // noindex as the indexing switch says, robots.txt (its Sitemap line naming the built sitemap
 // index, no Disallow covering a sitemap page or a page outside it that relies on noindex), the _headers file, ads.txt only with a
@@ -250,6 +250,14 @@ for (const name of builtPages.sort()) {
     errors.push(`${name}: a style="…" attribute in the server HTML, which the CSP refuses (set it through CSSOM)`);
   }
   for (const problem of licenceProblems(blockText(body))) errors.push(`${name}: licence statement ${problem}`);
+  // Structured data that does not parse is ignored by search engines, without a word.
+  for (const [, json] of html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    try {
+      JSON.parse(json);
+    } catch (error) {
+      errors.push(`${name}: a JSON-LD block does not parse (${error.message})`);
+    }
+  }
 }
 
 // robots.txt hides no sitemap page and no page that relies on its noindex (all built pages but the error page).

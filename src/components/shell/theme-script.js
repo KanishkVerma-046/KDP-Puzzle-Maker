@@ -2,6 +2,8 @@
 // JavaScript, run as written: no imports, no TypeScript.
 (() => {
   const root = document.documentElement;
+  // Marks that scripts run: without it the tools' buttons are hidden (global.css).
+  root.dataset.js = '';
   const read = () => {
     try {
       return localStorage.getItem('theme');

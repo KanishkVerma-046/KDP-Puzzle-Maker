@@ -376,6 +376,12 @@ html:has(.builder-summary) {
   display: none;
 }
 
+/* Without JavaScript (no data-js on <html>, set by the head script) a tool's buttons do
+   nothing, so they are hidden. They keep their space: nothing moves. */
+html:not([data-js]) astro-island button {
+  visibility: hidden;
+}
+
 /*
  * Print: only the content prints, black on white whatever the theme.
  * Single-page generators (T11–T13) rely on this to print just the puzzle.

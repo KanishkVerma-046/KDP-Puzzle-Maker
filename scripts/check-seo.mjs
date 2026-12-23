@@ -38,7 +38,7 @@ const TITLE_MAX = Number(/TITLE_MAX = (\d+)/.exec(readFileSync(join(root, 'src/l
 const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { licenceProblems } = await load('src/config/licences.ts');
 const { AMAZON_DISCLAIMER: disclaimer, site } = await load('src/config/site.ts');
-const { ERROR_PAGE, SITEMAP_FILENAME_BASE, SITEMAP_INDEX, SITEMAP_INDEX_BUILT, hiddenPaths, pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
+const { ERROR_PAGE, SITEMAP_FILENAME_BASE, SITEMAP_FILE, SITEMAP_BUILT_INDEX, SITEMAP_BUILT_PAGES, hiddenPaths, pageNoindex, robotsTxt } = await load('src/config/indexing.ts');
 const { CLOUDFLARE_ANALYTICS, GOOGLE_TAG_MANAGER, headersFile } = await load('src/config/headers.ts');
 const { OG_MAX_BYTES, OG_SIZE, ogImagePath } = await load('src/config/og.ts');
 const origin = new URL(site.url).origin;
@@ -59,13 +59,11 @@ const fold = (s) => s.toLowerCase().replace(/\s+/g, ' ');
 const fileOf = (path) => join(dist, path === '/' ? 'index.html' : `${path.slice(1)}.html`);
 
 // The pages search engines will see: the sitemap's.
-const sitemaps = readdirSync(dist).filter((name) => new RegExp(`^${SITEMAP_FILENAME_BASE}-\\d+\\.xml$`).test(name));
-const paths = sitemaps.flatMap((name) =>
-  [...readFileSync(join(dist, name), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => {
-    const path = new URL(m[1]).pathname.replace(/\/$/, '');
-    return path === '' ? '/' : path;
-  }),
-);
+const sitemapXml = existsSync(join(dist, SITEMAP_FILE)) ? readFileSync(join(dist, SITEMAP_FILE), 'utf8') : '';
+const paths = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => {
+  const path = new URL(m[1]).pathname.replace(/\/$/, '');
+  return path === '' ? '/' : path;
+});
 
 // The SEO map's rows: | `slug` | lead | secondary | status | task | notes |
 const rows = readFileSync(join(root, 'docs/seo-map.md'), 'utf8')
@@ -197,15 +195,15 @@ function pngProblems(file) {
 const read = (path) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), 'utf8') : null);
 const robots = read('robots.txt') ?? '';
 if (robots !== robotsTxt({ origin })) errors.push('robots.txt isn’t robotsTxt() (src/config/indexing.ts)');
-// The Sitemap line: once, naming the index the build wrote, which lists every sitemap file.
+// The Sitemap line: once, naming sitemap.xml, the site's only sitemap (it lists the pages; no index).
 const sitemapLines = [...robots.matchAll(/^Sitemap: (.*)$/gm)].map((m) => m[1]);
-const sitemapIndex = read(SITEMAP_INDEX) ?? '';
-if (read(SITEMAP_INDEX_BUILT) !== null) errors.push(`${SITEMAP_INDEX_BUILT} is still in dist/: launchFiles should rename it to ${SITEMAP_INDEX}`);
-if (sitemapLines.length !== 1 || sitemapLines[0] !== `${origin}/${SITEMAP_INDEX}`) {
-  errors.push(`robots.txt must name the sitemap once, as ${origin}/${SITEMAP_INDEX}`);
+const strays = readdirSync(dist).filter((name) => name.startsWith(`${SITEMAP_FILENAME_BASE}-`) && name.endsWith('.xml'));
+if (strays.length > 0) errors.push(`${strays.join(', ')} left in dist/: ${SITEMAP_FILE} must be the only sitemap (launchFiles moves ${SITEMAP_BUILT_PAGES} to it, removing ${SITEMAP_BUILT_INDEX})`);
+if (sitemapLines.length !== 1 || sitemapLines[0] !== `${origin}/${SITEMAP_FILE}`) {
+  errors.push(`robots.txt must name the sitemap once, as ${origin}/${SITEMAP_FILE}`);
 }
-if (sitemaps.length === 0 || sitemaps.some((name) => !sitemapIndex.includes(`<loc>${origin}/${name}</loc>`))) {
-  errors.push(`${SITEMAP_INDEX} is missing or doesn’t list ${sitemaps.join(', ') || 'any sitemap file'}`);
+if (paths.length === 0 || sitemapXml.includes('<sitemapindex')) {
+  errors.push(`${SITEMAP_FILE} is missing, empty or an index: it must list the pages directly`);
 }
 if (read('_headers') !== headersFile()) errors.push('_headers isn’t headersFile() (src/config/headers.ts)');
 if ((read('ads.txt') !== null) !== (site.adsensePublisherId !== null)) errors.push('ads.txt must exist exactly when site.adsensePublisherId is set');

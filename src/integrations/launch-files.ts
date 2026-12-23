@@ -1,7 +1,7 @@
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import type { AstroIntegration } from 'astro';
 import { headersFile } from '../config/headers';
-import { SITEMAP_INDEX, SITEMAP_INDEX_BUILT } from '../config/indexing';
+import { SITEMAP_BUILT_INDEX, SITEMAP_BUILT_PAGES, SITEMAP_FILE, SITEMAP_FILENAME_BASE } from '../config/indexing';
 import { site } from '../config/site';
 import { adsTxt, indexNowKeyFile, securityTxt } from '../config/well-known';
 
@@ -10,8 +10,10 @@ import { adsTxt, indexNowKeyFile, securityTxt } from '../config/well-known';
  * written into dist/ after the build from site.ts: `_headers` (Cloudflare Pages),
  * `.well-known/security.txt`, `ads.txt` only while `site.adsensePublisherId` is set, and the
  * IndexNow key file (`<key>.txt`) only while `site.indexNowKey` is set.
- * It also renames the sitemap index (`sitemap-index.xml`) to `sitemap.xml`, so it must come
- * after the sitemap integration in astro.config.mjs (build:done hooks run in order).
+ * It also makes `sitemap.xml` the site's only sitemap: the sitemap integration writes an index
+ * (`sitemap-index.xml`) and the page list (`sitemap-0.xml`), so the list becomes `sitemap.xml`
+ * and both originals go. It must come after the sitemap integration in astro.config.mjs
+ * (build:done hooks run in order). More than 45,000 URLs would split the list; that fails the build.
  */
 export function launchFiles(): AstroIntegration {
   return {
@@ -30,8 +32,14 @@ export function launchFiles(): AstroIntegration {
         if (ads) await write('ads.txt', ads);
         const indexNow = indexNowKeyFile(site.indexNowKey);
         if (indexNow) await write(indexNow.path, indexNow.text);
-        await rename(new URL(SITEMAP_INDEX_BUILT, dir), new URL(SITEMAP_INDEX, dir));
-        logger.info(`renamed ${SITEMAP_INDEX_BUILT} to ${SITEMAP_INDEX}`);
+        const lists = (await readdir(dir)).filter((name) => name.startsWith(`${SITEMAP_FILENAME_BASE}-`) && name.endsWith('.xml') && name !== SITEMAP_BUILT_INDEX);
+        if (lists.length !== 1 || lists[0] !== SITEMAP_BUILT_PAGES) {
+          throw new Error(`expected one sitemap file (${SITEMAP_BUILT_PAGES}), found: ${lists.join(', ') || 'none'}`);
+        }
+        await write(SITEMAP_FILE, await readFile(new URL(SITEMAP_BUILT_PAGES, dir), 'utf8'));
+        await rm(new URL(SITEMAP_BUILT_PAGES, dir));
+        await rm(new URL(SITEMAP_BUILT_INDEX, dir), { force: true });
+        logger.info(`published ${SITEMAP_BUILT_PAGES} as ${SITEMAP_FILE}; removed ${SITEMAP_BUILT_INDEX}`);
       },
     },
   };

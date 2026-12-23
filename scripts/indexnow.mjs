@@ -1,6 +1,6 @@
 // Submits every sitemap URL to IndexNow (Bing, Yandex, Seznam, Naver and others share it).
-// Run after a build and deploy: `npm run indexnow`. Reads dist/ (the sitemap index, its
-// sitemaps and the key file the build writes from site.indexNowKey), checks the live key
+// Run after a build and deploy: `npm run indexnow`. Reads dist/ (sitemap.xml
+// and the key file the build writes from site.indexNowKey), checks the live key
 // file matches, then POSTs the URLs in batches of up to 10,000 (the protocol's limit).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,14 +15,14 @@ const fail = (message) => {
   process.exit(1);
 };
 
-let index;
+let sitemap;
 try {
-  index = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
+  sitemap = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
 } catch {
   fail('dist/sitemap.xml not found; run `npm run build` first.');
 }
 
-const urls = locs(index).flatMap((sitemap) => locs(readFileSync(join(DIST, new URL(sitemap).pathname), 'utf8')));
+const urls = locs(sitemap);
 if (urls.length === 0) fail('the sitemap lists no URLs.');
 const { host, origin } = new URL(urls[0]);
 const foreign = urls.filter((url) => new URL(url).host !== host);

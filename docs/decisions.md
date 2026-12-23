@@ -1793,6 +1793,12 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   the page lists stay `sitemap-0.xml`…. robots.txt, the `<link rel="sitemap">` and
   `docs/launch.md` follow `SITEMAP_INDEX`; `check:seo` fails if `sitemap-index.xml` is left in
   dist/. No redirect: the old name was never submitted (the site isn't indexable yet).
+- One sitemap (owner, 2026-12-23): `sitemap.xml` lists the pages itself; there is no index and no
+  `sitemap-0.xml`. Replaces the rename above, which published the index and left it pointing at
+  `sitemap-0.xml`. `launchFiles` writes `sitemap-0.xml`'s content as `sitemap.xml` and deletes
+  `sitemap-0.xml` and `sitemap-index.xml`; the build fails if the integration wrote more than
+  one list (over 45,000 URLs). `check:seo` fails on any other `sitemap-*.xml` in dist/ or an
+  index in `sitemap.xml`; `indexnow` reads `sitemap.xml` directly.
 - robots.txt names the sitemap before launch too (owner, 2026-11-24): `robotsTxt({ origin })`
   always ends with `Sitemap: <origin>/sitemap.xml`, so robots.txt no longer depends on
   `site.indexable` (only the pages' noindex does). Replaces the T18b rule above that left the

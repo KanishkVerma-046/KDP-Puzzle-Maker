@@ -8,8 +8,9 @@ import {
   robotsGroups,
   robotsTxt,
   SITEMAP_FILENAME_BASE,
-  SITEMAP_INDEX,
-  SITEMAP_INDEX_BUILT,
+  SITEMAP_FILE,
+  SITEMAP_BUILT_INDEX,
+  SITEMAP_BUILT_PAGES,
 } from './indexing';
 import { allNavLinks } from './nav';
 
@@ -82,11 +83,12 @@ describe('after launch (indexable true)', () => {
     expect(pageNoindex({ indexable: true, page: true })).toBe(true);
   });
 
-  it('publishes the sitemap index as sitemap.xml, renamed from the file the integration writes', () => {
-    expect(SITEMAP_INDEX).toBe('sitemap.xml');
-    expect(SITEMAP_INDEX_BUILT).toBe(`${SITEMAP_FILENAME_BASE}-index.xml`);
-    // astro.config.mjs hands the same base to @astrojs/sitemap, and launchFiles (which renames
-    // the index) comes after it; check:seo confirms the built file.
+  it('publishes the page list as sitemap.xml, the only sitemap, in place of the files the integration writes', () => {
+    expect(SITEMAP_FILE).toBe('sitemap.xml');
+    expect(SITEMAP_BUILT_INDEX).toBe(`${SITEMAP_FILENAME_BASE}-index.xml`);
+    expect(SITEMAP_BUILT_PAGES).toBe(`${SITEMAP_FILENAME_BASE}-0.xml`);
+    // astro.config.mjs hands the same base to @astrojs/sitemap, and launchFiles (which moves
+    // the list and deletes both originals) comes after it; check:seo confirms the built files.
     const config = readFileSync('astro.config.mjs', 'utf8');
     expect(config).toMatch(/sitemap\(\{ filenameBase: SITEMAP_FILENAME_BASE\b/);
     expect(config.indexOf('launchFiles()')).toBeGreaterThan(config.indexOf('sitemap({'));

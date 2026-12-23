@@ -31,10 +31,12 @@ export const ERROR_PAGE = '/404';
  * lists as `<base>-0.xml`, `<base>-1.xml`… and the index listing them as `<base>-index.xml`.
  */
 export const SITEMAP_FILENAME_BASE = 'sitemap';
-/** The index file as the sitemap integration writes it; launchFiles renames it to SITEMAP_INDEX. */
-export const SITEMAP_INDEX_BUILT = `${SITEMAP_FILENAME_BASE}-index.xml`;
-/** The sitemap index's published name: the one robots.txt, the `<link rel="sitemap">` and Search Console use. */
-export const SITEMAP_INDEX = `${SITEMAP_FILENAME_BASE}.xml`;
+/** The index file as the sitemap integration writes it; launchFiles deletes it. */
+export const SITEMAP_BUILT_INDEX = `${SITEMAP_FILENAME_BASE}-index.xml`;
+/** The page list as the sitemap integration writes it; launchFiles publishes it as SITEMAP_FILE and deletes it. */
+export const SITEMAP_BUILT_PAGES = `${SITEMAP_FILENAME_BASE}-0.xml`;
+/** The site's only sitemap, listing every page: the one robots.txt, the `<link rel="sitemap">` and Search Console use. */
+export const SITEMAP_FILE = `${SITEMAP_FILENAME_BASE}.xml`;
 
 /** Whether a page carries `<meta name="robots" content="noindex">`. */
 export const pageNoindex = ({ indexable, page }: { indexable: boolean; page: boolean }): boolean => page || !indexable;
@@ -48,7 +50,7 @@ export function robotsTxt({ origin }: { origin: string | URL }): string {
     `# Default: allow all crawlers; hide the error page only\n${allowGroup('*')}`,
     `# Anthropic crawlers: allowed; hide the error page only\n${ALLOWED_AI_CRAWLERS.map(allowGroup).join('\n')}`,
     `# AI-training crawlers: blocked from all content\n${BLOCKED_AI_TRAINING_CRAWLERS.map(blockGroup).join('\n')}`,
-    `Sitemap: ${new URL(`/${SITEMAP_INDEX}`, origin).href}\n`,
+    `Sitemap: ${new URL(`/${SITEMAP_FILE}`, origin).href}\n`,
   ];
   return sections.join('\n');
 }

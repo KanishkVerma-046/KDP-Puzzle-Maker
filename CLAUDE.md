@@ -176,6 +176,8 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 - Hubs (`content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3 guides, planned routes out of
   sitemap. Copy: curly ’ (tested). Site pages (`content/info/`, PageLayout, Stockade style: `label`, Legal dated, no
   breadcrumbs): SEO `exempt`; moved pages 301 in `public/_redirects`. Storage via `@config/storage`; licences checked.
+- `/third-party-licences.txt` is built from the client bundle and licence files: a new runtime dependency goes in one of the
+  lists in `config/third-party.ts` (tested).
 - Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt and
   legal copy (`<SiteFeature when>`: analytics, gtm, ads, form) follow them; email only via `ContactEmail` (obfuscated). CSP:
   no `style="…"` in server HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call

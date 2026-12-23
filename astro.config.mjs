@@ -13,6 +13,7 @@ import { site, siteFeatures } from './src/config/site.ts';
 import { countGuides, sitemapFilter } from './src/config/sitemap.ts';
 import { launchFiles } from './src/integrations/launch-files.ts';
 import { ogImages } from './src/integrations/og-images.ts';
+import { thirdPartyNotices } from './src/integrations/third-party-notices.ts';
 import { headingAnchor } from './src/lib/markdown/heading-anchor.ts';
 import { tableScroll } from './src/lib/markdown/table-scroll.ts';
 import { unitSpaces } from './src/lib/markdown/unit-spaces.ts';
@@ -52,6 +53,8 @@ export default defineConfig({
     launchFiles(),
     // An Open Graph image for each page in the sitemap, from the built pages (src/config/og.ts).
     ogImages(),
+    // /third-party-licences.txt, from the packages in the client bundle.
+    thirdPartyNotices(),
   ],
   // Geist and Geist Mono (SIL OFL), committed in src/assets/fonts with OFL.txt: one
   // variable woff2 per family, latin subset (Latin-1 covers common accented letters;

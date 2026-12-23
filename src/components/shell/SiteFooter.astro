@@ -2,6 +2,7 @@
 import GridMark from '@components/shell/GridMark.astro';
 import { companyNav, isLive, legalNav, mainNav, printablePages, puzzleMakers } from '@config/nav';
 import { AMAZON_DISCLAIMER, site } from '@config/site';
+import { NOTICES_FILE } from '@config/third-party';
 
 // Product, Printables, Company and Legal (the Stockade layout, plus our printables). Only built
 // pages; a group with none left is dropped. Makers are named as their pages are.
@@ -58,6 +59,7 @@ const year = new Date().getFullYear();
         <a href={`${site.repoUrl}/blob/master/src/lib/puzzles/LICENSE`} class="underline hover:text-ink">MIT</a>,
         and the guides and word lists are{' '}
         <a href={`${site.repoUrl}/blob/master/LICENSE-CONTENT`} class="underline hover:text-ink">CC BY 4.0</a>.
+        <a href={`/${NOTICES_FILE}`} class="underline hover:text-ink">Third-party licences</a>.
       </p>
       <p>{AMAZON_DISCLAIMER}</p>
     </div>

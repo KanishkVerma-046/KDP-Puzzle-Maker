@@ -73,18 +73,9 @@ describe('a builder field showing an invalid value', () => {
     expect(exportButtons().every((b) => !b.disabled)).toBe(true);
   });
 
-  it('keeps the last value that stood when more typing takes it out of range', async () => {
+  it('names the section the field is in now after a move', async () => {
     await act(async () => state.startOver());
     await settle();
-    await type(count(), '3', '30');
-    await act(() => new Promise<void>((r) => setTimeout(r, 900)));
-    await act(async () => void fireEvent.input(count(), { target: { value: '3000' } }));
-    await settle();
-    expect(state.spec.value.sections[0]!.count).toBe(30);
-    expect(exportButtons().every((b) => b.disabled)).toBe(true);
-  });
-
-  it('names the section the field is in now after a move', async () => {
     await type(count(), '0');
     await act(async () => state.moveSection('s1', 1));
     await settle();

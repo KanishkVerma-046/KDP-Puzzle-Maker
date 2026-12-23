@@ -143,8 +143,8 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state changes after all 3 mount
   (`createIslandStart`), so hydration matches; `SkipToDownload`, `loadPreviewFont` (large print only).
-- `components/generator/`: `createPuzzleRunner` (cached per seed + item, 300 ms debounce, aborts, `slow` → ProgressBar
-  with Stop), `pdf-download` (worker prefetched), `toolError`, `SeedField`, `GeneratorActions`, `PrintPages`, `syncUrl`.
+- `components/generator/`: `createPuzzleRunner` (cached per item, debounced), `output.ts` (Download, Print, print pages use
+  only results for the settings shown: `ready`/`whenDecided`), `pdf-download`, `toolError`, `SeedField`, `syncUrl`.
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;
   texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from fit checks. Multi-up sheets
   (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and

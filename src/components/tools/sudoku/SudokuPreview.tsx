@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
@@ -9,7 +10,7 @@ import type { SudokuResult } from '@lib/puzzles';
 import { gridSizeLabel, hardestTechnique, levelLabel, sheetSummary, sudokuAsText, techniquesUsed } from '@lib/tools/sudoku';
 import { sudokuPage } from '@lib/tools/sudoku-page';
 import SudokuSvg, { NO_TRANSLATE } from './SudokuSvg';
-import { announcement, cancel, generationError, init, ready, retry, runner, settings, start } from './state';
+import { announcement, cancel, generationError, init, ready, retry, runner, settings, start, output } from './state';
 
 export interface SudokuPreviewProps {
   /** The page's build-time puzzles for the default settings: rendered before (and without) JS. */
@@ -138,12 +139,13 @@ export default function SudokuPreview({ sample }: SudokuPreviewProps) {
         {announcement.value}
       </p>
 
-      {puzzle.ok && (
-        <PrintPages width={puzzle.page.width} height={puzzle.page.height}>
-          <SudokuSvg page={puzzle.page} />
-          {s.answerPage && answer.ok && <SudokuSvg page={answer.page} />}
-        </PrintPages>
-      )}
+      <PrintPages width={puzzle.ok ? puzzle.page.width : 612} height={puzzle.ok ? puzzle.page.height : 792}>
+        {output.value.kind === 'ready' && puzzle.ok ? (
+          [<SudokuSvg key="puzzle" page={puzzle.page} />, s.answerPage && answer.ok && <SudokuSvg key="answer" page={answer.page} />]
+        ) : (
+          <p class="p-12">{nothingToPrint(output.value, puzzle.ok ? undefined : puzzle.error)}</p>
+        )}
+      </PrintPages>
     </div>
   );
 }

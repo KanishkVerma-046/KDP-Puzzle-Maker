@@ -33,6 +33,7 @@ import {
   pageOptions,
   perPageHint,
   setAudience,
+  seedInvalid,
   setLevel,
   setPerPage,
   settings,
@@ -177,6 +178,7 @@ export default function MazeSettings() {
         seed={s.seed}
         parse={parseSeed}
         onSeed={(seed) => update({ seed })}
+        onValidity={(valid) => (seedInvalid.value = !valid)}
         onNewPuzzle={newMazes}
         newLabel="New mazes"
         hint="The same settings and seed always make the same mazes."

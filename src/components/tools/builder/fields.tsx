@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Field } from '@components/ui/Field';
 import { NumberInput } from '@components/ui/NumberInput';
 import { Textarea } from '@components/ui/Textarea';
@@ -32,17 +32,37 @@ export interface WholeNumberFieldProps {
   /** An error from the layout (the book's own issue), shown when the typed text is fine. */
   error?: string | undefined;
   onCommit: (value: number) => void;
+  /** Where the field is ("Section 1"), for the reason export is off. */
+  where?: string | undefined;
+  /** Told while the field shows something that isn't a number in range, and when it stops. */
+  onInvalid?: (id: string, message: string | null) => void;
 }
 
-export function WholeNumberField({ id, label, value, min, max, unit, hint, error, onCommit }: WholeNumberFieldProps) {
+export function WholeNumberField({ id, label, value, min, max, unit, hint, error, onCommit, where, onInvalid }: WholeNumberFieldProps) {
   const [text, setText] = useState(String(value));
   const [show, setShow] = useState(false);
   const parsed = parseWhole(text, min, max);
+  const range = `use a whole number from ${min} to ${max}.`;
+  const reason = (n: number | null) => (n === null ? `${where ? `${where}, ` : ''}${label}: ${range}` : null);
+  /** The value when typing started: what stands while the text isn't a number. */
+  const before = useRef(value);
+  /** The value this field last committed, and the last one it was given. */
+  const sent = useRef(value);
+  const seen = useRef(value);
 
   // A value set elsewhere (undo, a settings file, auto-fit) replaces the text unless it already says it.
-  useEffect(() => {
-    if (parseWhole(text, min, max) !== value) setText(String(value));
-  }, [value]);
+  // Checked while rendering, so it never acts on an older render's value.
+  if (seen.current !== value) {
+    seen.current = value;
+    if (value !== sent.current) {
+      sent.current = value;
+      before.current = value;
+      if (parseWhole(text, min, max) !== value) setText(String(value));
+    }
+  }
+
+  useEffect(() => onInvalid?.(id, reason(parsed)), [text, min, max]);
+  useEffect(() => () => onInvalid?.(id, null), []);
 
   useEffect(() => {
     setShow(false);
@@ -50,6 +70,11 @@ export function WholeNumberField({ id, label, value, min, max, unit, hint, error
     const timer = setTimeout(() => setShow(true), ERROR_DELAY_MS);
     return () => clearTimeout(timer);
   }, [text]);
+
+  const commit = (n: number) => {
+    sent.current = n;
+    onCommit(n);
+  };
 
   const own = parsed === null && show ? `Use a whole number from ${min} to ${max}.` : undefined;
   return (
@@ -60,11 +85,15 @@ export function WholeNumberField({ id, label, value, min, max, unit, hint, error
         min={min}
         max={max}
         unit={unit}
+        onFocus={() => (before.current = parseWhole(text, min, max) ?? before.current)}
         onInput={(event) => {
           const next = event.currentTarget.value;
           setText(next);
           const n = parseWhole(next, min, max);
-          if (n !== null && n !== value) onCommit(n);
+          onInvalid?.(id, reason(n));
+          // Half-typed text (the "4" left while erasing "40") is not kept once the field stops showing a number.
+          const stands = n ?? before.current;
+          if (stands !== sent.current) commit(stands);
         }}
         onBlur={() => setShow(parseWhole(text, min, max) === null)}
       />

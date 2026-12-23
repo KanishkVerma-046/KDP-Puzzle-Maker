@@ -22,6 +22,9 @@ export const SLOW_MS = 300;
 /** Cached puzzles kept per runner. */
 const CACHE_LIMIT = 120;
 
+/** Where a request stands: `shown` means `results` were made from exactly it. */
+export type RequestStatus = 'shown' | 'pending' | 'failed' | 'stopped';
+
 export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs = 300 }: { debounceMs?: number } = {}) {
   type Result = PuzzleResultByKind[K];
   /** The latest finished puzzles, one per item (kept while new ones are made or the input is invalid). */
@@ -37,6 +40,10 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
   const stopped = signal(false);
   /** The last run's error (raw; map it with toolError), cleared by the next success. */
   const failure = signal<unknown>(null);
+
+  /** The request `results` were made from, and the one whose run failed. */
+  const shownKey = signal('');
+  const failedKey = signal('');
 
   let client: PuzzleClient | null = null;
   let controller: AbortController | null = null;
@@ -63,6 +70,8 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
   }
 
   function show(request: PuzzleRequest<K>, made: Result[]) {
+    shownKey.value = keyOf(request);
+    failedKey.value = '';
     results.value = made;
     resultSeed.value = request.seed;
     failure.value = null;
@@ -96,6 +105,7 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
     } catch (error) {
       if (own !== controller || isAbort(error)) return;
       failure.value = error;
+      failedKey.value = keyOf(request);
     } finally {
       if (own === controller) settle();
     }
@@ -111,6 +121,12 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
     progress,
     stopped,
     failure,
+    status(request: PuzzleRequest<K>): RequestStatus {
+      const key = keyOf(request);
+      if (key === shownKey.value) return 'shown';
+      if (key === failedKey.value) return 'failed';
+      return stopped.value ? 'stopped' : 'pending';
+    },
     /** Puzzles made elsewhere (the page's build-time sample) for this request: nothing runs until it changes. */
     adopt(request: PuzzleRequest<K>, made: Result[]) {
       lastKey = keyOf(request);
@@ -122,6 +138,7 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
       const key = keyOf(request);
       if (key === lastKey) return;
       lastKey = key;
+      if (key === failedKey.peek()) failedKey.value = '';
       stopped.value = false;
       clearTimeout(timer);
       const have = cached(request);

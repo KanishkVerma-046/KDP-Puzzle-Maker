@@ -3,6 +3,7 @@ import { toolError, type ToolError } from '@components/generator/errors';
 import { createIslandStart, type Island } from '@components/generator/islands';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { loadPreviewFont } from '@components/generator/preview-font';
+import { createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
@@ -34,6 +35,8 @@ import {
 export const settings = signal<SudokuMakerSettings>(SUDOKU_DEFAULTS);
 export const runner = createPuzzleRunner('sudoku');
 export const downloading = signal(false);
+/** The seed field shows something that isn’t a seed. */
+export const seedInvalid = signal(false);
 export const exportError = signal<ToolError | null>(null);
 /** One line for the polite live region, after the visitor's first change. */
 export const announcement = signal('');
@@ -69,6 +72,13 @@ export const generationError = computed(() => {
 });
 
 const request = () => ({ seed: settings.value.seed, items: sudokuJobItems(settings.value) });
+
+/** Whether Download and Print may use the puzzles on screen. */
+export const output = computed<Output>(() => {
+  if (seedInvalid.value) return SEED_INVALID;
+  if (!ready.value) return SETTINGS_INVALID;
+  return runOutput(runner.status(request()), 'puzzles');
+});
 
 /** Sets up the state for server rendering and hydration: the page's sample puzzles for the default settings. */
 export function init({ sample }: { sample?: SudokuResult[] }) {
@@ -140,15 +150,17 @@ export function warm() {
 }
 
 export async function download() {
-  const results = runner.results.value;
-  if (!results || downloading.value) return;
+  if (downloading.value) return;
   warm();
-  const s = settings.value;
-  const difficulty = results[0]!.settings.difficulty;
-  const size = results[0]!.settings.size ?? 9;
   downloading.value = true;
   exportError.value = null;
   try {
+    // Only what was made from the settings shown: wait for a run under way, stop if there is none.
+    if (!(await whenDecided(output))) return;
+    const results = runner.results.peek()!;
+    const s = settings.value;
+    const difficulty = results[0]!.settings.difficulty;
+    const size = results[0]!.settings.size ?? 9;
     await downloadPrintable(
       {
         kind: 'sudoku',
@@ -163,10 +175,10 @@ export async function download() {
       pdfFileName(s.title, difficulty, size),
     );
   } catch (error) {
-    exportError.value = toolError(error, { puzzle: 'sudoku', seed: s.seed });
+    exportError.value = toolError(error, { puzzle: 'sudoku', seed: settings.peek().seed });
   } finally {
     downloading.value = false;
   }
 }
 
-export const print = () => window.print();
+export const print = createPrint(output);

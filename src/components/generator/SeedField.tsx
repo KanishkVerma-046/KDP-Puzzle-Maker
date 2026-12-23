@@ -14,6 +14,8 @@ export interface SeedFieldProps {
   /** The new-seed button: "New puzzle" (default) or "New puzzles". */
   newLabel?: string;
   hint?: string;
+  /** Told whether the text shown is a seed: while it isn’t, nothing should be made from the old one. */
+  onValidity?: (valid: boolean) => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function SeedField({
   onNewPuzzle,
   newLabel = 'New puzzle',
   hint = 'The same settings and seed always make the same puzzle.',
+  onValidity,
 }: SeedFieldProps) {
   const [text, setText] = useState(String(seed));
   const [showError, setShowError] = useState(false);
@@ -38,6 +41,9 @@ export function SeedField({
     if (parse(text) !== seed) setText(String(seed));
     setShowError(false);
   }, [seed]);
+
+  useEffect(() => onValidity?.(parse(text) !== null), [text]);
+  useEffect(() => () => onValidity?.(true), []);
 
   useEffect(() => {
     if (parse(text) !== null) return;
@@ -65,6 +71,7 @@ export function SeedField({
             const value = event.currentTarget.value;
             setText(value);
             const parsed = parse(value);
+            onValidity?.(parsed !== null);
             if (parsed !== null) onSeed(parsed);
           }}
           onBlur={() => setShowError(parse(text) === null)}

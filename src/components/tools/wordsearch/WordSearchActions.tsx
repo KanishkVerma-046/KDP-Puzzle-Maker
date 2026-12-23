@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import GeneratorActions from '@components/generator/GeneratorActions';
-import { download, downloading, exportError, init, pdfStatus, print, ready, runner, start, warm } from './state';
+import { blockedReason } from '@components/generator/output';
+import { download, downloading, exportError, init, output, pdfStatus, print, start, warm } from './state';
 
 /** Word search actions (island, actions slot): Download PDF and Print. */
 export default function WordSearchActions({ defaultWords }: { defaultWords: string[] }) {
@@ -10,10 +11,10 @@ export default function WordSearchActions({ defaultWords }: { defaultWords: stri
     <GeneratorActions
       id="wordsearch"
       onDownload={() => void download()}
-      onPrint={print}
+      onPrint={() => void print()}
       downloading={downloading.value}
       pdfStatus={pdfStatus.value}
-      disabled={!ready.value || !runner.result.value}
+      blocked={blockedReason(output.value)}
       error={exportError.value}
       onWarm={warm}
     />

@@ -24,11 +24,15 @@ import {
   check,
   chooseTheme,
   directionsError,
+  failedTheme,
   init,
+  keepWords,
+  loadingTheme,
   limit,
   newPuzzle,
   pageOptions,
   pendingTheme,
+  seedInvalid,
   setLevel,
   setWordsText,
   settings,
@@ -102,11 +106,19 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
       <Field id="wordsearch-theme" label="Theme" hint="Fills in the word list. Edit the words as you like.">
         <Select
           name="theme"
-          value={s.theme ?? ''}
+          value={loadingTheme.value ?? s.theme ?? ''}
           options={[{ value: '', label: 'Your own words' }, ...themes.value.map((t) => ({ value: t.id, label: `${t.title} (${t.count} words)` }))]}
           onChange={(event) => chooseTheme(event.currentTarget.value)}
         />
       </Field>
+      {failedTheme.value !== null && (
+        <Callout tone="error" title={`The ${failedTheme.value} list didn’t load`} live>
+          <p>Check your connection and reload the page, or keep the words shown.</p>
+          <Button size="sm" variant="secondary" class="mt-3" onClick={keepWords}>
+            Keep these words
+          </Button>
+        </Callout>
+      )}
       {pending && (
         <Callout tone="info" title="Replace your words?" live>
           <p>The {pending.title} list replaces the {words.value.length} words you typed.</p>
@@ -239,6 +251,7 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
         seed={s.seed}
         parse={parseSeed}
         onSeed={(seed) => update({ seed })}
+        onValidity={(valid) => (seedInvalid.value = !valid)}
         onNewPuzzle={newPuzzle}
       />
     </div>

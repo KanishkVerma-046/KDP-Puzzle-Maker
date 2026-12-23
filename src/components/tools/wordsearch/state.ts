@@ -3,6 +3,7 @@ import { toolError, type ToolError } from '@components/generator/errors';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { loadPreviewFont } from '@components/generator/preview-font';
 import { createIslandStart, type Island } from '@components/generator/islands';
+import { blocked, createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
 import { syncUrl } from '@components/generator/url-sync';
@@ -47,8 +48,32 @@ export const themes = signal<WordListInfo[]>([]);
 /** A theme waiting for the visitor to confirm replacing the words they typed. */
 export const pendingTheme = signal<WordListInfo | null>(null);
 export const wordsSettled = signal(true);
+/** The theme whose list is on its way (its id), and the title of one that didn’t arrive. */
+export const loadingTheme = signal<string | null>(null);
+export const failedTheme = signal<string | null>(null);
+/** Only the latest choice applies: a later theme, or the visitor’s own words, drop an earlier load. */
+let themeLoad = 0;
+
+/** Forgets a load under way or failed: the words on screen are the ones to use. */
+export function keepWords() {
+  themeLoad++;
+  batch(() => {
+    loadingTheme.value = null;
+    failedTheme.value = null;
+  });
+}
+
+function themeDidNotLoad(id: string, error: unknown) {
+  console.warn(`[word search] word list ${id} failed to load:`, error);
+  batch(() => {
+    loadingTheme.value = null;
+    failedTheme.value = themes.peek().find((t) => t.id === id)?.title ?? id;
+  });
+}
 export const runner = createPuzzleRunner('wordsearch');
 export const downloading = signal(false);
+/** The seed field shows something that isn’t a seed. */
+export const seedInvalid = signal(false);
 export const exportError = signal<ToolError | null>(null);
 /** One line for the polite live region, after the visitor’s first change. */
 export const announcement = signal('');
@@ -103,6 +128,15 @@ export const generationError = computed(() => {
 
 const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(settings.value, words.value)] });
 
+/** Whether Download and Print may use the puzzle on screen. */
+export const output = computed<Output>(() => {
+  if (seedInvalid.value) return SEED_INVALID;
+  if (loadingTheme.value !== null) return { kind: 'pending' };
+  if (failedTheme.value !== null) return blocked(`The ${failedTheme.value} list didn’t load, so there is nothing to download or print. See the message by the theme.`);
+  if (!ready.value) return SETTINGS_INVALID;
+  return runOutput(runner.status(request()), 'puzzle');
+});
+
 /** Sets up the state for server rendering and hydration: the theme list and the page’s sample puzzle. */
 export function init({ themeList, defaultWords, sample }: { themeList?: WordListInfo[]; defaultWords?: string[]; sample?: WordSearchResult }) {
   if (themeList && themes.value.length === 0) themes.value = themeList;
@@ -147,16 +181,33 @@ function run() {
       if (!params.has('title')) parsed.title = draft.title;
     }
   }
-  settings.value = parsed;
-  const theme = parsed.theme;
   // A theme from the link (?theme=christmas, as the printable pages send) brings its words and,
   // unless the link names a title, the theme's own title, as picking the theme does.
-  if (theme && theme !== WORD_SEARCH_DEFAULTS.theme) {
-    void loadWordList(theme).then((list) =>
-      batch(() => {
-        wordsText.value = list.words.join('\n');
-        if (!params.has('title') && settings.value.theme === theme) settings.value = { ...settings.value, title: list.title };
-      }),
+  const theme = parsed.theme;
+  const linked = theme && theme !== WORD_SEARCH_DEFAULTS.theme ? theme : null;
+  const ticket = themeLoad;
+  batch(() => {
+    loadingTheme.value = linked;
+    settings.value = parsed;
+  });
+  if (linked) {
+    void loadWordList(linked).then(
+      (list) => {
+        if (ticket !== themeLoad) return;
+        batch(() => {
+          wordsText.value = list.words.join('\n');
+          if (!params.has('title') && settings.value.theme === linked) settings.value = { ...settings.value, title: list.title };
+          loadingTheme.value = null;
+        });
+      },
+      (error: unknown) => {
+        if (ticket !== themeLoad) return;
+        batch(() => {
+          // The words on screen are still the default theme's.
+          settings.value = { ...settings.value, theme: WORD_SEARCH_DEFAULTS.theme };
+          themeDidNotLoad(linked, error);
+        });
+      },
     );
   }
 
@@ -202,6 +253,7 @@ export function update(patch: Partial<WordSearchMakerSettings>) {
 /** The visitor typed in the word list: the words are now their own. */
 export function setWordsText(text: string) {
   touched = true;
+  keepWords();
   batch(() => {
     wordsText.value = text;
     if (settings.value.theme !== null) settings.value = { ...settings.value, theme: null };
@@ -218,7 +270,10 @@ export function settleWords() {
 
 /** Picks a theme from the menu: asks first if it would replace words the visitor typed. */
 export function chooseTheme(id: string) {
-  if (id === '') return update({ theme: null });
+  if (id === '') {
+    keepWords();
+    return update({ theme: null });
+  }
   const theme = themes.value.find((t) => t.id === id);
   if (!theme) return;
   if (settings.value.theme === null && words.value.length > 0) {
@@ -230,7 +285,19 @@ export function chooseTheme(id: string) {
 
 export async function applyTheme(theme: WordListInfo) {
   pendingTheme.value = null;
-  const list = await loadWordListWords(theme.id);
+  const ticket = ++themeLoad;
+  batch(() => {
+    loadingTheme.value = theme.id;
+    failedTheme.value = null;
+  });
+  let list: string[];
+  try {
+    list = await loadWordListWords(theme.id);
+  } catch (error) {
+    if (ticket === themeLoad) themeDidNotLoad(theme.id, error);
+    return;
+  }
+  if (ticket !== themeLoad) return;
   const previous = themes.value.find((t) => t.id === settings.value.theme);
   const title = settings.value.title;
   const keepTitle = title !== '' && title !== previous?.title && title !== WORD_SEARCH_DEFAULTS.title;
@@ -238,6 +305,7 @@ export async function applyTheme(theme: WordListInfo) {
     wordsText.value = list.join('\n');
     update({ theme: theme.id, ...(keepTitle ? {} : { title: theme.title }) });
     wordsSettled.value = true;
+    loadingTheme.value = null;
   });
 }
 
@@ -270,13 +338,15 @@ export function warm() {
 }
 
 export async function download() {
-  const result = runner.result.value;
-  if (!result || downloading.value) return;
+  if (downloading.value) return;
   warm();
-  const s = settings.value;
   downloading.value = true;
   exportError.value = null;
   try {
+    // Only what was made from the settings shown: wait for a run under way, stop if there is none.
+    if (!(await whenDecided(output))) return;
+    const result = runner.result.peek()!;
+    const s = settings.value;
     await downloadPrintable(
       {
         kind: 'wordsearch',
@@ -291,10 +361,10 @@ export async function download() {
       pdfFileName(s.title),
     );
   } catch (error) {
-    exportError.value = toolError(error, { puzzle: 'word search', seed: s.seed });
+    exportError.value = toolError(error, { puzzle: 'word search', seed: settings.peek().seed });
   } finally {
     downloading.value = false;
   }
 }
 
-export const print = () => window.print();
+export const print = createPrint(output);

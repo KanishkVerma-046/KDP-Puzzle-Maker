@@ -72,6 +72,20 @@ const pendingPreset = signal<BookPreset | null>(null);
 /** The copyright preview's {year}: the build's on the first render (so hydration matches), then the visitor's. */
 const year = signal(new Date().getUTCFullYear());
 
+/** Fields showing something that isn't a valid value, by field id: the message to fix it. */
+const invalid = signal<ReadonlyMap<string, string>>(new Map());
+/** Goes up when the whole book is replaced, so its fields start again from the new values. */
+const version = signal(0);
+
+function setInvalid(id: string, message: string | null): void {
+  const now = invalid.peek();
+  if ((now.get(id) ?? null) === message) return;
+  const next = new Map(now);
+  if (message === null) next.delete(id);
+  else next.set(id, message);
+  invalid.value = next;
+}
+
 const exporting = signal(false);
 const progress = signal<BookExportProgress | null>(null);
 const exportError = signal<ToolError | null>(null);
@@ -159,6 +173,8 @@ function announcePages(current: ReturnType<typeof preflightBook>): void {
   clearTimeout(announceTimer);
   const wait = ANNOUNCE_EVERY_MS - (Date.now() - lastAnnounced);
   const say = () => {
+    // A field with no valid value blocks export: don't say the book is ready.
+    if (invalid.peek().size > 0) return;
     lastAnnounced = Date.now();
     pageStatus.value = text;
   };
@@ -171,6 +187,7 @@ function usePreset(preset: BookPreset): void {
   clearTimeout(layoutTimer);
   batch(() => {
     spec.value = preset.spec;
+    version.value++;
     restored.value = false;
     exportError.value = null;
   });
@@ -260,6 +277,9 @@ export const state = {
   update,
   updateSection,
   fieldError,
+  invalid,
+  version,
+  setInvalid,
 
   /** First render (server and client): the sample book, laid out with the lists the page passed in. */
   init({ themes, initialLists, buildYear }: { themes: WordListInfo[]; initialLists: WordLists; buildYear: number }): void {
@@ -413,6 +433,7 @@ export const state = {
     batch(() => {
       loadedFile.value = null;
       spec.value = file.spec;
+      version.value++;
       exportError.value = null;
     });
     saveDraft();
@@ -434,6 +455,7 @@ export const state = {
       confirmReset.value = false;
       restored.value = false;
       spec.value = sampleBook();
+      version.value++;
       exportError.value = null;
     });
     saveDraft();
@@ -444,6 +466,11 @@ export const state = {
 
   async exportPdf(): Promise<void> {
     if (exporting.value) return;
+    const unfinished = invalid.value.keys().next().value;
+    if (unfinished !== undefined) {
+      pendingFocus.value = unfinished;
+      return;
+    }
     if (pending.value) run(true);
     const first = blocking.value[0];
     if (first) {

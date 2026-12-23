@@ -21,7 +21,7 @@ import {
   SUDOKU_LIMITS,
   sudokuDifficultiesFor,
 } from '@lib/tools/sudoku';
-import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, setSize, settings, start, titleError, update, warm } from './state';
+import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, seedInvalid, setSize, settings, start, titleError, update, warm } from './state';
 
 const SIZES = SUDOKU_GRID_SIZES.map((size) => ({ value: String(size), label: gridSizeLabel(size) }));
 
@@ -107,6 +107,7 @@ export default function SudokuSettings() {
         seed={s.seed}
         parse={parseSeed}
         onSeed={(seed) => update({ seed })}
+        onValidity={(valid) => (seedInvalid.value = !valid)}
         onNewPuzzle={newPuzzles}
         newLabel="New puzzles"
         hint="The same settings and seed always make the same puzzles."

@@ -78,7 +78,7 @@ function Report({ report }: { report: PreflightReport }) {
               <a href={coverCalculator.href} class="self-start text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring">
                 Open the cover calculator for this book
               </a>
-              <CoverTemplateDownloads id="builder-cover-template" variant="disclosure" book={{ trim: coverCalculator.params.trim, pageCount: coverCalculator.params.pages, paper: coverCalculator.params.paper }} />
+              {state.invalid.value.size === 0 && <CoverTemplateDownloads id="builder-cover-template" variant="disclosure" book={{ trim: coverCalculator.params.trim, pageCount: coverCalculator.params.pages, paper: coverCalculator.params.paper }} />}
             </span>
           )
         }
@@ -104,6 +104,9 @@ export function ReviewPart() {
   const warnings = state.warnings.value;
   const exporting = state.exporting.value;
   const progress = state.progress.value;
+  const unfinished = [...state.invalid.value];
+  const count = unfinished.length + blocking.length;
+  const goToFirst = () => (unfinished.length > 0 ? (state.pendingFocus.value = unfinished[0]![0]) : state.goToIssue(blocking[0]!));
   const fileInput = useRef<HTMLInputElement>(null);
   const loaded = state.loadedFile.value;
   const fileError = state.fileError.value;
@@ -122,17 +125,28 @@ export function ReviewPart() {
 
         <div class="flex flex-col gap-3">
           <h3 class="text-body-lg font-semibold text-ink">Issues</h3>
-          {blocking.length === 0 && warnings.length === 0 && (
+          {count === 0 && warnings.length === 0 && (
             <p class="flex items-center gap-2 text-body-md text-success">
               <Icon name="success" size={18} />
               No issues. The book is ready to export.
             </p>
           )}
-          {blocking.length > 0 && (
+          {count > 0 && (
             <>
-              <p class="text-body-md text-ink">
-                {blocking.length === 1 ? 'One thing stops' : `${blocking.length} things stop`} the PDF being made:
-              </p>
+              <p class="text-body-md text-ink">{count === 1 ? 'One thing stops' : `${count} things stop`} the PDF being made:</p>
+              {unfinished.length > 0 && (
+                <ul class="flex flex-col gap-2">
+                  {unfinished.map(([id, message]) => (
+                    <li key={id}>
+                      <Callout tone="error" title={message}>
+                        <button type="button" class="text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring" onClick={() => (state.pendingFocus.value = id)}>
+                          Go to the setting
+                        </button>
+                      </Callout>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <IssueList issues={blocking} tone="error" />
             </>
           )}
@@ -163,20 +177,21 @@ export function ReviewPart() {
             onSeed={(seed) => state.update({ seed })}
             onNewPuzzle={state.newSeed}
             newLabel="New puzzles"
+            onValidity={(valid) => state.setInvalid('builder-seed', valid ? null : 'Seed: use a whole number from 0 to 4294967295.')}
             hint="Every puzzle in the book comes from this number. The same settings and seed make the same book."
           />
 
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-3">
-              <Button id="builder-export" leadingIcon="download" onClick={() => void state.exportPdf()} loading={exporting} loadingText="Making your book…" showLoadingText disabled={blocking.length > 0}>
+              <Button id="builder-export" leadingIcon="download" onClick={() => void state.exportPdf()} loading={exporting} loadingText="Making your book…" showLoadingText disabled={count > 0}>
                 Export PDF
               </Button>
             </div>
-            {blocking.length > 0 ? (
+            {count > 0 ? (
               <p class="text-body-md text-body">
                 Fix{' '}
-                <button type="button" class="text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring" onClick={() => state.goToIssue(blocking[0]!)}>
-                  {blocking.length === 1 ? 'the issue' : `the ${blocking.length} issues`}
+                <button type="button" class="text-link underline underline-offset-2 rounded-sm focus-visible:focus-ring" onClick={goToFirst}>
+                  {count === 1 ? 'the issue' : `the ${count} issues`}
                 </button>{' '}
                 above to export.
               </p>

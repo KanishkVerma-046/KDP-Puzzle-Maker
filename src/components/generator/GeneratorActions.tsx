@@ -14,8 +14,8 @@ export interface GeneratorActionsProps {
   downloading: boolean;
   /** Whether the PDF code has loaded (prefetched on the first interaction). */
   pdfStatus: PdfStatus;
-  /** Nothing to download or print yet (invalid settings); the reason is shown with the settings. */
-  disabled: boolean;
+  /** Why there is nothing to download or print, or null (see output.ts). */
+  blocked: string | null;
   error: ToolError | null;
   /** First focus or pointer on the actions: start loading the PDF code. */
   onWarm: () => void;
@@ -26,7 +26,8 @@ export interface GeneratorActionsProps {
  * a note that the PDF is the exact print file, progress while the PDF code is still
  * loading, and any export error.
  */
-export function GeneratorActions({ id, onDownload, onPrint, downloading, pdfStatus, disabled, error, onWarm }: GeneratorActionsProps) {
+export function GeneratorActions({ id, onDownload, onPrint, downloading, pdfStatus, blocked, error, onWarm }: GeneratorActionsProps) {
+  const disabled = blocked !== null;
   const loadingCode = downloading && pdfStatus !== 'ready';
   return (
     <div id={actionsId(id)} tabIndex={-1} class="flex w-full flex-col gap-3 rounded-sm focus-visible:focus-ring" onFocusIn={onWarm} onPointerEnter={onWarm}>
@@ -45,6 +46,7 @@ export function GeneratorActions({ id, onDownload, onPrint, downloading, pdfStat
           Print
         </Button>
       </div>
+      {blocked && <p class="text-body-sm text-ink">{blocked}</p>}
       <p class="text-body-sm text-mute">Print uses your browser’s page setup. Download PDF gives the exact print file.</p>
       {loadingCode && <ProgressBar id={`${id}-pdf-progress`} label="Loading the PDF maker" pendingText="First download only" />}
       {error && (

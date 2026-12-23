@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import GeneratorActions from '@components/generator/GeneratorActions';
-import { download, downloading, exportError, pdfStatus, print, ready, runner, start, warm } from './state';
+import { blockedReason } from '@components/generator/output';
+import { download, downloading, exportError, output, pdfStatus, print, start, warm } from './state';
 
 /** Sudoku actions (island, actions slot): Download PDF and Print. */
 export default function SudokuActions() {
@@ -9,10 +10,10 @@ export default function SudokuActions() {
     <GeneratorActions
       id="sudoku"
       onDownload={() => void download()}
-      onPrint={print}
+      onPrint={() => void print()}
       downloading={downloading.value}
       pdfStatus={pdfStatus.value}
-      disabled={!ready.value || !runner.results.value}
+      blocked={blockedReason(output.value)}
       error={exportError.value}
       onWarm={warm}
     />

@@ -72,6 +72,8 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
         <WholeNumberField
           id={sectionId(id, 'count')}
           label="Puzzles"
+          where={`Section ${n}`}
+          onInvalid={state.setInvalid}
           unit="puzzles"
           value={section.count}
           min={1}
@@ -94,7 +96,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
         <Field id={sectionId(id, 'title')} label="Section name" hint="Names its puzzles with per-section numbering (“Sudoku 12”)." error={state.fieldError(sectionId(id, 'title'))}>
           <TextInput name={sectionId(id, 'title')} autoComplete="off" value={section.title} maxLength={BOOK_LIMITS.sectionTitle} onInput={(event) => set({ title: event.currentTarget.value })} />
         </Field>
-        {section.type === 'wordsearch' && <WordSearchFields section={section} limits={limits} where={where} />}
+        {section.type === 'wordsearch' && <WordSearchFields index={index} section={section} limits={limits} where={where} />}
         {section.type === 'sudoku' && <SudokuFields section={section} />}
         {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}
       </div>
@@ -109,7 +111,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
   );
 }
 
-function WordSearchFields({ section, limits, where }: { section: WordSearchSectionSpec; limits: SectionLimits | undefined; where: string }) {
+function WordSearchFields({ index, section, limits, where }: { index: number; section: WordSearchSectionSpec; limits: SectionLimits | undefined; where: string }) {
   const id = section.id;
   const set = (patch: Partial<WordSearchSectionSpec>) => state.updateSection(id, patch);
   const themes = state.themeList.value;
@@ -180,6 +182,8 @@ function WordSearchFields({ section, limits, where }: { section: WordSearchSecti
       <WholeNumberField
         id={sectionId(id, 'wordsPerPuzzle')}
         label="Words per puzzle"
+        where={`Section ${index + 1}`}
+        onInvalid={state.setInvalid}
         unit="words"
         value={section.wordsPerPuzzle}
         min={BOOK_LIMITS.words.min}

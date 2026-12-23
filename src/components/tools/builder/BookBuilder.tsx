@@ -108,6 +108,9 @@ function SummaryBar() {
   const blocking = state.blocking.value;
   const exporting = state.exporting.value;
   const progress = state.progress.value;
+  const unfinished = [...state.invalid.value.keys()];
+  const count = unfinished.length + blocking.length;
+  const goToFirst = () => (unfinished.length > 0 ? (state.pendingFocus.value = unfinished[0]!) : state.goToIssue(blocking[0]!));
   const spine = report?.spine ? formatCoverInches(report.spine.width) : null;
   return (
     <div
@@ -130,15 +133,15 @@ function SummaryBar() {
                 {report ? formatPages(report.pages.total) : ''}
                 {spine && <span class="hidden font-normal text-body sm:inline"> with a {spine} spine</span>}
               </p>
-              {blocking.length === 0 ? (
+              {count === 0 ? (
                 <p class="flex items-center gap-1.5 text-body-sm text-success lg:text-body-md">
                   <Icon name="success" size={16} />
                   Ready to export
                 </p>
               ) : (
-                <button type="button" class="flex items-center gap-1.5 rounded-sm text-left text-body-sm text-error underline underline-offset-2 focus-visible:focus-ring lg:text-body-md" onClick={() => state.goToIssue(blocking[0]!)}>
+                <button type="button" class="flex items-center gap-1.5 rounded-sm text-left text-body-sm text-error underline underline-offset-2 focus-visible:focus-ring lg:text-body-md" onClick={goToFirst}>
                   <Icon name="error" size={16} />
-                  {blocking.length === 1 ? '1 issue to fix' : `${blocking.length} issues to fix`}
+                  {count === 1 ? '1 issue to fix' : `${count} issues to fix`}
                 </button>
               )}
             </>
@@ -149,7 +152,7 @@ function SummaryBar() {
             Cancel
           </Button>
         ) : (
-          <Button leadingIcon="download" onClick={() => void state.exportPdf()} disabled={blocking.length > 0} class="shrink-0">
+          <Button leadingIcon="download" onClick={() => void state.exportPdf()} disabled={count > 0} class="shrink-0">
             Export PDF
           </Button>
         )}
@@ -233,7 +236,9 @@ function SectionsPart() {
 
   return (
     <Part id={PART_IDS.sections} title="Sections" intro="Puzzles in book order. The solutions follow in the same order.">
-      <ol class="flex flex-col gap-4">{cards}</ol>
+      <ol key={state.version.value} class="flex flex-col gap-4">
+        {cards}
+      </ol>
       <div class="mt-5 flex flex-col gap-2">
         <p id="builder-add-label" class="text-label-sm text-ink">
           Add a section

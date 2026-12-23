@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Callout } from '@components/ui/Callout';
 import { Switch } from '@components/ui/Switch';
@@ -7,7 +8,7 @@ import type { WordSearchResult } from '@lib/puzzles';
 import { gridAsText, MAKER_ANSWER_STYLE, wordSearchSummary } from '@lib/tools/wordsearch';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import WordSearchSvg, { NO_TRANSLATE } from './WordSearchSvg';
-import { announcement, generationError, init, ready, runner, settings, start } from './state';
+import { announcement, generationError, init, ready, runner, settings, start, output } from './state';
 
 export interface WordSearchPreviewProps {
   /** The page’s build-time puzzle for the default settings: rendered before (and without) JS. */
@@ -95,12 +96,13 @@ export default function WordSearchPreview({ sample, defaultWords }: WordSearchPr
         {announcement.value}
       </p>
 
-      {puzzle.ok && (
-        <PrintPages width={puzzle.page.width} height={puzzle.page.height}>
-          <WordSearchSvg page={puzzle.page} />
-          {s.answerPage && answer.ok && <WordSearchSvg page={answer.page} />}
-        </PrintPages>
-      )}
+      <PrintPages width={puzzle.ok ? puzzle.page.width : 612} height={puzzle.ok ? puzzle.page.height : 792}>
+        {output.value.kind === 'ready' && puzzle.ok ? (
+          [<WordSearchSvg key="puzzle" page={puzzle.page} />, s.answerPage && answer.ok && <WordSearchSvg key="answer" page={answer.page} />]
+        ) : (
+          <p class="p-12">{nothingToPrint(output.value, puzzle.ok ? undefined : puzzle.error)}</p>
+        )}
+      </PrintPages>
     </div>
   );
 }

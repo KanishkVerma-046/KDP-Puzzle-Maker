@@ -2,6 +2,7 @@
 import { Button } from '@components/ui/Button';
 import { Icon } from '@components/ui/Icon';
 import { isLive, navLink } from '@config/nav';
+import { article, lowerTitle } from '@lib/printables/alt';
 import {
   difficultyLabel,
   PAGE_SIZE_LABELS,
@@ -35,7 +36,6 @@ interface Props {
 const { set, sizes, pageUrl, eager = false } = Astro.props;
 const site = Astro.site ?? Astro.url;
 const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
-const lowerFirst = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
 const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 const blank = set.type === 'sudoku-blank';
 const level = difficultyLabel(set);
@@ -75,12 +75,12 @@ const pin = pinterestShareUrl({
 });
 const previewAlt =
   set.type === 'maze'
-    ? `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'a maze' : `${NUMBER_WORDS[set.perPage]} mazes`} of ${set.mazes[0]!.cols} × ${set.mazes[0]!.rows} squares with Start and Finish marked.`
+    ? `First page of the ${lowerTitle(set.title)}: ${set.perPage === 1 ? 'a maze' : `${NUMBER_WORDS[set.perPage]} mazes`} of ${set.mazes[0]!.cols} × ${set.mazes[0]!.rows} squares with Start and Finish marked.`
     : set.type === 'wordsearch'
-    ? `First page of the ${lowerFirst(set.title)}: a ${set.gridSize} × ${set.gridSize} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`
+    ? `First page of the ${lowerTitle(set.title)}: ${article(set.gridSize)} ${set.gridSize} × ${set.gridSize} letter grid with ${set.wordsPerPuzzle} words to find listed below it.`
     : blank
-      ? `The ${lowerFirst(set.title)}: ${set.perPage === 1 ? 'an empty 9 × 9 grid' : `${NUMBER_WORDS[set.perPage]} empty 9 × 9 grids`} under a title line.`
-      : `First page of the ${lowerFirst(set.title)}: ${set.perPage === 1 ? `a ${firstGrid} sudoku grid with its given digits` : `${NUMBER_WORDS[set.perPage]} ${firstGrid} sudoku grids with their given digits`}.`;
+      ? `The ${lowerTitle(set.title)}: ${set.perPage === 1 ? 'an empty 9 × 9 grid' : `${NUMBER_WORDS[set.perPage]} empty 9 × 9 grids`} under a title line.`
+      : `First page of the ${lowerTitle(set.title)}: ${set.perPage === 1 ? `a ${firstGrid} sudoku grid with its given digits` : `${NUMBER_WORDS[set.perPage]} ${firstGrid} sudoku grids with their given digits`}.`;
 ---
 
 <article id={set.id} class="flex scroll-mt-6 flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={`${set.id}-title`}>

@@ -311,7 +311,7 @@ export function BookPreview() {
               max={count}
               value={draft ?? String(preview.page.value > count ? count : preview.page.value)}
               aria-describedby={`${ID}-of`}
-              class="min-h-button-sm w-16 rounded-sm border border-input bg-surface px-2 text-body-md text-ink hover:border-input-hover focus-visible:focus-ring"
+              class="min-h-button-sm pointer-coarse:min-h-touch w-16 rounded-sm border border-input bg-surface px-2 text-body-md text-ink hover:border-input-hover focus-visible:focus-ring"
               onInput={(event) => setDraft(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {

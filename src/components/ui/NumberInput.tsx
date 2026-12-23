@@ -54,7 +54,7 @@ export function NumberInput({
   return (
     <div
       class={cx(
-        'flex min-h-button-md w-full items-center',
+        'flex min-h-button-md w-full items-center pointer-coarse:min-h-touch',
         controlSurface,
         'has-[:focus-visible]:focus-ring',
         'has-[[aria-invalid=true]]:border-error has-[[aria-invalid=true]]:hover:border-error',

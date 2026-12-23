@@ -1,6 +1,7 @@
 import type { ComponentChildren, PartialInputHTMLAttributes } from 'preact';
 import { cx } from './cx';
 import { describedBy, errorId, FieldError, FieldHint, hintId } from './Field';
+import { TouchArea } from './TouchArea';
 
 export interface SwitchProps
   extends Omit<PartialInputHTMLAttributes<HTMLInputElement>, 'type' | 'class' | 'id' | 'role' | 'children'> {
@@ -19,7 +20,7 @@ export interface SwitchProps
  */
 export function Switch({ id, label, hint, error, disabled, class: className, ...rest }: SwitchProps) {
   return (
-    <div class={cx('flex items-start justify-between gap-4', className)}>
+    <div class={cx('flex items-start justify-between gap-4 pointer-coarse:py-2.5', className)}>
       <div class="flex min-w-0 flex-col gap-0.5">
         <label
           for={id}
@@ -30,7 +31,7 @@ export function Switch({ id, label, hint, error, disabled, class: className, ...
         {hint && <FieldHint id={hintId(id)}>{hint}</FieldHint>}
         {error && <FieldError id={errorId(id)}>{error}</FieldError>}
       </div>
-      <span class="touch-target relative inline-flex shrink-0">
+      <span class="relative inline-flex shrink-0">
         <input
           {...rest}
           id={id}
@@ -55,6 +56,7 @@ export function Switch({ id, label, hint, error, disabled, class: className, ...
             'peer-checked:translate-x-4 peer-checked:bg-on-primary peer-disabled:bg-faint peer-disabled:peer-checked:bg-border-soft',
           )}
         />
+        <TouchArea id={id} class="-inset-x-1 -inset-y-3" />
       </span>
     </div>
   );

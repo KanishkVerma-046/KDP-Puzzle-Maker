@@ -1,6 +1,7 @@
 import type { ComponentChildren, PartialInputHTMLAttributes } from 'preact';
 import { cx } from './cx';
 import { describedBy, errorId, FieldError, FieldHint, hintId } from './Field';
+import { TouchArea } from './TouchArea';
 import { Icon } from './Icon';
 
 export interface CheckboxProps
@@ -16,8 +17,8 @@ export interface CheckboxProps
 /** Native checkbox, drawn as an 18px box. The label's click area reaches back to the box. */
 export function Checkbox({ id, label, hint, error, disabled, class: className, ...rest }: CheckboxProps) {
   return (
-    <div class={cx('flex items-start gap-2.5', className)}>
-      <span class="touch-target relative mt-px inline-flex shrink-0">
+    <div class={cx('flex items-start gap-2.5 relative pointer-coarse:py-2.5', className)}>
+      <span class="relative mt-px inline-flex shrink-0">
         <input
           {...rest}
           id={id}
@@ -50,6 +51,7 @@ export function Checkbox({ id, label, hint, error, disabled, class: className, .
         {hint && <FieldHint id={hintId(id)}>{hint}</FieldHint>}
         {error && <FieldError id={errorId(id)}>{error}</FieldError>}
       </div>
+      <TouchArea id={id} class="-top-0.5 -left-[13px] size-11" />
     </div>
   );
 }

@@ -3,12 +3,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
+import { Checkbox } from './Checkbox';
 import { CopyButton } from './CopyButton';
 import { Field } from './Field';
 import { NumberInput } from './NumberInput';
 import { ProgressBar } from './ProgressBar';
 import { RadioGroup } from './RadioGroup';
 import { SegmentedControl } from './SegmentedControl';
+import { Select } from './Select';
 import { Switch } from './Switch';
 import { countText } from './Textarea';
 import { TextInput } from './TextInput';
@@ -274,5 +276,76 @@ describe('CopyButton', () => {
     render(<CopyButton text={() => 'x'} />);
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy result' })));
     expect(screen.getByRole('status').textContent).toBe("Couldn’t copy. Select the result and copy it yourself.");
+  });
+});
+
+/*
+ * Touch screens: the 44px hit area is drawn over the control, so its owner must be a label
+ * (a tap on a plain span toggles nothing). happy-dom has no hit testing: a real tap is
+ * checked in a browser.
+ */
+describe.each([
+  ['Checkbox', 'checkbox', (disabled: boolean) => <Checkbox id="c" label="Large print" disabled={disabled} />],
+  ['Switch', 'switch', (disabled: boolean) => <Switch id="c" label="Large print" disabled={disabled} />],
+  [
+    'RadioGroup',
+    'radio',
+    (disabled: boolean) => (
+      <RadioGroup name="c" legend="Size" options={[{ value: 'a', label: 'Large print', disabled }]} />
+    ),
+  ],
+] as const)('%s touch area', (_, role, control) => {
+  const setup = (disabled = false) => {
+    const onChange = vi.fn();
+    const { container } = render(<div onChange={onChange}>{control(disabled)}</div>);
+    const input = screen.getByRole(role, { name: 'Large print' }) as HTMLInputElement;
+    const area = container.querySelector('[data-touch-area]') as HTMLElement;
+    return { input, area, onChange };
+  };
+
+  it('is its own label of the control, so a tap on it toggles once', () => {
+    const { input, area, onChange } = setup();
+    expect(area.tagName).toBe('LABEL');
+    expect(area.getAttribute('for')).toBe(input.id);
+    expect(area.textContent).toBe('');
+    expect(area.contains(input)).toBe(false);
+    fireEvent.click(area);
+    expect(input.checked).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes after the text label, which checkers read first', () => {
+    const { input } = setup();
+    expect(document.querySelector(`label[for="${input.id}"]`)?.textContent).toBe('Large print');
+  });
+
+  it('does nothing when disabled', () => {
+    const { input, area } = setup(true);
+    fireEvent.click(area);
+    expect(input.checked).toBe(false);
+  });
+
+  it('spaces stacked rows on touch screens so hit areas do not overlap', () => {
+    const { area } = setup();
+    expect(area.closest('.items-start')?.className).toContain('pointer-coarse:py-2.5');
+  });
+});
+
+describe('text-like controls on touch screens', () => {
+  it('are at least 44px high', () => {
+    render(
+      <>
+        <TextInput id="t" aria-label="Title" />
+        <Select id="s" aria-label="Paper" options={[{ value: 'a', label: 'A' }]} />
+        <NumberInput id="n" aria-label="Pages" />
+      </>,
+    );
+    for (const box of [
+      screen.getByRole('textbox'),
+      screen.getByRole('combobox'),
+      screen.getByRole('spinbutton').parentElement!,
+    ]) {
+      expect(box.className).toContain('pointer-coarse:min-h-touch');
+    }
   });
 });

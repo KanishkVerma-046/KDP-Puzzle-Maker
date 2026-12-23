@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { optionId, useChoice, type ChoiceOption } from './choice';
 import { cx } from './cx';
 import { describedBy, errorId, FieldError, FieldHint, FieldLabel, hintId } from './Field';
+import { TouchArea } from './TouchArea';
 
 export interface RadioOption<V extends string = string> extends ChoiceOption<V> {
   /** A line under the option label. */
@@ -56,8 +57,8 @@ export function RadioGroup<V extends string = string>({
           const id = optionId(name, option.value);
           const off = disabled || option.disabled;
           return (
-            <div key={option.value} class="flex items-start gap-2.5">
-              <span class="touch-target relative mt-px inline-flex shrink-0">
+            <div key={option.value} class="flex items-start gap-2.5 relative pointer-coarse:py-2.5">
+              <span class="relative mt-px inline-flex shrink-0">
                 <input
                   id={id}
                   type="radio"
@@ -87,6 +88,7 @@ export function RadioGroup<V extends string = string>({
                 </label>
                 {option.hint && <FieldHint id={`${id}-hint`}>{option.hint}</FieldHint>}
               </div>
+              <TouchArea id={id} class="-top-0.5 -left-[13px] size-11" />
             </div>
           );
         })}

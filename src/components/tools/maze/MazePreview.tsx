@@ -39,7 +39,7 @@ export default function MazePreview({ sample }: MazePreviewProps) {
 
   return (
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2" data-early-input>
         <Switch id="maze-show-solution" label="Show solution" checked={showSolution.value} onChange={(event) => (showSolution.value = event.currentTarget.checked)} />
         <p class="text-body-sm text-mute" aria-hidden="true">
           {runner.busy.value ? 'Updating…' : showSolution.value ? 'Answer page' : 'Puzzle page'}

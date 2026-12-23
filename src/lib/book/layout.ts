@@ -10,6 +10,7 @@ import {
   type Margins,
   type Size,
 } from '@lib/kdp';
+import { characterProblem, QUOTE_MAX, shortQuote } from '@lib/printable-text';
 import {
   DEFAULT_ANSWER_STYLE,
   fitAnswerThumbnail,
@@ -99,6 +100,7 @@ export type BookIssueCode =
   | 'solutions-dont-fit'
   | 'front-matter-doesnt-fit'
   | 'unsupported-character'
+  | 'empty-title'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'blank-pages';
 
@@ -313,6 +315,9 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   const characters = characterIssues(spec);
   issues.push(...wordSourceIssues(spec, wordLists), ...characters);
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
+  if (spec.frontMatter.title && !spec.title.trim()) {
+    issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
+  }
   if (plan.blankPages > 0) {
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
@@ -380,10 +385,14 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
           return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${p.words} words; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
         }
-        case 'word-list-invalid':
-          return { ...base, path: `${path}.words.list`, message: `${name}: ${p.message}` };
+        case 'word-list-invalid': {
+          // The engine quotes the word whole; cut long ones.
+          const listed = s.words.source === 'custom' ? s.words.list.map((w) => w.trim()) : [];
+          const message = listed.reduce((text, word) => (word.length > QUOTE_MAX ? text.split(word).join(shortQuote(word)) : text), p.message);
+          return { ...base, path: `${path}.words.list`, message: `${name}: ${message}` };
+        }
         case 'word-too-long':
-          return { ...base, path: `${path}.gridSize`, message: `${name}: “${p.word}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
+          return { ...base, path: `${path}.gridSize`, message: `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
       }
     });
   });
@@ -400,11 +409,18 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   // Placeholders are filled in, not printed.
   if (spec.frontMatter.copyright) fields.set('copyrightText', { name: 'The copyright text', text: spec.copyrightText.replace(/\{(year|title|author)\}/g, '') });
   if (spec.numbering === 'per-section') spec.sections.forEach((s, i) => fields.set(`sections[${i}].title`, { name: `${sectionName(spec, i)}: the title`, text: s.title }));
-  return [...fields].flatMap(([path, { name, text }]): BookIssue[] => {
+  // The seller's own words are printed in the word banks.
+  const words = spec.sections.flatMap((s, i): BookIssue[] => {
+    if (s.type !== 'wordsearch' || s.words.source !== 'custom') return [];
+    const message = characterProblem(`${sectionName(spec, i)}: your word list`, s.words.list.join(' '), spec.largePrint, 'the book’s fonts');
+    return message ? [{ code: 'unsupported-character', severity: 'error', path: `sections[${i}].words.list`, message }] : [];
+  });
+  const typed = [...fields].flatMap(([path, { name, text }]): BookIssue[] => {
     const ch = unsupportedCharacter(text);
     if (ch === null) return [];
     return [{ code: 'unsupported-character', severity: 'error', path, message: `${name} has “${ch}”, which the book’s fonts can’t print. Use Latin letters, digits and common punctuation.` }];
   });
+  return [...typed, ...words];
 }
 
 /** The front matter pages laid out in their bodies: anything that can't fit at its smallest size. */

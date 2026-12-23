@@ -1,3 +1,5 @@
+import { takeEarlyInput } from '@components/generator/early-input';
+import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import { Button } from '@components/ui/Button';
 import { Callout } from '@components/ui/Callout';
@@ -75,7 +77,12 @@ function PresetNotice() {
 
 export default function BookBuilder({ themes, initialLists, buildYear }: BookBuilderProps) {
   state.init({ themes, initialLists, buildYear });
-  useEffect(state.start, []);
+  useEffect(() => {
+    // What the visitor changed before now is theirs: hand it to the running builder.
+    const replay = takeEarlyInput();
+    state.start();
+    replay();
+  }, []);
 
   // Focus what the last change asked for, once its render is in the DOM (see the planner's note).
   const focusTarget = state.pendingFocus.value;
@@ -86,7 +93,8 @@ export default function BookBuilder({ themes, initialLists, buildYear }: BookBui
   }, [focusTarget]);
 
   return (
-    <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm}>
+    <div class="builder flex flex-col gap-6" onFocusIn={state.warm} onPointerDown={state.warm} data-early-input>
+      <ErrorAnnouncer />
       <SummaryBar />
       <PresetNotice />
       <BookPart />

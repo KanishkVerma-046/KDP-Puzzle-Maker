@@ -36,7 +36,7 @@ export default function WordSearchPreview({ sample, defaultWords }: WordSearchPr
 
   return (
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2" data-early-input>
         <Switch
           id="wordsearch-show-answers"
           label="Show answers"

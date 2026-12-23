@@ -70,6 +70,8 @@ export function Textarea({
         aria-describedby={[field['aria-describedby'], countId].filter(Boolean).join(' ') || undefined}
         rows={rows}
         value={value ?? draft}
+        // Hydration empties the server HTML's text, so early-input.ts reads what it held here.
+        data-initial={value ?? draft}
         onInput={(event) => {
           setDraft(event.currentTarget.value);
           (onInput as ((event: Event) => void) | undefined)?.(event);

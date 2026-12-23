@@ -15,6 +15,7 @@ import {
   type SudokuLayout,
   type SudokuSheetLabels,
 } from '@lib/pdf/fit';
+import { printedTitle } from '@lib/printable-text';
 import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { SUDOKU_BOXES } from '@lib/puzzles/sudoku/bands';
 import { sheetLevelLabel } from './sudoku';
@@ -88,8 +89,9 @@ export function sudokuPage(
   const size = gridSizeOf(results[0]!);
   if (results.some((r) => gridSizeOf(r) !== size)) return { ok: false, error: 'The puzzles on one sheet must share a grid size.' };
   const level = results[0]!.settings?.difficulty;
+  const shownTitle = printedTitle(title, largePrint);
   const sheet = labels ?? (level ? { difficultyLabel: sheetLevelLabel(level, size) } : {});
-  const fit = fitSudokuSheet(printable.box, { count: count as PrintableSheetCount, mode, largePrint, size, ...sheet, ...(title && { title }) });
+  const fit = fitSudokuSheet(printable.box, { count: count as PrintableSheetCount, mode, largePrint, size, ...sheet, ...(shownTitle && { title: shownTitle }) });
   if (!fit.ok) return { ok: false, error: fit.error };
   const { height } = printable.size;
   const flip = (y: number) => round(height - y);

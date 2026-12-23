@@ -142,9 +142,9 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 ## Generators (pattern from T11–T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state changes after all 3 mount
-  (`createIslandStart`), so hydration matches; `SkipToDownload`, `loadPreviewFont` (large print only).
+  (`createIslandStart`; `early-input.ts` replays clicks made before then in `[data-early-input]`), so hydration matches.
 - `components/generator/`: `createPuzzleRunner` (cached per item, debounced), `output.ts` (Download, Print, print pages use
-  only results for the settings shown: `ready`/`whenDecided`), `pdf-download`, `toolError`, `SeedField`, `syncUrl`.
+  only results for the settings shown), `ErrorAnnouncer`, `SeedField`, `syncUrl`. Typed text: `lib/printable-text.ts` first.
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;
   texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from fit checks. Multi-up sheets
   (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and

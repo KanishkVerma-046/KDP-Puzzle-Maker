@@ -1,4 +1,5 @@
 import { withArticle } from '@lib/kdp';
+import { characterProblem, printedTitle, shortQuote } from '@lib/printable-text';
 import { creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
@@ -150,12 +151,13 @@ export interface WordListCheck {
 const curly = (text: string) => text.replace(/"([^"]*)"/g, '“$1”');
 
 /** Every problem in the word list for a `size` × `size` grid, one per word, in list order. */
-export function checkWordList(words: readonly string[], { size }: { size: number }): WordListCheck {
+export function checkWordList(words: readonly string[], { size, largePrint = false }: { size: number; largePrint?: boolean }): WordListCheck {
   if (words.length === 0) return { ok: false, errors: [{ word: '', message: 'Add at least one word, one per line.' }], warnings: [] };
   const errors: WordIssue[] = [];
   const seen = new Map<string, string>();
   const valid: string[] = [];
   for (const word of words) {
+    const quoted = shortQuote(word);
     let grid: string;
     try {
       grid = normalizeWord(word).word;
@@ -164,26 +166,29 @@ export function checkWordList(words: readonly string[], { size }: { size: number
       errors.push({
         word,
         message: bad
-          ? `“${word}” has “${bad}”: use letters only (accents, spaces, hyphens and apostrophes are fine).`
-          : `“${word}” is too short: words need at least 3 letters.`,
+          ? `“${quoted}” has “${bad}”: use letters only (accents, spaces, hyphens and apostrophes are fine).`
+          : `“${quoted}” is too short: words need at least 3 letters.`,
       });
       continue;
     }
     const first = seen.get(grid);
     if (first !== undefined) {
-      errors.push({ word, message: `“${word}” repeats “${first}”: remove one.` });
+      errors.push({ word, message: `“${quoted}” repeats “${shortQuote(first)}”: remove one.` });
       continue;
     }
     seen.set(grid, word);
     if (BLOCKLIST_STRICT.some((b) => grid.includes(b))) {
-      errors.push({ word, message: `“${word}” can’t be used: it is on the blocklist.` });
+      errors.push({ word, message: `“${quoted}” can’t be used: it is on the blocklist.` });
     } else if (grid.length > size) {
-      errors.push({ word, message: `“${word}” has ${grid.length} letters, too long for a ${size} × ${size} grid.` });
+      errors.push({ word, message: `“${quoted}” has ${grid.length} letters, too long for a ${size} × ${size} grid.` });
     } else {
-      valid.push(word);
+      // Accented letters beyond the fonts' glyphs pass the grid check but can't go in the word bank.
+      const problem = characterProblem(`“${quoted}”`, word, largePrint);
+      if (problem) errors.push({ word, message: problem });
+      else valid.push(word);
     }
   }
-  const warnings = valid.length > 0 ? normalizeWords(valid).warnings.map(curly) : [];
+  const warnings = valid.length > 0 ? normalizeWords(valid).warnings.map((w) => curly(w.replace(/"([^"]*)"/g, (_, quoted: string) => `"${shortQuote(quoted)}"`))) : [];
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -231,7 +236,8 @@ export function gridLimit({ pageSize, largePrint, title, words, answerPage, cred
     const { box } = printableLayout(pageSize, { page, credit: withCredit, largePrint });
     const mode = page === 2 ? 'answer' : 'puzzle';
     // No words yet: no word bank (it needs at least one entry).
-    const { largest } = fitWordSearch(box, { rows: limit, cols: limit, words }, { largePrint, mode, wordBank: words.length > 0, ...(title && { title }) });
+    const heading = printedTitle(title, largePrint);
+    const { largest } = fitWordSearch(box, { rows: limit, cols: limit, words }, { largePrint, mode, wordBank: words.length > 0, ...(heading && { title: heading }) });
     if (!largest) return null;
     limit = Math.min(limit, largest.rows, largest.cols);
   }
@@ -241,6 +247,8 @@ export function gridLimit({ pageSize, largePrint, title, words, answerPage, cred
 /** A problem with the title on this page (too long for the heading), or null. */
 export function titleProblem({ pageSize, largePrint, title, credit }: Pick<PageSpec, 'pageSize' | 'largePrint' | 'title' | 'credit'>): string | null {
   if (!title) return null;
+  const characters = characterProblem('The title', title, largePrint);
+  if (characters) return characters;
   const { box } = printableLayout(pageSize, { page: 1, credit: credit ?? creditDefault(pageSize), largePrint });
   const fit = fitWordSearch(box, { rows: 10, cols: 10, words: [] }, { largePrint, title, mode: 'answer', wordBank: false });
   return !fit.ok && fit.error.startsWith('The heading') ? `This title is too long for ${largePrint ? `a large-print ${pageSizeLabel(pageSize)}` : withArticle(pageSizeLabel(pageSize))} page. Shorten it.` : null;

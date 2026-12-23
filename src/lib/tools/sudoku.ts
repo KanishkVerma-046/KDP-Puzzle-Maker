@@ -1,5 +1,6 @@
 import { withArticle } from '@lib/kdp';
 import { creditDefault, fitSudokuSheet, printableLayout, SUDOKU_SHEET_COUNTS, type PrintablePageSize, type SudokuSheetCount } from '@lib/pdf/fit';
+import { characterProblem, printedTitle } from '@lib/printable-text';
 import type { SudokuDifficulty, SudokuGridSize, SudokuRating, SudokuResult, Technique } from '@lib/puzzles';
 // A leaf module, not the @lib/puzzles barrel: the engine stays out of the page bundle.
 import { DIFFICULTIES, SMALL_SUDOKU_LEVELS, SUDOKU_GRID_SIZES, SUDOKU_TECHNIQUES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
@@ -172,7 +173,8 @@ function sheetFits(spec: PageSpec, count: SudokuSheetCount): { ok: true } | { ok
   for (const mode of spec.answerPage ? (['puzzle', 'answer'] as const) : (['puzzle'] as const)) {
     const { box } = printableLayout(spec.pageSize, { page: mode === 'answer' ? 2 : 1, credit, largePrint: spec.largePrint });
     const size = spec.size ?? 9;
-    const fit = fitSudokuSheet(box, { count, mode, largePrint: spec.largePrint, size, difficultyLabel: sheetLevelLabel(spec.difficulty, size), ...(spec.title && { title: spec.title }) });
+    const title = printedTitle(spec.title, spec.largePrint);
+    const fit = fitSudokuSheet(box, { count, mode, largePrint: spec.largePrint, size, difficultyLabel: sheetLevelLabel(spec.difficulty, size), ...(title && { title }) });
     if (!fit.ok) return fit;
   }
   return { ok: true };
@@ -199,6 +201,8 @@ export function clampPerPage(perPage: SudokuSheetCount, allowed: readonly Sudoku
 /** A problem with the title on this page (too long for the heading), or null. */
 export function titleProblem(spec: PageSpec): string | null {
   if (!spec.title) return null;
+  const characters = characterProblem('The title', spec.title, spec.largePrint);
+  if (characters) return characters;
   const fit = sheetFits({ ...spec, answerPage: true }, 1);
   return !fit.ok && fit.error.startsWith('The heading')
     ? `This title is too long for ${spec.largePrint ? `a large-print ${pageSizeLabel(spec.pageSize)}` : withArticle(pageSizeLabel(spec.pageSize))} page. Shorten it.`

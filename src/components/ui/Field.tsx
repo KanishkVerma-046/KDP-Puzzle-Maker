@@ -139,7 +139,7 @@ export function FieldHint({ id, children }: { id: string; children: ComponentChi
 /** Error text with an icon and a hidden "Error:" prefix, so it never relies on colour. */
 export function FieldError({ id, children }: { id: string; children: ComponentChildren }) {
   return (
-    <p id={id} class="flex items-start gap-1.5 text-body-sm text-error">
+    <p id={id} data-field-error class="flex items-start gap-1.5 text-body-sm text-error">
       <Icon name="error" size={14} class="mt-px shrink-0" />
       <span>
         <span class="sr-only">Error: </span>

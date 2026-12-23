@@ -55,7 +55,7 @@ export default function SudokuPreview({ sample }: SudokuPreviewProps) {
 
   return (
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2" data-early-input>
         <Switch
           id="sudoku-show-solution"
           label="Show solution"

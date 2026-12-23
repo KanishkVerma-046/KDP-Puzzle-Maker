@@ -83,7 +83,7 @@ let touched = false;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const words = computed(() => parseWordList(wordsText.value));
-export const check = computed(() => checkWordList(words.value, { size: settings.value.size }));
+export const check = computed(() => checkWordList(words.value, { size: settings.value.size, largePrint: settings.value.largePrint }));
 /** Words the word bank would list: the valid ones (the fit check needs their widths). */
 const bankWords = computed(() => {
   const bad = new Set(check.value.errors.map((e) => e.word));

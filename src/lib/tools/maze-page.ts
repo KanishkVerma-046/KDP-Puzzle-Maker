@@ -10,6 +10,7 @@ import {
   type PrintablePageSize,
   type PuzzleMode,
 } from '@lib/pdf/fit';
+import { printedTitle } from '@lib/printable-text';
 import type { MazeResult } from '@lib/puzzles';
 
 /*
@@ -78,6 +79,7 @@ export function mazePage(
   const count = results.length;
   if (!isSheetCount(count)) return { ok: false, error: `A sheet holds 1, 2, 4 or 6 mazes, not ${count}.` };
   const printable = printableLayout(pageSize, { page: mode === 'answer' ? 2 : 1, credit: credit ?? creditDefault(pageSize), largePrint: false });
+  const shownTitle = printedTitle(title, false);
   const { cols, rows, settings } = results[0]!;
   const fit = fitMazeSheet(printable.box, {
     count,
@@ -86,7 +88,7 @@ export function mazePage(
     exitSides: results.map((m) => m.openings[1].side),
     minCellSizeIn,
     difficultyLabel,
-    ...(title && { title }),
+    ...(shownTitle && { title: shownTitle }),
     ...(firstNumber !== undefined && { firstNumber }),
   });
   if (!fit.ok) return { ok: false, error: fit.error };

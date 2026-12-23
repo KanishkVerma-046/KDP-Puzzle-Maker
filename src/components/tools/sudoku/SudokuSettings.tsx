@@ -1,3 +1,4 @@
+import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
 import SkipToDownload from '@components/generator/SkipToDownload';
@@ -41,7 +42,8 @@ export default function SudokuSettings() {
   const allowed = allowedPerPage.value;
 
   return (
-    <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm}>
+    <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm} data-early-input>
+      <ErrorAnnouncer />
       <SkipToDownload id="sudoku" />
       <Field id="sudoku-title" label="Title" error={titleError.value ?? undefined}>
         <TextInput name="title" autoComplete="off" value={s.title} maxLength={SUDOKU_LIMITS.titleMax} onInput={(event) => update({ title: event.currentTarget.value })} />

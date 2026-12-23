@@ -1,5 +1,6 @@
 import { withUnit } from '@lib/kdp';
 import { creditDefault, fitMazeSheet, printableLayout, SHEET_COUNTS, type PrintablePageSize, type SheetCount } from '@lib/pdf/fit';
+import { characterProblem, printedTitle } from '@lib/printable-text';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, MazeOpening, MazeResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engine stays out of the page bundle.
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
@@ -154,6 +155,7 @@ const pages = (spec: PageSpec) => (spec.answerPage ? (['puzzle', 'answer'] as co
 /** The fit check for each page of a sheet of `count` mazes of `size` (any size: only `largest` when it's a probe). */
 function sheetFits(spec: PageSpec, count: SheetCount, size: MazeSize) {
   const credit = spec.credit ?? creditDefault(spec.pageSize);
+  const title = printedTitle(spec.title, false);
   return pages(spec).map((mode) => {
     const { box } = printableLayout(spec.pageSize, { page: mode === 'answer' ? 2 : 1, credit, largePrint: false });
     return fitMazeSheet(box, {
@@ -162,7 +164,7 @@ function sheetFits(spec: PageSpec, count: SheetCount, size: MazeSize) {
       spec: { ...size, endpoints: spec.endpoints },
       minCellSizeIn: MAZE_MIN_CELL_IN[spec.audience],
       difficultyLabel: levelLabel(spec.difficulty),
-      ...(spec.title && { title: spec.title }),
+      ...(title && { title }),
     });
   });
 }
@@ -202,6 +204,8 @@ export function sizeNote(spec: PageSpec & Pick<MazeMakerSettings, 'perPage'>, li
 /** A problem with the title on this page (too long for the heading), or null. */
 export function titleProblem(spec: PageSpec): string | null {
   if (!spec.title) return null;
+  const characters = characterProblem('The title', spec.title, false);
+  if (characters) return characters;
   const tooLong = sheetFits({ ...spec, answerPage: true }, 1, { cols: MAZE_LIMITS.minSize, rows: MAZE_LIMITS.minSize }).some(
     (fit) => !fit.ok && fit.error.startsWith('The heading'),
   );

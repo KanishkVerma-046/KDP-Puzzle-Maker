@@ -14,6 +14,7 @@ import {
   type PuzzleMode,
   type WordSearchAnswerStyle,
 } from '@lib/pdf/fit';
+import { characterProblem, printedTitle, shortQuote } from '@lib/printable-text';
 import type { WordSearchResult } from '@lib/puzzles';
 
 /*
@@ -83,11 +84,16 @@ export function wordSearchPage(
   { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber, minLetterPt, maxLetterPt, minBankPt }: WordSearchPageOptions,
 ): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
   const page = mode === 'answer' ? 2 : 1;
+  const shownTitle = printedTitle(title, largePrint);
+  const spec = wordSearchSpec(result);
+  // A puzzle made before large print was switched on may hold a word its font can't draw.
+  const unfit = spec.words.map((word) => characterProblem(`“${shortQuote(word)}”`, word, largePrint)).find(Boolean);
+  if (unfit) return { ok: false, error: unfit };
   const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });
-  const fit = fitWordSearch(printable.box, wordSearchSpec(result), {
+  const fit = fitWordSearch(printable.box, spec, {
     largePrint,
     mode,
-    ...(title && { title }),
+    ...(shownTitle && { title: shownTitle }),
     ...(puzzleNumber !== undefined && { puzzleNumber }),
     ...(minLetterPt !== undefined && { minLetterPt }),
     ...(maxLetterPt !== undefined && { maxLetterPt }),

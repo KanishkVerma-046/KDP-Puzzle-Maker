@@ -1,3 +1,4 @@
+import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
 import SkipToDownload from '@components/generator/SkipToDownload';
@@ -91,7 +92,8 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
   const note = gridLimitNote({ pageSize: s.pageSize, largePrint: s.largePrint, limit: lim });
 
   return (
-    <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm}>
+    <div class="flex flex-col gap-5" onFocusIn={warm} onPointerDown={warm} data-early-input>
+      <ErrorAnnouncer />
       <SkipToDownload id="wordsearch" />
       <Field id="wordsearch-title" label="Title" error={titleError.value ?? undefined}>
         <TextInput
@@ -193,7 +195,7 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
               />
             ))}
             {directionsError.value && (
-              <p id="wordsearch-dirs-error" class="text-body-sm text-error">
+              <p id="wordsearch-dirs-error" data-field-error class="text-body-sm text-error">
                 <span class="sr-only">Error: </span>
                 {directionsError.value}
               </p>

@@ -1,3 +1,4 @@
+import { takeEarlyInput } from './early-input';
 /** The islands a generator page shares state between. */
 export type Island = 'settings' | 'actions' | 'preview';
 const ISLANDS: readonly Island[] = ['settings', 'actions', 'preview'];
@@ -18,7 +19,10 @@ export function createIslandStart(run: () => void): (island: Island) => void {
     if (started) return;
     started = true;
     clearTimeout(fallback);
+    // What the visitor changed before this moment is theirs: hand it to the running state.
+    const replay = takeEarlyInput();
     run();
+    replay();
   };
   return (island) => {
     mounted.add(island);

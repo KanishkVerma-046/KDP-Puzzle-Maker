@@ -8,6 +8,7 @@ import SudokuActions from './SudokuActions';
 import SudokuPreview from './SudokuPreview';
 import SudokuSettings from './SudokuSettings';
 import { cancel, download, print, retry, runner, settings, update } from './state';
+import { actionsId } from '@components/generator/SkipToDownload';
 
 vi.mock('@components/generator/pdf-download', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@components/generator/pdf-download')>()),
@@ -125,5 +126,44 @@ describe('sudoku downloads', () => {
     await act(async () => void fireEvent.input(seed, { target: { value: '81' } }));
     await act(() => download());
     expect(made).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps keyboard focus in the actions when a queued download ends up blocked, and announces why', async () => {
+    made.mockClear();
+    run.mode = 'stall';
+    await act(async () => update({ seed: 90 }));
+    button('Download PDF').focus();
+    const waiting = download();
+    await tick(350);
+    await act(async () => cancel());
+    await act(() => waiting);
+    const actions = document.getElementById(actionsId('sudoku'))!;
+    expect(document.activeElement).toBe(actions);
+    expect([...actions.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(' ')).toContain('Stopped before');
+    run.mode = 'real';
+    await act(async () => retry());
+    await act(() => download());
+  });
+
+  it('a waiting Print shows it is waiting, and prints once', async () => {
+    vi.mocked(window.print).mockClear();
+    await act(async () => update({ seed: 91 }));
+    let waiting!: Promise<void>;
+    await act(async () => void (waiting = print()));
+    expect(button('Print').getAttribute('aria-disabled')).toBe('true');
+    await act(() => waiting);
+    expect(window.print).toHaveBeenCalledTimes(1);
+    expect(button('Print').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('a waiting Print is dropped when the settings change after the click', async () => {
+    vi.mocked(window.print).mockClear();
+    await act(async () => update({ seed: 92 }));
+    let waiting!: Promise<void>;
+    await act(async () => void (waiting = print()));
+    await act(async () => update({ seed: 93 }));
+    await act(() => waiting);
+    expect(window.print).not.toHaveBeenCalled();
+    await act(() => download());
   });
 });

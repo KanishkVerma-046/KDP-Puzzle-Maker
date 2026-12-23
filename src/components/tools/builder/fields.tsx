@@ -61,7 +61,13 @@ export function WholeNumberField({ id, label, value, min, max, unit, hint, error
     }
   }
 
-  useEffect(() => onInvalid?.(id, reason(parsed)), [text, min, max]);
+  useEffect(() => onInvalid?.(id, reason(parsed)), [text, min, max, where]);
+  // A number that stood for a moment is the one to keep if more typing takes it out of range.
+  useEffect(() => {
+    if (parsed === null) return;
+    const timer = setTimeout(() => (before.current = parsed), ERROR_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
   useEffect(() => () => onInvalid?.(id, null), []);
 
   useEffect(() => {

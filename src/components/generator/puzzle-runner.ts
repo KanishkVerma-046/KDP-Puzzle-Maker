@@ -97,10 +97,14 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
         { signal: own.signal, onProgress: (p) => own === controller && (progress.value = { done: done + p.done, total: request.items.length }) },
       );
       if (own !== controller) return;
-      made.forEach((item, i) => {
-        if (item.type === 'item') remember(itemKey(request.seed, missing[i]!), item.result as Result);
+      // From what was held and what was made: remembering the new ones can evict held ones from a full cache.
+      let next = 0;
+      const all = have.map((held) => {
+        if (held) return held;
+        const item = made[next++];
+        return item?.type === 'item' ? (item.result as Result) : undefined;
       });
-      const all = cached(request);
+      all.forEach((result, i) => result && remember(itemKey(request.seed, request.items[i]!), result));
       if (all.every(Boolean)) show(request, all as Result[]);
     } catch (error) {
       if (own !== controller || isAbort(error)) return;

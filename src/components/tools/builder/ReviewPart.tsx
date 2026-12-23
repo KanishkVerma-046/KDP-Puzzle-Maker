@@ -171,6 +171,7 @@ export function ReviewPart() {
 
         <div class="grid items-start gap-8 lg:grid-cols-2">
           <SeedField
+            key={state.version.value}
             id="builder-seed"
             seed={spec.seed}
             parse={parseSeed}

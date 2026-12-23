@@ -1,4 +1,4 @@
-import { effect, type ReadonlySignal } from '@preact/signals';
+import { effect, signal, type ReadonlySignal } from '@preact/signals';
 import type { RequestStatus } from './puzzle-runner';
 
 /*
@@ -45,19 +45,25 @@ export function whenDecided(output: ReadonlySignal<Output>): Promise<boolean> {
   });
 }
 
-/** A Print button: prints the pages once they match the settings; repeat clicks while waiting are ignored. */
-export function createPrint(output: ReadonlySignal<Output>): () => Promise<void> {
-  let waiting = false;
-  return async () => {
-    if (waiting) return;
+/**
+ * A Print button: prints the pages once they match the settings. While it waits, `printing` is
+ * true and further clicks are ignored; if what `chosen` returns changes meanwhile (the settings
+ * at the click), the click is dropped, so no print dialog opens after later changes.
+ */
+export function createPrint(output: ReadonlySignal<Output>, chosen: () => readonly unknown[]) {
+  const printing = signal(false);
+  const print = async (): Promise<void> => {
+    if (printing.peek()) return;
     if (output.peek().kind !== 'ready') {
-      waiting = true;
+      const asked = chosen();
+      printing.value = true;
       const ready = await whenDecided(output);
       // Give the print pages a moment to render what was just made.
       if (ready) await new Promise((resolve) => setTimeout(resolve, 50));
-      waiting = false;
-      if (!ready) return;
+      printing.value = false;
+      if (!ready || chosen().some((value, i) => value !== asked[i])) return;
     }
     window.print();
   };
+  return { print, printing };
 }

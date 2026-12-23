@@ -204,4 +204,4 @@ export async function download() {
   }
 }
 
-export const print = createPrint(output);
+export const { print, printing } = createPrint(output, () => [settings.peek()]);

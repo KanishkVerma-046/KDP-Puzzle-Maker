@@ -63,4 +63,15 @@ describe('createPuzzleRunner', () => {
     runner.request({ seed: 1, items: items(1) });
     expect(runner.stopped.value).toBe(false);
   });
+
+  it('shows a request whose held items would be evicted by the new ones from the full cache', async () => {
+    const runner = createPuzzleRunner('sudoku', { debounceMs: 0 });
+    const held = expected(1, 1)[0]!;
+    // Item (seed 1, puzzle-1) is the oldest of a full cache (120).
+    for (let seed = 1; seed <= 120; seed++) runner.adopt({ seed, items: items(1) }, [held]);
+    const request = { seed: 1, items: items(2) };
+    runner.request(request);
+    await vi.waitFor(() => expect(runner.status(request)).toBe('shown'), { timeout: 10_000 });
+    expect(runner.results.value).toEqual(expected(1, 2));
+  });
 });

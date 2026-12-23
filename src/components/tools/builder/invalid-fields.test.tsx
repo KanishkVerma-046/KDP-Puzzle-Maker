@@ -72,4 +72,34 @@ describe('a builder field showing an invalid value', () => {
     await settle();
     expect(exportButtons().every((b) => !b.disabled)).toBe(true);
   });
+
+  it('keeps the last value that stood when more typing takes it out of range', async () => {
+    await act(async () => state.startOver());
+    await settle();
+    await type(count(), '3', '30');
+    await act(() => new Promise<void>((r) => setTimeout(r, 900)));
+    await act(async () => void fireEvent.input(count(), { target: { value: '3000' } }));
+    await settle();
+    expect(state.spec.value.sections[0]!.count).toBe(30);
+    expect(exportButtons().every((b) => b.disabled)).toBe(true);
+  });
+
+  it('names the section the field is in now after a move', async () => {
+    await type(count(), '0');
+    await act(async () => state.moveSection('s1', 1));
+    await settle();
+    expect(document.body.textContent).toContain('Section 2, Puzzles: use a whole number');
+    await act(async () => state.startOver());
+    await settle();
+  });
+
+  it('starts the seed field again when the book is replaced, even with the same seed', async () => {
+    const seed = () => document.getElementById('builder-seed') as HTMLInputElement;
+    await type(seed(), 'abc');
+    expect(exportButtons().every((b) => b.disabled)).toBe(true);
+    await act(async () => state.startOver());
+    await settle();
+    expect(seed().value).toBe(String(sampleBook().seed));
+    expect(exportButtons().every((b) => !b.disabled)).toBe(true);
+  });
 });

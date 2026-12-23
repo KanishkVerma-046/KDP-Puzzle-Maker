@@ -229,7 +229,9 @@ describe('runJob', () => {
     const sudokus = (events: JobEvent[]) => ofType(events, 'item').map((e) => (e.kind === 'sudoku' ? e.result : null)!);
 
     it('makes 60 random 4 × 4 puzzles with 60 different solutions, remaking repeats from derived seeds', async () => {
-      const events = await collect(small(60));
+      // A fixed clock: progress events are throttled by time, so the two runs could differ.
+      const now = () => 0;
+      const events = await collect(small(60), undefined, now);
       const made = sudokus(events);
       expect(made).toHaveLength(60);
       expect(new Set(made.map((r) => r.puzzle.join(''))).size).toBe(60);
@@ -242,7 +244,7 @@ describe('runJob', () => {
         const base = deriveSeed(5, e.label);
         expect(Array.from({ length: 30 }, (_, k) => deriveSeed(base, `repeat-${k + 1}`))).toContain(e.seed);
       }
-      expect(await collect(small(60))).toEqual(events);
+      expect(await collect(small(60), undefined, now)).toEqual(events);
     });
 
     it('never repeats a puzzle on one deck grid, keeping the grid', async () => {

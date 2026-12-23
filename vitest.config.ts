@@ -8,5 +8,7 @@ export default getViteConfig({
     // Astro components render in node (Container API). Preact component tests opt in
     // to a DOM with a `// @vitest-environment happy-dom` comment at the top of the file.
     environment: 'node',
+    // Some tests take 2 to 3 s of CPU and passed the 5 s default on a busy machine.
+    testTimeout: 30_000,
   },
 });

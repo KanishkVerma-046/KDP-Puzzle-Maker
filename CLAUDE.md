@@ -194,7 +194,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 - Tailwind scans non-gitignored files: `.agents/`, `docs/`, `DESIGN.md`, `CHANGELOG.md` are excluded (`@source not` in
   `global.css`); exclude any new non-site HTML/MD folder or doc. In `.astro`, end a line before a wrapped `<a>` with `{' '}`.
 - Skill links: `.claude/skills/` junctions into `.agents/skills/` (CONTRIBUTING.md); `nvm use` is global. `astro dev`/
-  `preview` reuse a running server. Git Bash: `MSYS_NO_PATHCONV=1`. Vitest logs: `env -u CLAUDECODE -u AI_AGENT`.
+  `preview` reuse a running server. Island buttons are hidden without JS (`data-js`); the domain edge-caches `/printables/*` 1 day. Git Bash: `MSYS_NO_PATHCONV=1`. Vitest logs: `env -u CLAUDECODE -u AI_AGENT`.
 - Vitest caches `import.meta.glob` results: after adding a word list or set, `rm -rf node_modules/.vitest-cache`.
 - Browser checks start their own server on a free port (`node node_modules/astro/bin/astro.mjs preview`, not a `shell:
   true` npx, whose kill leaves the server running) and stop it after. No page chunk imports pdf-lib (`check:bundle`).

@@ -8,7 +8,9 @@ import {
   generateSudoku,
   generateWordSearch,
   seedToUint32,
+  verifyMaze,
   WordSearchFillError,
+  type MazeResult,
   type SudokuResult,
 } from '@lib/puzzles';
 import {
@@ -29,10 +31,17 @@ export interface RunJobOptions {
   progressIntervalMs?: number;
 }
 
+/** No maze is shown or exported unchecked (the maze generator page says so). */
+function checkedMaze(maze: MazeResult): MazeResult {
+  const { ok, problems } = verifyMaze(maze);
+  if (!ok) throw new Error(`The maze failed its check: ${problems[0]}`);
+  return maze;
+}
+
 const generators: { [K in PuzzleKind]: (item: Extract<JobItem, { kind: K }>, seed: number) => unknown } = {
   wordsearch: (item, seed) => generateWordSearch({ ...item.options, seed }),
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
-  maze: (item, seed) => generateMaze({ ...item.options, seed }),
+  maze: (item, seed) => checkedMaze(generateMaze({ ...item.options, seed })),
 };
 
 /** Fresh seeds a repeated sudoku, or a word search whose filler can't be cleaned, tries before the job gives up on it. */

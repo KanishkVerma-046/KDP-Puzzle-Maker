@@ -4,8 +4,8 @@ A free, open-source website that builds print-ready puzzle book interiors (word 
 sudoku, mazes) for Amazon KDP. No accounts, no paywall, no AI: every puzzle comes from a
 seeded algorithm and is generated in your browser.
 
-> **Status:** pre-launch. The puzzle makers, the book builder and the KDP calculators work;
-> the site stays out of search results until launch.
+> **Status:** live at [kdppuzzlemaker.com](https://kdppuzzlemaker.com), with the puzzle
+> makers, the book builder and the KDP calculators.
 
 ## The puzzles you generate are yours
 

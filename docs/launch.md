@@ -83,7 +83,7 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       settings for child-directed content before enabling ads.
 - [x] Decide on the public-repo audit (T18 report): history rewritten and pushed to a new
       repository (30 October 2026; `docs/decisions.md`).
-- [ ] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
+- [x] Make the repo public: GitHub, `KanishkVerma-046/KDP-Puzzle-Maker`, Settings, Danger
       Zone, Change visibility. The Contact page's "open an issue" links and the footer's
       licence links only work once it is. Leave `KDP-Puzzle-Maker-archive` private (it still
       holds the old history with the private files); delete it once you no longer need it.
@@ -166,7 +166,7 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
       engines package's LICENSE uses it). `check:seo` then confirms
       only pages outside the sitemap (404, the style
       guide, a thin /guides) keep `noindex`.
-- [ ] Rebuild and deploy; run `check:links` and `check:seo` against the build.
+- [x] Rebuild and deploy; run `check:links` and `check:seo` against the build.
 
 ### Google Tag Manager and Google Analytics (owner)
 

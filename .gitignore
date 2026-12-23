@@ -39,3 +39,6 @@ __pycache__/
 
 # Wrangler local state (wrangler pages dev)
 .wrangler/
+
+# audit working notes: local only, so open findings are never published
+docs/audit/

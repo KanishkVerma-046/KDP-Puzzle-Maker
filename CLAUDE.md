@@ -49,7 +49,7 @@ check, test, build, all three checks. Deploy: `npm run deploy` (Pages; no `--for
 
 ```
 src/config/             site.ts (launch values, owner placeholders), indexing, headers (CSP, _headers), og, brand,
-                        well-known, nav, routes, sitemap, storage, licences · integrations/: launch-files, og-images
+                        well-known, nav, routes, sitemap, storage, licences, third-party (list new runtime deps) · integrations/: launch-files, og-images
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, renderBook, preflight
@@ -176,8 +176,6 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 - Hubs (`content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3 guides, planned routes out of
   sitemap. Copy: curly ’ (tested). Site pages (`content/info/`, PageLayout, Stockade style: `label`, Legal dated, no
   breadcrumbs): SEO `exempt`; moved pages 301 in `public/_redirects`. Storage via `@config/storage`; licences checked.
-- `/third-party-licences.txt` is built from the client bundle and licence files: a new runtime dependency goes in one of the
-  lists in `config/third-party.ts` (tested).
 - Launch values only in `site.ts`: canonical, sitemap, robots, OG, JSON-LD, CSP, `_headers`, ads.txt, security.txt and
   legal copy (`<SiteFeature when>`: analytics, gtm, ads, form) follow them; email only via `ContactEmail` (obfuscated). CSP:
   no `style="…"` in server HTML, no run-time `<style>`/`<script>` (CSSOM is fine); `is:inline` scripts call

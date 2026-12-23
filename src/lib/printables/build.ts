@@ -43,12 +43,12 @@ function fontkitFont(id: PdfFontId): FontkitFont {
   return font;
 }
 
-/** Glyphs from the PDF's TTFs, laid out with the PDF's features. */
+/** Glyphs from the PDF's TTFs with the PDF's features, placed by their widths: the PDF is not kerned. */
 export const ttfGlyphs: GlyphSource = {
   layout(font, text) {
     const f = fontkitFont(font);
     const run = f.layout(text, PDF_FONT_FEATURES as unknown as string[]);
-    return { glyphs: run.glyphs.map((g, i) => ({ id: g.id, advance: run.positions[i]!.xAdvance })), unitsPerEm: f.unitsPerEm };
+    return { glyphs: run.glyphs.map((g) => ({ id: g.id, advance: g.advanceWidth })), unitsPerEm: f.unitsPerEm };
   },
   outline(font, glyphId) {
     return fontkitFont(font).getGlyph(glyphId).path.toSVG();

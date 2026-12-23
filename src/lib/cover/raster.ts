@@ -1,3 +1,4 @@
+import { yieldToEventLoop } from '@lib/workers/yield';
 import { drawnText, type CoverTemplate } from './template';
 import { templateDrawing, type Line, type TemplateOp } from './drawing';
 import { createPngEncoder } from './png';
@@ -8,7 +9,8 @@ import type { TemplateBackground } from './svg';
  * caps a canvas at about 16.7 million pixels, and the largest KDP covers pass that
  * (8.27 × 11.69 in at 730 pages on cream is 5585 × 3582 px, 20 million), so each strip
  * stays well under the cap, is drawn with the same operations shifted up by its top
- * row, and goes straight into the streaming PNG encoder.
+ * row, and goes straight into the streaming PNG encoder. The page gets a turn before each
+ * step, so a large cover never blocks it from start to finish.
  */
 
 /** Pixels per strip: a quarter of iPhone Safari's ~16.7 million, leaving room for the page's own canvases. */
@@ -136,7 +138,7 @@ function domCanvas(width: number, height: number): CanvasLike {
  * each strip's RGBA rows in order (to the callback). Shared by the PNG and the tests.
  */
 export async function renderStrips(
-  { width, height, scale, ops, background, fontFamily, maxStripPixels = STRIP_PIXELS, createCanvas = domCanvas, signal }: {
+  { width, height, scale, ops, background, fontFamily, maxStripPixels = STRIP_PIXELS, createCanvas = domCanvas, signal, pause = yieldToEventLoop }: {
     width: number;
     height: number;
     scale: number;
@@ -146,6 +148,8 @@ export async function renderStrips(
     maxStripPixels?: number;
     createCanvas?: (width: number, height: number) => CanvasLike;
     signal?: AbortSignal;
+    /** Awaited before each strip is drawn and before it is encoded (default: a turn of the event loop). */
+    pause?: () => Promise<void>;
   },
   onStrip: (rgba: Uint8ClampedArray, rows: number, top: number) => Promise<void>,
 ): Promise<void> {
@@ -153,6 +157,7 @@ export async function renderStrips(
   const canvas = createCanvas(width, rowsPerStrip);
   try {
     for (let top = 0; top < height; top += rowsPerStrip) {
+      await pause();
       signal?.throwIfAborted();
       const rows = Math.min(rowsPerStrip, height - top);
       // A CPU canvas from the start: Chrome moves a GPU canvas to the CPU after its first read,
@@ -166,6 +171,7 @@ export async function renderStrips(
       }
       drawOps(ctx, ops, { scale, top, fontFamily });
       const { data } = ctx.getImageData(0, 0, width, rows);
+      await pause();
       await onStrip(data, rows, top);
     }
   } finally {

@@ -156,6 +156,7 @@ interior, solutions included.
       {setsForPage(link.href).map((set, i, all) => (
         <>
           {i === 0 ? '' : i === all.length - 1 ? ' and ' : ', '}
+          {set.title.startsWith('Pack of') && 'a '}
           <a href={`${link.href}#${set.id}`}>{lowerFirst(set.title)}</a>
         </>
       ))}

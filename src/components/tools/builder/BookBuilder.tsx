@@ -14,7 +14,7 @@ import { copyrightCreditText } from '@lib/book/front-matter';
 import type { FrontMatter } from '@lib/book/plan';
 import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS, copyrightParagraphs, DEFAULT_COPYRIGHT_TEXT } from '@lib/book/spec';
-import { formatCoverInches, formatLength, formatPages, INK_PAPERS, roundForDisplay, withUnit, type InkPaperId } from '@lib/kdp';
+import { formatCoverInches, formatPages, INK_PAPERS, withUnit, type InkPaperId } from '@lib/kdp';
 import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import { builderId, PART_IDS, trimOptions } from '@lib/tools/builder';
 import type { WordListInfo } from '@lib/wordlists';

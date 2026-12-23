@@ -8,7 +8,7 @@
 // chunks: T23 found its runtime helper in the pdf-lib chunk). Every signature must match at
 // least one built chunk, so a renamed string fails the check instead of silently passing.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, posix, relative, sep } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 
 const dist = join(process.cwd(), 'dist');
 if (!existsSync(dist)) {

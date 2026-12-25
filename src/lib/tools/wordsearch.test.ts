@@ -256,12 +256,34 @@ describe('themes with more words than fit (F-020)', () => {
     }
   });
 
-  it.each(themes.map((t) => [t.id, t] as const))('%s: makes a puzzle on the smallest grids, down to 8 words if it must', async (_id, list) => {
+  // Seeds where 12 words can't be placed on these grids (so the puzzle takes 10 or 8), a few of each case.
+  const CRAMPED_SEEDS: Record<string, number[]> = {
+    'christmas 10 easy': [23, 27, 33, 36],
+    'christmas 10 medium': [23, 24, 30, 33, 36],
+    'nostalgia 10 easy': [1, 2, 4, 5, 6, 7],
+    'nostalgia 10 medium': [1, 2, 3, 4, 5, 6],
+    'nostalgia 11 easy': [3, 5, 6, 9, 12, 15],
+    'nostalgia 11 medium': [1, 5, 9, 12, 16, 18],
+    'sports 10 easy': [2, 3, 5, 8, 14, 21],
+    'sports 10 medium': [3, 31, 32],
+    'thanksgiving 10 easy': [3, 5, 9, 11, 19, 20],
+    'thanksgiving 10 medium': [3, 7, 11, 20, 27, 32],
+    'travel 10 easy': [5, 24],
+    'travel 10 medium': [4, 11],
+    'winter-holidays 10 easy': [2, 5, 33, 38, 40],
+    'winter-holidays 10 medium': [2, 5],
+  };
+
+  it.each(themes.map((t) => [t.id, t] as const))('%s: makes a puzzle on the smallest grids, down to 8 words if it must', async (id, list) => {
     for (const size of [10, 11]) {
       for (const level of ['easy', 'medium'] as const) {
-        for (let seed = 1; seed <= 40; seed++) {
-          const result = await made(settingsFor(list.id, { ...settingsForLevel(level), size, seed, title: list.title }), list.words);
-          expect(result.placements.length, `${size} ${level} ${seed}`).toBeGreaterThanOrEqual(8);
+        // The job item doesn't depend on the seed: made once, as working out its counts is the slow part.
+        const s = settingsFor(id, { ...settingsForLevel(level), size, title: list.title });
+        const item = wordSearchJobItem(s, themeWords(list.words, size));
+        for (const seed of new Set([1, 2, 3, 4, ...(CRAMPED_SEEDS[`${id} ${size} ${level}`] ?? [])])) {
+          const [made] = await runJobNow({ jobId: 'small', bookSeed: seed, items: [item] });
+          if (made?.type !== 'item' || made.kind !== 'wordsearch') throw new Error(`${size} ${level} ${seed}: ${made?.type === 'item-error' ? made.message : 'no puzzle'}`);
+          expect(made.result.placements.length, `${size} ${level} ${seed}`).toBeGreaterThanOrEqual(8);
         }
       }
     }

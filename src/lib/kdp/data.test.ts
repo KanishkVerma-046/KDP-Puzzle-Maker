@@ -7,6 +7,7 @@ import {
   INK_PAPERS,
   INTERIOR,
   LARGE_TRIM,
+  OWN_BARCODE,
   PAPERBACK_TRIMS,
   COVER_VERIFIED_ON,
   VERIFIED_ON,
@@ -14,12 +15,14 @@ import {
 
 /** Re-checked for the cover template (T23). */
 const COVER_TABLES = new Set<unknown>([BARCODE, COVER, INK_PAPERS]);
-const TABLES = { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS };
+const TABLES = { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS };
 
 describe('KDP data tables', () => {
   it.each(Object.entries(TABLES))('%s names a KDP help page and a check date', (_, table) => {
     expect(table.sourceUrl).toMatch(/^https:\/\/kdp\.amazon\.com\/.*help\/topic\/\w+$/);
-    expect(table.verifiedOn).toBe(COVER_TABLES.has(table) ? COVER_VERIFIED_ON : VERIFIED_ON);
+    // The barcodes page was read later than the others (the audit, F-011).
+    const later = table === OWN_BARCODE ? '2026-12-25' : undefined;
+    expect(table.verifiedOn).toBe(later ?? (COVER_TABLES.has(table) ? COVER_VERIFIED_ON : VERIFIED_ON));
     expect(typeof table.verified).toBe('boolean');
   });
 

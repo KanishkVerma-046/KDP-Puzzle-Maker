@@ -40,10 +40,14 @@ const fill = (template: string, values: Record<string, string | number>) => temp
  * A type's how-to-play copy. Sudoku's rule and caption follow the grid sizes the book uses
  * (largest first; T20b): one size names its box and digits ("every 3 × 3 box holds each
  * digit from 1 to 9"), several list each size's digits; the caption names the example box's
- * answer, from the largest size. A 9 × 9 book reads exactly as before.
+ * answer, from the largest size. A 9 × 9 book reads exactly as before. The sentence about the
+ * solutions at the back (`solutionsCaption`) is printed only when the book has `solutions`.
  */
-export function howToPlayCopy(type: PuzzleKind, sudokuSizes: readonly SudokuGridSize[] = [9]): HowToPlayCopy {
-  if (type !== 'sudoku') return howToPlay.pages[type];
+export function howToPlayCopy(type: PuzzleKind, sudokuSizes: readonly SudokuGridSize[] = [9], solutions = true): HowToPlayCopy {
+  if (type !== 'sudoku') {
+    const { solutionsCaption, caption, ...page } = howToPlay.pages[type];
+    return { ...page, caption: solutions ? `${caption} ${solutionsCaption}` : caption };
+  }
   const { rules, caption, ...page } = howToPlay.pages.sudoku;
   const sizes = sudokuSizes.length > 0 ? [...sudokuSizes].sort((a, b) => b - a) : [9 as const];
   const largest = sizes[0]!;

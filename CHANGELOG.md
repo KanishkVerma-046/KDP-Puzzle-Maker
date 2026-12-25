@@ -16,6 +16,14 @@ Policy (see `docs/engines.md`):
 Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
 these versions at launch; see `docs/engines.md`.
 
+## Book and cover files
+
+- 2026-12-25: a book with solutions turned off no longer says “The solutions at the back …” on
+  its word search and maze how-to-play pages. Puzzles, seeds and `outputVersion` are unchanged,
+  and books with solutions are the same byte for byte.
+- 2026-12-25: the cover template’s barcode box moved 0.125 in up and left, to 0.25 in from the
+  spine and trim.
+
 ## Word search
 
 ### outputVersion 1 (2026-10-25)

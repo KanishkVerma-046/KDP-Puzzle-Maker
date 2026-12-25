@@ -94,14 +94,13 @@ describe('coverPixels', () => {
 });
 
 describe('barcodeGuide', () => {
-  it('puts the 2 × 1.2 in box in the lower right of the back cover, inside the safe zone', () => {
+  it('puts the 2 × 1.2 in box in the lower right of the back cover, 0.25 in from the spine and trim', () => {
     const { layout } = ok(settings());
     const box = barcodeGuide(layout);
-    const safe = layout.safeZones.back;
     expect(box.width).toBe(BARCODE.width);
     expect(box.height).toBe(BARCODE.height);
-    expect(box.x + box.width).toBeCloseTo(safe.x + safe.width, P);
-    expect(box.y).toBeCloseTo(safe.y, P);
+    expect(layout.spine.x - (box.x + box.width)).toBeCloseTo(0.25, P);
+    expect(box.y - layout.bleed).toBeCloseTo(0.25, P);
   });
 });
 

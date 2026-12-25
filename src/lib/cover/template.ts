@@ -1,5 +1,6 @@
 import {
   COVER,
+  barcodeBox,
   coverPixels,
   coverSize,
   formatDimensions,
@@ -100,8 +101,8 @@ export interface CoverTemplate {
   readonly spineText: { readonly allowed: boolean; readonly minPages: number; readonly clearance: number; readonly area: Box | null };
   /**
    * Where KDP prints its barcode box (2 × 1.2 in, lower right of the back cover) unless you
-   * add your own. KDP gives the size and corner, not the offset: placed at the corner of the
-   * back safe zone, so it is approximate.
+   * add your own. KDP gives the size and corner, not the offset: placed where a barcode of
+   * your own would have to be (barcodeBox()), so it is approximate.
    */
   readonly barcode: Box;
   readonly legend: readonly LegendEntry[];
@@ -232,12 +233,7 @@ export function coverTemplate({ trim, pageCount, paper }: { trim: TrimSize; page
   const safeZones = { back: fromBottom(layout, layout.safeZones.back), front: fromBottom(layout, layout.safeZones.front) };
   const spineArea = layout.safeZones.spine && fromBottom(layout, layout.safeZones.spine);
   const back = safeZones.back;
-  const barcode: Box = {
-    x: back.x + back.width - layout.barcode.width,
-    y: back.y + back.height - layout.barcode.height,
-    width: layout.barcode.width,
-    height: layout.barcode.height,
-  };
+  const barcode = fromBottom(layout, barcodeBox(layout));
 
   const labels: TemplateLabel[] = [];
 

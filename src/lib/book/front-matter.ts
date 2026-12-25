@@ -362,11 +362,16 @@ export function sudokuBoxDigits(layout: SudokuBoxLayout): { digit: number; answe
 export function layoutHowToPlayPage(
   type: PuzzleKind,
   box: Box,
-  { largePrint, answerStyle, sudokuSizes = [9] }: { largePrint: boolean; answerStyle: WordSearchAnswerStyle; sudokuSizes?: readonly SudokuGridSize[] },
+  {
+    largePrint,
+    answerStyle,
+    sudokuSizes = [9],
+    solutions = true,
+  }: { largePrint: boolean; answerStyle: WordSearchAnswerStyle; sudokuSizes?: readonly SudokuGridSize[]; solutions?: boolean },
   where: string,
 ): PageDrawingResult {
   const st = styleFor(largePrint);
-  const copy = howToPlayCopy(type, sudokuSizes);
+  const copy = howToPlayCopy(type, sudokuSizes, solutions);
   // The example box is the largest grid's (a 9 × 9 book: 3 × 3 missing its 5).
   const sudokuSize = [...sudokuSizes].sort((a, b) => b - a)[0] ?? 9;
   const fail = problem('frontMatter.howToPlay', `The how-to-play page for ${typeName(type)} doesn’t fit ${where}. Turn off how-to-play pages or choose a larger trim size.`);

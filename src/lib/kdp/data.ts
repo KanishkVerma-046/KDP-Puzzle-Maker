@@ -23,6 +23,8 @@ export const SOURCES = {
   lowContent: 'https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM',
   /** Printing cost tables: large trims are priced higher. Prices are not stored. */
   printingCost: 'https://kdp.amazon.com/en_US/help/topic/G201834340',
+  /** Barcodes: the rules for a barcode you supply yourself. */
+  barcodes: 'https://kdp.amazon.com/en_US/help/topic/G5HDYGP4BXLX4RUW',
 } as const;
 
 /** KDP's cover calculator and template generator, linked from the cover help page. */
@@ -253,8 +255,8 @@ export const COVER: Sourced & {
 /**
  * The white box KDP prints its ISBN barcode in when you don't supply one. The low-content
  * page gives the size and corner; neither it nor the paperback cover page gives an offset
- * from the trim or spine (the 0.76" and 0.25" offsets on KDP's hardcover page are for
- * hardcovers only), so no position is stored.
+ * from the trim or spine for KDP's own box (the 0.76" and 0.25" offsets on KDP's hardcover
+ * page are for hardcovers only). Where we draw it comes from OWN_BARCODE.
  */
 export const BARCODE: Sourced & {
   readonly width: number;
@@ -269,4 +271,15 @@ export const BARCODE: Sourced & {
   height: 1.2,
   panel: 'back',
   corner: 'bottom-right',
+};
+
+/**
+ * A barcode you supply yourself must be at least this far from the spine (the fold line) and
+ * from the trim. Our template and diagram draw the box exactly there.
+ */
+export const OWN_BARCODE: Sourced & { readonly minInset: number } = {
+  sourceUrl: SOURCES.barcodes,
+  verifiedOn: '2026-12-25',
+  verified: true,
+  minInset: 0.25,
 };

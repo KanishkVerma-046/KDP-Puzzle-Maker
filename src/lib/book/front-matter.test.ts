@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contentBox, getTrim, INTERIOR, pageRangeFor, PAPERBACK_TRIMS } from '@lib/kdp';
 import { fontMetrics, LARGE_PRINT_MIN_FONT_PT, measureText, pageBody, type Box } from '@lib/pdf/fit';
 import { loadWordLists } from '@lib/wordlists/catalog';
-import { HOW_TO_PLAY, HOW_TO_PLAY_REVIEWED } from './examples';
+import { HOW_TO_PLAY, HOW_TO_PLAY_REVIEWED, howToPlayCopy } from './examples';
 import {
   copyrightCreditText,
   FRONT_MATTER_STYLES,
@@ -142,6 +142,29 @@ describe('copyright page', () => {
 });
 
 describe('belongs-to, how-to-play and notes pages', () => {
+  it('promises solutions at the back only when the book has them', () => {
+    expect(howToPlayCopy('wordsearch', [9], false).caption).toBe('FOX runs diagonally from the top corner.');
+    expect(howToPlayCopy('maze', [9], false).caption).toBe('The grey line shows the way through.');
+    expect(howToPlayCopy('wordsearch').caption).toBe('FOX runs diagonally from the top corner. The solutions at the back mark each word like this.');
+    expect(howToPlayCopy('maze').caption).toBe('The grey line shows the way through. The solutions at the back show each maze’s path like this.');
+    for (const type of ['wordsearch', 'sudoku', 'maze'] as const) {
+      const { paragraphs, caption } = howToPlayCopy(type, [9], false);
+      expect([...paragraphs, caption].join(' '), type).not.toContain('at the back');
+    }
+  });
+
+  it('lays a book without solutions out with no promise of them on any page', () => {
+    for (const include of [true, false]) {
+      const spec: BookSpec = { ...defaultBookSpec(), sections: [defaultSection('wordsearch'), { ...defaultSection('maze'), id: 's2' }], solutions: { include, perPage: 4 } };
+      const layout = layoutBook(spec, { wordLists, year: 2026 });
+      const words = layout.pages
+        .filter((p) => p.kind === 'how-to-play')
+        .flatMap((p) => ok(layoutHowToPlayPage(p.type!, p.body, { largePrint: false, answerStyle: 'line', solutions: include }, 'here')).texts.map((t) => t.text))
+        .join(' ');
+      expect(words.includes('at the back'), String(include)).toBe(include);
+    }
+  });
+
   it('draws a heading and a writing line of at least 0.75 pt', () => {
     for (const largePrint of [false, true]) {
       const box = body('5x8', largePrint);

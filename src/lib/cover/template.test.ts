@@ -67,11 +67,11 @@ describe('coverTemplate() geometry matches coverSize()', () => {
     } else {
       expect(t.spineText.area).toBeNull();
     }
-    // Barcode: KDP's 2 × 1.2 in box in the lower right of the back cover's safe zone.
+    // Barcode: KDP's 2 × 1.2 in box in the lower right of the back cover, 0.25 in from the spine and trim.
     expect(t.barcode.width).toBe(2);
     expect(t.barcode.height).toBe(1.2);
-    expect(t.barcode.x + t.barcode.width).toBeCloseTo(t.safeZones.back.x + t.safeZones.back.width, P);
-    expect(t.barcode.y + t.barcode.height).toBeCloseTo(t.safeZones.back.y + t.safeZones.back.height, P);
+    expect(t.folds[0] - (t.barcode.x + t.barcode.width)).toBeCloseTo(0.25, P);
+    expect(t.trimBox.y + t.trimBox.height - (t.barcode.y + t.barcode.height)).toBeCloseTo(0.25, P);
     // Pixels at 300 DPI, rounded up.
     expect(t.pixels).toEqual({ width: Math.ceil(c.width * 300 - 1e-6), height: Math.ceil(c.height * 300 - 1e-6), dpi: 300 });
   });

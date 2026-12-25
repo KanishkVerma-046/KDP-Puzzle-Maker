@@ -1,5 +1,5 @@
 import type { InkPaperId, TrimSize } from './data';
-import { BARCODE, COVER } from './data';
+import { BARCODE, COVER, OWN_BARCODE } from './data';
 import { getInkPaper, normalizePageCount } from './trims';
 import { formatPages, roundForDisplay } from './units';
 
@@ -117,6 +117,16 @@ export function coverSize({
     foldVariance: COVER.foldVariance,
     barcode: { width: BARCODE.width, height: BARCODE.height, panel: BARCODE.panel, corner: BARCODE.corner },
   };
+}
+
+/**
+ * Where we draw the barcode box: in the lower right of the back cover, as far from the spine
+ * and the bottom trim as KDP requires of a barcode you add yourself. KDP doesn't say where it
+ * prints its own, so this is a guide. Inches from the bottom-left of the full cover.
+ */
+export function barcodeBox({ bleed, back, barcode }: CoverLayout): Rect {
+  const { width, height } = barcode;
+  return { x: back.x + back.width - OWN_BARCODE.minInset - width, y: bleed + OWN_BARCODE.minInset, width, height };
 }
 
 /**

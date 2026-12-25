@@ -1,4 +1,4 @@
-import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
+import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
 import { MARGIN_ALLOWANCES } from './margins';
 import { getInkPaper } from './trims';
 
@@ -31,6 +31,7 @@ export const KDP_VALUES = {
   coverRecommendedFileMb: String(COVER.recommendedFileMb),
   barcodeWidth: String(BARCODE.width),
   barcodeHeight: String(BARCODE.height),
+  barcodeInset: String(OWN_BARCODE.minInset),
   interiorBleed: String(INTERIOR.bleed),
   interiorMinFontSizePt: String(INTERIOR.minFontSizePt),
   interiorMinLineWidthPt: String(INTERIOR.minLineWidthPt),

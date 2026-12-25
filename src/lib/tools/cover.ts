@@ -1,5 +1,6 @@
 import {
   COVER,
+  barcodeBox,
   coverPixels,
   coverSize,
   formatDimensions,
@@ -67,15 +68,9 @@ export function calculateCover(settings: BookSettings): CoverOutcome {
 /** Inches to whole pixels at 300 DPI (moved to @lib/kdp for the cover template, T23). */
 export { coverPixels };
 
-/**
- * Where the diagram draws KDP's barcode box: in the lower right of the back cover, at the
- * corner of its safe zone. KDP gives the box's size and corner but not its exact offset,
- * so this is a guide, not a measurement. Inches from the bottom-left of the full cover.
- */
+/** Where the diagram draws the barcode box: the same place as the cover template. */
 export function barcodeGuide(layout: CoverLayout): Rect {
-  const safe = layout.safeZones.back;
-  const { width, height } = layout.barcode;
-  return { x: safe.x + safe.width - width, y: safe.y, width, height };
+  return barcodeBox(layout);
 }
 
 /** "12.5202 × 9.25 in", breaking only after the ×. */

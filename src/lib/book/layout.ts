@@ -433,7 +433,7 @@ function frontMatterIssues(spec: BookSpec, pages: readonly BookPage[], year: num
     if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where);
     else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where);
     else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where);
-    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec) }, where);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where);
     if (!result || result.ok) return [];
     return [{ code: 'front-matter-doesnt-fit', severity: 'error', path: result.path, message: result.error }];
   });

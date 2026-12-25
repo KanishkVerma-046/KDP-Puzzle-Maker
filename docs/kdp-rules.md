@@ -12,6 +12,7 @@ Sources:
 - [T] Print options (trim sizes): https://kdp.amazon.com/en_US/help/topic/G201834180
 - [C] Create a paperback cover: https://kdp.amazon.com/help/topic/G201953020
 - [S] Paperback submission guidelines: https://kdp.amazon.com/help/topic/G201857950
+- [B] Barcodes: https://kdp.amazon.com/en_US/help/topic/G5HDYGP4BXLX4RUW
 - [L] Low-content books: https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM
 - [P] Printing cost: https://kdp.amazon.com/en_US/help/topic/G201834340
 
@@ -124,7 +125,7 @@ trims are allowed (width 4–8.5", height 6–11.69") but not supported by this 
 | Spine shift | "up to 0.0125" (3.2 mm)" is acceptable: the inch and mm values disagree (3.2 mm = 0.125"); not used in calculations |
 | Minimum font size | 7 pt |
 | Images | ≥ 300 DPI; file < 650 MB (40 MB recommended) |
-| Barcode | [L]: KDP places it "in a 2" (50.8 mm) by 1.2" (30.5 mm) white box in the lower right-hand corner of your book's back cover" when you don't supply one. [C] and [S] give no size. No paperback page gives its offset from the trim or spine (the hardcover page's 0.76" from the bottom and 0.25" from the hinge are hardcover rules), so `coverSize()` stores the size and corner only |
+| Barcode | [L]: KDP places it "in a 2" (50.8 mm) by 1.2" (30.5 mm) white box in the lower right-hand corner of your book's back cover" when you don't supply one. [C] and [S] give no size. No paperback page gives its offset from the trim or spine (the hardcover page's 0.76" from the bottom and 0.25" from the hinge are hardcover rules), so `coverSize()` stores the size and corner only. A barcode you supply must be at least 0.25" (6.3 mm) from the spine and trim ([B], checked 2026-12-25: `OWN_BARCODE`) |
 | Colour | [C]: images in CMYK; spot colours converted to CMYK; colour profiles are removed; avoid mixing colour spaces |
 | File | [C]: flatten transparencies, embed fonts, no locked or encrypted files |
 
@@ -138,7 +139,8 @@ help pages' 828 maximum stays our rule.
 
 Our cover template (`coverTemplate()`, `src/lib/cover`) draws these values and nothing
 else: bleed, trim and fold lines, the safe zones, the spine text area from 79 pages, and the
-barcode box at the corner of the back safe zone (approximate, as above). Paperback only.
+barcode box 0.25" from the spine and bottom trim (`barcodeBox()`; approximate for KDP's own box, as
+above), the same place as the calculator's diagram. Paperback only.
 
 Our cover safe zones (`coverSize()`): front and back panels inset 0.125" on every side
 (covers the trim lines and the fold variance); spine safe zone inset 0.0625" left and

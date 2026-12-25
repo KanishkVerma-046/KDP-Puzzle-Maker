@@ -166,6 +166,8 @@ export function noticesText(root: string, modules: Iterable<string> = []): strin
 
   section('Icons');
   out.push('', readText(`${base}/src/components/ui/Icon.tsx`).match(/^\/\*\*[\s\S]*?\*\//)![0]);
+  // The icons are copied by hand from lucide-static (a dev dependency pinned to that version).
+  out.push('', '--- lucide-static LICENSE ---', readText(`${findPackage('lucide-static', base, base)}/LICENSE`));
 
   section('Fonts (SIL Open Font License)');
   const fonts = new Map<string, string[]>();

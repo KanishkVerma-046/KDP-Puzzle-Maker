@@ -160,7 +160,7 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
       break;
     case 'how-to-play': {
       const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
-      drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec) }, where)));
+      drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where)));
       break;
     }
     case 'puzzles':

@@ -52,6 +52,13 @@ describe('third-party notices', () => {
       expect(text, file).toContain(read(file));
     }
     expect(text).toContain('Lucide (lucide.dev, ISC licence');
+    // The permission text itself, from the pinned package the icons were copied from.
+    expect(text).toContain(read('node_modules/lucide-static/LICENSE'));
+  });
+
+  it('takes the icons’ licence from the version of lucide-static they were copied from', () => {
+    const { devDependencies } = JSON.parse(read('package.json')) as { devDependencies: Record<string, string> };
+    expect(read('src/components/ui/Icon.tsx')).toContain(`lucide-static ${devDependencies['lucide-static']})`);
   });
 
   it('says so when a package ships no licence file', () => {

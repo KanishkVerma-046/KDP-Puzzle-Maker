@@ -78,7 +78,7 @@ const request = () => ({ seed: settings.value.seed, items: sudokuJobItems(settin
 
 /** Whether Download and Print may use the puzzles on screen. */
 export const output = computed<Output>(() => {
-  if (!started.value) return { kind: 'pending' };
+  if (!started.value) return { kind: 'pending', arriving: true };
   if (seedInvalid.value) return SEED_INVALID;
   if (!ready.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzles');

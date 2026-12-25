@@ -142,11 +142,11 @@ const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(se
 
 /** Whether Download and Print may use the puzzle on screen. */
 export const output = computed<Output>(() => {
-  if (!started.value) return { kind: 'pending' };
+  if (!started.value) return { kind: 'pending', arriving: true };
   if (seedInvalid.value) return SEED_INVALID;
   const loading = loadingTheme.value;
   // The words on screen aren't the ones asked for yet: offer nothing, and say why.
-  if (loading !== null) return blocked(`Loading the ${themeTitle(loading)} list. Download and Print are ready once it arrives.`);
+  if (loading !== null) return { kind: 'blocked', reason: `Loading the ${themeTitle(loading)} list. Download and Print are ready once it arrives.`, arriving: true };
   if (failedTheme.value !== null) return blocked(`The ${failedTheme.value} list didn’t load, so there is nothing to download or print. See the message by the theme.`);
   if (!ready.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzle');

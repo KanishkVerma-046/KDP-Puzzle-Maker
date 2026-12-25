@@ -8,7 +8,7 @@ import { loadWordList, loadWordListWords } from '@lib/wordlists/load';
 import WordSearchActions from './WordSearchActions';
 import WordSearchPreview from './WordSearchPreview';
 import WordSearchSettings from './WordSearchSettings';
-import { applyTheme, chooseTheme, download, loadingTheme, settings, update } from './state';
+import { applyTheme, chooseTheme, download, loadingTheme, print, settings, update } from './state';
 
 vi.mock('@components/generator/pdf-download', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@components/generator/pdf-download')>()),
@@ -43,23 +43,41 @@ describe('a theme link whose list is slow to arrive', () => {
     render(<WordSearchPreview sample={sample} defaultWords={words} />);
     // The settings island isn't up yet, so the URL is unread: a click waits, and takes nothing.
     const early = download();
+    const earlyPrint = print();
     await tick();
     expect(made).not.toHaveBeenCalled();
     render(<WordSearchSettings themeList={themeList} defaultWords={words} />);
-    await act(() => early);
     await tick(20);
     expect(made).not.toHaveBeenCalled();
+    expect(window.print).not.toHaveBeenCalled();
     expect(enabled()).toEqual([false, false]);
     expect(status()).toContain('Loading the Ocean list');
     expect(document.querySelector('.print-pages svg')).toBeNull();
 
     await act(async () => arrive({ title: 'Ocean', words: ['Whale', 'Shark', 'Coral'] }));
-    await act(() => download());
+    // Both early clicks are honoured, with no second click.
+    await act(async () => void (await Promise.all([early, earlyPrint])));
     expect(made).toHaveBeenCalledTimes(1);
+    expect(window.print).toHaveBeenCalledTimes(1);
     const { result } = made.mock.lastCall![0] as { result: { placements: { display: string }[] } };
     expect(result.placements.map((p) => p.display).sort()).toEqual(['Coral', 'Shark', 'Whale']);
     expect(enabled()).toEqual([true, true]);
     expect(status()).not.toContain('Loading the');
+  });
+
+  it('clicks held for a list that then fails do nothing', async () => {
+    made.mockClear();
+    vi.mocked(window.print).mockClear();
+    let fail!: (error: Error) => void;
+    vi.mocked(loadWordListWords).mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    await act(async () => chooseTheme('ocean'));
+    const held = [download(), print()];
+    await tick();
+    await act(async () => fail(new Error('offline')));
+    await act(async () => void (await Promise.all(held)));
+    expect(made).not.toHaveBeenCalled();
+    expect(window.print).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('The Ocean list didn’t load');
   });
 
   it('a second choice that fails leaves no theme claiming words that never arrived', async () => {

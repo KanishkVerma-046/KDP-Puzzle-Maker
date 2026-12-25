@@ -23,11 +23,21 @@ export function themeOf(section: WordSearchSectionSpec, index: number): string |
   return words.source === 'themes' ? words.themes[index % words.themes.length]! : null;
 }
 
-/** The words puzzle `index` draws from: its theme list's, or the custom list; null when the list isn't loaded. */
+/**
+ * A theme list's words short enough for the section's grid: longer ones are left out (F-020).
+ * The list itself where all fit, so those books are unchanged.
+ */
+const fitting = (words: readonly string[], size: number): readonly string[] => {
+  const kept = words.filter((word) => normalizeWord(word).word.length <= size);
+  return kept.length === words.length ? words : kept;
+};
+
+/** The words puzzle `index` draws from: its theme list's that fit the grid, or the custom list; null when the list isn't loaded. */
 export function wordPool(section: WordSearchSectionSpec, index: number, lists: WordLists): readonly string[] | null {
   const theme = themeOf(section, index);
   if (theme === null) return section.words.source === 'custom' ? section.words.list : null;
-  return lists[theme]?.words ?? null;
+  const list = lists[theme];
+  return list ? fitting(list.words, section.gridSize) : null;
 }
 
 /**
@@ -88,15 +98,16 @@ export function sectionLevels({ difficulty }: Pick<SudokuSectionSpec, 'difficult
 
 export type WordSourceProblem =
   | { code: 'word-list-missing'; theme: string }
-  | { code: 'word-list-too-short'; theme: string | null; words: number }
+  /** `fitting`: `words` counts only those short enough for the grid. */
+  | { code: 'word-list-too-short'; theme: string | null; words: number; fitting?: true }
   | { code: 'word-list-invalid'; message: string }
   | { code: 'word-too-long'; word: string; letters: number };
 
 /**
  * What stops a word search section's lists making its puzzles: a theme list that isn't
- * loaded or known, a list shorter than the words per puzzle, a custom list the engine
- * refuses (bad characters, duplicates), or a word longer than the (square) grid. Each
- * list is checked once.
+ * loaded or known, a list (a theme's: its words that fit the grid) shorter than the words
+ * per puzzle, a custom list the engine refuses (bad characters, duplicates), or a custom
+ * word longer than the (square) grid. Each list is checked once.
  */
 export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLists): WordSourceProblem[] {
   const problems: WordSourceProblem[] = [];
@@ -116,7 +127,11 @@ export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLi
     }
   }
   for (const { theme, words } of pools) {
-    if (words.length < section.wordsPerPuzzle) problems.push({ code: 'word-list-too-short', theme, words: words.length });
+    const usable = theme === null ? words : fitting(words, section.gridSize);
+    if (usable.length < section.wordsPerPuzzle) {
+      problems.push({ code: 'word-list-too-short', theme, words: usable.length, ...(usable !== words && { fitting: true }) });
+    }
+    if (theme !== null) continue;
     const longest = words.map(normalizeWord).reduce((a, b) => (b.word.length > a.word.length ? b : a));
     if (longest.word.length > section.gridSize) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length });
   }

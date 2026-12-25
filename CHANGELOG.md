@@ -26,6 +26,19 @@ these versions at launch; see `docs/engines.md`.
 
 ## Word search
 
+- 2026-12-25 (still outputVersion 1): **blocklist version 2** (`BLOCKLIST_STRICT_V2`,
+  `BLOCKLIST_GRID_ONLY_V2`), now the default: 23 more slurs, sexual words and disguised profanity
+  that filler letters could spell. Only grids that held one of them change (the filler is redrawn;
+  where placed letters alone spelled it, the words are placed again). Version 1 is kept: pass
+  `blocklistVersion: 1`. Book settings files don't record a blocklist version, so a saved book is
+  made with version 2. Seven printable sets changed and moved to new ids (`…-v2`), with 301s from
+  the old files; the other printable files are byte for byte the same.
+- 2026-12-25: **themes with more words than fit** (`fallbackWordCounts`). The word search maker
+  takes up to 24 of a theme’s words (usually 20 to 24; down to 12 on small grids or pages),
+  chosen by the seed, when the whole list can’t go in. A theme that could be made whole gives the same puzzle as before; typed
+  word lists are unchanged. In the book builder, theme words longer than the grid are left out
+  instead of stopping the book.
+
 ### outputVersion 1 (2026-10-25)
 
 - First versioned release. Results carry `outputVersion: 1`; settings record

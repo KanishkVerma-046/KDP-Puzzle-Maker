@@ -18,6 +18,7 @@ import {
 } from '@lib/pdf';
 import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pdf/__tests__/harness';
 import { verifyMaze, verifySudoku, verifyWordSearch, type MazeResult } from '@lib/puzzles';
+import { runJobNow } from '@lib/workers/run-now';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { toWallSegments } from '@lib/puzzles/maze/segments';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
@@ -26,7 +27,7 @@ import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { printableFiles, ttfGlyphs } from './build';
 import { printableSets } from './catalog';
-import { printableContent, printablePackOptions, printablePdf, printableSetFonts, type PrintableContent } from './generate';
+import { printableContent, printableJobItems, printablePackOptions, printablePdf, printableSetFonts, type PrintableContent } from './generate';
 import { PIN_MAX_BYTES, PIN_SIZE } from './pin';
 import { pageSvg } from './preview';
 import {
@@ -248,12 +249,12 @@ describe('the printable sets', () => {
 
   it('give every holiday page kids, adults and hard sets and a pack, and Christmas a large-print one', () => {
     for (const page of ['/christmas-word-search', '/thanksgiving-word-search']) {
-      const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, ''));
+      const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, '').replace(/-v2$/, ''));
       expect(ids).toEqual(expect.arrayContaining(['kids', 'adults', 'hard', 'pack']));
     }
     expect(onPage('/christmas-word-search').find((s) => s.largePrint)).toBeDefined();
-    expect(sets.find((s) => s.id === 'christmas-word-search-pack')!.puzzles).toBe(10);
-    expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack')!.puzzles).toBe(6);
+    expect(sets.find((s) => s.id === 'christmas-word-search-pack-v2')!.puzzles).toBe(10);
+    expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack-v2')!.puzzles).toBe(6);
   });
 
   it('read across and down only for kids, every direction when hard', () => {
@@ -268,7 +269,7 @@ describe('the printable sets', () => {
 
   it('give the large print page easy, medium, jumbo and themed singles and a 12-puzzle pack, all large print with full answer pages (T21)', () => {
     const page = onPage('/large-print-word-search') as WordSearchSet[];
-    const byId = (suffix: string) => page.find((s) => s.id === `large-print-word-search-${suffix}`)!;
+    const byId = (suffix: string) => page.find((s) => s.id.replace(/-v2$/, '') === `large-print-word-search-${suffix}`)!;
     for (const set of page) {
       expect(set, set.id).toMatchObject({ type: 'wordsearch', largePrint: true, perPage: 1, answers: 'pages' });
     }
@@ -613,7 +614,7 @@ describe('large print word search (T21)', () => {
 
   it('jumbo: grid letters of 36 to 40 pt, well above easy’s, and the word bank at least 18 pt, puzzle and answer pages, Letter and A4', async () => {
     const set = wordSearchSets.find((s) => s.jumbo)!;
-    const easy = wordSearchSets.find((s) => s.id === 'large-print-word-search-easy')!;
+    const easy = wordSearchSets.find((s) => s.id === 'large-print-word-search-easy-v2')!;
     const [content, easyContent] = await Promise.all([contentOf(set), contentOf(easy)]);
     if (content.type !== 'wordsearch') throw new Error(content.type);
     // Short words only: none longer than maxLetters.
@@ -661,7 +662,7 @@ describe('large print sudoku', () => {
 });
 
 describe('preview and pin', () => {
-  const set = wordSearchSets.find((s) => s.id === 'christmas-word-search-kids')!;
+  const set = wordSearchSets.find((s) => s.id === 'christmas-word-search-kids-v2')!;
 
   it('draws the makers’ page model: one glyph per letter, placed as the PDF places it', async () => {
     const content = await contentOf(set);
@@ -689,7 +690,7 @@ describe('preview and pin', () => {
     expect(png.length).toBeLessThan(PIN_MAX_BYTES);
     expect(files.preview.length).toBeLessThan(40_000);
     expect(Object.keys(files.pdfs)).toEqual(['letter', 'a4']);
-    expect(printablePdfPath(set, 'a4')).toBe('/printables/christmas-word-search-kids-a4.pdf');
+    expect(printablePdfPath(set, 'a4')).toBe('/printables/christmas-word-search-kids-v2-a4.pdf');
   });
 
   it.each(['sudoku-sampler', 'hard-sudoku-4-per-page', 'easy-sudoku-1-per-page', 'blank-sudoku-6-per-page'])(
@@ -737,21 +738,21 @@ describe('maze previews (T22)', () => {
  * may be updated for intended changes.
  */
 const GOLDEN: Record<string, string> = {
-  'christmas-word-search-adults': 'a29e54202fbebd63',
+  'christmas-word-search-adults-v2': 'b4ffe3667d0c3058',
   'christmas-word-search-hard': 'bff42fdce1793909',
-  'christmas-word-search-kids': '7d558e55c8e31b11',
+  'christmas-word-search-kids-v2': 'cb0cd6eb7a31d173',
   'christmas-word-search-large-print': '3c1679ecdbacdc73',
-  'christmas-word-search-pack': '3e886794f56f8b5e',
+  'christmas-word-search-pack-v2': '6c29004a62a07418',
   'easy-sudoku-1-per-page': '61d6994b6f6b36e0',
   'large-print-word-search-birds': '49fa9318f0c04696',
-  'large-print-word-search-easy': '04962c12d932a851',
+  'large-print-word-search-easy-v2': 'e093837b504a985a',
   'large-print-word-search-garden': 'fadb881520f36e02',
   'large-print-word-search-jumbo': 'b3f77651881d0c47',
   'large-print-word-search-medium': '6eeea08a8f420e71',
   'large-print-word-search-music': '56f4c25ae1f41dc6',
   'large-print-word-search-nostalgia': '74476804e65a2e06',
-  'large-print-word-search-pack': 'e38243887a2ed291',
-  'large-print-word-search-travel': 'e7a1a334fce4e96f',
+  'large-print-word-search-pack-v2': '941eea6faaea10bf',
+  'large-print-word-search-travel-v2': 'ed3867d745c50b70',
   'easy-sudoku-4-per-page': 'b0357a5985eb0d2a',
   'easy-sudoku-6-per-page': '9197bc7971222182',
   'easy-sudoku-pack': '066856c98eb62c33',
@@ -787,7 +788,7 @@ const GOLDEN: Record<string, string> = {
   'thanksgiving-word-search-adults': '901cdb2d0bf39f46',
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',
-  'thanksgiving-word-search-pack': '890adc4d9e8cc3df',
+  'thanksgiving-word-search-pack-v2': 'c6f4530759a87e07',
 };
 
 const fingerprint = (content: PrintableContent): string => {
@@ -802,8 +803,35 @@ const fingerprint = (content: PrintableContent): string => {
   return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 16);
 };
 
+/*
+ * Sets replaced when blocklist version 2 changed their filler (F-015): the fingerprints their
+ * old URLs had. With version 1 the new set's spec still makes exactly that puzzle.
+ */
+const REPLACED_V1: Record<string, string> = {
+  'christmas-word-search-kids-v2': '7d558e55c8e31b11',
+  'christmas-word-search-adults-v2': 'a29e54202fbebd63',
+  'christmas-word-search-pack-v2': '3e886794f56f8b5e',
+  'large-print-word-search-easy-v2': '04962c12d932a851',
+  'large-print-word-search-travel-v2': 'e7a1a334fce4e96f',
+  'large-print-word-search-pack-v2': 'e38243887a2ed291',
+  'thanksgiving-word-search-pack-v2': '890adc4d9e8cc3df',
+};
+
 describe('golden puzzles', () => {
   it.each(sets.filter((s) => s.type !== 'sudoku-blank').map((s) => [s.id, s] as const))('%s', { timeout: 60_000 }, async (id, set) => {
     expect(fingerprint(await printableContent(set, lists))).toBe(GOLDEN[id]);
+  });
+});
+
+describe('sets replaced for blocklist version 2', () => {
+  it.each(Object.entries(REPLACED_V1))('%s: with version 1 lists, the puzzles the old URL had', { timeout: 60_000 }, async (id, golden) => {
+    const set = wordSearchSets.find((s) => s.id === id)!;
+    const items = printableJobItems(set, lists).map((item) => (item.kind === 'wordsearch' ? { ...item, options: { ...item.options, blocklistVersion: 1 } } : item));
+    const results = await runJobNow({ jobId: id, bookSeed: set.seed, items });
+    const puzzles = results.map((item, i) => {
+      if (item?.type !== 'item' || item.kind !== 'wordsearch') throw new Error('no puzzle');
+      return { result: item.result, title: set.puzzles === 1 ? set.puzzleTitle : lists.get(set.wordLists[i % set.wordLists.length]!)!.title };
+    });
+    expect(fingerprint({ type: 'wordsearch', puzzles })).toBe(golden);
   });
 });

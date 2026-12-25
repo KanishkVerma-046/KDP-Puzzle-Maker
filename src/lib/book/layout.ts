@@ -397,7 +397,8 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           return { ...base, path: `${path}.words.themes`, message: `${name}: the word list “${p.theme}” isn’t available. Choose another theme.` };
         case 'word-list-too-short': {
           const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
-          return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${p.words} words; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
+          const has = `${p.words} words${p.fitting ? ` that fit a ${s.gridSize} × ${s.gridSize} grid` : ''}`;
+          return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${has}; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
         }
         case 'word-list-invalid': {
           // The engine quotes the word whole; cut long ones.

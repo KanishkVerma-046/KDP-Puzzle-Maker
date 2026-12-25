@@ -86,8 +86,40 @@ export const BLOCKLIST_GRID_ONLY_V1: readonly string[] = Object.freeze([
   'TURD', // Saturday
 ]);
 
+/*
+ * Version 2 (F-015): filler letters could spell these. Slurs, hate terms, sexual words and
+ * disguised profanity; the owner still has to review them. Strict: the respellings with no
+ * everyday word to hide in. Everyday and childish words (HOE, PEE, POO, WEE) are left out.
+ */
+export const BLOCKLIST_STRICT_V2: readonly string[] = Object.freeze([...BLOCKLIST_STRICT_V1, 'FCK', 'FUQ', 'KYKE']);
+
+export const BLOCKLIST_GRID_ONLY_V2: readonly string[] = Object.freeze([
+  ...BLOCKLIST_GRID_ONLY_V1,
+  'BONER', // trombonery
+  'CLIT', // Heraclitus
+  'DAGO', // Dagon (a name)
+  'FUC', // fuchsia
+  'FUK', // Fukuoka
+  'KKK', // only ever filler
+  'MILF', // milfoil
+  'MOFO', // homofocal
+  'NAZI', // Ashkenazi
+  'NEGRO', // Montenegro
+  'NUDE', // denude
+  'PHUK', // Phuket
+  'PUBE', // pubescent
+  'SEMEN', // horsemen
+  'SHAT', // shatter
+  'SPAZ', // German spazieren (to stroll)
+  'SPERM', // gymnosperm
+  'WOG', // two goats
+  'WOP', // swop
+  'YID', // Yiddish
+]);
+
 export const BLOCKLISTS: VersionTable<Blocklist> = Object.freeze({
   1: Object.freeze({ strict: BLOCKLIST_STRICT_V1, gridOnly: BLOCKLIST_GRID_ONLY_V1 }),
+  2: Object.freeze({ strict: BLOCKLIST_STRICT_V2, gridOnly: BLOCKLIST_GRID_ONLY_V2 }),
 });
 
 export const LATEST_BLOCKLIST_VERSION = latestVersion(BLOCKLISTS);

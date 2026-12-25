@@ -76,7 +76,9 @@ describe('word search downloads', () => {
 
   it('after a failed run blocks download and print, says why, and recovers', async () => {
     made.mockClear();
-    await act(() => applyTheme(themeList[1]!));
+    // The whole Christmas list typed as the visitor's own words can't be placed.
+    const list = (await vi.mocked(loadWordListWords)('christmas')).join('\n');
+    await act(async () => setWordsText(list));
     await vi.waitFor(() => expect(runner.failure.value).toBeTruthy());
     await tick();
     expect(enabled()).toEqual([false, false]);
@@ -88,6 +90,25 @@ describe('word search downloads', () => {
     await act(() => download());
     expect(made).toHaveBeenCalledTimes(1);
     expect(enabled()).toEqual([true, true]);
+  });
+
+  it('a theme with more words than fit is made from some of them, and says so (F-020)', async () => {
+    made.mockClear();
+    // The visitor typed words above, so the menu asks first.
+    await act(async () => chooseTheme('christmas'));
+    await act(() => applyTheme(themeList[1]!));
+    await act(() => vi.waitFor(() => expect(runner.result.value?.placements).toHaveLength(24), { timeout: 5000 }));
+    await tick();
+    expect(runner.failure.value).toBeFalsy();
+    expect(enabled()).toEqual([true, true]);
+    expect(document.body.textContent).toContain('This puzzle uses 24 of the theme’s 44 words, chosen by the seed.');
+    await act(() => download());
+    const used = lastWords();
+    expect(used).toHaveLength(24);
+    const all = await vi.mocked(loadWordListWords)('christmas');
+    expect(all).toEqual(expect.arrayContaining(used));
+    await act(async () => setWordsText('Robin\nSparrow\nFinch'));
+    await act(() => settled());
   });
 
   it('a download clicked while a run that then fails is under way makes nothing', async () => {

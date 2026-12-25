@@ -301,10 +301,11 @@ puzzle 17 (from 1) of the section with id `s2` (`s2-v1-p17` after one reroll). E
 section's count or settings never change another section's puzzles, and neither does
 removing, inserting or moving a section: only the displayed numbers shift (tested).
 
-- Word search: the item gets the puzzle's pool (its theme list, or the custom list) and
+- Word search: the item gets the puzzle's pool (its theme list's words short enough for the
+  grid, or the custom list) and
   `wordCount` (the words per puzzle). The engine chooses that many with the puzzle's own
   seed (`fork('words')`): no repeats, in list order, recorded in `settings.words`. A list
-  shorter than the words per puzzle, a missing list, a word longer than the grid or a
+  shorter than the words per puzzle, a missing list, a custom word longer than the grid or a
   custom list the engine refuses is an issue, and `ok` is false.
 - Sudoku: each item's level comes from the mix, spread through the section
   (`sudokuLevels`). Counts per level: the percentage of the count rounded down, then the

@@ -14,12 +14,16 @@ import {
   pdfFileName,
   PUZZLE_LABEL,
   settingsForLevel,
+  themeGridLimit,
+  themeWords,
   WORD_SEARCH_DEFAULTS,
   wordSearchJobItem,
   wordSearchSearch,
   wordSearchSummary,
   type WordSearchMakerSettings,
 } from './wordsearch';
+import { loadWordLists } from '@lib/wordlists/catalog';
+import { runJobNow } from '@lib/workers/run-now';
 
 const THEMES = ['animals', 'ocean'];
 const parse = (search: string) => parseWordSearchSearch(search, THEMES);
@@ -216,5 +220,71 @@ describe('seed, file name, job and summary', () => {
     const rows = gridAsText(result.grid);
     expect(rows).toHaveLength(10);
     expect(rows[0]).toBe(result.grid[0]!.join(' '));
+  });
+});
+
+describe('themes with more words than fit (F-020)', () => {
+  const themes = loadWordLists();
+  const seeds = [1, 7, 42, 1225, 2026, 3101];
+  const settingsFor = (theme: string, patch: Partial<WordSearchMakerSettings> = {}): WordSearchMakerSettings => ({ ...WORD_SEARCH_DEFAULTS, theme, ...patch });
+  // Through the worker's own job runner, as the page makes it (a blocked filler is reseeded).
+  const made = async (s: WordSearchMakerSettings, words: readonly string[]) => {
+    const [item] = await runJobNow({ jobId: 'theme', bookSeed: s.seed, items: [wordSearchJobItem(s, themeWords(words, s.size))] });
+    if (item?.type !== 'item' || item.kind !== 'wordsearch') throw new Error(item?.type === 'item-error' ? item.message : 'no puzzle');
+    return item.result;
+  };
+
+  it.each(themes.map((t) => [t.id, t] as const))('%s: makes a puzzle at the default size on every level, from most of its words or 18', async (id, list) => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      for (const seed of seeds) {
+        const result = await made(settingsFor(id, { ...settingsForLevel(level), seed, title: list.title }), list.words);
+        expect(result.placements.length, `${level} ${seed}`).toBeGreaterThanOrEqual(Math.min(list.words.length, 18));
+        for (const p of result.placements) expect(list.words).toContain(p.display);
+      }
+    }
+  });
+
+  it.each(themes.map((t) => [t.id, t] as const))('%s: makes a large-print puzzle on Letter at the largest size up to 15', async (id, list) => {
+    const page = { pageSize: 'letter', largePrint: true, title: list.title, answerPage: true, credit: null } as const;
+    const limit = themeGridLimit(page, list.words);
+    expect(limit).not.toBeNull();
+    const size = Math.min(15, limit!);
+    for (const seed of seeds) {
+      const result = await made(settingsFor(id, { largePrint: true, size, seed, title: list.title }), list.words);
+      const bank = result.placements.map((p) => p.display);
+      expect(gridLimit({ ...page, words: bank })).toBeGreaterThanOrEqual(size);
+    }
+  });
+
+  it('gives the same puzzle as the whole list wherever the whole list could be made before', async () => {
+    const before = async (s: WordSearchMakerSettings, words: readonly string[]) => {
+      const options = { words: [...words], size: s.size, directions: [...s.directions], filler: s.filler };
+      const [item] = await runJobNow({ jobId: 'before', bookSeed: s.seed, items: [{ kind: 'wordsearch', label: PUZZLE_LABEL, options }] });
+      if (item?.type !== 'item' || item.kind !== 'wordsearch') throw new Error('no puzzle');
+      return item.result;
+    };
+    for (const [theme, size] of [['animals', 15], ['christmas', 22], ['nostalgia', 24], ['thanksgiving', 22], ['garden', 14]] as const) {
+      const list = themes.find((t) => t.id === theme)!;
+      const s = settingsFor(theme, { size, title: list.title });
+      expect(await made(s, list.words)).toEqual(await before(s, list.words));
+    }
+  });
+
+  it('leaves your own words alone: all of them, or a message', () => {
+    const s = { ...WORD_SEARCH_DEFAULTS, theme: null };
+    expect(wordSearchJobItem(s, ['Cat', 'Dog', 'Horse']).options).toEqual({ words: ['Cat', 'Dog', 'Horse'], size: 15, directions: s.directions, filler: s.filler });
+  });
+
+  it('keeps the whole list’s size limit for a list the default grid takes, so those puzzles don’t change', () => {
+    const page = { pageSize: '6x9', largePrint: true, title: 'Animals', answerPage: true, credit: null } as const;
+    const animals = themes.find((t) => t.id === 'animals')!.words;
+    expect(themeGridLimit(page, animals)).toBe(gridLimit({ ...page, words: animals }));
+    const christmas = themes.find((t) => t.id === 'christmas')!.words;
+    expect(gridLimit({ ...page, pageSize: 'letter', words: christmas })).toBe(14);
+    expect(themeGridLimit({ ...page, pageSize: 'letter' }, christmas)).toBeGreaterThanOrEqual(15);
+  });
+
+  it('keeps only the theme words short enough for the grid', () => {
+    expect(themeWords(['Turkey', 'Mashed Potatoes', 'Pie pie'], 10)).toEqual(['Turkey', 'Pie pie']);
   });
 });

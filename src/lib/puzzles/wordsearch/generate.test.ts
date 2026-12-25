@@ -191,7 +191,7 @@ describe('generateWordSearch()', () => {
       allowOverlap: true,
       filler: 'frequency',
       maxAttempts: 50_000,
-      blocklistVersion: 1,
+      blocklistVersion: 2,
       letterFrequencyVersion: 1,
     });
     expect(result.outputVersion).toBe(WORD_SEARCH_OUTPUT_VERSION);
@@ -358,8 +358,8 @@ describe('generateWordSearch()', () => {
     });
 
     it('rejects an unknown blocklist or letter frequency version', () => {
-      expect(() => generateWordSearch(opts({ blocklistVersion: 2 }))).toThrow(
-        /[Bb]locklist version 2/,
+      expect(() => generateWordSearch(opts({ blocklistVersion: 3 }))).toThrow(
+        /[Bb]locklist version 3/,
       );
       expect(() => generateWordSearch(opts({ letterFrequencyVersion: 0 }))).toThrow(
         /[Ll]etter frequency version 0/,
@@ -521,7 +521,7 @@ describe('generateWordSearch()', () => {
       expect(generateWordSearch(base(3)).settings.blocklistVersion).toBe(latest);
       // Asking for the versions explicitly gives the same puzzle as the defaults.
       expect(
-        generateWordSearch({ ...base(3), blocklistVersion: 1, letterFrequencyVersion: 1 }),
+        generateWordSearch({ ...base(3), blocklistVersion: latest, letterFrequencyVersion: 1 }),
       ).toEqual(generateWordSearch(base(3)));
     });
 
@@ -545,6 +545,47 @@ describe('generateWordSearch()', () => {
     const ms = performance.now() - started;
     console.log(`word search: 100 puzzles (15×15, 20 words) in ${ms.toFixed(0)} ms`);
     expect(ms).toBeLessThan(15_000);
+  });
+});
+
+describe('fallbackWordCounts: a word list too big for the grid (F-020)', () => {
+  // 40 long words: far more letters than a 15 × 15 grid can take.
+  const big = [...POOL].sort((a, b) => b.length - a.length).slice(0, 40);
+  const options = (seed: number): WordSearchOptions => ({ words: big, size: 15, directions: ['E', 'S', 'SE', 'NE'], seed });
+
+  it('uses a seeded subset, in list order, when the whole list cannot be placed', () => {
+    expect(() => generateWordSearch(options(1))).toThrow(/did not fit/);
+    forEachSeed(20, (seed) => {
+      const result = generateWordSearch({ ...options(seed), fallbackWordCounts: [24, 20, 16] });
+      expectValidPuzzle(result);
+      const chosen = result.settings.words;
+      expect([24, 20, 16]).toContain(chosen.length);
+      expect(chosen).toEqual(big.filter((w) => chosen.includes(w)));
+      expect(result.settings).not.toHaveProperty('fallbackWordCounts');
+      expect(generateWordSearch({ ...result.settings, seed })).toEqual(result);
+    });
+    expectDeterministic((seed) => generateWordSearch({ ...options(Number(seed)), fallbackWordCounts: [24, 20, 16] }), 7);
+  });
+
+  it('changes nothing for a list that fits', () => {
+    forEachSeed(20, (seed) => {
+      const plain: WordSearchOptions = { words: pickWords(seed, 15, 25), size: 15, directions: ['E', 'S'], seed };
+      expect(generateWordSearch({ ...plain, fallbackWordCounts: [24, 20] })).toEqual(generateWordSearch(plain));
+    });
+  });
+
+  it('leaves out words longer than the grid from the subset', () => {
+    const words = ['Hippopotamus', ...pickWords(3, 10, 30)];
+    const result = generateWordSearch({ words, size: 10, directions: ['E', 'S'], seed: 3, fallbackWordCounts: [8] });
+    expect(result.settings.words).toHaveLength(8);
+    expect(result.settings.words).not.toContain('Hippopotamus');
+  });
+
+  it('falls back from a wordCount too, and rejects bad counts and bad words as before', () => {
+    const result = generateWordSearch({ ...options(2), wordCount: 38, fallbackWordCounts: [20] });
+    expect(result.settings.words).toHaveLength(20);
+    expect(() => generateWordSearch({ ...options(2), fallbackWordCounts: [0] })).toThrow(/whole number from 1/);
+    expect(() => generateWordSearch({ ...options(2), words: [...big, 'x1'], fallbackWordCounts: [20] })).toThrow(/x1/);
   });
 });
 

@@ -2,8 +2,10 @@
 export {
   BLOCKLIST_GRID_ONLY,
   BLOCKLIST_GRID_ONLY_V1,
+  BLOCKLIST_GRID_ONLY_V2,
   BLOCKLIST_STRICT,
   BLOCKLIST_STRICT_V1,
+  BLOCKLIST_STRICT_V2,
   BLOCKLISTS,
   LATEST_BLOCKLIST_VERSION,
 } from './blocklist';
@@ -23,6 +25,7 @@ export {
   MIN_GRID_SIZE,
   WORD_SEARCH_OUTPUT_VERSION,
   WordSearchFillError,
+  WordSearchFitError,
 } from './generate';
 export { normalizeWord, normalizeWords } from './normalize';
 export type { NormalizedWord } from './normalize';

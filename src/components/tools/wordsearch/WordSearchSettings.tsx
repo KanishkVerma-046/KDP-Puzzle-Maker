@@ -40,6 +40,7 @@ import {
   settleWords,
   start,
   themes,
+  themeShare,
   titleError,
   toggleDirection,
   update,
@@ -89,6 +90,7 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
   const maxSize = lim ?? WORD_SEARCH_LIMITS.maxSize;
   const wordErrors = wordsSettled.value ? check.value.errors : [];
   const pending = pendingTheme.value;
+  const share = themeShare.value;
   const note = gridLimitNote({ pageSize: s.pageSize, largePrint: s.largePrint, limit: lim });
 
   return (
@@ -105,7 +107,15 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
         />
       </Field>
 
-      <Field id="wordsearch-theme" label="Theme" hint="Fills in the word list. Edit the words as you like.">
+      <Field
+        id="wordsearch-theme"
+        label="Theme"
+        hint={
+          share
+            ? `This puzzle uses ${share.used} of the theme’s ${share.total} words, chosen by the seed. Change the list and every word must fit.`
+            : 'Fills in the word list. Edit the words as you like.'
+        }
+      >
         <Select
           name="theme"
           value={loadingTheme.value ?? s.theme ?? ''}

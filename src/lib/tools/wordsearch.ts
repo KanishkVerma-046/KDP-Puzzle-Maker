@@ -267,9 +267,48 @@ export function pdfFileName(title: string): string {
   return slug ? `${slug}-word-search.pdf` : 'word-search.pdf';
 }
 
-/** The worker job item for these settings and words. */
+/**
+ * How many words a theme puzzle takes when its whole list can't go in (F-020), most first:
+ * the first count the page's word bank holds and the grid can place. The later, smaller ones
+ * are for small grids and large print on small pages.
+ */
+export const THEME_WORD_COUNTS = [24, 22, 20, 18, 16, 14, 12] as const;
+
+/** The longest theme lists the default 15 × 15 grid takes whole have this many words. */
+const WHOLE_THEME_WORDS = 26;
+
+/** A theme word's letters in the grid. */
+const gridLength = (word: string) => normalizeWord(word).word.length;
+const longestFirst = (words: readonly string[]) => [...words].sort((a, b) => gridLength(b) - gridLength(a));
+
+/** The theme words short enough for a `size` × `size` grid. Theme lists only: typed words are all used, or named. */
+export const themeWords = (words: readonly string[], size: number): string[] => words.filter((word) => gridLength(word) <= size);
+
+/**
+ * `gridLimit` for a theme. A list the default grid takes whole keeps its own limit wherever the
+ * page holds it, so those puzzles stay as they were; a longer one (or a page too small for the
+ * list) goes by the smallest word count, since its puzzle takes only some of the words.
+ */
+export function themeGridLimit(page: Omit<PageSpec, 'words'>, words: readonly string[]): number | null {
+  const whole = words.length <= WHOLE_THEME_WORDS ? gridLimit({ ...page, words }) : null;
+  return whole ?? gridLimit({ ...page, words: longestFirst(words).slice(0, THEME_WORD_COUNTS.at(-1)) });
+}
+
+/**
+ * The worker job item for these settings and words. A theme's words go in whole when the page
+ * and the grid take them all, as before; else a seeded choice of `THEME_WORD_COUNTS` of them.
+ */
 export function wordSearchJobItem(s: WordSearchMakerSettings, words: string[]): Extract<JobItem, { kind: 'wordsearch' }> {
-  return { kind: 'wordsearch', label: PUZZLE_LABEL, options: { words, size: s.size, directions: [...s.directions], filler: s.filler } };
+  const options = { words, size: s.size, directions: [...s.directions], filler: s.filler };
+  if (s.theme === null) return { kind: 'wordsearch', label: PUZZLE_LABEL, options };
+  /** The page takes a word bank of these words beside a grid of this size. */
+  const holds = (bank: readonly string[]) => (gridLimit({ ...s, words: bank }) ?? 0) >= s.size;
+  const longest = longestFirst(words);
+  const counts = THEME_WORD_COUNTS.filter((n) => n < words.length && holds(longest.slice(0, n)));
+  const [first, ...rest] = counts;
+  if (first === undefined) return { kind: 'wordsearch', label: PUZZLE_LABEL, options };
+  const fallback = holds(words) ? { fallbackWordCounts: counts } : { wordCount: first, fallbackWordCounts: rest };
+  return { kind: 'wordsearch', label: PUZZLE_LABEL, options: { ...options, ...fallback } };
 }
 
 /** One line for screen readers: size and words. */

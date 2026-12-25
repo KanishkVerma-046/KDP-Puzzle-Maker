@@ -100,20 +100,29 @@ const CASES: { name: string; spec: BookSpec }[] = [
  */
 // These follow `site.name` (each book's Producer and Creator) and the credit line's host.
 const BYTES_GOLDEN: Record<string, string> = {
-  'one word search section, 8.5 × 11': '5e0e3c6d841daf49',
-  'three mixed sections, 6 × 9, multi-up pages': '5163ca1df34f5fa8',
-  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '20f5a44a678bf991',
+  'one word search section, 8.5 × 11': '43be76158846e248',
+  'three mixed sections, 6 × 9, multi-up pages': 'e4d7a74cd4021b44',
+  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': 'd1bec506c0ff4516',
   'large print 8.5 × 11 with notes blanks and the copyright credit': '82971212445c4eca',
-  'large print word search, 8.5 × 11, compact answers 4 a page': '4776b5d147d88d53',
+  'large print word search, 8.5 × 11, compact answers 4 a page': '9ffca39b87d9f9a6',
   'large print, 8.5 × 11, full-size answers 2 a page': '587027b4c0b98063',
   '8 × 10, notes blanks, no page numbers': '4c402f7e56662a2c',
 };
 
+/** The cases whose word search filler changed with blocklist version 2 (F-015): their version 1 bytes, unchanged. */
+const BYTES_GOLDEN_BLOCKLIST_V1: Record<string, string> = {
+  'one word search section, 8.5 × 11': '5e0e3c6d841daf49',
+  'three mixed sections, 6 × 9, multi-up pages': '5163ca1df34f5fa8',
+  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': '20f5a44a678bf991',
+  'large print word search, 8.5 × 11, compact answers 4 a page': '4776b5d147d88d53',
+};
+
 /** The puzzles of a laid-out book, made in this thread as the worker would make them. */
-async function puzzlesFor(layout: BookLayout): Promise<BookResults> {
+async function puzzlesFor(layout: BookLayout, blocklistVersion?: number): Promise<BookResults> {
   const jobs = planJobs(layout, context);
   expect(jobs.issues).toEqual([]);
-  const items = (await runJobNow({ jobId: 'book', bookSeed: jobs.bookSeed, items: jobs.items })) as PuzzleItem[];
+  const jobItems = jobs.items.map((item) => (item.kind === 'wordsearch' && blocklistVersion ? { ...item, options: { ...item.options, blocklistVersion } } : item));
+  const items = (await runJobNow({ jobId: 'book', bookSeed: jobs.bookSeed, items: jobItems })) as PuzzleItem[];
   return resultsByLabel(items);
 }
 
@@ -124,10 +133,10 @@ interface Rendered {
   bytes: Uint8Array;
 }
 
-async function render(spec: BookSpec): Promise<Rendered> {
+async function render(spec: BookSpec, blocklistVersion?: number): Promise<Rendered> {
   const layout = layoutBook(spec, context);
   expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
-  const results = await puzzlesFor(layout);
+  const results = await puzzlesFor(layout, blocklistVersion);
   const doc = await createBookDocument(layout, { fonts, creationDate: DATE, record: true });
   const pages = drawBook(doc, layout, results, { year: 2026 });
   return { layout, results, pages, bytes: await doc.save() };
@@ -166,6 +175,11 @@ function placed(r: Rendered): Map<string, PuzzleItem> {
   });
   return bySlot;
 }
+
+it.each(Object.entries(BYTES_GOLDEN_BLOCKLIST_V1))('with blocklist version 1, %s: makes the bytes it made before version 2', async (name, golden) => {
+  const { bytes } = await render(CASES.find((c) => c.name === name)!.spec, 1);
+  expect(createHash('sha256').update(bytes).digest('hex').slice(0, 16)).toBe(golden);
+}, 60_000);
 
 describe.each(CASES)('renderBook: $name', ({ name, spec }) => {
   let r: Rendered;

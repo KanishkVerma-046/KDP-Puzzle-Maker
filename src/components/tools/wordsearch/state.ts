@@ -22,6 +22,8 @@ import {
   parseWordSearchSearch,
   pdfFileName,
   settingsForLevel,
+  themeGridLimit,
+  themeWords,
   titleProblem,
   WORD_SEARCH_DEFAULTS,
   WORD_SEARCH_LIMITS,
@@ -84,24 +86,29 @@ let touched = false;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const words = computed(() => parseWordList(wordsText.value));
-export const check = computed(() => checkWordList(words.value, { size: settings.value.size, largePrint: settings.value.largePrint }));
+/** The words the puzzle draws on: a theme's that are short enough for the grid; your own, all of them. */
+const wordsInPlay = computed(() => (settings.value.theme === null ? words.value : themeWords(words.value, settings.value.size)));
+export const check = computed(() => checkWordList(wordsInPlay.value, { size: settings.value.size, largePrint: settings.value.largePrint }));
 /** Words the word bank would list: the valid ones (the fit check needs their widths). */
 const bankWords = computed(() => {
   const bad = new Set(check.value.errors.map((e) => e.word));
-  return words.value.filter((w) => !bad.has(w));
+  return wordsInPlay.value.filter((w) => !bad.has(w));
 });
-export const limit = computed(() => {
-  const s = settings.value;
-  return gridLimit({ pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, words: bankWords.value, answerPage: s.answerPage, credit: s.credit });
-});
+/** The largest grid `pageSize` holds: a theme may take fewer of its words, so it can go larger than its whole list. */
+function limitOn(pageSize: WordSearchMakerSettings['pageSize']): number | null {
+  const { theme, largePrint, title, answerPage, credit } = settings.value;
+  const page = { pageSize, largePrint, title, answerPage, credit };
+  // A theme's limit reads its whole list, so it doesn't move with the grid size.
+  return theme === null ? gridLimit({ ...page, words: bankWords.value }) : themeGridLimit(page, words.value);
+}
+export const limit = computed(() => limitOn(settings.value.pageSize));
 /**
  * The page size menu: Letter, A4, then the KDP trims, with any trim that can’t hold even a
  * 10 × 10 grid with these words disabled (the current one stays selectable).
  */
 export const pageOptions = computed(() => {
   const s = settings.value;
-  const fits = (pageSize: string) =>
-    gridLimit({ pageSize, largePrint: s.largePrint, title: s.title, words: bankWords.value, answerPage: s.answerPage, credit: s.credit }) !== null;
+  const fits = (pageSize: string) => limitOn(pageSize) !== null;
   return pageSizeOptions().map((option) =>
     'options' in option ? { ...option, options: option.options.map((o) => ({ ...o, disabled: o.value !== s.pageSize && !fits(o.value) })) } : option,
   );
@@ -127,7 +134,7 @@ export const generationError = computed(() => {
   return toolError(failure, { puzzle: 'word search', seed: s.seed, describeEngine, log: false });
 });
 
-const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(settings.value, words.value)] });
+const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(settings.value, wordsInPlay.value)] });
 
 /** Whether Download and Print may use the puzzle on screen. */
 export const output = computed<Output>(() => {
@@ -136,6 +143,15 @@ export const output = computed<Output>(() => {
   if (failedTheme.value !== null) return blocked(`The ${failedTheme.value} list didn’t load, so there is nothing to download or print. See the message by the theme.`);
   if (!ready.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzle');
+});
+
+/** How many of the theme's words the puzzle shown uses, when it doesn't use them all; else null. */
+export const themeShare = computed(() => {
+  const result = runner.result.value;
+  if (settings.value.theme === null || output.value.kind !== 'ready' || !result) return null;
+  const used = result.placements.length;
+  const total = words.value.length;
+  return used < total ? { used, total } : null;
 });
 
 /** Sets up the state for server rendering and hydration: the theme list and the page’s sample puzzle. */

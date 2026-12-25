@@ -63,6 +63,30 @@ export class WordSearchFillError extends Error {
   override readonly name = 'WordSearchFillError';
 }
 
+/** The words cannot all be placed in this grid: one is too long, or there is no room. */
+export class WordSearchFitError extends Error {
+  override readonly name = 'WordSearchFitError';
+}
+
+/**
+ * The attempts `fallbackWordCounts` allows: the options as given, then each count taken from
+ * the words that fit a line of the grid (the whole of them when the count is not smaller).
+ * The list is checked whole first, so a bad or duplicate word fails as it always did.
+ */
+function attempts(options: WordSearchOptions, counts: readonly number[]): WordSearchOptions[] {
+  for (const count of counts) {
+    if (!Number.isInteger(count) || count < 1) throw new Error(`Each fallback word count must be a whole number from 1, got ${count}.`);
+  }
+  const { rows, cols } = resolveGrid(options);
+  const directions = resolveDirections(options.directions);
+  const fits = normalizeWords(options.words).words.map(({ word }) => directions.some((d) => maxLength(d, rows, cols) >= word.length));
+  const pool = options.words.filter((_, i) => fits[i]);
+  return [
+    options,
+    ...counts.map((count) => ({ ...options, words: pool, wordCount: count < pool.length ? count : undefined })),
+  ].filter((attempt) => attempt.words.length > 0);
+}
+
 /**
  * Generates a word search puzzle. Pure and deterministic: the same options (including
  * the seed) always give the same grid and placements.
@@ -75,9 +99,24 @@ export class WordSearchFillError extends Error {
  * clean. A listed word containing a strict blocked word is rejected up front.
  *
  * Throws on invalid input (with a message naming the problem word or setting), when
- * the words cannot fit, or when the filler cannot be cleaned (`WordSearchFillError`).
+ * the words cannot fit (`WordSearchFitError`, unless `fallbackWordCounts` gives fewer to
+ * try), or when the filler cannot be cleaned (`WordSearchFillError`).
  */
-export function generateWordSearch(options: WordSearchOptions): WordSearchResult {
+export function generateWordSearch({ fallbackWordCounts, ...options }: WordSearchOptions): WordSearchResult {
+  if (!fallbackWordCounts?.length) return generate(options);
+  let failure: unknown;
+  for (const attempt of attempts(options, fallbackWordCounts)) {
+    try {
+      return generate(attempt);
+    } catch (error) {
+      if (!(error instanceof WordSearchFitError)) throw error;
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
+function generate(options: WordSearchOptions): WordSearchResult {
   const { words, warnings } = normalizeWords(chooseWords(options));
   const builtIn = resolveVersion('Blocklist', BLOCKLISTS, options.blocklistVersion);
   const frequency = resolveVersion(
@@ -104,7 +143,7 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
     const hit = strict.find((b) => word.includes(b));
     if (hit) throw new Error(`Word "${display}" contains the blocked word "${hit}". Choose another word.`);
     if (!directions.some((d) => maxLength(d, rows, cols) >= word.length)) {
-      throw new Error(
+      throw new WordSearchFitError(
         `Word "${display}" has ${word.length} letters, too long for a ${rows}×${cols} grid ` +
           'in the chosen directions.',
       );
@@ -170,7 +209,7 @@ export function generateWordSearch(options: WordSearchOptions): WordSearchResult
     );
   }
   const missing = unplaced ?? [];
-  throw new Error(
+  throw new WordSearchFitError(
     `Could not fit every word in a ${rows}×${cols} grid (placed ${words.length - missing.length} ` +
       `of ${words.length}). These words did not fit: ${missing.map((w) => w.display).join(', ')}. ` +
       'Try a larger grid or fewer words.',

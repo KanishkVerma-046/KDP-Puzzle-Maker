@@ -19,6 +19,13 @@ export interface WordSearchOptions {
    * pool is checked. `settings.words` records the chosen words. Default: every word.
    */
   wordCount?: number;
+  /**
+   * For a list that may hold more than the grid can (a theme list): when the words can't all
+   * be placed (or one is longer than the grid), use this many of those that fit the grid,
+   * chosen by the seed as `wordCount` chooses them, trying each count in turn. A list that
+   * can be placed is unaffected. `settings.words` records the words used.
+   */
+  fallbackWordCounts?: readonly number[];
   /** Square grid size, 8–25 (the makers offer 10–25). Use `rows` and `cols` instead for a non-square grid. */
   size?: number;
   rows?: number;

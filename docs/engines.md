@@ -59,6 +59,7 @@ shuffle (copy), weightedPick(items, weights), fork(label) }`. Also `hashString`,
 ```ts
 generateWordSearch({
   words, wordCount?,   // wordCount: use that many of words (a pool), chosen by the seed
+  fallbackWordCounts?, // if they can't all be placed, try these counts of the words that fit
   size | rows + cols (8–25; the makers offer 10–25), directions, seed,
   allowOverlap? = true, filler? = 'frequency' | 'wordLetters', maxAttempts? = 50000,
   blocklist?: { strict?, gridOnly? },   // custom lists; replaces the built-in ones
@@ -88,6 +89,11 @@ Decisions:
   grid equals the one the chosen words alone give, and `settings.words` (the chosen
   words, no `wordCount`) regenerates it. Throws when the pool is shorter than the count.
   No output change for existing options, so no version bump.
+- `fallbackWordCounts` (F-020, theme lists in the maker): on `WordSearchFitError` (a word too
+  long, or no room) each count is tried in turn, taken as `wordCount` takes it from the words
+  short enough for the grid. A list that can be placed is unaffected, and `settings.words`
+  regenerates the result, so no version bump. The maker's counts are `THEME_WORD_COUNTS`
+  (`lib/tools/wordsearch.ts`), only those whose longest words the page's word bank holds.
 - Normalizing: strip spaces, hyphens, apostrophes; fold accents (NFD, drop combining
   marks, then ß→SS, Æ→AE, Œ→OE, Ø→O, Ł→L); uppercase. The display form is kept
   ("Café"), the grid form is CAFE, and a warning tells the seller. Anything still not
@@ -95,7 +101,8 @@ Decisions:
 - Two-tier blocklist (owner review pending). `strict`: a listed word containing one
   (forwards) throws; scanned in the grid. `gridOnly`: Scunthorpe-prone short words
   (ASS, COCK, RAPE, …), only scanned in the grid. Either tier is allowed in the grid only
-  wholly inside one placement.
+  wholly inside one placement. Version 2 (F-015) adds slurs, sexual words and disguised
+  profanity; version 1 is still selectable (`blocklistVersion: 1`).
 - Cleanup scans listed + blocked words in 8 directions. A listed word wholly inside one
   placement is allowed (CAT in CATS: warned). Anything else gets just its filler cells
   redrawn, max 100 passes, then throw; one made only of placed letters restarts

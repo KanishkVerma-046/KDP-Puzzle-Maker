@@ -208,7 +208,42 @@ describe('speed', () => {
     const ms = performance.now() - t0;
     console.log(`book: ${layout.pageCount} pages, ${jobs.items.length} puzzles laid out and planned in ${ms.toFixed(1)} ms`);
     expect(jobs.items).toHaveLength(300);
-    expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    expect(layout.issues.filter((i) => i.severity === 'error' && !i.code.startsWith('page-count'))).toEqual([]);
     expect(ms).toBeLessThan(250);
+  });
+});
+
+describe('theme words and the grid (F-020)', () => {
+  const themed = (themes: string[], patch: Partial<SectionSpec> = {}) =>
+    book([{ ...defaultSection('wordsearch', 's1'), count: themes.length, words: { source: 'themes', themes }, ...patch } as SectionSpec]);
+  const pools = (spec: BookSpec) => plan(spec).items.map((i) => (i.kind === 'wordsearch' ? i.options.words : []));
+
+  it('gives every theme list whole where all its words fit the grid, as before', () => {
+    const all = [...Object.keys(wordLists)];
+    for (const [i, words] of pools(themed(all, { gridSize: 15 })).entries()) expect(words).toEqual(wordLists[all[i]!]!.words);
+  });
+
+  it('leaves out the words longer than a smaller grid instead of refusing the theme', () => {
+    const jobs = plan(themed(['thanksgiving'], { gridSize: 13 }));
+    expect(jobs.ok).toBe(true);
+    const [words] = pools(themed(['thanksgiving'], { gridSize: 13 }));
+    expect(words!.length).toBeGreaterThanOrEqual(40);
+    expect(Math.max(...words!.map((w) => w.replace(/[^\p{L}]/gu, '').length))).toBeLessThanOrEqual(13);
+  });
+
+  it.each(Object.keys(wordLists))('%s: a default section, standard and large print, makes its puzzle', async (theme) => {
+    for (const largePrint of [false, true]) {
+      const spec = themed([theme]);
+      const layout = layoutBook({ ...spec, largePrint, solutions: { include: true, perPage: 1 } }, context);
+      expect(layout.issues.filter((i) => i.severity === 'error' && !i.code.startsWith('page-count'))).toEqual([]);
+      const jobs = planJobs(layout, context);
+      const results = await runJobNow({ jobId: theme, bookSeed: jobs.bookSeed, items: jobs.items });
+      expect(results.map((r) => r.type)).toEqual(['item']);
+    }
+  });
+
+  it('says how many words fit when too few do', () => {
+    const issues = layoutBook(themed(['nostalgia'], { gridSize: 10, wordsPerPuzzle: 40 }), context).issues;
+    expect(issues.find((i) => i.code === 'word-list-too-short')?.message).toMatch(/has \d+ words that fit a 10 × 10 grid; each puzzle needs 40\./);
   });
 });

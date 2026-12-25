@@ -1,3 +1,32 @@
 # Cloudflare Pages redirects (copied to dist/ as is). URLs are locked once published, so a
 # page that moves gets a 301 here. redirects.test.ts checks each one.
 /cookies /privacy#cookies 301
+# Printable sets replaced when blocklist version 2 changed their puzzles (F-015): new ids.
+/printables/christmas-word-search-kids.svg /printables/christmas-word-search-kids-v2.svg 301
+/printables/christmas-word-search-kids-pin.png /printables/christmas-word-search-kids-v2-pin.png 301
+/printables/christmas-word-search-kids-letter.pdf /printables/christmas-word-search-kids-v2-letter.pdf 301
+/printables/christmas-word-search-kids-a4.pdf /printables/christmas-word-search-kids-v2-a4.pdf 301
+/printables/christmas-word-search-adults.svg /printables/christmas-word-search-adults-v2.svg 301
+/printables/christmas-word-search-adults-pin.png /printables/christmas-word-search-adults-v2-pin.png 301
+/printables/christmas-word-search-adults-letter.pdf /printables/christmas-word-search-adults-v2-letter.pdf 301
+/printables/christmas-word-search-adults-a4.pdf /printables/christmas-word-search-adults-v2-a4.pdf 301
+/printables/christmas-word-search-pack.svg /printables/christmas-word-search-pack-v2.svg 301
+/printables/christmas-word-search-pack-pin.png /printables/christmas-word-search-pack-v2-pin.png 301
+/printables/christmas-word-search-pack-letter.pdf /printables/christmas-word-search-pack-v2-letter.pdf 301
+/printables/christmas-word-search-pack-a4.pdf /printables/christmas-word-search-pack-v2-a4.pdf 301
+/printables/large-print-word-search-easy.svg /printables/large-print-word-search-easy-v2.svg 301
+/printables/large-print-word-search-easy-pin.png /printables/large-print-word-search-easy-v2-pin.png 301
+/printables/large-print-word-search-easy-letter.pdf /printables/large-print-word-search-easy-v2-letter.pdf 301
+/printables/large-print-word-search-easy-a4.pdf /printables/large-print-word-search-easy-v2-a4.pdf 301
+/printables/large-print-word-search-travel.svg /printables/large-print-word-search-travel-v2.svg 301
+/printables/large-print-word-search-travel-pin.png /printables/large-print-word-search-travel-v2-pin.png 301
+/printables/large-print-word-search-travel-letter.pdf /printables/large-print-word-search-travel-v2-letter.pdf 301
+/printables/large-print-word-search-travel-a4.pdf /printables/large-print-word-search-travel-v2-a4.pdf 301
+/printables/large-print-word-search-pack.svg /printables/large-print-word-search-pack-v2.svg 301
+/printables/large-print-word-search-pack-pin.png /printables/large-print-word-search-pack-v2-pin.png 301
+/printables/large-print-word-search-pack-letter.pdf /printables/large-print-word-search-pack-v2-letter.pdf 301
+/printables/large-print-word-search-pack-a4.pdf /printables/large-print-word-search-pack-v2-a4.pdf 301
+/printables/thanksgiving-word-search-pack.svg /printables/thanksgiving-word-search-pack-v2.svg 301
+/printables/thanksgiving-word-search-pack-pin.png /printables/thanksgiving-word-search-pack-v2-pin.png 301
+/printables/thanksgiving-word-search-pack-letter.pdf /printables/thanksgiving-word-search-pack-v2-letter.pdf 301
+/printables/thanksgiving-word-search-pack-a4.pdf /printables/thanksgiving-word-search-pack-v2-a4.pdf 301

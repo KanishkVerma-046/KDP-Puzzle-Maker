@@ -1814,3 +1814,14 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   loads at the first tap, key press or scroll, or 4 s after `load` (`GTM_LOAD_DELAY_MS`); consent
   defaults are still queued at once, and a shorter visit with no interaction isn't counted.
   `/contact` loads the Google Form only when its button is pressed; without JavaScript, the link.
+
+## Audit B9: theme subsets (F-020) and blocklist version 2 (F-015), 2026-12-25
+
+Owner approved both. Themes: the whole list is tried first wherever the page takes it, so every
+puzzle that could be made before is unchanged; only then 24, 22, 20, 18, 16, 14 or 12 words.
+24 words alone fail on some seeds (nostalgia at 15 × 15), hence the steps. In the book builder the
+seller's words per puzzle stays exact; only theme words longer than the grid are left out.
+Blocklist: new words are grid-only (refilled, never refused) except FCK, FUQ and KYKE, which no
+everyday word holds. Not added, for the owner to decide: SLAG, THOT, NIG, NIP, ABO. Left out as
+ordinary or childish: HOE, PEE, POO, WEE and the like. Changed printable sets got `-v2` ids.
+

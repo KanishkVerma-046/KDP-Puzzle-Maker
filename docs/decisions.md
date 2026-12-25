@@ -1808,3 +1808,9 @@ Project-level decisions (tooling, setup, design). Engine decisions live in
   MIT package), never on the site, so `site.test.ts` now gates `indexable` on the domain and
   email only. Set the name before publishing that package. pages.dev hosts stay noindex via
   `X-Robots-Tag` in `_headers` (`headers.ts`).
+- Titles, Tag Manager, contact form (owner, 2026-12-25; audit F-026, F-055, F-043): makers never
+  write the title into the address; `?title=` in older links is read, then removed by a head
+  script before Tag Manager (`src/config/link-title.ts`), so a reload doesn't keep it. `gtm.js`
+  loads at the first tap, key press or scroll, or 4 s after `load` (`GTM_LOAD_DELAY_MS`); consent
+  defaults are still queued at once, and a shorter visit with no interaction isn't counted.
+  `/contact` loads the Google Form only when its button is pressed; without JavaScript, the link.

@@ -148,7 +148,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;
   texts carry the PDF `shade`; `paperFill`, `PAPER_SVG`); sizes from fit checks. Multi-up sheets
   (`src/lib/pdf/sheet.ts`): answer page mirrors the puzzle page. Build-time sample (`runJobNow`) is the no-JS view and
-  first render. URL: settings + seed, never typed words.
+  first render. URL: settings + seed, never typed words or titles.
 
 ## Printable sets (T19–T22)
 

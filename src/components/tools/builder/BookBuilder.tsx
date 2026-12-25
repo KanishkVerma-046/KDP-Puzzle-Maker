@@ -457,7 +457,7 @@ function FrontPart() {
             ]}
             value={spec.blankPageStyle}
             onChange={(blankPageStyle) => state.update({ blankPageStyle })}
-            hint="Notes pages get a heading and writing lines. They still count as blank pages to KDP."
+            hint="Notes pages get a heading and writing lines. KDP may count them as blank pages."
             fullWidth
           />
         </div>

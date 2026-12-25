@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BARCODE,
+  BLANK_PAGES,
   COVER,
   EDGE_MARGINS,
   GUTTER_BANDS,
@@ -15,15 +16,20 @@ import {
 
 /** Re-checked for the cover template (T23). */
 const COVER_TABLES = new Set<unknown>([BARCODE, COVER, INK_PAPERS]);
-const TABLES = { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS };
+const TABLES = { BARCODE, BLANK_PAGES, COVER, EDGE_MARGINS, GUTTER_BANDS, INK_PAPERS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS };
 
 describe('KDP data tables', () => {
   it.each(Object.entries(TABLES))('%s names a KDP help page and a check date', (_, table) => {
     expect(table.sourceUrl).toMatch(/^https:\/\/kdp\.amazon\.com\/.*help\/topic\/\w+$/);
     // The barcodes page was read later than the others (the audit, F-011).
-    const later = table === OWN_BARCODE ? '2026-12-25' : undefined;
+    // The blank-page limits are on the formatting-issues page (F-010).
+    const later = table === OWN_BARCODE ? '2026-12-25' : table === BLANK_PAGES ? '2026-12-23' : undefined;
     expect(table.verifiedOn).toBe(later ?? (COVER_TABLES.has(table) ? COVER_VERIFIED_ON : VERIFIED_ON));
     expect(typeof table.verified).toBe('boolean');
+  });
+
+  it('allows 4 blank pages in a row at the start or middle and 10 at the end', () => {
+    expect([BLANK_PAGES.maxInRow, BLANK_PAGES.maxAtEnd]).toEqual([4, 10]);
   });
 
   it('has 16 US paperback trims with unique ids', () => {

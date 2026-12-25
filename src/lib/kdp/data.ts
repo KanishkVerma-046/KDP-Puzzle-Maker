@@ -25,6 +25,8 @@ export const SOURCES = {
   printingCost: 'https://kdp.amazon.com/en_US/help/topic/G201834340',
   /** Barcodes: the rules for a barcode you supply yourself. */
   barcodes: 'https://kdp.amazon.com/en_US/help/topic/G5HDYGP4BXLX4RUW',
+  /** Formatting issues: how many blank pages in a row KDP allows. */
+  blankPages: 'https://kdp.amazon.com/en_US/help/topic/G201834260',
 } as const;
 
 /** KDP's cover calculator and template generator, linked from the cover help page. */
@@ -282,4 +284,17 @@ export const OWN_BARCODE: Sourced & { readonly minInset: number } = {
   verifiedOn: '2026-12-25',
   verified: true,
   minInset: 0.25,
+};
+
+/** The most blank pages in a row KDP allows in a manuscript. */
+export const BLANK_PAGES: Sourced & {
+  /** At the start or in the middle of a book. */
+  readonly maxInRow: number;
+  readonly maxAtEnd: number;
+} = {
+  sourceUrl: SOURCES.blankPages,
+  verifiedOn: '2026-12-23',
+  verified: true,
+  maxInRow: 4,
+  maxAtEnd: 10,
 };

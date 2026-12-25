@@ -4,7 +4,7 @@ metaTitle: Large Print Word Search Printable PDFs, Free with Answers
 description: Free large print word search printable PDFs in clear, bold type, from easy to medium plus jumbo print, each with a full-size answer page. Letter and A4.
 intro: Every large print word search printable on this page is a free PDF with big, clear letters, ready for US Letter or A4 paper. Pick a puzzle, print it at actual size, and the answers are on the page after it.
 published: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-25
 reviewed: false
 setsTitle: Large print word search puzzles to print
 setsIntro: An easy puzzle, a medium one, our jumbo print, five themes chosen for older solvers, and a pack of 12. Each picture is the first page exactly as it prints.
@@ -68,6 +68,8 @@ export const medium = printableSet('large-print-word-search-medium');
 export const jumbo = printableSet('large-print-word-search-jumbo');
 export const pack = printableSet('large-print-word-search-pack-v2');
 export const nostalgia = printableSet('large-print-word-search-nostalgia');
+export const garden = printableSet('large-print-word-search-garden');
+export const travel = printableSet('large-print-word-search-travel-v2');
 
 ## What makes these word searches large print \{#large-print}
 
@@ -83,27 +85,28 @@ standard: not the grid, not the word list, not the puzzle number. The headings a
   answer pages the found words are marked with a grey line, but their letters stay black
   and turn bold.
 - **Simple layouts.** One puzzle to a page, the grid in the middle and the word list below
-  it in large, evenly spaced columns, with plenty of white space and nothing else on the page.
+  it in large, evenly spaced columns, with plenty of white space.
 - **Big squares.** The grids stay small, from {jumbo.gridSize} × {jumbo.gridSize} to
   {medium.gridSize} × {medium.gridSize}, so each letter gets a generous square of its own.
 
-### Jumbo large print word search
+### About the jumbo large print word search \{#jumbo-large-print-word-search}
 
 The jumbo puzzle goes further. Its grid letters are {JUMBO_PRINT.minLetterPt} to {JUMBO_PRINT.maxLetterPt} pt
 and its word list at least {JUMBO_PRINT.minBankPt} pt, on {withArticle(`${jumbo.gridSize} × ${jumbo.gridSize}`)}
 grid with just {jumbo.wordsPerPuzzle} short words, none longer than {jumbo.maxLetters} letters,
 that read across and down. It is the one to choose
-for anyone who finds even ordinary large print a stretch, or for a puzzle that stays readable
-from arm’s length on a table.
+for anyone who finds even ordinary large print a stretch, or who wants the biggest letters we
+make.
 
 ## Easy word search for seniors: choosing a level \{#levels}
 
 - **Easy:** {easy.wordsPerPuzzle} words on {withArticle(`${easy.gridSize} × ${easy.gridSize}`)} grid. Every
   word reads forwards, left to right or top to bottom, so you can scan one row or column at
-  a time. The nostalgia, birds and music puzzles and the pack are easy too.
+  a time. The nostalgia, birds and music puzzles and the pack are easy too, with {nostalgia.wordsPerPuzzle} words on {withArticle(`${nostalgia.gridSize} × ${nostalgia.gridSize}`)} grid.
 - **Medium:** {medium.wordsPerPuzzle} words on {withArticle(`${medium.gridSize} × ${medium.gridSize}`)} grid.
   Words also run diagonally, but always forwards, never backwards. The garden and travel
-  puzzles are medium.
+  puzzles are medium too, with {garden.wordsPerPuzzle} words each: {garden.gridSize} × {garden.gridSize} for garden
+  and {travel.gridSize} × {travel.gridSize} for travel.
 - **Jumbo:** the easy rules with the biggest letters, described above.
 
 If you are not sure, start with easy. A puzzle that is finished with a smile is better than
@@ -113,8 +116,8 @@ one put down half done, and the medium ones are there for the next round.
 
 Five of the puzzles have themes picked for adults who like familiar words. **Nostalgia**
 gathers everyday things from years gone by, such as the milkman, the jukebox and the
-washboard, and it tends to start conversations. **Birds**, **garden**, **travel** and
-**music** cover favourite pastimes, from the robin at the feeder to the harmonica. The pack
+transistor, and it tends to start conversations. **Birds**, **garden**, **travel** and
+**music** cover favourite pastimes, from the pelican to the cello. The pack
 mixes all five with a kitchen theme, two puzzles each.
 
 ## Printing tips: actual size, never fit to page \{#printing}
@@ -149,10 +152,11 @@ newsletter insert. Each PDF is a single file, so it is easy to email to voluntee
 ## Free for any use, copies for your group included \{#free}
 
 There is no account to create, no email address to give and no watermark on the puzzles.
+A small “Made with” line sits at the foot of each page.
 Print as many copies as you like, for one person or a whole home, and share the PDFs with
 anyone. Commercial use is fine too, and no credit is needed.
 
 For the holidays, the [Christmas word search](/christmas-word-search) page has a large print
 puzzle among its printables, and the [Thanksgiving word search](/thanksgiving-word-search)
-page has more puzzles for November. To make something of your own, the
+page has Thanksgiving puzzles. To make something of your own, the
 [word search maker](/word-search-maker?theme=nostalgia&lp=on) works in large print too.

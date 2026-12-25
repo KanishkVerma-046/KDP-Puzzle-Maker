@@ -1,4 +1,4 @@
-import { BARCODE, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
+import { BARCODE, BLANK_PAGES, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
 import { MARGIN_ALLOWANCES } from './margins';
 import { getInkPaper } from './trims';
 
@@ -32,6 +32,8 @@ export const KDP_VALUES = {
   barcodeWidth: String(BARCODE.width),
   barcodeHeight: String(BARCODE.height),
   barcodeInset: String(OWN_BARCODE.minInset),
+  maxBlankPagesInRow: String(BLANK_PAGES.maxInRow),
+  maxBlankPagesAtEnd: String(BLANK_PAGES.maxAtEnd),
   interiorBleed: String(INTERIOR.bleed),
   interiorMinFontSizePt: String(INTERIOR.minFontSizePt),
   interiorMinLineWidthPt: String(INTERIOR.minLineWidthPt),
@@ -57,6 +59,8 @@ export const KDP_VALUES = {
   coverVerifiedOn: longDate(COVER_VERIFIED_ON),
   /** When the barcodes page was checked. */
   barcodeVerifiedOn: longDate(OWN_BARCODE.verifiedOn),
+  /** When the blank-page limits were checked. */
+  blankPagesVerifiedOn: longDate(BLANK_PAGES.verifiedOn),
 } as const;
 
 export type KdpValueName = keyof typeof KDP_VALUES;

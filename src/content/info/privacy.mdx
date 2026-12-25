@@ -3,7 +3,7 @@ label: Legal
 title: Privacy policy
 metaTitle: Privacy Policy
 description: How this site handles your data. Puzzles and PDFs are made in your browser and never uploaded, there are no accounts, and what we measure is named.
-updated: 2026-11-24
+updated: 2026-12-25
 reviewed: false
 ---
 
@@ -17,7 +17,7 @@ import { site } from '@config/site';
 {site.name} (“we”, “us” or “our”) runs this website (the “Service”). This policy explains what
 happens to your data when you use it. In short: **we collect no personally identifiable
 information and have no user accounts.** The puzzle makers, the [book builder](/book-builder)
-and the calculators run in your browser, and what you type stays on your device.
+and the calculators run in your browser, and the words and titles you type stay on your device.
 
 <SiteFeature when="no-analytics">
 <SiteFeature when="no-gtm">
@@ -48,14 +48,15 @@ start from the defaults.
 
 ### Your puzzles and files \{#your-content}
 
-Puzzles and PDFs are made in your browser and never uploaded. The words, titles and settings
+Puzzles and PDFs are made in your browser and never uploaded. The words and titles
 you type are never sent to us or to anyone else, and there is no server that could store them.
 Everything you download, from puzzle PDFs to cover templates, is made on your device and
 saved straight to it. The book builder can also save its settings as a file: that file is
 downloaded to your device only, and read back only by your browser when you open it.
 
 Some tools put their settings and the puzzle’s seed number in the page address, so a bookmark
-or a shared link opens the same puzzle. The words you type never go in the address.
+or a shared link opens the same puzzle. The words and titles you type never go in the address.
+Our host and analytics see the address, so they see those settings.
 
 <SiteFeature when="analytics">
 
@@ -76,7 +77,7 @@ We measure how the site is used with Google Analytics, loaded through Google Tag
 records the pages you view, the site that sent you, your browser, device type and approximate
 location (country and city, from your IP address, which Google Analytics doesn’t store), and
 which tools you use. We see it only in aggregate and use it to decide what to improve. We
-don’t send it the words you type, your puzzles or anything that identifies you.
+don’t send it the words or titles you type, your puzzles or anything that identifies you.
 
 **In the European Economic Area, the UK and Switzerland** analytics cookies are off: the site
 has no cookie banner, so it never asks, and Google Analytics stores nothing in your browser.
@@ -133,12 +134,13 @@ and Switzerland.
 
 ### Google Forms \{#google-forms}
 
-The [contact page](/contact) embeds a Google Form for ratings, bug reports and ideas. Loading
-the form connects your browser to Google, which receives your IP address and browser details
+The [contact page](/contact) has a Google Form for ratings, bug reports and ideas. It loads
+only when you press “Load the feedback form” (or open it in a new tab). Loading it connects
+your browser to Google, which receives your IP address and browser details
 and may set cookies of its own, under [Google’s privacy policy](https://policies.google.com/privacy).
 What you type in the form is sent to Google and stored with the form’s responses, which we
 read only to improve the site and reply. The form asks for no personal details; add an email
-address only if you want an answer. The form loads only on the contact page.
+address only if you want an answer.
 
 </SiteFeature>
 
@@ -192,8 +194,7 @@ go when you clear this site’s cookies. In the EEA, the UK and Switzerland they
 
 <SiteFeature when="form">
 
-The Google Form on the contact page may set Google’s own cookies
-inside the form.
+If you load the Google Form on the contact page, Google may set its own cookies.
 
 </SiteFeature>
 

@@ -291,7 +291,7 @@ export function blockText(block: PlanBlock, sections: readonly { type: PuzzleKin
   return { pages, label };
 }
 
-/** Shown with any blank pages: KDP gives no number, so none is invented. */
+/** Shown with any blank pages: KDP’s limits for blank pages in a row. */
 export { BLANK_PAGES_NOTE } from '@lib/book/plan';
 
 /** The anchor of the planner on the hub page. */

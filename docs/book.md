@@ -73,8 +73,8 @@ copyright page is page 1. Front matter never gets blank pages added.
 `normalizePageCount(pagesBeforeRounding, trim, paper)` from `@lib/kdp` checks the total;
 its message (with the limits) becomes the issue: `page-count-too-low`,
 `page-count-too-high` or `ink-paper-unavailable`. `spineWidth` is null while there is an
-issue. No threshold for "too many" blank pages is invented: KDP rejects books with
-"excessive" blank pages but gives no number, so the planner shows the count and says that.
+issue. KDP allows 4 blank pages in a row at the start or middle and 10 at the end (`BLANK_PAGES` in
+`src/lib/kdp`), so the planner shows the count and states those limits.
 
 ## BookSpec (`spec.ts`)
 

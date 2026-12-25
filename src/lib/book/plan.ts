@@ -1,4 +1,5 @@
 import {
+  BLANK_PAGES,
   normalizePageCount,
   pageLimitsFor,
   spineWidth,
@@ -22,9 +23,9 @@ export const PUZZLES_PER_PAGE = [1, 2, 4] as const;
  * unusual mix, and 500 puzzles keeps one section's generation time reasonable.
  */
 export const BOOK_PLAN_LIMITS = { sections: 6, puzzlesPerSection: 500 } as const;
-/** What to say about blank pages: KDP gives no number for "excessive", so neither do we. */
+/** KDP's limits on blank pages in a row (src/lib/kdp). */
 export const BLANK_PAGES_NOTE =
-  'KDP can reject a book with too many blank pages and doesn’t say how many is too many, so keep them to the ones your layout needs.';
+  `KDP allows up to ${BLANK_PAGES.maxInRow} blank pages in a row at the start or in the middle of a book, and up to ${BLANK_PAGES.maxAtEnd} at the end.`;
 export type PuzzlesPerPage = (typeof PUZZLES_PER_PAGE)[number];
 /** Solutions per page, inclusive (1 to 3 for large-print answers at full size). */
 export const SOLUTIONS_PER_PAGE = { min: 1, max: 9 } as const;

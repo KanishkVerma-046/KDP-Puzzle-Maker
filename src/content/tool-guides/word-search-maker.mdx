@@ -56,9 +56,9 @@ faq:
       larger page size, turn off large print or shorten the word list to make room.</p>
   - question: Does it work offline or on a phone?
     answer: >-
-      <p>It works on any modern phone, tablet or computer. Once the page has loaded, puzzles are
-      made on your device, so nothing you type is sent anywhere. The first PDF download fetches
-      the fonts, so it needs a connection.</p>
+      <p>It works on any modern phone, tablet or computer. It needs a connection, because parts of
+      the tool load as you use them, so it won’t work fully offline. Puzzles are made on your device,
+      so nothing you type is sent anywhere.</p>
 ---
 import NavMention from '@components/NavMention.astro';
 import LevelTable from '@components/tools/wordsearch/LevelTable.astro';
@@ -113,8 +113,8 @@ drawn to look different. This is our own large-print standard. KDP only asks for
 least {KDP_VALUES.interiorMinFontSizePt} pt, and regular puzzles here never go below
 {WORD_SEARCH_STYLES.standard.minLetterSize} pt.
 
-Large print is for older solvers, anyone with tired eyes, and children who are still
-learning to read. Bigger letters need more room, so the grid size slider stops sooner: the
+Large print suits older solvers, young readers and anyone who prefers bigger letters.
+Bigger letters need more room, so the grid size slider stops sooner: the
 note under it tells you the largest grid your page holds. On a small trim, a 12 × 12 or
 13 × 13 grid with a short word list usually works best. For puzzles ready to print, the
 <NavMention href="/large-print-word-search" text="large print word search printables" /> page

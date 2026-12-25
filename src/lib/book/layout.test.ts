@@ -311,7 +311,7 @@ describe('issues', () => {
     expect(codes(layoutBook(book({ sections: MIXED }), context)).filter((c) => c.endsWith('too-small'))).toEqual([]);
   });
 
-  it('states the blank page count with KDP’s note, and no threshold', () => {
+  it('states the blank page count with KDP’s limits', () => {
     const layout = layoutBook(book({ sections: MIXED }), context);
     const note = layout.issues.find((i) => i.code === 'blank-pages')!;
     expect(note.severity).toBe('note');

@@ -4,7 +4,7 @@ metaTitle: Free KDP Calculators for Paperbacks
 description: Free KDP calculators for paperback puzzle books. Plan your page count, then get the margins, spine width and full cover size for your trim and paper.
 intro: A free KDP calculator for every number a paperback needs, in the order you need them. Start with the page count planner, then work out the margins, the spine and the cover.
 published: 2026-10-26
-updated: 2026-10-26
+updated: 2026-12-25
 reviewed: false
 related:
   - /kdp-trim-sizes
@@ -35,9 +35,9 @@ faq:
       off in the planner to see how many pages it adds to your book.</p>
   - question: How many blank pages are too many for KDP?
     answer: >-
-      <p>KDP doesn’t give a number. Its submission guidelines say a book can be rejected for
-      excessive blank pages, so keep the ones your layout needs, such as the page before a new
-      section, and don’t pad a book to reach a page count.</p>
+      <p>KDP allows up to {maxBlankPagesInRow} blank pages in a row at the start or in the middle
+      of a book, and up to {maxBlankPagesAtEnd} at the end. Keep the ones your layout needs, such
+      as the page before a new section, and don’t pad a book to reach a page count.</p>
   - question: Do I need the final page count before I design the cover?
     answer: >-
       <p>Yes. The spine width comes from the page count and the paper, and the full cover width
@@ -122,9 +122,9 @@ way, from {SOLUTIONS_PER_PAGE.min} to {SOLUTIONS_PER_PAGE.max} on a page. With �
 before any section, and before the solutions, that would otherwise start on a left-hand page.
 
 Last, the total is checked against KDP’s limits for your trim size and paper, and rounded up to
-an even number. Every blank page is listed with the reason it is there. KDP rejects books with
-excessive blank pages but doesn’t say how many is too many, so the planner shows the count and
-leaves the call to you.
+an even number. Every blank page is listed with the reason it is there. KDP allows up to
+{kdp.maxBlankPagesInRow} blank pages in a row at the start or in the middle, and up to
+{kdp.maxBlankPagesAtEnd} at the end.
 
 ### Example: a mixed puzzle book
 
@@ -137,3 +137,5 @@ come to {example.totalPages} pages, {example.blankPages} of them blank:
 Checked against KDP’s help pages on {kdp.verifiedOn}:
 <a href={SOURCES.submission}>Paperback submission guidelines</a> (page counts and blank pages)
 and <a href={SOURCES.margins}>Set trim size, bleed and margins</a> (page limits by trim and paper).
+Blank-page limits checked on {kdp.blankPagesVerifiedOn}:
+<a href={SOURCES.blankPages}>Fix paperback and hardcover formatting issues</a>.

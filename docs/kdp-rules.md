@@ -34,7 +34,7 @@ If a value can't be re-verified, keep it, set `verified: false` on its table in
 | Minimum line weight | 0.75 pt (0.01", 0.3 mm) | [S] |
 | Minimum grayscale fill | 10% | [S] |
 | Image resolution | Minimum 300 DPI (600 recommended maximum) | [S] |
-| Blank pages | Missing or "excessive blank pages" are rejected; no number given | [S] |
+| Blank pages | At most 4 in a row at the start or in the middle, 10 at the end (help topic G201834260, checked 2026-12-23) | [S] |
 
 Puzzle interiors use no bleed; keep all content inside margins.
 

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
+import { printPagesUp } from './output';
 
 export interface PrintPagesProps {
   /** Page size in points: printing uses it for @page, each page fills it. */
@@ -20,6 +21,11 @@ export interface PrintPagesProps {
 export function PrintPages({ width, height, children }: PrintPagesProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!mounted) return;
+    printPagesUp.value = true;
+    return () => void (printPagesUp.value = false);
+  }, [mounted]);
   useEffect(() => {
     if (!('adoptedStyleSheets' in document)) return;
     const sheet = new CSSStyleSheet();

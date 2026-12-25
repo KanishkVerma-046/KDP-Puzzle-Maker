@@ -55,6 +55,27 @@ export async function whenDecided(output: ReadonlySignal<Output>): Promise<boole
 }
 
 /**
+ * The print pages are on the page. The preview island brings them, and it may hydrate after the
+ * maker has started (a slow chunk): printing before that would print the web page instead.
+ */
+export const printPagesUp = signal(false);
+
+/** Resolves once `test` passes. */
+function until(test: () => boolean): Promise<void> {
+  return new Promise((resolve) => {
+    let dispose: (() => void) | undefined;
+    let done = false;
+    dispose = effect(() => {
+      if (done || !test()) return;
+      done = true;
+      dispose?.();
+      resolve();
+    });
+    if (done) dispose();
+  });
+}
+
+/**
  * A Print button: prints the pages once they match the settings. While it waits, `printing` is
  * true and further clicks are ignored; if what `chosen` returns changes meanwhile (the settings
  * at the click, or once what was asked for has arrived), the click is dropped, so no print
@@ -64,14 +85,17 @@ export function createPrint(output: ReadonlySignal<Output>, chosen: () => readon
   const printing = signal(false);
   const print = async (): Promise<void> => {
     if (printing.peek()) return;
-    if (output.peek().kind !== 'ready') {
+    if (output.peek().kind !== 'ready' || !printPagesUp.peek()) {
       printing.value = true;
       // Reading the URL and a list arriving change the settings themselves: note them after.
       if (!arrived(output.peek())) await when(output, arrived);
       const asked = chosen();
       const ready = await whenDecided(output);
-      // Give the print pages a moment to render what was just made.
-      if (ready) await new Promise((resolve) => setTimeout(resolve, 50));
+      if (ready) {
+        await until(() => printPagesUp.value);
+        // Give the print pages a moment to render what was just made.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
       printing.value = false;
       if (!ready || chosen().some((value, i) => value !== asked[i])) return;
     }

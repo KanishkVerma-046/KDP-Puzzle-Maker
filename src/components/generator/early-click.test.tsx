@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import { render } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
+import PrintPages from '@components/generator/PrintPages';
 import * as maze from '@components/tools/maze/state';
 import * as sudoku from '@components/tools/sudoku/state';
 import * as wordsearch from '@components/tools/wordsearch/state';
@@ -15,6 +17,12 @@ describe.each([
     window.print = vi.fn();
     history.replaceState(null, '', '/?seed=99&page=letter');
     if (maker === wordsearch) wordsearch.init({ defaultWords: ['Robin', 'Sparrow', 'Finch'] });
+    // The print pages a preview island would bring.
+    render(
+      <PrintPages width={612} height={792}>
+        <p />
+      </PrintPages>,
+    );
     const held = maker.print();
     expect(window.print).not.toHaveBeenCalled();
     maker.start('settings');

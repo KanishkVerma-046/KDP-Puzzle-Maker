@@ -55,6 +55,8 @@ export const KDP_VALUES = {
   verifiedOn: longDate(VERIFIED_ON),
   /** When the cover rules were last checked (cover and spine pages). */
   coverVerifiedOn: longDate(COVER_VERIFIED_ON),
+  /** When the barcodes page was checked. */
+  barcodeVerifiedOn: longDate(OWN_BARCODE.verifiedOn),
 } as const;
 
 export type KdpValueName = keyof typeof KDP_VALUES;

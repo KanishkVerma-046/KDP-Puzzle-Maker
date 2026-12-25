@@ -63,4 +63,20 @@ describe('the book builder', () => {
     expect(issue(custom(animals))).toBeUndefined();
     expect(issue(custom(animals, { title: '', frontMatter: { ...sampleBook().frontMatter, title: false } }))).toBeUndefined();
   });
+  it('notes title page text that mentions solutions while they are off, without blocking', () => {
+    const off = { solutions: { include: false, perPage: 4 } };
+    const notes = (patch: Partial<BookSpec>) =>
+      layoutBook(custom(animals, patch), { wordLists: {} })
+        .issues.filter((i) => i.code === 'solutions-mentioned')
+        .map(({ severity, path }) => [severity, path]);
+    expect(notes({ ...off, subtitle: '60 Festive Puzzles with Solutions' })).toEqual([['note', 'subtitle']]);
+    expect(notes({ ...off, title: 'Puzzles and ANSWERS', author: 'The Answer Company' })).toEqual([
+      ['note', 'title'],
+      ['note', 'author'],
+    ]);
+    expect(notes({ ...off, subtitle: 'With the solution at the back' })).toEqual([['note', 'subtitle']]);
+    expect(notes({ subtitle: '60 Festive Puzzles with Solutions' })).toEqual([]);
+    expect(notes({ ...off, subtitle: '60 Festive Puzzles' })).toEqual([]);
+    expect(notes({ ...off, subtitle: 'with Solutions', frontMatter: { ...sampleBook().frontMatter, title: false } })).toEqual([]);
+  });
 });

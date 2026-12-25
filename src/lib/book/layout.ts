@@ -101,6 +101,7 @@ export type BookIssueCode =
   | 'front-matter-doesnt-fit'
   | 'unsupported-character'
   | 'empty-title'
+  | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'blank-pages';
 
@@ -319,12 +320,24 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
   }
+  if (spec.frontMatter.title && !spec.solutions.include) issues.push(...solutionMentions(spec));
   if (plan.blankPages > 0) {
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
   }
   return { spec, plan, pageCount, margins, pageSize, pages, issues };
 }
+
+/** Title page text that speaks of solutions in a book without them. The words are the seller's: a note, never a change. */
+const solutionMentions = (spec: BookSpec): BookIssue[] =>
+  (['title', 'subtitle', 'author'] as const)
+    .filter((field) => /\b(solutions?|answers?)\b/i.test(spec[field]))
+    .map((field) => ({
+      code: 'solutions-mentioned',
+      severity: 'note',
+      path: field,
+      message: `Solutions are off, but the ${field} on the title page mentions solutions or answers. Change it, or turn solutions back on.`,
+    }));
 
 const FRONT_MATTER = new Set<BookPageKind>(['copyright', 'belongs-to', 'how-to-play']);
 

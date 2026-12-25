@@ -41,6 +41,7 @@ describe('KDP_VALUES', () => {
     expect(KDP_VALUES.verifiedOn).toBe('October 26, 2026');
     expect(COVER_VERIFIED_ON).toBe('2026-11-10');
     expect(KDP_VALUES.coverVerifiedOn).toBe('November 10, 2026');
+    expect(KDP_VALUES.barcodeVerifiedOn).toBe('December 25, 2026');
   });
 
   it('has a spine factor for every ink and paper type', () => {

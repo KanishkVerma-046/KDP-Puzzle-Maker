@@ -33,7 +33,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.2",
     "pdf-lib": "^1.17.1",
-    "preact": "^11.0.2",
+    "preact": "11.0.2",
     "satteri": "^0.10.5",
     "tailwindcss": "^4.3.3"
   },

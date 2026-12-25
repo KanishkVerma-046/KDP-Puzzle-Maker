@@ -5,6 +5,7 @@ import { getEntry } from 'astro:content';
 import JsonLd from '@components/JsonLd.astro';
 import Analytics from '@components/shell/Analytics.astro';
 import GoogleTagManager from '@components/shell/GoogleTagManager.astro';
+import LinkTitleScript from '@components/shell/LinkTitleScript.astro';
 import SiteFooter from '@components/shell/SiteFooter.astro';
 import SiteHeader from '@components/shell/SiteHeader.astro';
 import ThemeScript from '@components/shell/ThemeScript.astro';
@@ -61,6 +62,7 @@ const ogImage = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <LinkTitleScript />
     <ThemeScript />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

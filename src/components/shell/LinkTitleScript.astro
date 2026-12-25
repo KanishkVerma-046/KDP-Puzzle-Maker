@@ -1,0 +1,10 @@
+---
+import { cspHash } from '@config/headers';
+import { linkTitleScript } from '@config/link-title';
+
+/** Runs before anything that reads the address (src/config/link-title.ts). */
+// Not processed by Astro, so its hash goes into the page's CSP by hand.
+Astro.csp?.insertScriptHash(cspHash(linkTitleScript));
+---
+
+<script is:inline set:html={linkTitleScript} />

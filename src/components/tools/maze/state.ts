@@ -5,6 +5,7 @@ import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator
 import { createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
+import { linkSearch } from '@components/generator/link-search';
 import { syncUrl } from '@components/generator/url-sync';
 import type { SheetCount } from '@lib/pdf/fit';
 import type { MazeAudience, MazeDifficulty, MazeResult } from '@lib/puzzles';
@@ -100,7 +101,7 @@ export function init({ sample }: { sample?: MazeResult[] }) {
 
 /** Reads the URL, then keeps the mazes and the URL in step with every change. Runs once. */
 function run() {
-  const parsed = parseMazeSearch(window.location.search);
+  const parsed = parseMazeSearch(linkSearch());
   if (!new URLSearchParams(window.location.search).has('page') && navigator.language !== 'en-US') parsed.pageSize = 'a4';
   settings.value = parsed;
 

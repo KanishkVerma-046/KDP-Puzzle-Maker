@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import AdSlot from '@components/AdSlot.astro';
 import Breadcrumbs from '@components/Breadcrumbs.astro';
 import FAQ from '@components/FAQ.astro';
+import FeedbackForm from '@components/FeedbackForm.astro';
 import JsonLd from '@components/JsonLd.astro';
 import ToolLayout from '@layouts/ToolLayout.astro';
 
@@ -133,5 +134,17 @@ describe('ToolLayout', () => {
     const between = html.slice(html.indexOf('data-test="settings"'), html.indexOf('data-test="actions"'));
     expect(between).not.toContain('ad-slot');
     expect(between).not.toMatch(/<(section|aside|slot)/);
+  });
+});
+
+describe('FeedbackForm', () => {
+  it('asks Google for nothing until the button is pressed, and keeps a plain link', async () => {
+    const html = await container.renderToString(FeedbackForm);
+    // The frame only exists inside <template>, which loads nothing.
+    expect(html.replace(/<template[\s\S]*?<\/template>/g, '')).not.toContain('<iframe');
+    expect(html).toMatch(/<template[^>]*>\s*<iframe[^>]*title="Feedback form/);
+    expect(html).toContain('may set cookies');
+    expect(html).toMatch(/<button[^>]*type="button"[\s\S]*Load the feedback form/);
+    expect(html).toMatch(/<a href="https:\/\/docs\.google\.com\/forms\/[^"]+\/viewform"/);
   });
 });

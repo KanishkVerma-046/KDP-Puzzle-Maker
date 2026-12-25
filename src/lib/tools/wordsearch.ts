@@ -108,12 +108,11 @@ export function parseWordSearchSearch(search: string, themeIds: readonly string[
   };
 }
 
-/** The query string for the settings: what differs from the defaults (and the level's preset), seed always. */
+/** The query string for the settings: what differs from the defaults (and the level's preset), seed always; never typed text. */
 export function wordSearchSearch(s: WordSearchMakerSettings): string {
   const d = WORD_SEARCH_DEFAULTS;
   const preset = settingsForLevel(s.difficulty);
   const params = new URLSearchParams();
-  if (s.title !== d.title) params.set('title', s.title);
   if (s.theme !== d.theme) params.set('theme', s.theme ?? '');
   if (s.difficulty !== d.difficulty) params.set('level', s.difficulty);
   if (!sameDirections(s.directions, preset.directions)) params.set('dirs', DIRECTIONS.filter((x) => s.directions.includes(x)).join('.'));

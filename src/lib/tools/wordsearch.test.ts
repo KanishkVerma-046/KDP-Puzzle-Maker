@@ -41,7 +41,7 @@ describe('URL state', () => {
     });
   });
 
-  it('round-trips every setting', () => {
+  it('round-trips every setting but the title, which never goes into the address', () => {
     const settings: WordSearchMakerSettings = {
       title: 'Sea & Shore',
       theme: 'ocean',
@@ -56,14 +56,16 @@ describe('URL state', () => {
       seed: 4294967295,
     };
     const search = wordSearchSearch(settings);
-    expect(parse(search)).toEqual(settings);
-    expect(search).toBe('?title=Sea+%26+Shore&theme=ocean&level=hard&dirs=E.S.N&filler=frequency&size=21&lp=on&page=6x9&answers=off&credit=on&seed=4294967295');
+    expect(parse(search)).toEqual({ ...settings, title: WORD_SEARCH_DEFAULTS.title });
+    // Links made before still open with their title.
+    expect(parse(`${search}&title=Sea+%26+Shore`)).toEqual(settings);
+    expect(search).toBe('?theme=ocean&level=hard&dirs=E.S.N&filler=frequency&size=21&lp=on&page=6x9&answers=off&credit=on&seed=4294967295');
   });
 
   it('writes only what differs from the defaults (and the level’s preset), seed always', () => {
     expect(wordSearchSearch({ ...WORD_SEARCH_DEFAULTS, seed: 7 })).toBe('?seed=7');
     expect(wordSearchSearch({ ...WORD_SEARCH_DEFAULTS, ...settingsForLevel('hard'), seed: 7 })).toBe('?level=hard&seed=7');
-    expect(wordSearchSearch({ ...WORD_SEARCH_DEFAULTS, theme: null, title: '' })).toBe(`?title=&theme=&seed=${WORD_SEARCH_DEFAULTS.seed}`);
+    expect(wordSearchSearch({ ...WORD_SEARCH_DEFAULTS, theme: null, title: '' })).toBe(`?theme=&seed=${WORD_SEARCH_DEFAULTS.seed}`);
   });
 
   it('falls back quietly, one value at a time', () => {

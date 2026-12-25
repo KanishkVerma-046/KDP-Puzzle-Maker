@@ -6,6 +6,7 @@ import { createIslandStart, type Island } from '@components/generator/islands';
 import { blocked, createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
+import { linkSearch } from '@components/generator/link-search';
 import { syncUrl } from '@components/generator/url-sync';
 import { STORAGE_KEYS } from '@config/storage';
 import type { Direction, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
@@ -168,8 +169,9 @@ function saveDraft() {
  * every change. Runs once.
  */
 function run() {
-  const params = new URLSearchParams(window.location.search);
-  const parsed = parseWordSearchSearch(window.location.search, WORD_LIST_IDS);
+  const search = linkSearch();
+  const params = new URLSearchParams(search);
+  const parsed = parseWordSearchSearch(search, WORD_LIST_IDS);
   if (!params.has('page') && navigator.language !== 'en-US') parsed.pageSize = 'a4';
 
   const draft = readDraft();

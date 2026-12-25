@@ -27,10 +27,12 @@ import {
 const spec = { pageSize: 'letter', largePrint: false, title: 'Sudoku', difficulty: 'medium', answerPage: true, credit: null } as const;
 
 describe('sudoku settings in the URL', () => {
-  it('round-trips every setting', () => {
+  it('round-trips every setting but the title, which never goes into the address', () => {
     const s = { title: 'Class 4B', size: 9, difficulty: 'expert', perPage: 4, largePrint: true, pageSize: '6x9', answerPage: false, credit: true, seed: 4294967295 } as const;
-    expect(sudokuSearch(s)).toBe('?title=Class+4B&level=expert&per=4&lp=on&page=6x9&answers=off&credit=on&seed=4294967295');
-    expect(parseSudokuSearch(sudokuSearch(s))).toEqual(s);
+    expect(sudokuSearch(s)).toBe('?level=expert&per=4&lp=on&page=6x9&answers=off&credit=on&seed=4294967295');
+    expect(parseSudokuSearch(sudokuSearch(s))).toEqual({ ...s, title: SUDOKU_DEFAULTS.title });
+    // Links made before still open with their title.
+    expect(parseSudokuSearch(`${sudokuSearch(s)}&title=Class+4B`)).toEqual(s);
   });
 
   it('writes only what differs from the defaults, and the seed', () => {

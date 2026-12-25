@@ -149,11 +149,10 @@ export function parseSudokuSearch(search: string): SudokuMakerSettings {
   };
 }
 
-/** The query string for the settings: what differs from the defaults, seed always. */
+/** The query string for the settings: what differs from the defaults, seed always; never typed text. */
 export function sudokuSearch(s: SudokuMakerSettings): string {
   const d = SUDOKU_DEFAULTS;
   const params = new URLSearchParams();
-  if (s.title !== d.title) params.set('title', s.title);
   if (s.size !== d.size) params.set('size', String(s.size));
   if (s.difficulty !== d.difficulty) params.set('level', s.difficulty);
   if (s.perPage !== d.perPage) params.set('per', String(s.perPage));

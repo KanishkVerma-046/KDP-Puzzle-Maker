@@ -30,12 +30,14 @@ describe('maze maker settings', () => {
     expect(MAZE_DEFAULTS).toMatchObject({ title: 'Maze', audience: 'kids', difficulty: 'easy', cols: 8, rows: 10, algorithm: 'backtracker', endpoints: 'corners', perPage: 1, pageSize: 'letter' });
   });
 
-  it('round-trips every setting through the URL, writing only what differs', () => {
+  it('round-trips every setting but the title through the URL, writing only what differs', () => {
     expect(mazeSearch(MAZE_DEFAULTS)).toBe('?seed=2026');
     const s = spec({ title: 'Class 4B', audience: 'adults', difficulty: 'hard', cols: 30, rows: 40, algorithm: 'prim', endpoints: 'corners', perPage: 2, pageSize: 'a4', answerPage: false, credit: false, seed: 7 });
     const search = mazeSearch(s);
-    expect(search).toBe('?title=Class+4B&aud=adults&level=hard&size=30x40&algo=prim&ends=corners&per=2&page=a4&answers=off&credit=off&seed=7');
-    expect(parseMazeSearch(search)).toEqual(s);
+    expect(search).toBe('?aud=adults&level=hard&size=30x40&algo=prim&ends=corners&per=2&page=a4&answers=off&credit=off&seed=7');
+    expect(parseMazeSearch(search)).toEqual({ ...s, title: MAZE_DEFAULTS.title });
+    // Links made before still open with their title.
+    expect(parseMazeSearch(`${search}&title=Class+4B`)).toEqual(s);
   });
 
   it('takes the algorithm and endpoints from the level when the URL leaves them out', () => {

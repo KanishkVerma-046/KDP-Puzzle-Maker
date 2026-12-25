@@ -1,11 +1,13 @@
 ---
+import { Button } from '@components/ui/Button';
 import { feedbackFormLink, site } from '@config/site';
 
 /**
  * The Google Form for ratings, bugs and ideas on /contact, while `site.feedbackFormUrl` is set
- * (the CSP then allows frames from docs.google.com, src/config/headers.ts): an iframe with a
- * title, and a plain link to the form's own page for anyone who'd rather not use the frame.
- * Renders nothing while the setting is null.
+ * (the CSP then allows frames from docs.google.com, src/config/headers.ts). The frame loads only
+ * when the visitor presses the button (it connects to Google, which may set cookies); it takes
+ * the button's box, so nothing moves. A plain link to the form's own page is always there, and
+ * is all there is without JavaScript. Renders nothing while the setting is null.
  */
 const url = site.feedbackFormUrl;
 ---
@@ -13,15 +15,27 @@ const url = site.feedbackFormUrl;
 {
   url && (
     <div class="not-prose my-6 flex flex-col gap-3">
-      <iframe
-        src={url}
-        title="Feedback form: rate the site, report a bug or suggest an idea"
-        loading="lazy"
-        referrerpolicy="strict-origin-when-cross-origin"
-        class="h-[56rem] w-full rounded-md border border-border bg-surface"
+      <div
+        data-feedback-form
+        class="hidden h-[56rem] w-full flex-col items-center gap-4 rounded-md border border-border bg-surface px-4 py-12 text-center in-data-js:flex"
       >
-        <a href={feedbackFormLink(url)}>Open the feedback form</a>
-      </iframe>
+        <p id="feedback-form-note" class="max-w-reading text-body-md text-body">
+          This is a Google Form. Loading it connects your browser to Google, which may set cookies.
+        </p>
+        <Button variant="secondary" aria-describedby="feedback-form-note">
+          Load the feedback form
+        </Button>
+        <template>
+          <iframe
+            src={url}
+            title="Feedback form: rate the site, report a bug or suggest an idea"
+            referrerpolicy="strict-origin-when-cross-origin"
+            class="h-[56rem] w-full rounded-md border border-border bg-surface"
+          >
+            <a href={feedbackFormLink(url)}>Open the feedback form</a>
+          </iframe>
+        </template>
+      </div>
       <p class="text-body-md text-body">
         <a href={feedbackFormLink(url)} target="_blank" rel="noopener" class="text-link underline hover:text-ink">
           Open the form in a new tab
@@ -30,3 +44,14 @@ const url = site.feedbackFormUrl;
     </div>
   )
 }
+
+<script>
+  for (const box of document.querySelectorAll('[data-feedback-form]')) {
+    box.querySelector('button')?.addEventListener('click', () => {
+      const frame = box.querySelector('template')!.content.querySelector('iframe')!.cloneNode(true) as HTMLIFrameElement;
+      box.replaceWith(frame);
+      // The button is gone: keyboard and screen reader users carry on in the form.
+      frame.focus({ preventScroll: true });
+    });
+  }
+</script>

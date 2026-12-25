@@ -128,13 +128,12 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
   };
 }
 
-/** The query string for the settings: what differs from the defaults (and the level's preset), seed always. */
+/** The query string for the settings: what differs from the defaults (and the level's preset), seed always; never typed text. */
 export function mazeSearch(s: MazeMakerSettings): string {
   const d = MAZE_DEFAULTS;
   const preset = mazePresets[s.difficulty];
   const size = presetSize(s.audience, s.difficulty, null);
   const params = new URLSearchParams();
-  if (s.title !== d.title) params.set('title', s.title);
   if (s.audience !== d.audience) params.set('aud', s.audience);
   if (s.difficulty !== d.difficulty) params.set('level', s.difficulty);
   if (s.cols !== size.cols || s.rows !== size.rows) params.set('size', `${s.cols}x${s.rows}`);

@@ -6,6 +6,7 @@ import { loadPreviewFont } from '@components/generator/preview-font';
 import { createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
+import { linkSearch } from '@components/generator/link-search';
 import { syncUrl } from '@components/generator/url-sync';
 import type { SudokuSheetCount } from '@lib/pdf/fit';
 import type { SudokuGridSize, SudokuResult } from '@lib/puzzles';
@@ -87,7 +88,7 @@ export function init({ sample }: { sample?: SudokuResult[] }) {
 
 /** Reads the URL, then keeps the puzzles and the URL in step with every change. Runs once. */
 function run() {
-  const parsed = parseSudokuSearch(window.location.search);
+  const parsed = parseSudokuSearch(linkSearch());
   if (!new URLSearchParams(window.location.search).has('page') && navigator.language !== 'en-US') parsed.pageSize = 'a4';
   settings.value = parsed;
 

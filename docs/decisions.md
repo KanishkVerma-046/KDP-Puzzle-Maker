@@ -1824,4 +1824,7 @@ seller's words per puzzle stays exact; only theme words longer than the grid are
 Blocklist: new words are grid-only (refilled, never refused) except FCK, FUQ and KYKE, which no
 everyday word holds. Not added, for the owner to decide: SLAG, THOT, NIG, NIP, ABO. Left out as
 ordinary or childish: HOE, PEE, POO, WEE and the like. Changed printable sets got `-v2` ids.
-
+After verification: the maker's counts gained 10 and 8 (12 words still failed some seeds at 10 × 10
+and 11 × 11); the size limit is still worked out for 12. Version 2 also got the disguised spellings
+NIGA, NIGR, CNUT, PHAG, BICH, BOOB, PHUC, KUNT, FUX and JIZ, grid-only. Left for the owner as
+well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.

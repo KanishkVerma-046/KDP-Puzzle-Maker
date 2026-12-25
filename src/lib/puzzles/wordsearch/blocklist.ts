@@ -95,17 +95,27 @@ export const BLOCKLIST_STRICT_V2: readonly string[] = Object.freeze([...BLOCKLIS
 
 export const BLOCKLIST_GRID_ONLY_V2: readonly string[] = Object.freeze([
   ...BLOCKLIST_GRID_ONLY_V1,
+  'BICH', // Bichon
   'BONER', // trombonery
+  'BOOB', // booby
   'CLIT', // Heraclitus
+  'CNUT', // King Cnut
   'DAGO', // Dagon (a name)
   'FUC', // fuchsia
   'FUK', // Fukuoka
+  'FUX', // the Fux surname
+  'JIZ', // jizya
   'KKK', // only ever filler
+  'KUNT', // Kuntz (a name)
   'MILF', // milfoil
   'MOFO', // homofocal
   'NAZI', // Ashkenazi
   'NEGRO', // Montenegro
+  'NIGA', // shenanigan
+  'NIGR', // denigrate
   'NUDE', // denude
+  'PHAG', // phagocyte
+  'PHUC', // Phuc (a Vietnamese name)
   'PHUK', // Phuket
   'PUBE', // pubescent
   'SEMEN', // horsemen

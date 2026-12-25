@@ -267,12 +267,16 @@ export function pdfFileName(title: string): string {
   return slug ? `${slug}-word-search.pdf` : 'word-search.pdf';
 }
 
+/** The smallest choice of theme words the grid size limit is worked out for. */
+const THEME_LIMIT_WORDS = 12;
+
 /**
  * How many words a theme puzzle takes when its whole list can't go in (F-020), most first:
  * the first count the page's word bank holds and the grid can place. The later, smaller ones
- * are for small grids and large print on small pages.
+ * are for small grids and large print on small pages; 10 and 8 are only for the few seeds
+ * where 12 words can't be placed, and don't move the size limit.
  */
-export const THEME_WORD_COUNTS = [24, 22, 20, 18, 16, 14, 12] as const;
+export const THEME_WORD_COUNTS = [24, 22, 20, 18, 16, 14, THEME_LIMIT_WORDS, 10, 8] as const;
 
 /** The longest theme lists the default 15 × 15 grid takes whole have this many words. */
 const WHOLE_THEME_WORDS = 26;
@@ -291,7 +295,7 @@ export const themeWords = (words: readonly string[], size: number): string[] => 
  */
 export function themeGridLimit(page: Omit<PageSpec, 'words'>, words: readonly string[]): number | null {
   const whole = words.length <= WHOLE_THEME_WORDS ? gridLimit({ ...page, words }) : null;
-  return whole ?? gridLimit({ ...page, words: longestFirst(words).slice(0, THEME_WORD_COUNTS.at(-1)) });
+  return whole ?? gridLimit({ ...page, words: longestFirst(words).slice(0, THEME_LIMIT_WORDS) });
 }
 
 /**

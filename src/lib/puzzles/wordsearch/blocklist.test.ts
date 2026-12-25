@@ -25,12 +25,21 @@ describe('blocklist versions', () => {
     expect([BLOCKLIST_STRICT_V1.length, BLOCKLIST_GRID_ONLY_V1.length]).toEqual([33, 22]);
     expect(BLOCKLIST_STRICT_V2).toEqual(expect.arrayContaining([...BLOCKLIST_STRICT_V1]));
     expect(BLOCKLIST_GRID_ONLY_V2).toEqual(expect.arrayContaining([...BLOCKLIST_GRID_ONLY_V1]));
-    expect([BLOCKLIST_STRICT_V2.length, BLOCKLIST_GRID_ONLY_V2.length]).toEqual([36, 42]);
-    expect(new Set([...BLOCKLIST_STRICT_V2, ...BLOCKLIST_GRID_ONLY_V2]).size).toBe(78);
+    expect([BLOCKLIST_STRICT_V2.length, BLOCKLIST_GRID_ONLY_V2.length]).toEqual([36, 52]);
+    expect(new Set([...BLOCKLIST_STRICT_V2, ...BLOCKLIST_GRID_ONLY_V2]).size).toBe(88);
     expect(hash([...BLOCKLIST_STRICT_V1, ...BLOCKLIST_GRID_ONLY_V1])).toBe('7056b18f2dff0e70');
     expect(LATEST_BLOCKLIST_VERSION).toBe(2);
     expect([BLOCKLIST_STRICT, BLOCKLIST_GRID_ONLY]).toEqual([BLOCKLIST_STRICT_V2, BLOCKLIST_GRID_ONLY_V2]);
     expect(BLOCKLISTS[1]).toEqual({ strict: BLOCKLIST_STRICT_V1, gridOnly: BLOCKLIST_GRID_ONLY_V1 });
+  });
+
+  it('blocks the disguised spellings in grids without refusing the words they hide in', () => {
+    for (const word of ['NIGA', 'NIGR', 'CNUT', 'PHAG', 'BICH', 'BOOB', 'PHUC', 'KUNT', 'FUX', 'JIZ']) {
+      expect(BLOCKLIST_GRID_ONLY_V2).toContain(word);
+      expect(BLOCKLIST_STRICT_V2).not.toContain(word);
+    }
+    const own = generateWordSearch({ words: ['Shenanigan', 'Booby', 'Otter'], size: 12, directions: ['E', 'S'], seed: 1 });
+    expect(verifyWordSearch(own)).toEqual({ ok: true, problems: [] });
   });
 
   // Seeds whose version 1 grid spells a word only version 2 blocks (F-015), with the grids as version 1 made them.

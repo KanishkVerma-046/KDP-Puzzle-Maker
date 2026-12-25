@@ -102,7 +102,7 @@ const CASES: { name: string; spec: BookSpec }[] = [
 const BYTES_GOLDEN: Record<string, string> = {
   'one word search section, 8.5 × 11': '43be76158846e248',
   'three mixed sections, 6 × 9, multi-up pages': 'e4d7a74cd4021b44',
-  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': 'd1bec506c0ff4516',
+  '5 × 8, start-on-right off, per-section numbering, front matter numbered, centred numbers': 'caa986a65f1ddd25',
   'large print 8.5 × 11 with notes blanks and the copyright credit': '82971212445c4eca',
   'large print word search, 8.5 × 11, compact answers 4 a page': '9ffca39b87d9f9a6',
   'large print, 8.5 × 11, full-size answers 2 a page': '587027b4c0b98063',

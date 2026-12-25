@@ -738,7 +738,7 @@ describe('maze previews (T22)', () => {
  * may be updated for intended changes.
  */
 const GOLDEN: Record<string, string> = {
-  'christmas-word-search-adults-v2': 'b4ffe3667d0c3058',
+  'christmas-word-search-adults-v2': 'dc0516341cb4758e',
   'christmas-word-search-hard': 'bff42fdce1793909',
   'christmas-word-search-kids-v2': 'cb0cd6eb7a31d173',
   'christmas-word-search-large-print': '3c1679ecdbacdc73',
@@ -751,7 +751,7 @@ const GOLDEN: Record<string, string> = {
   'large-print-word-search-medium': '6eeea08a8f420e71',
   'large-print-word-search-music': '56f4c25ae1f41dc6',
   'large-print-word-search-nostalgia': '74476804e65a2e06',
-  'large-print-word-search-pack-v2': '941eea6faaea10bf',
+  'large-print-word-search-pack-v2': 'df8a012353d6797c',
   'large-print-word-search-travel-v2': 'ed3867d745c50b70',
   'easy-sudoku-4-per-page': 'b0357a5985eb0d2a',
   'easy-sudoku-6-per-page': '9197bc7971222182',

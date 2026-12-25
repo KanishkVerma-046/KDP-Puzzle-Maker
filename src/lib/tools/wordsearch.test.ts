@@ -256,6 +256,27 @@ describe('themes with more words than fit (F-020)', () => {
     }
   });
 
+  it.each(themes.map((t) => [t.id, t] as const))('%s: makes a puzzle on the smallest grids, down to 8 words if it must', async (_id, list) => {
+    for (const size of [10, 11]) {
+      for (const level of ['easy', 'medium'] as const) {
+        for (let seed = 1; seed <= 40; seed++) {
+          const result = await made(settingsFor(list.id, { ...settingsForLevel(level), size, seed, title: list.title }), list.words);
+          expect(result.placements.length, `${size} ${level} ${seed}`).toBeGreaterThanOrEqual(8);
+        }
+      }
+    }
+  }, 60_000);
+
+  it('makes nostalgia in large print on 5 × 8, where 10 × 10 is the largest grid', async () => {
+    const list = themes.find((t) => t.id === 'nostalgia')!;
+    const page = { pageSize: '5x8', largePrint: true, title: list.title, answerPage: true, credit: null } as const;
+    expect(themeGridLimit(page, list.words)).toBe(10);
+    for (let seed = 1; seed <= 100; seed++) {
+      const result = await made(settingsFor(list.id, { pageSize: '5x8', largePrint: true, size: 10, seed, title: list.title }), list.words);
+      expect(gridLimit({ ...page, words: result.placements.map((p) => p.display) })).toBeGreaterThanOrEqual(10);
+    }
+  }, 60_000);
+
   it('gives the same puzzle as the whole list wherever the whole list could be made before', async () => {
     const before = async (s: WordSearchMakerSettings, words: readonly string[]) => {
       const options = { words: [...words], size: s.size, directions: [...s.directions], filler: s.filler };

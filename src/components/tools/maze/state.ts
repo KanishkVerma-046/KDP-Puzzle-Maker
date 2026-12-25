@@ -1,6 +1,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import { toolError, type ToolError } from '@components/generator/errors';
 import { createIslandStart, type Island } from '@components/generator/islands';
+import { differs } from '@components/generator/late-island';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
@@ -141,7 +142,7 @@ function run() {
 }
 
 /** The settings are no longer the ones the server HTML was drawn with (see late-island.tsx). */
-export const moved = () => settings.peek() !== MAZE_DEFAULTS;
+export const moved = () => differs(settings.peek(), MAZE_DEFAULTS);
 
 /** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
 export const start: (island: Island) => void = createIslandStart(run, started);

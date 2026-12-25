@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Callout } from '@components/ui/Callout';
@@ -108,4 +108,4 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
   );
 }
 
-export default freshIfLate(WordSearchPreview, moved);
+export default patchIfLate(WordSearchPreview, moved);

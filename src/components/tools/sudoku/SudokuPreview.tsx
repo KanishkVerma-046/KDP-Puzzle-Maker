@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Button } from '@components/ui/Button';
@@ -151,4 +151,4 @@ function SudokuPreview({ sample }: SudokuPreviewProps) {
   );
 }
 
-export default freshIfLate(SudokuPreview, moved);
+export default patchIfLate(SudokuPreview, moved);

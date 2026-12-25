@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import GeneratorActions from '@components/generator/GeneratorActions';
 import { blockedReason } from '@components/generator/output';
 import { download, downloading, exportError, output, pdfStatus, print, printing, start, warm, moved } from './state';
@@ -22,4 +22,4 @@ function SudokuActions() {
   );
 }
 
-export default freshIfLate(SudokuActions, moved);
+export default patchIfLate(SudokuActions, moved);

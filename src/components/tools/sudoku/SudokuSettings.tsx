@@ -1,4 +1,4 @@
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
@@ -119,4 +119,4 @@ function SudokuSettings() {
   );
 }
 
-export default freshIfLate(SudokuSettings, moved);
+export default patchIfLate(SudokuSettings, moved);

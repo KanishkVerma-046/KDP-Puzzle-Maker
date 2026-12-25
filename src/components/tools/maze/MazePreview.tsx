@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Button } from '@components/ui/Button';
@@ -107,4 +107,4 @@ function MazePreview({ sample }: MazePreviewProps) {
   );
 }
 
-export default freshIfLate(MazePreview, moved);
+export default patchIfLate(MazePreview, moved);

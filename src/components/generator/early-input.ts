@@ -40,7 +40,7 @@ function change(el: Control): (() => void) | null {
   };
 }
 
-export function takeEarlyInput(): () => void {
-  const changes = Array.from(document.querySelectorAll<Control>('astro-island [data-early-input] :is(input, select, textarea)'), change);
+export function takeEarlyInput(within = 'astro-island [data-early-input]'): () => void {
+  const changes = Array.from(document.querySelectorAll<Control>(`${within} :is(input, select, textarea)`), change);
   return () => changes.forEach((replay) => replay?.());
 }

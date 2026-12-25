@@ -1,4 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
+import { differs } from '@components/generator/late-island';
 
 /*
  * State for a live calculator: the settings as one signal, the outcome, input timing
@@ -100,7 +101,7 @@ export function createCalculatorState<S extends object, O extends CalculatorOutc
   }
 
   /** The settings are no longer the ones the server HTML was drawn with (see late-island.tsx). */
-  const moved = () => settings.peek() !== defaults;
+  const moved = () => differs(settings.peek(), defaults);
 
   return { moved, settings, outcome, settled, shown, announcement, settle, update, startUrlSync };
 }

@@ -3,6 +3,7 @@ import { toolError, type ToolError } from '@components/generator/errors';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { loadPreviewFont } from '@components/generator/preview-font';
 import { createIslandStart, type Island } from '@components/generator/islands';
+import { differs } from '@components/generator/late-island';
 import { blocked, createPrint, runOutput, SEED_INVALID, SETTINGS_INVALID, whenDecided, type Output } from '@components/generator/output';
 import { createPuzzleRunner } from '@components/generator/puzzle-runner';
 import { randomSeed } from '@components/generator/random-seed';
@@ -44,6 +45,9 @@ import { loadWordList } from '@lib/wordlists/load';
 const DRAFT_KEY = STORAGE_KEYS.wordSearchDraft;
 /** Errors under the word list wait for this pause in typing. */
 const SETTLE_MS = 600;
+
+/** The words the server HTML was drawn with. */
+let drawnWords = '';
 
 export const settings = signal<WordSearchMakerSettings>(WORD_SEARCH_DEFAULTS);
 export const wordsText = signal('');
@@ -164,7 +168,7 @@ export const themeShare = computed(() => {
 /** Sets up the state for server rendering and hydration: the theme list and the page’s sample puzzle. */
 export function init({ themeList, defaultWords, sample }: { themeList?: WordListInfo[]; defaultWords?: string[]; sample?: WordSearchResult }) {
   if (themeList && themes.value.length === 0) themes.value = themeList;
-  if (defaultWords && wordsText.value === '') wordsText.value = defaultWords.join('\n');
+  if (defaultWords && wordsText.value === '') wordsText.value = drawnWords = defaultWords.join('\n');
   if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, items: [wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words)] }, [sample]);
 }
 
@@ -266,8 +270,9 @@ function run() {
   syncUrl(settings, wordSearchSearch, () => touched);
 }
 
-/** The settings are no longer the ones the server HTML was drawn with (see late-island.tsx). */
-export const moved = () => settings.peek() !== WORD_SEARCH_DEFAULTS;
+/** The state is no longer what the server HTML was drawn with (see late-island.tsx). */
+export const moved = () =>
+  differs(settings.peek(), WORD_SEARCH_DEFAULTS) || wordsText.peek() !== drawnWords || loadingTheme.peek() !== null || failedTheme.peek() !== null;
 
 /** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
 export const start: (island: Island) => void = createIslandStart(run, started);

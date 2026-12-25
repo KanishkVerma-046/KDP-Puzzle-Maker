@@ -1,4 +1,4 @@
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
@@ -191,4 +191,4 @@ function MazeSettings() {
   );
 }
 
-export default freshIfLate(MazeSettings, moved);
+export default patchIfLate(MazeSettings, moved);

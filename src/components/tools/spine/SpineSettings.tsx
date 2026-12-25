@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import { PagesField, PaperField, TrimField, UnitsField } from '../shared/BookFields';
 import { state } from './state';
 
@@ -17,4 +17,4 @@ function SpineSettings() {
   );
 }
 
-export default freshIfLate(SpineSettings, state.moved);
+export default patchIfLate(SpineSettings, state.moved);

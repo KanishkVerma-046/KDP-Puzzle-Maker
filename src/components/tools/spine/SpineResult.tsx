@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { freshIfLate } from '@components/generator/late-island';
+import { patchIfLate } from '@components/generator/late-island';
 import { Callout } from '@components/ui/Callout';
 import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
@@ -111,4 +111,4 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
   );
 }
 
-export default freshIfLate(SpineResult, state.moved);
+export default patchIfLate(SpineResult, state.moved);

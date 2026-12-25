@@ -66,11 +66,13 @@ export function keepWords() {
   });
 }
 
+const themeTitle = (id: string) => themes.peek().find((t) => t.id === id)?.title ?? id;
+
 function themeDidNotLoad(id: string, error: unknown) {
   console.warn(`[word search] word list ${id} failed to load:`, error);
   batch(() => {
     loadingTheme.value = null;
-    failedTheme.value = themes.peek().find((t) => t.id === id)?.title ?? id;
+    failedTheme.value = themeTitle(id);
   });
 }
 export const runner = createPuzzleRunner('wordsearch');
@@ -83,6 +85,8 @@ export const announcement = signal('');
 export { pdfStatus };
 
 let touched = false;
+/** The URL has been read (see islands.ts). */
+const started = signal(false);
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const words = computed(() => parseWordList(wordsText.value));
@@ -138,8 +142,11 @@ const request = () => ({ seed: settings.value.seed, items: [wordSearchJobItem(se
 
 /** Whether Download and Print may use the puzzle on screen. */
 export const output = computed<Output>(() => {
+  if (!started.value) return { kind: 'pending' };
   if (seedInvalid.value) return SEED_INVALID;
-  if (loadingTheme.value !== null) return { kind: 'pending' };
+  const loading = loadingTheme.value;
+  // The words on screen aren't the ones asked for yet: offer nothing, and say why.
+  if (loading !== null) return blocked(`Loading the ${themeTitle(loading)} list. Download and Print are ready once it arrives.`);
   if (failedTheme.value !== null) return blocked(`The ${failedTheme.value} list didn’t load, so there is nothing to download or print. See the message by the theme.`);
   if (!ready.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzle');
@@ -260,7 +267,7 @@ function run() {
 }
 
 /** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
-export const start: (island: Island) => void = createIslandStart(run);
+export const start: (island: Island) => void = createIslandStart(run, started);
 
 /** Changes settings (a visitor’s change: written to the URL from now on). */
 export function update(patch: Partial<WordSearchMakerSettings>) {
@@ -305,6 +312,8 @@ export async function applyTheme(theme: WordListInfo) {
   pendingTheme.value = null;
   const ticket = ++themeLoad;
   batch(() => {
+    // A linked theme whose list is still on its way is dropped: the words shown aren't its own.
+    if (loadingTheme.peek() !== null && loadingTheme.peek() === settings.peek().theme) settings.value = { ...settings.value, theme: WORD_SEARCH_DEFAULTS.theme };
     loadingTheme.value = theme.id;
     failedTheme.value = null;
   });

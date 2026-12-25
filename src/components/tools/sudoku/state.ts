@@ -44,6 +44,8 @@ export const announcement = signal('');
 export { pdfStatus };
 
 let touched = false;
+/** The URL has been read (see islands.ts). */
+const started = signal(false);
 
 const spec = computed(() => {
   const { pageSize, largePrint, title, difficulty, answerPage, credit, size } = settings.value;
@@ -76,6 +78,7 @@ const request = () => ({ seed: settings.value.seed, items: sudokuJobItems(settin
 
 /** Whether Download and Print may use the puzzles on screen. */
 export const output = computed<Output>(() => {
+  if (!started.value) return { kind: 'pending' };
   if (seedInvalid.value) return SEED_INVALID;
   if (!ready.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzles');
@@ -123,7 +126,7 @@ function run() {
 }
 
 /** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
-export const start: (island: Island) => void = createIslandStart(run);
+export const start: (island: Island) => void = createIslandStart(run, started);
 
 /** Changes settings (a visitor's change: written to the URL from now on). */
 export function update(patch: Partial<SudokuMakerSettings>) {

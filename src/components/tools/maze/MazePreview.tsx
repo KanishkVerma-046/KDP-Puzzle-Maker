@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Button } from '@components/ui/Button';
@@ -10,7 +11,7 @@ import type { MazeResult } from '@lib/puzzles';
 import { levelLabel, mazeFacts, mazeSummary } from '@lib/tools/maze';
 import { mazePage } from '@lib/tools/maze-page';
 import MazeSvg from './MazeSvg';
-import { announcement, cancel, generationError, init, minCellSizeIn, ready, retry, runner, settings, start, output } from './state';
+import { announcement, cancel, generationError, init, minCellSizeIn, ready, retry, runner, settings, start, output, moved } from './state';
 
 export interface MazePreviewProps {
   /** The page's build-time maze for the default settings: rendered before (and without) JS. */
@@ -23,7 +24,7 @@ export interface MazePreviewProps {
  * runs (with Stop); each maze's size, solution, turns and dead ends; and the pages Print
  * uses. Mazes have no useful text form, so the page says so instead of offering one.
  */
-export default function MazePreview({ sample }: MazePreviewProps) {
+function MazePreview({ sample }: MazePreviewProps) {
   init({ sample });
   useEffect(() => start('preview'), []);
   const showSolution = useSignal(false);
@@ -105,3 +106,5 @@ export default function MazePreview({ sample }: MazePreviewProps) {
     </div>
   );
 }
+
+export default freshIfLate(MazePreview, moved);

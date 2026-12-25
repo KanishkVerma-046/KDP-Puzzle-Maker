@@ -1,9 +1,10 @@
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { PagesField, PaperField, TrimField, UnitsField } from '../shared/BookFields';
 import { state } from './state';
 
 /** Cover calculator settings (island, settings slot). Shares state with CoverResult. */
-export default function CoverSettings() {
+function CoverSettings() {
   useEffect(state.startUrlSync, []);
 
   return (
@@ -15,3 +16,5 @@ export default function CoverSettings() {
     </div>
   );
 }
+
+export default freshIfLate(CoverSettings, state.moved);

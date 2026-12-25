@@ -1,3 +1,4 @@
+import { freshIfLate } from '@components/generator/late-island';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
@@ -48,6 +49,7 @@ import {
   words,
   wordsSettled,
   wordsText,
+  moved,
 } from './state';
 
 export interface WordSearchSettingsProps {
@@ -82,7 +84,7 @@ const FILLERS: { value: FillerMode; label: string; hint: string }[] = [
  * difficulty with an Advanced section, grid size limited by the page, large print, page
  * size, answer page, credit and seed. The first interaction starts loading the PDF code.
  */
-export default function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps) {
+function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps) {
   init({ themeList, defaultWords });
   useEffect(() => start('settings'), []);
   const s = settings.value;
@@ -269,3 +271,5 @@ export default function WordSearchSettings({ themeList, defaultWords }: WordSear
     </div>
   );
 }
+
+export default freshIfLate(WordSearchSettings, moved);

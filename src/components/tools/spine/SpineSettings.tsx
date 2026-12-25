@@ -1,9 +1,10 @@
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { PagesField, PaperField, TrimField, UnitsField } from '../shared/BookFields';
 import { state } from './state';
 
 /** Spine calculator settings (island, settings slot). Shares state with SpineResult. */
-export default function SpineSettings() {
+function SpineSettings() {
   useEffect(state.startUrlSync, []);
 
   return (
@@ -15,3 +16,5 @@ export default function SpineSettings() {
     </div>
   );
 }
+
+export default freshIfLate(SpineSettings, state.moved);

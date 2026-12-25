@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Callout } from '@components/ui/Callout';
@@ -8,7 +9,7 @@ import type { WordSearchResult } from '@lib/puzzles';
 import { gridAsText, MAKER_ANSWER_STYLE, wordSearchSummary } from '@lib/tools/wordsearch';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import WordSearchSvg, { NO_TRANSLATE } from './WordSearchSvg';
-import { announcement, generationError, init, ready, runner, settings, start, output } from './state';
+import { announcement, generationError, init, ready, runner, settings, start, output, moved } from './state';
 
 export interface WordSearchPreviewProps {
   /** The page’s build-time puzzle for the default settings: rendered before (and without) JS. */
@@ -21,7 +22,7 @@ export interface WordSearchPreviewProps {
  * layout as the PDF, with a Show answers switch for the answer page, the grid as text
  * for screen readers, and the pages Print uses.
  */
-export default function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
+function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
   init({ sample, defaultWords });
   useEffect(() => start('preview'), []);
   const showAnswers = useSignal(false);
@@ -106,3 +107,5 @@ export default function WordSearchPreview({ sample, defaultWords }: WordSearchPr
     </div>
   );
 }
+
+export default freshIfLate(WordSearchPreview, moved);

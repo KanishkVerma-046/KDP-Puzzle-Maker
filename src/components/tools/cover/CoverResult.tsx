@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { Callout } from '@components/ui/Callout';
 import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
@@ -17,7 +18,7 @@ const row = 'grid gap-0.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-6';
  * unit, the other unit and pixels, the diagram, each panel, the zones and Copy result.
  * A polite live region reads a short summary once the input settles.
  */
-export default function CoverResult() {
+function CoverResult() {
   useEffect(state.startUrlSync, []);
   const current = state.shown.value;
 
@@ -157,3 +158,5 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
     </>
   );
 }
+
+export default freshIfLate(CoverResult, state.moved);

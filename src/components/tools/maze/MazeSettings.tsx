@@ -1,3 +1,4 @@
+import { freshIfLate } from '@components/generator/late-island';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
@@ -43,6 +44,7 @@ import {
   titleError,
   update,
   warm,
+  moved,
 } from './state';
 
 const LEVELS = MAZE_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: LEVEL_DESCRIPTIONS[value] }));
@@ -61,7 +63,7 @@ const AUDIENCE_HINT: Record<MazeAudience, string> = {
  * mazes per page, page size, answer page, credit and seed. The first interaction starts
  * loading the PDF code.
  */
-export default function MazeSettings() {
+function MazeSettings() {
   useEffect(() => start('settings'), []);
   const s = settings.value;
   const lim = limit.value;
@@ -188,3 +190,5 @@ export default function MazeSettings() {
     </div>
   );
 }
+
+export default freshIfLate(MazeSettings, moved);

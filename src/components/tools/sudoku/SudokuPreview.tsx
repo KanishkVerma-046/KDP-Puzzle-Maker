@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Button } from '@components/ui/Button';
@@ -10,7 +11,7 @@ import type { SudokuResult } from '@lib/puzzles';
 import { gridSizeLabel, hardestTechnique, levelLabel, sheetSummary, sudokuAsText, techniquesUsed } from '@lib/tools/sudoku';
 import { sudokuPage } from '@lib/tools/sudoku-page';
 import SudokuSvg, { NO_TRANSLATE } from './SudokuSvg';
-import { announcement, cancel, generationError, init, ready, retry, runner, settings, start, output } from './state';
+import { announcement, cancel, generationError, init, ready, retry, runner, settings, start, output, moved } from './state';
 
 export interface SudokuPreviewProps {
   /** The page's build-time puzzles for the default settings: rendered before (and without) JS. */
@@ -39,7 +40,7 @@ function PuzzleFacts({ result }: { result: SudokuResult }) {
  * Stop); each puzzle's difficulty and techniques; the grids as text for screen readers;
  * and the pages Print uses.
  */
-export default function SudokuPreview({ sample }: SudokuPreviewProps) {
+function SudokuPreview({ sample }: SudokuPreviewProps) {
   init({ sample });
   useEffect(() => start('preview'), []);
   const showSolution = useSignal(false);
@@ -149,3 +150,5 @@ export default function SudokuPreview({ sample }: SudokuPreviewProps) {
     </div>
   );
 }
+
+export default freshIfLate(SudokuPreview, moved);

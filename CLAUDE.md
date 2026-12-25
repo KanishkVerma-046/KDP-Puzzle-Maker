@@ -142,7 +142,8 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 ## Generators (pattern from T11–T13)
 
 - Islands settings, actions, preview (`client:load`) share `tools/<tool>/state.ts`; state changes after all 3 mount
-  (`createIslandStart`; `early-input.ts` replays earlier clicks; the builder is `inert` until started), so hydration matches.
+  (`createIslandStart`; `early-input.ts` replays early clicks; the builder is `inert` until started), so hydration matches.
+  A later island (calculators’ too) is redrawn: export each through `freshIfLate`.
 - `components/generator/`: `createPuzzleRunner` (cached per item, debounced), `output.ts` (Download, Print, print pages use
   only results for the settings shown, none before `start` or while a theme list loads), `ErrorAnnouncer`, `SeedField`, `syncUrl`. Typed text: `lib/printable-text.ts` first.
 - Preview = the PDF's page as SVG from the PDF layout (`src/lib/tools/<tool>-page.ts`, tested against the PDF drawing;
@@ -186,8 +187,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 - Owner (full list: `docs/launch.md`): edit every `reviewed: false` file and the copy listed there (legal ones reviewed by
   someone qualified), both `blocklist.ts` tiers, 50–100 word lists; domain redirects (www, pages.dev) and HSTS, analytics,
   Search Console, `owner.name` (LICENSE only; needed before the npm package), Email Routing (MX); the 500-puzzle book and
-  the largest cover PNG on a real iPhone; make the repo public (the old `-archive` repo stays private).
-- Owner tests an 8.5×11 cover template in Canva using inches.
+  the largest cover PNG on a real iPhone; an 8.5×11 Canva cover template (inches); make the repo public (not `-archive`).
 
 ## Gotchas
 

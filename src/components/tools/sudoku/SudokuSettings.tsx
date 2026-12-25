@@ -1,3 +1,4 @@
+import { freshIfLate } from '@components/generator/late-island';
 import ErrorAnnouncer from '@components/generator/ErrorAnnouncer';
 import { useEffect } from 'preact/hooks';
 import SeedField from '@components/generator/SeedField';
@@ -22,7 +23,7 @@ import {
   SUDOKU_LIMITS,
   sudokuDifficultiesFor,
 } from '@lib/tools/sudoku';
-import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, seedInvalid, setSize, settings, start, titleError, update, warm } from './state';
+import { allowedPerPage, newPuzzles, pageOptions, perPageHint, setPerPage, seedInvalid, setSize, settings, start, titleError, update, warm, moved } from './state';
 
 const SIZES = SUDOKU_GRID_SIZES.map((size) => ({ value: String(size), label: gridSizeLabel(size) }));
 
@@ -36,7 +37,7 @@ const levelsFor = (size: SudokuGridSize) =>
  * limited by the page, large print, page size, answer page, credit and seed. The first
  * interaction starts loading the PDF code.
  */
-export default function SudokuSettings() {
+function SudokuSettings() {
   useEffect(() => start('settings'), []);
   const s = settings.value;
   const allowed = allowedPerPage.value;
@@ -117,3 +118,5 @@ export default function SudokuSettings() {
     </div>
   );
 }
+
+export default freshIfLate(SudokuSettings, moved);

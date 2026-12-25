@@ -99,7 +99,10 @@ export function createCalculatorState<S extends object, O extends CalculatorOutc
     });
   }
 
-  return { settings, outcome, settled, shown, announcement, settle, update, startUrlSync };
+  /** The settings are no longer the ones the server HTML was drawn with (see late-island.tsx). */
+  const moved = () => settings.peek() !== defaults;
+
+  return { moved, settings, outcome, settled, shown, announcement, settle, update, startUrlSync };
 }
 
 export type CalculatorState<S extends object, O extends CalculatorOutcome> = ReturnType<

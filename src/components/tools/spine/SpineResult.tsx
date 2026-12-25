@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { freshIfLate } from '@components/generator/late-island';
 import { Callout } from '@components/ui/Callout';
 import { CopyButton } from '@components/ui/CopyButton';
 import { Icon } from '@components/ui/Icon';
@@ -7,7 +8,7 @@ import { COVER, formatPages, getInkPaper, getTrim, inkPaperPhrase, withUnit } fr
 import { otherUnit } from '@lib/tools/book';
 import { coverSearch } from '@lib/tools/cover';
 import { formatWidth, spinePixels, spineSummary, type SpineResult as Result, type Units } from '@lib/tools/spine';
-import { announcement, settings, shown, startUrlSync, units } from './state';
+import { announcement, settings, shown, startUrlSync, units, state } from './state';
 
 const coverCalculator = kdpCalculators[1];
 // One term and its value: stacked on phones, side by side from sm.
@@ -18,7 +19,7 @@ const row = 'grid gap-0.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-6';
  * other unit and pixels, the spine text rule, and Copy result. A polite live region
  * reads a short summary once the input settles.
  */
-export default function SpineResult() {
+function SpineResult() {
   useEffect(startUrlSync, []);
   const current = shown.value;
   const u = units.value;
@@ -109,3 +110,5 @@ function ResultView({ result, units: u }: { result: Result; units: Units }) {
     </>
   );
 }
+
+export default freshIfLate(SpineResult, state.moved);

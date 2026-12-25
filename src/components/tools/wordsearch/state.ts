@@ -266,6 +266,9 @@ function run() {
   syncUrl(settings, wordSearchSearch, () => touched);
 }
 
+/** The settings are no longer the ones the server HTML was drawn with (see late-island.tsx). */
+export const moved = () => settings.peek() !== WORD_SEARCH_DEFAULTS;
+
 /** Each island calls this once mounted; state changes start when all three have (see islands.ts). */
 export const start: (island: Island) => void = createIslandStart(run, started);
 

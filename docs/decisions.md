@@ -1861,7 +1861,7 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   third among the holiday pages in the nav, after Valentine’s and St. Patrick’s.
 - Lists `easter` (47) and `easter-kids` (29, at most 6 letters), `reviewed: false`. Religious and
   spring words; the kids’ list has no religious ones.
-- Sets (seeds 121, 312, 1856, 209, 103658; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15
+- Sets (seeds 121, 5887, 1856, 209, 103658; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15
   (16), hard 18 × 18 (22), large print 13 × 13 (12), pack of 10 at 14 × 14 with 18 words. The
   pack is denser than other holiday packs: at 15 × 15 with 15 words no seed in about 50,000
   kept every grid free of the screened strings (filler spells HOE and CNT too often).

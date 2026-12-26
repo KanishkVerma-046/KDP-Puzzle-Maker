@@ -1862,10 +1862,9 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - In an easiest-first section the replacement keeps the level and the position (sorted by the
   puzzle it replaced), so its score within the level may be out of order. The UI says so.
 - Nothing done to another section may drop a replacement, so the fingerprint is the item
-  alone; 4 × 4 answers stay distinct by taking them from the deck's far end. Residual: a
-  4 × 4 section raised to nearly 288 after a replacement can repeat one answer grid (the
-  guide says so). Small grids added or changed elsewhere could in theory repeat a
-  replacement's puzzle; on 6 × 6 the space makes that negligible.
+  alone; 4 × 4 answers stay distinct by taking them from the deck's far end, lapsing once
+  the section's count reaches them, and a full section gets no replacement. Residual: a small
+  section added or rerolled later can print a replacement's puzzle (rare; in the guide).
 - Exchanging two puzzles' positions is not built (held for the owner).
 
 ## R03: Easter printables (26 December 2026)

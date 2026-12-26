@@ -175,3 +175,43 @@ describe('a replacement and the rest of the book', () => {
     expect(new Set(items.map((i) => (i.kind === 'sudoku' ? i.result.solution.join('') : ''))).size).toBe(8);
   });
 });
+
+describe('4 × 4 answers', () => {
+  const four = (count: number, id = 's1', difficulty: unknown = 'easy') => ({ ...defaultSection('sudoku', id), size: 4, count, difficulty }) as SectionSpec;
+  const answers = (items: PuzzleItem[]) => items.map((i) => (i.kind === 'sudoku' ? i.result.solution.join('') : ''));
+  const distinct = async (spec: BookSpec) => {
+    const items = await run(plan(spec));
+    expect(new Set(answers(items)).size).toBe(items.length);
+    return items;
+  };
+
+  it('stay different when a lapsed replacement comes back', async () => {
+    const mix = { easy: 70, medium: 30 };
+    const count = (spec: BookSpec, n: number): BookSpec => ({ ...spec, sections: [{ ...spec.sections[0]!, count: n }] });
+    let spec = await replaced(book([four(8, 's1', mix)], { seed: 3 }), 0, 2);
+    spec = count(await replaced(count(spec, 9), 0, 1), 8);
+    expect(plan(spec).items.filter((i) => i.take !== undefined)).toHaveLength(2);
+    await distinct(spec);
+  });
+
+  it('are never repeated by a section raised after replacements: those give way to the originals', async () => {
+    let spec = book([four(24)], { seed: 3 });
+    for (const number of [1, 2, 3]) spec = await replaced(spec, 0, number);
+    for (const [count, kept] of [[285, 3], [286, 2], [287, 1], [288, 0]] as const) {
+      const raised = { ...spec, sections: [{ ...spec.sections[0]!, count }] };
+      expect(plan(raised).items.filter((i) => i.take !== undefined)).toHaveLength(kept);
+      await distinct(raised);
+    }
+  });
+
+  it('leave no new puzzle for a full section', async () => {
+    const spec = book([four(288)], { seed: 3 });
+    const jobs = plan(spec);
+    expect(await findTake(spec, jobs, 0, (await run(jobs))[0]!, make(jobs.bookSeed))).toBeNull();
+  });
+
+  it('may match another section’s, so two large sections can still be changed', async () => {
+    const spec = await replaced(book([four(200), four(200, 's2')], { seed: 3 }), 0, 1);
+    expect(plan(spec).items.filter((i) => i.take !== undefined)).toHaveLength(1);
+  });
+});

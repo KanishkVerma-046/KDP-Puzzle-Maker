@@ -16,14 +16,32 @@ const ID = `${PREVIEW_ID}-replace`;
 const buttonId = (slot: BookSlot) => `${ID}-${slot.section}-${slot.index}`;
 const ONE_AT_A_TIME = 'One change at a time: try again in a moment.';
 
-/** How many replaced puzzles each section of the job shows, by section id. */
-function replacedCounts(preview: BookPreview): Map<string, number> {
+/** The puzzle numbers each section of the job shows a replacement for, by section id. */
+function replacedNumbers(preview: BookPreview): Map<string, number[]> {
   const plan = preview.plan.value;
   const sections = state.layout.value?.spec.sections ?? [];
   return new Map(sections.map((section, s) => {
     const at = plan?.sections[s];
-    return [section.id, at ? plan!.items.slice(at.first, at.first + at.count).filter((item) => item.take !== undefined).length : 0];
+    const items = at ? plan!.items.slice(at.first, at.first + at.count) : [];
+    return [section.id, items.flatMap((item, i) => (item.take !== undefined ? [i + 1] : []))];
   }));
+}
+
+/** What to say of the replacements a change to the book took away; '' when it took none. */
+function lapses(before: Map<string, number[]>, after: Map<string, number[]>): string {
+  const sections = state.layout.value?.spec.sections ?? [];
+  return sections
+    .flatMap((section, s) => {
+      const gone = (before.get(section.id) ?? []).filter((n) => !after.get(section.id)!.includes(n));
+      const left = gone.filter((n) => n > section.count).length;
+      const off = gone.length - left;
+      const name = `Section ${s + 1}`;
+      return [
+        ...(off > 0 ? [`${name}: after that change, ${off === 1 ? 'a replacement no longer applies' : `${off} replacements no longer apply`}.`] : []),
+        ...(left > 0 ? [`${name}: ${left === 1 ? 'a replaced puzzle is' : `${left} replaced puzzles are`} no longer in the book.`] : []),
+      ];
+    })
+    .join(' ');
 }
 
 export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: readonly BookPage[] }) {
@@ -34,25 +52,23 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
   const working = useRef(false);
   /** The next change of the book is this panel's own, with its own message. */
   const own = useRef(false);
-  const counts = useRef(replacedCounts(preview));
+  const replaced = useRef(replacedNumbers(preview));
+  const book = useRef(state.version.value);
   const loading = state.loadingThemes.value.size;
-  // Any other change clears the last message, and says so if it put replaced puzzles back.
+  // Any other change clears the last message, and says so if it took replacements away.
   useEffect(() => {
     if (loading > 0) return;
-    const before = counts.current;
-    const after = replacedCounts(preview);
-    counts.current = after;
-    if (own.current) {
-      own.current = false;
-      return;
-    }
-    const lapsed = [...after].flatMap(([id, count], s) => {
-      const gone = (before.get(id) ?? 0) - count;
-      if (gone <= 0) return [];
-      return `Section ${s + 1} changed, so ${gone === 1 ? 'its replaced puzzle is' : `${gone} replaced puzzles are`} as first made again.`;
-    });
-    setMessage(lapsed.join(' '));
-  }, [preview.plan.value, loading]);
+    const before = replaced.current;
+    const after = replacedNumbers(preview);
+    replaced.current = after;
+    // Another book (settings loaded, Start over, a preset): its puzzles are not these.
+    const another = book.current !== state.version.value;
+    book.current = state.version.value;
+    const mine = own.current;
+    own.current = false;
+    if (another) setMessage('');
+    else if (!mine) setMessage(lapses(before, after));
+  }, [preview.plan.value, state.version.value, loading]);
   const slots = pages.filter((p) => p.kind === 'puzzles').flatMap((p) => p.slots);
   const spec = state.layout.value?.spec;
   if (!spec) return null;
@@ -71,7 +87,11 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
     setMessage(`Making a new puzzle for ${slot.label}…`);
     try {
       const found = await preview.findReplacement(slot);
-      if (!found) setMessage(`No different puzzle could be made for ${slot.label}, so it is unchanged.`);
+      if (!found) {
+        const full = spec.sections[slot.section];
+        const why = full?.type === 'sudoku' && full.size === 4 ? 'No unused 4 × 4 answer grid is left for this section' : 'No different puzzle could be made';
+        setMessage(`${why}, so ${slot.label} is unchanged.`);
+      }
       else if (!(own.current = state.replacePuzzle(found.section, found.puzzle, found.of, found.take))) setMessage(`The book changed while ${slot.label} was being made, so it is unchanged.`);
       else {
         preview.adopt(found.item, found.take);
@@ -118,7 +138,7 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
           </h4>
           <p class="max-w-reading text-body-sm text-body">
             “New puzzle” replaces that puzzle and its answer. The others stay as they are. It lasts until a change remakes
-            that puzzle: its own section’s puzzle settings or “New puzzles”, or a new book seed.
+            that puzzle: its own section’s puzzle settings or “New puzzles”, a new book seed, or a grid or maze shrinking to fit the page.
             {sorted && ' In an easiest-first section it keeps the same level and the same place.'}
           </p>
           <ul aria-labelledby={`${ID}-title`} class="flex flex-wrap gap-x-6 gap-y-2">

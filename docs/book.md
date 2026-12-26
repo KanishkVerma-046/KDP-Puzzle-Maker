@@ -530,12 +530,15 @@ still 1 and books without it are byte-identical. An older builder ignores the fi
 - `takes`: the chosen seeds, oldest first. `planJobs` sets `take` to the last on the item.
   `runJob` makes a sudoku's original first, as always (repeat check, rating), then the
   replacement from `deriveSeed(seed, 'new-N')` outside that check. A 4 × 4 takes its
-  solution from the far end of the section's deck (take 1 is place 287), so puzzles added
-  later, dealt from the start, don't meet it until the section is nearly full. `bookOrder` sorts it by the original's rating (`replaces`), so nothing moves.
+  solution from the far end of the section's deck (`deckPlace`: take 1 is place 287); once
+  the section's count reaches that place the entry stops applying, so no two answers match.
+  `bookOrder` sorts it by the original's rating (`replaces`), so nothing moves.
 - `findTake` (on click, in a second puzzle worker) takes the first seed whose puzzle and
   answer differ from the one shown; a small sudoku must also differ from every original of
-  its size and every replacement's takes, so no undo leaves two alike (once all 288 grids of
-  a 4 × 4 are used, only an answer may repeat). The preview orders the new puzzle by the
+  its size and every replacement's takes, so no undo leaves two alike, and its answer is
+  never one its section has, or (4 × 4) a grid any stored entry of the section holds,
+  lapsed ones too. Another section's answer is used only when nothing else is left. A full
+  4 × 4 section gets no replacement, and the panel says why. The preview orders the new puzzle by the
   rating of the one shown (the lone job's original may not have been remade as a repeat).
   Takes already had in this visit are passed over, so "Undo" then "New puzzle" gives a
   fresh one (after a reload it can deal the undone one again).

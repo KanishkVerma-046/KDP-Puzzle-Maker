@@ -114,7 +114,7 @@ describe('replacing a puzzle from the preview', () => {
       state.updateSection('s1', { difficulty: 'hard' } as Partial<SectionSpec>);
       await new Promise((r) => setTimeout(r, 300));
     });
-    expect(status()).toMatch(/^Section 1 changed, so (its replaced puzzle is|2 replaced puzzles are) as first made again\.$/);
+    expect(status()).toMatch(/^Section 1: after that change, (a replacement no longer applies|\d replacements no longer apply)\.$/);
     await act(async () => {
       state.updateSection('s1', { difficulty: { easy: 50, medium: 50 } } as Partial<SectionSpec>);
       await new Promise((r) => setTimeout(r, 300));
@@ -123,7 +123,51 @@ describe('replacing a puzzle from the preview', () => {
     await settle();
   });
 
-  it('changes nothing for a book that has moved on, or with nothing to undo', () => {
+  const after = async (change: () => unknown) => {
+    await act(async () => {
+      await change();
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    await settle();
+  };
+  const firstPuzzles = async () => {
+    await act(async () => preview.goTo(state.layout.value!.pages.find((p) => p.kind === 'puzzles')!.number));
+    await settle();
+  };
+
+  it('says a replaced puzzle left the book when the count drops below it', async () => {
+    await firstPuzzles();
+    await click('New puzzle for Puzzle 1');
+    await click('New puzzle for Puzzle 2');
+    const count = section().count;
+    const last = Math.max(...section().replaced!.map((e) => e.puzzle));
+    expect(last).toBeGreaterThan(1);
+    await after(() => state.updateSection('s1', { count: last - 1 }));
+    expect(status()).toContain('no longer in the book');
+    expect(status()).not.toContain('first made');
+    await after(() => state.updateSection('s1', { count }));
+  });
+
+  it('says nothing of replaced puzzles when another book is opened', async () => {
+    const other = async () => {
+      await after(() => state.update({ sections: [{ ...defaultSection('sudoku', 's1'), count: 6, perPage: 2 } as SectionSpec] }));
+      await firstPuzzles();
+      await click('New puzzle for Puzzle 1');
+      expect(status()).toContain('has a new puzzle');
+    };
+    await other();
+    await after(() => state.startOver());
+    expect(status()).toBe('');
+    await other();
+    const file = new File([JSON.stringify({ specVersion: 1, sections: [{ type: 'sudoku', count: 6, perPage: 2 }] })], 'other.json');
+    await after(() => state.readSettings(file));
+    await after(() => state.replaceBook());
+    expect(status()).toBe('');
+  });
+
+  it('changes nothing for a book that has moved on, or with nothing to undo', async () => {
+    await firstPuzzles();
+    await click('New puzzle for Puzzle 1');
     const { puzzle, of } = section().replaced![0]!;
     const spec = state.spec.value;
     expect(state.replacePuzzle('s1', puzzle, 'stale', 9)).toBe(false);

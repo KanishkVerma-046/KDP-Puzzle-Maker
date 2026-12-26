@@ -52,7 +52,7 @@ src/config/             site.ts (launch values, owner placeholders), indexing, h
                         well-known, nav, routes, sitemap, storage, licences, third-party (list new runtime deps) · integrations/: launch-files, og-images
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, renderBook, preflight
+src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, renderBook, preflight, import
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared; book-preview) · lib/markdown/ · lib/cover/: cover template
 src/lib/printables/     printable sets: sets.ts (validator, paths), catalog, generate, preview, pin, build.ts (Node)
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy); lists: data/wordlists/
@@ -167,7 +167,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
   and in the review. Summary bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
   `?preset=<id>` (`lib/book/presets.ts`, known ids only) opens a preset, asking inline first over a different draft.
 - Review's "Page by page" (T24, docs/book.md "Preview"): `drawBookPage` lists as SVG, loaded near view (`PreviewSlot`);
-  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots).
+  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`.
 
 ## Guides (GuideLayout, from T9c)
 

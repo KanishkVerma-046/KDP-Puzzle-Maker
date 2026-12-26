@@ -1,0 +1,369 @@
+import { characterProblem, shortQuote } from '@lib/printable-text';
+import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
+import { BOOK_LIMITS, defaultSection, newSectionId, type BookSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
+
+/*
+ * Bulk word list import for the book builder (R10): pasted or loaded text becomes custom
+ * word lists. Pure and bounded; docs/book.md "Importing words". Nothing is changed or
+ * dropped quietly: every cell that isn't imported is listed by row with a reason, and
+ * `planImport` only describes the change, so the page can show it before `applyImport`.
+ */
+
+export const IMPORT_LIMITS = {
+  /** The largest file or pasted text read: far more than a book’s full lists need. */
+  bytes: 1_000_000,
+  rows: 20_000,
+} as const;
+
+/** The longest a quoted field is searched for its closing quote. */
+const QUOTED_MAX = 1000;
+
+export type ImportLayout = 'list' | 'themes';
+
+export interface ImportOptions {
+  layout: ImportLayout;
+  /** 'list' only: a word search section's id, or 'new'. */
+  target: string;
+  /** 'list' only: what happens to the words the section already has. */
+  mode: 'add' | 'replace';
+  /** Puzzles in each new section. */
+  puzzles: number;
+}
+
+export interface SkippedRow {
+  row: number;
+  /** As in the file, shortened. */
+  text: string;
+  reason: string;
+}
+
+export type ImportChange = { kind: 'update'; before: SectionSpec; after: SectionSpec } | { kind: 'add'; after: SectionSpec };
+
+export interface ImportPlan {
+  ok: true;
+  changes: ImportChange[];
+  /** What gets imported, list by list: the words added, in order. */
+  groups: { name: string; words: string[] }[];
+  words: number;
+  skipped: SkippedRow[];
+  blankRows: number[];
+  /** What the visitor should know before confirming. */
+  notes: string[];
+}
+
+export type ImportResult = ImportPlan | { ok: false; message: string };
+
+const TOO_LARGE = `This file is too large to import: the most is ${IMPORT_LIMITS.bytes / 1_000_000} MB.`;
+const NOT_UTF8 = 'This file isn’t UTF-8 text, so its words can’t be read reliably. Save it as “CSV UTF-8” or UTF-8 plain text and choose it again.';
+
+/** A file's bytes as text: UTF-8 only, byte order mark removed, accents composed. */
+export function decodeImport(bytes: Uint8Array): { ok: true; text: string } | { ok: false; message: string } {
+  if (bytes.length > IMPORT_LIMITS.bytes) return { ok: false, message: TOO_LARGE };
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3) {
+    return { ok: false, message: 'This looks like a spreadsheet or zip file (such as .xlsx), not text. Save it as “CSV UTF-8” and choose that file.' };
+  }
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return { ok: false, message: NOT_UTF8 };
+  }
+  if (text.includes('\0')) return { ok: false, message: NOT_UTF8 };
+  return { ok: true, text: text.normalize('NFC') };
+}
+
+/** Where the quoted field opened at `open` closes: a quote followed by a delimiter, a line end or the end. */
+function closingQuote(text: string, open: number, delimiters: string): number {
+  const end = Math.min(text.length, open + QUOTED_MAX);
+  for (let i = open + 1; i < end; i++) {
+    if (text[i] !== '"') continue;
+    if (text[i + 1] === '"') {
+      i++;
+      continue;
+    }
+    let after = i + 1;
+    while (text[after] === ' ') after++;
+    const next = text[after];
+    return next === undefined || next === '\n' || next === '\r' || delimiters.includes(next) ? i : -1;
+  }
+  return -1;
+}
+
+/**
+ * CSV rows (RFC 4180, leniently): `delimiters` are the characters that split fields. A
+ * quote that opens a field and never closes it is ordinary text. A blank line is [''].
+ */
+export function parseRows(text: string, delimiters: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === '"' && field.trim() === '') {
+      const close = closingQuote(text, i, delimiters);
+      if (close >= 0) {
+        field = text.slice(i + 1, close).replaceAll('""', '"');
+        i = close;
+        while (text[i + 1] === ' ') i++;
+        continue;
+      }
+    }
+    if (delimiters.includes(ch)) {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else field += ch;
+  }
+  if (field !== '' || row.length > 0) rows.push([...row, field]);
+  return rows;
+}
+
+const THEME_HEADINGS = ['theme', 'themes', 'title', 'category', 'section', 'topic'];
+const WORD_HEADINGS = ['word', 'words'];
+
+/** A themed file's one delimiter, from its first line with any text: tab, else whichever of ; and , it has more of. */
+function themeDelimiter(text: string): string {
+  const line = /^.*\S.*$/m.exec(text)?.[0] ?? '';
+  if (line.includes('\t')) return '\t';
+  return line.split(';').length > line.split(',').length ? ';' : ',';
+}
+
+/** The heading row's theme and word columns, or null when these cells aren't a heading. */
+function headingColumns(cells: readonly string[]): { theme: number; words: number[]; names: string[] } | null {
+  const names = cells.map((c) => c.trim());
+  const lower = names.map((n) => n.toLowerCase());
+  const theme = lower.findIndex((n) => THEME_HEADINGS.includes(n));
+  const words = lower.flatMap((n, i) => (WORD_HEADINGS.includes(n) ? [i] : []));
+  return theme >= 0 && words.length > 0 ? { theme, words, names } : null;
+}
+
+/** 'themes' when the first line with text is a theme and word heading; else one word list. */
+export function detectLayout(text: string): ImportLayout {
+  const line = /^.*\S.*$/m.exec(text.slice(0, IMPORT_LIMITS.bytes))?.[0] ?? '';
+  return headingColumns(parseRows(line, themeDelimiter(line))[0] ?? []) ? 'themes' : 'list';
+}
+
+interface Cell {
+  row: number;
+  text: string;
+}
+
+const skip = (cell: Cell, reason: string): SkippedRow => ({ row: cell.row, text: shortQuote(cell.text), reason });
+const plural = (n: number, word = 'word') => `${n} ${n === 1 ? word : `${word}s`}`;
+
+/**
+ * The cells that can go into one list, in order: each checked as the word search engine
+ * and the PDF fonts will see it, without repeats of each other or of `existing`.
+ */
+function checkWords(cells: readonly Cell[], { size, largePrint, existing }: { size: number; largePrint: boolean; existing: readonly string[] }) {
+  const words: string[] = [];
+  const skipped: SkippedRow[] = [];
+  /** Grid form to the row it came from; 0 for a word already in the list. */
+  const seen = new Map<string, number>();
+  for (const word of existing) {
+    try {
+      seen.set(normalizeWord(word).word, 0);
+    } catch {
+      // A word the builder already reports as unusable.
+    }
+  }
+  for (const cell of cells) {
+    const typed = cell.text;
+    if (typed.length > BOOK_LIMITS.customWordLength) {
+      skipped.push(skip(cell, `longer than ${BOOK_LIMITS.customWordLength} characters`));
+      continue;
+    }
+    let grid: string;
+    try {
+      grid = normalizeWord(typed).word;
+    } catch (error) {
+      const bad = /contains "(.+?)"/su.exec((error as Error).message)?.[1];
+      // A character outside the BMP comes back as half a pair: name the whole one.
+      const whole = bad && /[\ud800-\udfff]/.test(bad) ? [...typed].find((c) => c.length > 1) : bad;
+      skipped.push(skip(cell, whole ? `has “${whole}”: letters only (accents, spaces, hyphens and apostrophes are fine)` : 'too short: words need at least 3 letters'));
+      continue;
+    }
+    const first = seen.get(grid);
+    const problem = characterProblem('It', typed, largePrint, 'the book’s fonts');
+    if (first !== undefined) skipped.push(skip(cell, first === 0 ? 'already in the list' : `the same word as row ${first}`));
+    else if (BLOCKLIST_STRICT.some((b) => grid.includes(b))) skipped.push(skip(cell, 'on the blocklist'));
+    else if (grid.length > size) skipped.push(skip(cell, `${grid.length} letters, longer than the ${size} × ${size} grid`));
+    else if (problem) skipped.push(skip(cell, 'has a character the book’s fonts can’t print'));
+    else if (existing.length + words.length >= BOOK_LIMITS.customWords) skipped.push(skip(cell, `the list is full (${BOOK_LIMITS.customWords} words)`));
+    else {
+      seen.set(grid, cell.row);
+      words.push(typed);
+    }
+  }
+  return { words, skipped };
+}
+
+const isWordSearch = (s: SectionSpec): s is WordSearchSectionSpec => s.type === 'wordsearch';
+
+/** A new custom section, set up like the book's first word search section. */
+function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number): WordSearchSectionSpec {
+  const model = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
+  return { ...model, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
+}
+
+/** `section` holding `words`, taking fewer words a puzzle (never below the limit) when the list is shorter. */
+function filled(section: WordSearchSectionSpec, words: string[], notes: string[], name: string): WordSearchSectionSpec {
+  const next: WordSearchSectionSpec = { ...section, words: { source: 'custom', list: words } };
+  if (words.length >= section.wordsPerPuzzle || words.length < BOOK_LIMITS.words.min) return next;
+  notes.push(`${name} has ${plural(words.length)}, so its puzzles take ${words.length} words each instead of ${section.wordsPerPuzzle}.`);
+  return { ...next, wordsPerPuzzle: words.length };
+}
+
+type Empty = Pick<ImportPlan, 'changes' | 'groups' | 'skipped' | 'notes'>;
+
+function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Empty {
+  const skipped: SkippedRow[] = [];
+  const notes: string[] = [];
+  const cells: Cell[] = [];
+  let first = true;
+  rows.forEach((row, i) => {
+    const filledCells = row.map((c) => c.trim()).filter(Boolean);
+    if (filledCells.length === 0) return;
+    if (first && filledCells.length === 1 && WORD_HEADINGS.includes(filledCells[0]!.toLowerCase())) {
+      skipped.push(skip({ row: i + 1, text: filledCells[0]! }, 'a column heading, not a word'));
+    } else for (const text of filledCells) cells.push({ row: i + 1, text });
+    first = false;
+  });
+
+  const index = spec.sections.findIndex((s) => s.id === options.target && isWordSearch(s));
+  const section = index >= 0 ? (spec.sections[index] as WordSearchSectionSpec) : null;
+  if (!section && spec.sections.length >= BOOK_LIMITS.sections) {
+    return { changes: [], groups: [], skipped, notes: [`A book holds ${BOOK_LIMITS.sections} sections. Remove one, or import into a section that is there.`] };
+  }
+  const target = section ?? newSection(spec, spec.sections, defaultSection('wordsearch').title, options.puzzles);
+  const current = section?.words.source === 'custom' ? section.words.list : [];
+  const existing = options.mode === 'add' ? current : [];
+  const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing });
+  skipped.push(...checked.skipped);
+  if (checked.words.length === 0) return { changes: [], groups: [], skipped, notes };
+
+  const list = [...existing, ...checked.words];
+  const name = section ? `Section ${index + 1} (${section.title})` : 'The new section';
+  if (section?.words.source === 'themes') notes.push(`${name} uses theme lists. Importing switches it to your own list.`);
+  else if (current.length > 0 && options.mode === 'replace') notes.push(`This replaces the ${plural(current.length)} in ${name}.`);
+  if (list.length < BOOK_LIMITS.words.min) notes.push(`A word search needs at least ${BOOK_LIMITS.words.min} words; this list will have ${list.length}.`);
+  const after = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
+  if (section && list.length < section.wordsPerPuzzle && list.length >= BOOK_LIMITS.words.min) {
+    notes.push(`${name} takes ${section.wordsPerPuzzle} words a puzzle and will have ${list.length}: lower “Words per puzzle” after importing.`);
+  }
+  return {
+    changes: [section ? { kind: 'update', before: section, after } : { kind: 'add', after }],
+    groups: [{ name, words: checked.words }],
+    skipped,
+    notes,
+  };
+}
+
+function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): Empty {
+  const skipped: SkippedRow[] = [];
+  const notes: string[] = [];
+  const themes = new Map<string, { title: string; cells: Cell[] }>();
+  const start = rows.findIndex((row) => row.some((c) => c.trim()));
+  const heading = start >= 0 ? headingColumns(rows[start]!) : null;
+
+  rows.forEach((row, i) => {
+    const cells = row.map((c) => c.trim());
+    if (!cells.some(Boolean) || (heading && i === start)) return;
+    const at = i + 1;
+    const themeColumn = heading?.theme ?? 0;
+    const title = cells[themeColumn] ?? '';
+    const words: Cell[] = [];
+    cells.forEach((text, column) => {
+      if (column === themeColumn || !text) return;
+      const name = heading?.names[column];
+      if (name && !heading.words.includes(column)) skipped.push(skip({ row: at, text }, `in the “${shortQuote(name)}” column, which isn’t imported`));
+      else words.push({ row: at, text });
+    });
+    if (!title) {
+      for (const word of words) skipped.push(skip(word, 'no theme in this row'));
+    } else if (words.length === 0) {
+      skipped.push(skip({ row: at, text: title }, 'a theme with no word'));
+    } else if (title.length > BOOK_LIMITS.sectionTitle) {
+      skipped.push(skip({ row: at, text: title }, `the theme name is longer than ${BOOK_LIMITS.sectionTitle} characters`));
+    } else if (characterProblem('It', title, spec.largePrint)) {
+      skipped.push(skip({ row: at, text: title }, 'the theme name has a character the book’s fonts can’t print'));
+    } else {
+      const key = title.toLowerCase();
+      const theme = themes.get(key) ?? { title, cells: [] };
+      theme.cells.push(...words);
+      themes.set(key, theme);
+    }
+  });
+
+  const changes: ImportChange[] = [];
+  const groups: ImportPlan['groups'] = [];
+  const sections: SectionSpec[] = [...spec.sections];
+  for (const { title, cells } of themes.values()) {
+    const target = newSection(spec, sections, title, options.puzzles);
+    const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing: [] });
+    skipped.push(...checked.skipped);
+    const refuse = (reason: string) => {
+      for (const word of checked.words) skipped.push(skip(cells.find((c) => c.text === word)!, reason));
+    };
+    if (checked.words.length < BOOK_LIMITS.words.min) {
+      refuse(`the theme “${shortQuote(title)}” has only ${plural(checked.words.length, 'usable word')}; a section needs at least ${BOOK_LIMITS.words.min}`);
+    } else if (sections.length >= BOOK_LIMITS.sections) {
+      refuse(`a book holds ${BOOK_LIMITS.sections} sections, so there is no room for the theme “${shortQuote(title)}”`);
+    } else {
+      const after = filled(target, checked.words, notes, `“${shortQuote(title)}”`);
+      sections.push(after);
+      changes.push({ kind: 'add', after });
+      groups.push({ name: title, words: checked.words });
+    }
+  }
+  return { changes, groups, skipped, notes };
+}
+
+/** What importing `text` would do to `spec`: nothing is changed until `applyImport`. */
+export function planImport(spec: BookSpec, text: string, options: ImportOptions): ImportResult {
+  if (text.length > IMPORT_LIMITS.bytes) return { ok: false, message: TOO_LARGE };
+  const clean = text.replace(/^\uFEFF/, '').normalize('NFC');
+  const rows = parseRows(clean, options.layout === 'themes' ? themeDelimiter(clean) : ',;\t');
+  if (rows.length > IMPORT_LIMITS.rows) {
+    return { ok: false, message: `This has more than ${IMPORT_LIMITS.rows.toLocaleString('en-US')} rows, too many to import. Split it into smaller files.` };
+  }
+  const plan = (options.layout === 'themes' ? planThemes : planList)(spec, rows, options);
+  return {
+    ok: true,
+    ...plan,
+    // Stable: rows in order, and a row's cells as they were met.
+    skipped: plan.skipped.sort((a, b) => a.row - b.row),
+    words: plan.groups.reduce((n, g) => n + g.words.length, 0),
+    blankRows: rows.flatMap((row, i) => (row.some((c) => c.trim()) ? [] : [i + 1])),
+  };
+}
+
+export function applyImport(spec: BookSpec, plan: Pick<ImportPlan, 'changes'>): BookSpec {
+  let sections = spec.sections;
+  for (const change of plan.changes) {
+    sections = change.kind === 'add' ? [...sections, change.after] : sections.map((s) => (s.id === change.after.id ? change.after : s));
+  }
+  return { ...spec, sections };
+}
+
+/** Takes an import back: its new sections go, and a filled section gets its words back; other edits stay. */
+export function undoImport(spec: BookSpec, plan: Pick<ImportPlan, 'changes'>): BookSpec {
+  let sections = spec.sections;
+  for (const change of plan.changes) {
+    if (change.kind === 'add') {
+      const left = sections.filter((s) => s.id !== change.after.id);
+      // A book keeps at least one section.
+      if (left.length > 0) sections = left;
+    } else {
+      const { words, wordsPerPuzzle } = change.before as WordSearchSectionSpec;
+      sections = sections.map((s) => (s.id === change.before.id ? ({ ...s, words, wordsPerPuzzle } as SectionSpec) : s));
+    }
+  }
+  return { ...spec, sections };
+}

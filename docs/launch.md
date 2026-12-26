@@ -100,6 +100,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `kdp-royalty-calculator.mdx`; the captions of `components/guides/WordSearch*.astro`; the
     nav descriptions in `src/config/nav.ts`; the H1 of `src/pages/guides.astro`. Re-read the KDP
     help pages the guides cite before relying on their dates
+  - Word list import (R10): the “Importing your own words” section of
+    `tool-guides/book-builder.mdx`; the panel's labels, notes, skip reasons and file errors in
+    `components/tools/builder/ImportPanel.tsx` and `lib/book/import.ts`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

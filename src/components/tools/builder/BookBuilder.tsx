@@ -20,6 +20,7 @@ import { builderId, PART_IDS, trimOptions } from '@lib/tools/builder';
 import type { WordListInfo } from '@lib/wordlists';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { focusById } from './fields';
+import { ImportWords } from './ImportPanel';
 import { SectionCard } from './SectionCard';
 import { ReviewPart } from './ReviewPart';
 import { state, UNDO_MS } from './state';
@@ -267,6 +268,7 @@ function SectionsPart() {
           Up to {BOOK_LIMITS.sections} sections of up to {BOOK_LIMITS.puzzlesPerSection} puzzles each.{full ? ' This book has the most sections it can.' : ''}
         </p>
       </div>
+      <ImportWords />
     </Part>
   );
 }

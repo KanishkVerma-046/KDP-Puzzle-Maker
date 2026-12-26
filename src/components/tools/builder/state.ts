@@ -5,6 +5,7 @@ import { randomSeed } from '@components/generator/random-seed';
 import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
+import { applyImport, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
@@ -60,6 +61,8 @@ const pageStatus = signal('');
 const pendingFocus = signal<string | null>(null);
 /** A removed section, for Undo. */
 const removed = signal<{ section: SectionSpec; index: number } | null>(null);
+/** The last word import, for "Undo import" (R10). */
+const imported = signal<ImportPlan | null>(null);
 /** Shown under the settings file buttons: a file waiting for "Replace book", or why one was refused. */
 const loadedFile = signal<{ name: string; spec: BookSpec } | null>(null);
 const fileError = signal<ToolError | null>(null);
@@ -186,6 +189,7 @@ function announcePages(current: ReturnType<typeof preflightBook>): void {
 function usePreset(preset: BookPreset): void {
   clearTimeout(layoutTimer);
   batch(() => {
+    imported.value = null;
     spec.value = preset.spec;
     version.value++;
     restored.value = false;
@@ -265,6 +269,7 @@ export const state = {
   pageStatus,
   pendingFocus,
   removed,
+  imported,
   loadedFile,
   fileError,
   restored,
@@ -338,6 +343,29 @@ export const state = {
 
   /** First interaction: load the PDF code in the background. */
   warm: prefetchPdf,
+
+  /** Applies a previewed import (ImportPanel); auto-fit runs as after any change. */
+  importWords(plan: ImportPlan): void {
+    dismissUndo();
+    imported.value = plan;
+    setSpec(applyImport(spec.value, plan));
+    status.value = `Imported ${plan.words} ${plan.words === 1 ? 'word' : 'words'}. Undo import is available.`;
+  },
+
+  undoImport(): void {
+    const plan = imported.value;
+    if (!plan) return;
+    dismissUndo();
+    imported.value = null;
+    setSpec(withoutImport(spec.value, plan));
+    status.value = 'Import undone.';
+    pendingFocus.value = 'builder-import-toggle';
+  },
+
+  dismissImport(): void {
+    imported.value = null;
+    pendingFocus.value = 'builder-import-toggle';
+  },
 
   addSection(type: PuzzleKind): void {
     if (spec.value.sections.length >= BOOK_LIMITS.sections) return;
@@ -433,6 +461,7 @@ export const state = {
     batch(() => {
       loadedFile.value = null;
       spec.value = file.spec;
+      imported.value = null;
       version.value++;
       exportError.value = null;
     });
@@ -455,6 +484,7 @@ export const state = {
       confirmReset.value = false;
       restored.value = false;
       spec.value = sampleBook();
+      imported.value = null;
       version.value++;
       exportError.value = null;
     });

@@ -240,7 +240,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(59);
+    expect(sets.length).toBe(64);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -248,13 +248,15 @@ describe('the printable sets', () => {
     }
   });
 
-  it('give every holiday page kids, adults and hard sets and a pack, and Christmas and Valentine’s a large-print one', () => {
-    for (const page of ['/christmas-word-search', '/thanksgiving-word-search', '/valentines-word-search']) {
+  it('give every holiday page kids, adults and hard sets and a pack, and Christmas, Valentine’s and St. Patrick’s a large-print one', () => {
+    for (const page of ['/christmas-word-search', '/thanksgiving-word-search', '/valentines-word-search', '/st-patricks-word-search']) {
       const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, '').replace(/-v2$/, ''));
       expect(ids).toEqual(expect.arrayContaining(['kids', 'adults', 'hard', 'pack']));
     }
     expect(onPage('/christmas-word-search').find((s) => s.largePrint)).toBeDefined();
     expect(onPage('/valentines-word-search').find((s) => s.largePrint)).toBeDefined();
+    expect(onPage('/st-patricks-word-search').find((s) => s.largePrint)).toBeDefined();
+    expect(sets.find((s) => s.id === 'st-patricks-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'christmas-word-search-pack-v2')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'valentines-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack-v2')!.puzzles).toBe(6);
@@ -287,6 +289,27 @@ describe('the printable sets', () => {
       if (set.difficulty === 'hard') {
         expect(new Set(content.puzzles[0]!.result.placements.map((p) => p.direction)).size, set.id).toBe(8);
       }
+    }
+  });
+
+  it('really use all eight directions on the St. Patrick’s hard puzzle, and spell none of the strings seen in review (R02)', async () => {
+    // Seeds were chosen for this; the blocklist does not hold these strings.
+    for (const set of onPage('/st-patricks-word-search') as WordSearchSet[]) {
+      const content = await contentOf(set);
+      if (content.type !== 'wordsearch') throw new Error('unreachable');
+      for (const [i, { result }] of content.puzzles.entries()) {
+        for (const word of ['COK', 'DIK', 'HORE', 'PEDO', 'KLAN', 'SHYT', 'PUSY', 'BEER', 'WINE', 'RUM', 'PUB', 'MICK', 'PADDY', 'TAIG']) {
+          // A listed word may hold one (none does today); filler and crossings may not spell it.
+          const spelt = findOccurrences(result.grid, word).filter(
+            (o) => !result.placements.some((p) => o.cells.every((c) => p.cells.some((d) => d.row === c.row && d.col === c.col))),
+          );
+          expect(spelt, `${set.id} puzzle ${i + 1} ${word}`).toEqual([]);
+        }
+      }
+      const directions = new Set(content.puzzles[0]!.result.placements.map((p) => p.direction));
+      if (set.difficulty === 'hard') expect(directions.size, set.id).toBe(8);
+      // The adults' card says words run on both slants.
+      if (set.audience === 'Adults' && set.difficulty === 'medium') expect([...directions]).toEqual(expect.arrayContaining(['NE', 'SE']));
     }
   });
 
@@ -808,6 +831,11 @@ const GOLDEN: Record<string, string> = {
   'sudoku-4-per-page': '4e866ab3a0349ed6',
   'sudoku-large-print': 'c5dade48d78f33fa',
   'sudoku-sampler': 'e2e747bf0b915d18',
+  'st-patricks-word-search-adults': '4f92d06c0f7c5fb8',
+  'st-patricks-word-search-hard': '40c43ca61ea12620',
+  'st-patricks-word-search-kids': '1126786c846e72e4',
+  'st-patricks-word-search-large-print': 'e5062472f487bc3f',
+  'st-patricks-word-search-pack': 'c0d42e18609b4ef9',
   'thanksgiving-word-search-adults': '901cdb2d0bf39f46',
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',

@@ -1,0 +1,26 @@
+{
+  "id": "st-patricks-word-search-adults",
+  "page": "/st-patricks-word-search",
+  "order": 2,
+  "type": "wordsearch",
+  "title": "St. Patrick’s Day word search for adults",
+  "puzzleTitle": "St. Patrick’s Day Word Search",
+  "description": "16 words on a 15 × 15 grid, with Shamrock, Fiddle and Castle among them. Words run across, down and on both slants, never backwards.",
+  "audience": "Adults",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 16,
+  "wordLists": [
+    "st-patricks"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 635,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

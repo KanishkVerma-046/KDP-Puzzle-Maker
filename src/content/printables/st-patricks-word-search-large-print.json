@@ -1,0 +1,26 @@
+{
+  "id": "st-patricks-word-search-large-print",
+  "page": "/st-patricks-word-search",
+  "order": 4,
+  "type": "wordsearch",
+  "title": "Large print St. Patrick’s Day word search",
+  "puzzleTitle": "St. Patrick’s Day Word Search",
+  "description": "12 words with every letter at 16 pt or larger, reading across and down, on a 13 × 13 grid.",
+  "audience": "All ages",
+  "difficulty": "easy",
+  "gridSize": 13,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "st-patricks"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 309,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

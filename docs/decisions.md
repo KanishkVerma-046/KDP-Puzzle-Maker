@@ -1840,3 +1840,17 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   Seeds were chosen after review: the hard grid uses all eight directions, and no grid spells
   COK, DIK, HORE, PEDO, KLAN, SHYT or PUSY (tested); the pack still holds mild everyday strings such as DIE and WEE.
 - Book preset `valentines`: 40 word searches, 15 × 15, seed 214.
+
+## R02: St. Patrick’s Day printables (26 December 2026)
+
+- Page `/st-patricks-word-search` (address approved by the owner), lead keyword “st. patrick’s
+  day word search”; second among the holiday pages in the nav, after Valentine’s.
+- Lists `st-patricks` (47) and `st-patricks-kids` (32, at most 8 letters), `reviewed: false`.
+  No alcohol or ethnic stereotypes in either.
+- Sets (seeds 8858, 635, 328, 309, 5801; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15
+  (16), hard 18 × 18 (22), large print 13 × 13 (12), pack of 10 from `st-patricks` only.
+  Seeds chosen so the hard grid uses all eight directions, the adults’ grid slants both ways,
+  and no grid spells the review strings, BEER, WINE, RUM, PUB, MICK, PADDY or TAIG (tested).
+  The kids’ grid and the pack also avoid strings such as HOE, HATE and HELL (chosen, not tested).
+  The book preset’s puzzles are not screened this way.
+- Book preset `st-patricks`: 40 word searches, 15 × 15, seed 317.

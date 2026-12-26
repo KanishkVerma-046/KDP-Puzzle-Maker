@@ -37,6 +37,12 @@ export const printablePages: NavLink[] = [
     description: 'Free Valentine’s Day word search PDFs for kids and adults, with answer keys.',
   },
   {
+    label: 'St. Patrick’s Day word search',
+    href: '/st-patricks-word-search',
+    status: 'live',
+    description: 'Free St. Patrick’s Day word search PDFs for kids and adults, with answer keys.',
+  },
+  {
     label: 'Christmas word search',
     href: '/christmas-word-search',
     status: 'live',

@@ -81,6 +81,17 @@ describe('book presets', () => {
     expect(presetFromSearch('?preset=valentines')).toBe('valentines');
   });
 
+  it('st-patricks: 40 medium 15 × 15 word searches from the St. Patrick’s list (R02)', () => {
+    const { name, spec } = bookPreset('st-patricks')!;
+    expect(name).toBe('the St. Patrick’s Day word search book');
+    expect(spec.title).toBe('St. Patrick’s Day Word Search');
+    expect(spec.solutions.include).toBe(true);
+    expect(spec.sections).toEqual([
+      expect.objectContaining({ type: 'wordsearch', count: 40, gridSize: 15, wordsPerPuzzle: 15, difficulty: 'medium', words: { source: 'themes', themes: ['st-patricks'] } }),
+    ]);
+    expect(presetFromSearch('?preset=st-patricks')).toBe('st-patricks');
+  });
+
   it('round-trips as a settings file and hands out a fresh copy each time', () => {
     const a = bookPreset('christmas')!;
     a.spec.sections[0]!.count = 1;

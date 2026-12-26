@@ -1,0 +1,26 @@
+{
+  "id": "st-patricks-word-search-pack",
+  "page": "/st-patricks-word-search",
+  "order": 5,
+  "type": "wordsearch",
+  "title": "St. Patrick’s Day word search pack (10 puzzles)",
+  "puzzleTitle": "St. Patrick’s Day Word Search",
+  "description": "Ten puzzles in a single PDF for a class or a party table: 15 words per 15 × 15 grid, and an answer key after the last one.",
+  "audience": "All ages",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 15,
+  "wordLists": [
+    "st-patricks"
+  ],
+  "puzzles": 10,
+  "perPage": 1,
+  "answers": 4,
+  "largePrint": false,
+  "seed": 5801,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -8,6 +8,7 @@ describe('printable alt text', () => {
   });
   it('lower-cases a title’s first letter unless it is a holiday’s name', () => {
     expect(lowerTitle('Christmas word search for kids')).toBe('Christmas word search for kids');
+    expect(lowerTitle('St. Patrick’s Day word search for kids')).toBe('St. Patrick’s Day word search for kids');
     expect(lowerTitle('Valentine word search for kids')).toBe('Valentine word search for kids');
     expect(lowerTitle('Thanksgiving word search pack (6 puzzles)')).toBe('Thanksgiving word search pack (6 puzzles)');
     expect(lowerTitle('Large print Christmas word search')).toBe('large print Christmas word search');

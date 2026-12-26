@@ -10,7 +10,7 @@ import { defaultBookSpec, defaultSection, serializeSpec, validateBookSpec, type 
  * book. Each preset lays out with no blocking issues (presets.test.ts).
  */
 
-export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'valentines', 'sudoku', 'large-print-word-search', 'kids-mazes', 'kids-sudoku'] as const;
+export const BOOK_PRESET_IDS = ['christmas', 'thanksgiving', 'valentines', 'st-patricks', 'sudoku', 'large-print-word-search', 'kids-mazes', 'kids-sudoku'] as const;
 export type BookPresetId = (typeof BOOK_PRESET_IDS)[number];
 
 export interface BookPreset {
@@ -129,6 +129,10 @@ const PRESETS: Record<BookPresetId, Omit<BookPreset, 'id'>> = {
   valentines: {
     name: 'the Valentine’s word search book',
     spec: wordSearchBook('Valentine’s Day Word Search', '40 Puzzles Full of Hearts, with Solutions', 214, 40, ['valentines']),
+  },
+  'st-patricks': {
+    name: 'the St. Patrick’s Day word search book',
+    spec: wordSearchBook('St. Patrick’s Day Word Search', '40 Puzzles for March 17, with Solutions', 317, 40, ['st-patricks']),
   },
   sudoku: { name: 'the sudoku book', spec: sudokuBook() },
   'large-print-word-search': { name: 'the large print word search book', spec: largePrintWordSearchBook() },

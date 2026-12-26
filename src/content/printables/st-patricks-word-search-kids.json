@@ -1,0 +1,26 @@
+{
+  "id": "st-patricks-word-search-kids",
+  "page": "/st-patricks-word-search",
+  "order": 1,
+  "type": "wordsearch",
+  "title": "St. Patrick’s Day word search for kids",
+  "puzzleTitle": "St. Patrick’s Day Word Search",
+  "description": "A first puzzle for March 17: 10 short words, Shamrock, Rainbow and Harp among them, on a 12 × 12 grid that reads only across and down.",
+  "audience": "Kids",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "st-patricks-kids"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 8858,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

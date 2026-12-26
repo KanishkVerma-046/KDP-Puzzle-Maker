@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { findOccurrences } from '@lib/puzzles/wordsearch/scan';
 import { describe, expect, it } from 'vitest';
 import { allNavLinks, isLive } from '@config/nav';
 import { site } from '@config/site';
@@ -265,6 +266,20 @@ describe('the printable sets', () => {
       if (set.difficulty === 'hard') {
         expect(wordSearchPresets.hard.directions).toHaveLength(8);
         expect(set.gridSize, set.id).toBeGreaterThanOrEqual(18);
+      }
+    }
+  });
+
+  it('really use all eight directions on the Valentine hard puzzle, and spell none of the strings seen in review (R01)', async () => {
+    // Seeds were chosen for this; the blocklist does not hold these strings.
+    for (const set of onPage('/valentines-word-search') as WordSearchSet[]) {
+      const content = await contentOf(set);
+      if (content.type !== 'wordsearch') throw new Error('unreachable');
+      for (const [i, { result }] of content.puzzles.entries()) {
+        for (const word of ['KLAN', 'DIK']) expect(findOccurrences(result.grid, word), `${set.id} puzzle ${i + 1} ${word}`).toEqual([]);
+      }
+      if (set.difficulty === 'hard') {
+        expect(new Set(content.puzzles[0]!.result.placements.map((p) => p.direction)).size, set.id).toBe(8);
       }
     }
   });
@@ -791,11 +806,11 @@ const GOLDEN: Record<string, string> = {
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',
   'thanksgiving-word-search-pack-v2': 'c6f4530759a87e07',
-  'valentines-word-search-adults': '0848177d9154bda8',
-  'valentines-word-search-hard': '16889114f7d62ba7',
-  'valentines-word-search-kids': 'e3eb7344e6904043',
-  'valentines-word-search-large-print': '8d7c33d889af27fb',
-  'valentines-word-search-pack': '9d81bae425ae4a6b',
+  'valentines-word-search-adults': '8360229b2c97d420',
+  'valentines-word-search-hard': '9d535c338549369a',
+  'valentines-word-search-kids': '4aa88cb18652a64a',
+  'valentines-word-search-large-print': '66367a373f29098b',
+  'valentines-word-search-pack': '8b060d152fbb0345',
 };
 
 const fingerprint = (content: PrintableContent): string => {

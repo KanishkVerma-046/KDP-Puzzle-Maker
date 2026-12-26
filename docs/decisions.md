@@ -1834,8 +1834,9 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - Page `/valentines-word-search` (address approved by the owner), lead keyword “valentine word
   search”; first among the holiday pages in the nav.
 - Lists `valentines` (48) and `valentines-kids` (25, at most 8 letters), `reviewed: false`.
-- Sets (seeds 1504 for kids, so the grid has Heart, Cupid and Cupcake as the copy says, and
-  1402–1405; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15 (16), hard
-  18 × 18 (22), large print 13 × 13 (12), pack of 10 from `valentines` only (puzzle headings
-  are list titles, so the kids’ list would label pages “for Kids” in an all-ages pack).
+- Sets (seeds 1957, 1418, 3279, 1413, 2193; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15
+  (16), hard 18 × 18 (22), large print 13 × 13 (12), pack of 10 from `valentines` only (puzzle
+  headings are list titles, so the kids’ list would label pages “for Kids” in an all-ages pack).
+  Seeds were chosen after review: the hard grid uses all eight directions, and no grid spells
+  KLAN or DIK (tested); the pack still holds mild everyday strings such as DIE and WEE.
 - Book preset `valentines`: 40 word searches, 15 × 15, seed 214.

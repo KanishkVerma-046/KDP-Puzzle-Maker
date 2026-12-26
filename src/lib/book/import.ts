@@ -103,12 +103,15 @@ export function parseRows(text: string, delimiters: string, lines = true): strin
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
+  /** Nothing but white space in `field` so far, kept as it grows: trimming at each quote is quadratic. */
+  let blank = true;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
-    if (ch === '"' && field.trim() === '') {
+    if (ch === '"' && blank) {
       const close = closingQuote(text, i, delimiters, lines);
       if (close >= 0) {
         field = text.slice(i + 1, close).replaceAll('""', '"');
+        blank = field.trim() === '';
         i = close;
         while (text[i + 1] === ' ') i++;
         continue;
@@ -117,13 +120,18 @@ export function parseRows(text: string, delimiters: string, lines = true): strin
     if (delimiters.includes(ch)) {
       row.push(field);
       field = '';
+      blank = true;
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
       row.push(field);
       rows.push(row);
       row = [];
       field = '';
-    } else field += ch;
+      blank = true;
+    } else {
+      field += ch;
+      if (blank) blank = ch.trim() === '';
+    }
   }
   if (field !== '' || row.length > 0) rows.push([...row, field]);
   return rows;
@@ -135,7 +143,11 @@ const WORD_HEADINGS = ['word', 'words'];
 
 /** A themed file's one delimiter, from its first line with any text: tab, else whichever of ; and , it has more of, quotes aside. */
 function themeDelimiter(text: string): string {
-  const line = (/^.*\S.*$/m.exec(text)?.[0] ?? '').replace(/"(?:[^"]|"")*"/g, '');
+  // Every other piece between quotes is outside them.
+  const line = (/^.*\S.*$/m.exec(text)?.[0] ?? '')
+    .split('"')
+    .filter((_, i) => i % 2 === 0)
+    .join('');
   if (line.includes('\t')) return '\t';
   return line.split(';').length > line.split(',').length ? ';' : ',';
 }
@@ -413,6 +425,34 @@ export function undoBlocked(current: BookSpec, before: BookSpec, applied: BookSp
   }
   // A book keeps at least one section.
   return added > 0 && added === current.sections.length;
+}
+
+/** `applied` with what fitting changed: an untouched added section as it now is, and the keys the import itself set. */
+function refitted<T extends object>(before: T, applied: T, unfitted: T, fitted: T): T {
+  const next = { ...applied };
+  for (const key of Object.keys(applied) as (keyof T)[]) {
+    if (!same(before[key], applied[key]) && same(unfitted[key], applied[key])) next[key] = fitted[key];
+  }
+  return next;
+}
+
+/**
+ * The import's `applied` book after auto-fit turned `unfitted` into `fitted`: fitting is not
+ * the visitor's own edit, so it must neither withdraw Undo nor be left behind by it.
+ */
+export function refitImport(before: BookSpec, applied: BookSpec, unfitted: BookSpec, fitted: BookSpec): BookSpec {
+  const old = byId(before);
+  const was = byId(unfitted);
+  const now = byId(fitted);
+  const sections = applied.sections.map((made) => {
+    const start = old.get(made.id);
+    const from = was.get(made.id);
+    const to = now.get(made.id);
+    if (!from || !to) return made;
+    if (start) return refitted(start, made, from, to);
+    return same(from, made) ? to : made;
+  });
+  return { ...applied, sections, solutions: refitted(before.solutions, applied.solutions, unfitted.solutions, fitted.solutions) };
 }
 
 /** `current` with each key the import changed, and nobody has changed since, back as it was. */

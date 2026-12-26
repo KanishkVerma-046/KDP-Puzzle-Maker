@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyImport, decodeImport, detectLayout, IMPORT_LIMITS, parseRows, planImport, undoBlocked, undoImport, type ImportOptions, type ImportPlan } from './import';
+import { applyImport, decodeImport, detectLayout, IMPORT_LIMITS, parseRows, planImport, refitImport, undoBlocked, undoImport, type ImportOptions, type ImportPlan } from './import';
 import { BOOK_LIMITS, defaultBookSpec, defaultSection, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -279,4 +279,43 @@ describe('quotes, headings and rejected themes', () => {
     expect(plan.skipped.map((s) => s.text)).toEqual(['tiger', 'bear', 'wolf']);
     expect(plan.skipped[0]!.reason).toContain('its theme name is longer than');
   });
+});
+
+describe('fitting after an import', () => {
+  const zoo = 'theme,word\n' + ['lion', 'tiger', 'bear', 'wolf', 'zebra'].map((w) => `Zoo,${w}`).join('\n');
+  const grid = (spec: BookSpec, id: string, gridSize: number): BookSpec => ({
+    ...spec,
+    sections: spec.sections.map((s) => (s.id === id ? ({ ...s, gridSize } as WordSearchSectionSpec) : s)),
+  });
+
+  it('is not the visitor’s own edit: undo still takes an added section away', () => {
+    const spec = defaultBookSpec();
+    const applied = applyImport(spec, run(spec, zoo, { layout: 'themes' }));
+    const fitted = grid(applied, 's2', 11);
+    const rebased = refitImport(spec, applied, applied, fitted);
+    expect(undoBlocked(fitted, spec, rebased)).toBe(false);
+    expect(undoImport(fitted, spec, rebased)).toEqual(spec);
+  });
+
+  it('leaves what was fitted in a section the import only filled, unless the import had changed it', () => {
+    const spec = custom(['cat']);
+    const applied = applyImport(spec, run(spec, 'lion'));
+    const fitted = grid(applied, 's1', 11);
+    expect(undoImport(fitted, spec, refitImport(spec, applied, applied, fitted))).toEqual(grid(spec, 's1', 11));
+    const atImport = grid(applied, 's1', 13);
+    const later = grid(applied, 's1', 11);
+    expect(undoImport(later, spec, refitImport(spec, atImport, atImport, later))).toEqual(spec);
+  });
+});
+
+describe('deliberately odd files', () => {
+  it('plans them quickly', () => {
+    const odd = ['"'.repeat(800_000), `${' '.repeat(400_000)}${'"x'.repeat(100_000)}`, '"x'.repeat(400_000), ' "'.repeat(400_000)];
+    const start = performance.now();
+    for (const text of odd) {
+      detectLayout(text);
+      for (const layout of ['list', 'themes'] as const) planImport(custom([]), text, options({ layout }));
+    }
+    expect(performance.now() - start).toBeLessThan(5000);
+  }, 20_000);
 });

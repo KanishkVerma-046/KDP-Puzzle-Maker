@@ -5,7 +5,7 @@ import { randomSeed } from '@components/generator/random-seed';
 import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
-import { applyImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
+import { applyImport, refitImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
@@ -168,7 +168,10 @@ function run(fit: boolean): void {
     current = fitted;
     next = relayout(current);
   }
+  const last = imported.peek();
+  const unfitted = spec.peek();
   batch(() => {
+    if (current !== unfitted && last && !last.expired) imported.value = { ...last, applied: refitImport(last.before, last.applied, unfitted, current) };
     if (current !== spec.value) spec.value = current;
     pending.value = false;
     if (said.length > 0) status.value = said.join(' ');
@@ -372,6 +375,13 @@ export const state = {
   undoImport(): void {
     const last = imported.value;
     if (!last || last.expired) return;
+    // Never announce an undo that wouldn't change anything.
+    if (undoBlocked(spec.value, last.before, last.applied)) {
+      imported.value = { ...last, expired: true };
+      status.value = 'The import can’t be undone here any more.';
+      pendingFocus.value = 'builder-import-toggle';
+      return;
+    }
     dismissUndo();
     imported.value = null;
     setSpec(withoutImport(spec.value, last.before, last.applied));

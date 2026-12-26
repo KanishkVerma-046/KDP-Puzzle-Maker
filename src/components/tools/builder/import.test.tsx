@@ -168,4 +168,65 @@ describe('importing words in the book builder', () => {
     expect(screen.queryByRole('button', { name: 'Undo import' })).toBeNull();
     expect(sections()).toHaveLength(4);
   });
+
+  const themed = `theme,word\n${['lantern', 'compass', 'anchor', 'harbour', 'voyage'].map((w) => `Port,${w}`).join('\n')}`;
+  const change = async (act_: () => void) => {
+    act_();
+    await settle();
+  };
+  const trim = (value: string) => change(() => fireEvent.change(document.querySelector('select[name="trim"]')!, { target: { value } }));
+  const largePrint = () => change(() => fireEvent.click(document.getElementById('builder-large-print')!));
+  const importPort = async () => {
+    await change(() => state.startOver());
+    await openAndPaste(themed);
+    fireEvent.click(button('Import 5 words'));
+    await settle();
+  };
+  const spoken = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
+  const grid = () => (sections()[2] as { gridSize?: number } | undefined)?.gridSize;
+
+  for (const [what, fit] of [
+    ['a smaller trim size', () => trim('5x8')],
+    ['large print off and on', async () => {
+      await largePrint();
+      await trim('5x8');
+      await largePrint();
+    }],
+  ] as const) {
+    it(`still undoes after auto-fit changes the added section (${what})`, async () => {
+      await importPort();
+      const imported = grid()!;
+      await fit();
+      expect(grid()).toBeLessThan(imported);
+      fireEvent.click(button('Undo import'));
+      await settle();
+      expect(sections()).toHaveLength(2);
+      expect(spoken()).toContain('Import undone.');
+    });
+  }
+
+  it('never says an import was undone when it wasn’t', async () => {
+    await importPort();
+    // Changed behind the offer’s back, as no path in the page does.
+    state.spec.value = { ...state.spec.value, sections: state.spec.value.sections.map((s) => (s.id === 's3' ? { ...s, count: 3 } : s)) };
+    await settle();
+    fireEvent.click(button('Undo import'));
+    await settle();
+    expect(sections()).toHaveLength(3);
+    expect(spoken()).not.toContain('Import undone.');
+    expect(document.body.textContent).toContain('can no longer be undone');
+  });
+
+  it('drops the offer when another book is opened', async () => {
+    await importPort();
+    await change(() => state.startOver());
+    expect(screen.queryByRole('button', { name: 'Undo import' })).toBeNull();
+    await openAndPaste(themed);
+    fireEvent.click(button('Import 5 words'));
+    await settle();
+    const file = new File([JSON.stringify({ specVersion: 1, sections: [{ type: 'maze' }] })], 'other.json');
+    await act(async () => void (await state.readSettings(file)));
+    await change(() => state.replaceBook());
+    expect(screen.queryByRole('button', { name: 'Undo import' })).toBeNull();
+  });
 });

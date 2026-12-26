@@ -535,5 +535,5 @@ BookSpec beyond ordinary custom lists, so the spec version and output don't chan
   said before confirming: a list using themes becomes the seller's own, and a new section
   with a short theme takes fewer words per puzzle.
 - **Undo** (`undoImport(current, before, applied)`) reverses only the keys the import (and
-  its auto-fit) changed. It is withdrawn for good (`undoBlocked`) once an added section is
+  its auto-fit) changed; auto-fit runs after it keep that record current (`refitImport`). It is withdrawn for good (`undoBlocked`) once an added section is
   edited or removed, or an imported list is edited, so later work is never discarded.

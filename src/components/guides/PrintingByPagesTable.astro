@@ -20,19 +20,19 @@ const rows = PAGES.map((pages) => ({
     <caption>Amazon.com, black ink on white or cream paper, USD. 6 × 9 in is a regular trim, 8.5 × 11 in a large one.</caption>
     <thead>
       <tr>
-        <th scope="col">Pages</th>
-        <th scope="col">6 × 9 printing</th>
-        <th scope="col">6 × 9 minimum</th>
-        <th scope="col">8.5 × 11 printing</th>
-        <th scope="col">8.5 × 11 minimum</th>
+        <th scope="col" class="!px-1.5 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-1.5 !whitespace-normal">6 × 9 printing</th>
+        <th scope="col" class="!px-1.5 !whitespace-normal">6 × 9 minimum</th>
+        <th scope="col" class="!px-1.5 !whitespace-normal">8.5 × 11 printing</th>
+        <th scope="col" class="!px-1.5 !whitespace-normal">8.5 × 11 minimum</th>
       </tr>
     </thead>
     <tbody>
       {
         rows.map((row) => (
           <tr>
-            <th scope="row">{row.pages}</th>
-            {row.cells.flatMap((cell) => [<td>{bare(cell.cost)}</td>, <td>{bare(cell.min)}</td>])}
+            <th scope="row" class="!px-1.5 !whitespace-normal">{row.pages}</th>
+            {row.cells.flatMap((cell) => [<td class="!px-1.5">{bare(cell.cost)}</td>, <td class="!px-1.5">{bare(cell.min)}</td>])}
           </tr>
         ))
       }

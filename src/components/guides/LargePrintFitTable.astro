@@ -19,22 +19,22 @@ const counts = (list: PageFit['sudokuPerPage']) => list.join(', ');
     </caption>
     <thead>
       <tr>
-        <th scope="col">Page and print</th>
-        <th scope="col">Word search grid</th>
-        <th scope="col">Sudoku a page</th>
-        <th scope="col">Maze</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Page and print</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Word search grid</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Sudoku a page</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Maze</th>
       </tr>
     </thead>
     <tbody>
       {
         rows.map((row) => (
           <tr>
-            <th scope="row">
+            <th scope="row" class="!px-2 !whitespace-normal">
               {getTrim(row.trim).label}, {row.mode === 'standard' ? 'standard' : 'large'}
             </th>
-            <td>{row.wordSearchGrid === null ? 'Doesn’t fit' : `${row.wordSearchGrid} × ${row.wordSearchGrid}`}</td>
-            <td>{counts(row.sudokuPerPage)}</td>
-            <td>{row.maze === null ? 'Doesn’t fit' : `${row.maze.cols} × ${row.maze.rows}`}</td>
+            <td class="!px-2">{row.wordSearchGrid === null ? 'Doesn’t fit' : `${row.wordSearchGrid} × ${row.wordSearchGrid}`}</td>
+            <td class="!px-2">{counts(row.sudokuPerPage)}</td>
+            <td class="!px-2">{row.maze === null ? 'Doesn’t fit' : `${row.maze.cols} × ${row.maze.rows}`}</td>
           </tr>
         ))
       }

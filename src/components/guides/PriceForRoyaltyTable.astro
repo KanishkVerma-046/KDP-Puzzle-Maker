@@ -16,21 +16,21 @@ const rows = PAGES.map((pages) => {
 
 <div class="table-scroll" role="region" aria-label="List price needed for a chosen royalty" tabindex="0">
   <table>
-    <caption>Lowest list price that pays at least the royalty per sale: Amazon.com, 8.5 × 11 in, black ink, USD.</caption>
+    <caption>Lowest list price that pays at least the royalty per sale: Amazon.com, 8.5 × 11 in, black ink, USD. Royalties are rounded to the nearest cent.</caption>
     <thead>
       <tr>
-        <th scope="col">Pages</th>
-        <th scope="col">Printing</th>
-        {TARGETS.map((target) => <th scope="col">For {bare(target)}</th>)}
+        <th scope="col" class="!px-2 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Printing</th>
+        {TARGETS.map((target) => <th scope="col" class="!px-2 !whitespace-normal">For {bare(target)}</th>)}
       </tr>
     </thead>
     <tbody>
       {
         rows.map((row) => (
           <tr>
-            <th scope="row">{row.pages}</th>
-            <td>{bare(row.cost)}</td>
-            {row.prices.map((price) => <td>{bare(price)}</td>)}
+            <th scope="row" class="!px-2 !whitespace-normal">{row.pages}</th>
+            <td class="!px-2">{bare(row.cost)}</td>
+            {row.prices.map((price) => <td class="!px-2">{bare(price)}</td>)}
           </tr>
         ))
       }

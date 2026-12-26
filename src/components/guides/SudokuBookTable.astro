@@ -16,25 +16,25 @@ const rows = (['6x9', '8.5x11'] as const).flatMap((trim) =>
     <caption>{EXAMPLE_PUZZLES} puzzles, four solutions a page, black ink, Amazon.com, USD; royalty at {bare(EXAMPLE_PRICE)}.</caption>
     <thead>
       <tr>
-        <th scope="col">Book</th>
-        <th scope="col">Pages</th>
-        <th scope="col">Printing</th>
-        <th scope="col">Minimum</th>
-        <th scope="col">Royalty</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Book</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Printing</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Minimum</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Royalty</th>
       </tr>
     </thead>
     <tbody>
       {
         rows.map((row) => (
           <tr>
-            <th scope="row">
+            <th scope="row" class="!px-2 !whitespace-normal">
               {getTrim(row.trim).label}
               <span class="block">{row.perPage} a page</span>
             </th>
-            <td>{row.pages}</td>
-            <td>{bare(row.cost)}</td>
-            <td>{bare(row.minPrice)}</td>
-            <td>{bare(row.royalty)}</td>
+            <td class="!px-2">{row.pages}</td>
+            <td class="!px-2">{bare(row.cost)}</td>
+            <td class="!px-2">{bare(row.minPrice)}</td>
+            <td class="!px-2">{bare(row.royalty)}</td>
           </tr>
         ))
       }

@@ -19,27 +19,29 @@ const rows = (['wordsearch', 'sudoku'] as const).flatMap((type) =>
 <div class="table-scroll" role="region" aria-label="Pages and printing cost in standard and large print" tabindex="0">
   <table>
     <caption>
-      {EXAMPLE_PUZZLES} puzzles, one a page, up to four solutions a page, black ink, Amazon.com, USD.
+      {EXAMPLE_PUZZLES} puzzles, one a page, up to four solutions a page, black ink, Amazon.com, USD. Large print word searches are 13 × 13 with 12 words, standard ones
+      15 × 15 with 15.
     </caption>
     <thead>
       <tr>
-        <th scope="col">Book</th>
-        <th scope="col">Solutions a page</th>
-        <th scope="col">Pages</th>
-        <th scope="col">Printing</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Book</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Printing</th>
       </tr>
     </thead>
     <tbody>
       {
         rows.map((row) => (
           <tr>
-            <th scope="row">
+            <th scope="row" class="!px-2 !whitespace-normal">
               {row.type === 'sudoku' ? 'Sudoku' : 'Word search'}, {getTrim(row.trim).label}
               <span class="block">{NAMES[row.mode]}</span>
+              <span class="block">
+                {row.solutionsPerPage} {row.solutionsPerPage === 1 ? 'solution' : 'solutions'} a page
+              </span>
             </th>
-            <td>{row.solutionsPerPage}</td>
-            <td>{row.pages}</td>
-            <td>{bare(row.cost)}</td>
+            <td class="!px-2">{row.pages}</td>
+            <td class="!px-2">{bare(row.cost)}</td>
           </tr>
         ))
       }

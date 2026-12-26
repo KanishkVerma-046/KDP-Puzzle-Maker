@@ -17,7 +17,9 @@ faq:
     answer: >-
       <p>We use 16 pt as our own floor. In the KDP help pages we searched we found no size that
       defines large print, only a minimum of {interiorMinFontSizePt} pt for any paperback text.
-      Say on your cover or description what size you used.</p>
+      Say on your cover or description what size you used. If KDP’s title setup asks you to declare
+      large print at a minimum size, choose Full size answers, because the default Compact grids can
+      be 12 pt, and read the screen first.</p>
   - question: Which trim is best for large print puzzles?
     answer: >-
       <p>A bigger page fits a bigger grid and more puzzles. 8.5 × 11 in gives the most room of
@@ -57,7 +59,7 @@ Switching on Large print in the builder sets puzzle pages in Atkinson Hyperlegib
 made for legibility, with every letter, digit and word at {LARGE_PRINT_MIN_FONT_PT} pt or larger.
 The page numbers, headings, front matter and solution labels follow the same floor (the optional credit line is smaller). The one
 exception is inside the answer grids, covered below. The {LARGE_PRINT_MIN_FONT_PT} pt floor is our
-own standard. It is not a KDP rule.
+own standard; the next section covers KDP.
 
 The setting changes more than the font. The builder only offers grids, puzzles per page and
 solutions per page that fit at the larger size, and lowers a choice that no longer does. Check the
@@ -68,7 +70,10 @@ settings and preview again after you switch it on.
 KDP’s <a href="https://kdp.amazon.com/en_US/help/topic/G201857950">paperback submission
 guidelines</a> give a minimum font size of {kdp.interiorMinFontSizePt} pt for every paperback. We
 searched KDP’s public help pages on December 26, 2026 and found none that defines large print or
-sets a larger minimum for it. We did not see the signed-in title setup, so read what it asks you.
+sets a larger minimum for it. We did not see the signed-in title setup. If it asks you to declare
+large print at a minimum size, such as {LARGE_PRINT_MIN_FONT_PT} pt, the builder’s default Compact
+answer grids, which can be {LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT} pt, would not meet it. Use
+Full size, and read the setup screen before you declare.
 
 KDP’s <a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a> say it
 does not allow descriptive content that misleads customers or does not accurately represent the
@@ -95,7 +100,7 @@ example because there is no room for it.
 Under Solutions in large print the builder offers two choices. **Compact**, the default, lets the
 letters and digits inside answer grids go down to {LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT} pt so
 more solutions fit a page. **Full size** keeps {LARGE_PRINT_MIN_FONT_PT} pt, so fewer fit and the
-book gets longer. If you advertise every page as {LARGE_PRINT_MIN_FONT_PT} pt, you need Full size.
+book gets longer. If you declare or advertise the whole book as {LARGE_PRINT_MIN_FONT_PT} pt, use Full size.
 Solution labels stay at {LARGE_PRINT_MIN_FONT_PT} pt in both.
 
 ## Jumbo print \{#jumbo}
@@ -108,8 +113,9 @@ choose an 8 × 8 grid there.
 
 ## What it costs to print \{#cost}
 
-Bigger type costs money only when it adds pages. Here is the same book of 100 puzzles, one a page,
-with up to four solutions a page:
+Bigger type costs money only when it adds pages. Here are books of 100 puzzles, one a page, with
+up to four solutions a page. The large print word searches are smaller puzzles, 13 × 13 with 12
+words against 15 × 15 with 15:
 
 <LargePrintCostTable />
 
@@ -129,7 +135,8 @@ with 100 puzzles of other sizes, levels or words will differ: the{' '}
 3. In the Review panel, press New puzzles beside Seed, so your book gets its own seed. Every new
    visitor starts on the same one, and the same settings with the same seed make the same puzzles
    as anyone else’s.
-4. Choose Compact or Full size under Solutions in large print.
+4. Choose Compact or Full size under Solutions in large print. Choose Full size if you will declare
+   the book as large print at a minimum size.
 5. Read the page-by-page preview, export, and order a proof. Read it in print at actual size.
 
 For a single page to try first, the <a href={wordSearchMaker.href}>word search maker</a> and{' '}

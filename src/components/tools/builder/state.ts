@@ -5,13 +5,13 @@ import { randomSeed } from '@components/generator/random-seed';
 import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
-import { applyImport, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
+import { applyImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
 import { bookPreset, presetFromSearch, type BookPreset } from '@lib/book/presets';
 import type { WordLists } from '@lib/book/sections';
-import { BOOK_LIMITS, parseSpec, serializeSpec, type BookSpec, type SectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, parseSpec, serializeSpec, type BookSpec, type SectionSpec, type WordSource } from '@lib/book/spec';
 import {
   addSection as withAddedSection,
   autoFit,
@@ -61,8 +61,13 @@ const pageStatus = signal('');
 const pendingFocus = signal<string | null>(null);
 /** A removed section, for Undo. */
 const removed = signal<{ section: SectionSpec; index: number } | null>(null);
-/** The last word import, for "Undo import" (R10). */
-const imported = signal<ImportPlan | null>(null);
+/**
+ * The last word import (R10): the book before it and as it left it, for "Undo import".
+ * `expired` once the visitor has changed what it made, so undo never discards their work.
+ */
+const imported = signal<{ words: number; before: BookSpec; applied: BookSpec; expired: boolean } | null>(null);
+/** The words a section used before its source changed, so switching back restores them. */
+export const previousWords = new Map<string, Partial<Record<WordSource['source'], WordSource>>>();
 /** Shown under the settings file buttons: a file waiting for "Replace book", or why one was refused. */
 const loadedFile = signal<{ name: string; spec: BookSpec } | null>(null);
 const fileError = signal<ToolError | null>(null);
@@ -219,6 +224,8 @@ function setSpec(next: BookSpec): void {
     pending.value = true;
     exportError.value = null;
   });
+  const last = imported.peek();
+  if (last && !last.expired && undoBlocked(next, last.before, last.applied)) imported.value = { ...last, expired: true };
   saveDraft();
   clearTimeout(layoutTimer);
   layoutTimer = setTimeout(() => run(true), LAYOUT_DELAY_MS);
@@ -347,17 +354,27 @@ export const state = {
   /** Applies a previewed import (ImportPanel); auto-fit runs as after any change. */
   importWords(plan: ImportPlan): void {
     dismissUndo();
-    imported.value = plan;
-    setSpec(applyImport(spec.value, plan));
-    status.value = `Imported ${plan.words} ${plan.words === 1 ? 'word' : 'words'}. Undo import is available.`;
+    imported.value = null;
+    const before = spec.value;
+    for (const change of plan.changes) {
+      if (change.kind !== 'update' || change.before.type !== 'wordsearch') continue;
+      const { id, words } = change.before;
+      previousWords.set(id, { ...previousWords.get(id), [words.source]: words });
+    }
+    setSpec(applyImport(before, plan));
+    // Fitted now, not after the pause, so what Undo compares against is what the import left.
+    run(true);
+    imported.value = { words: plan.words, before, applied: spec.value, expired: false };
+    const fitted = status.value.startsWith('Section ') || status.value.startsWith('Solutions:') ? ` ${status.value}` : '';
+    status.value = `Imported ${plan.words} ${plan.words === 1 ? 'word' : 'words'}. Undo import is available.${fitted}`;
   },
 
   undoImport(): void {
-    const plan = imported.value;
-    if (!plan) return;
+    const last = imported.value;
+    if (!last || last.expired) return;
     dismissUndo();
     imported.value = null;
-    setSpec(withoutImport(spec.value, plan));
+    setSpec(withoutImport(spec.value, last.before, last.applied));
     status.value = 'Import undone.';
     pendingFocus.value = 'builder-import-toggle';
   },

@@ -14,6 +14,8 @@ export const IMPORT_LIMITS = {
   /** The largest file or pasted text read: far more than a book’s full lists need. */
   bytes: 1_000_000,
   rows: 20_000,
+  /** Filled cells: every one is listed, imported or skipped, so this bounds the preview. */
+  cells: 20_000,
 } as const;
 
 /** The longest a quoted field is searched for its closing quote. */
@@ -74,9 +76,10 @@ export function decodeImport(bytes: Uint8Array): { ok: true; text: string } | { 
 }
 
 /** Where the quoted field opened at `open` closes: a quote followed by a delimiter, a line end or the end. */
-function closingQuote(text: string, open: number, delimiters: string): number {
+function closingQuote(text: string, open: number, delimiters: string, lines: boolean): number {
   const end = Math.min(text.length, open + QUOTED_MAX);
   for (let i = open + 1; i < end; i++) {
+    if (!lines && (text[i] === '\n' || text[i] === '\r')) return -1;
     if (text[i] !== '"') continue;
     if (text[i + 1] === '"') {
       i++;
@@ -92,16 +95,18 @@ function closingQuote(text: string, open: number, delimiters: string): number {
 
 /**
  * CSV rows (RFC 4180, leniently): `delimiters` are the characters that split fields. A
- * quote that opens a field and never closes it is ordinary text. A blank line is [''].
+ * quote that opens a field and never closes it is ordinary text, as is one that doesn't
+ * close on its line when `lines` is false (a word list: a stray pair would merge words).
+ * A blank line is [''].
  */
-export function parseRows(text: string, delimiters: string): string[][] {
+export function parseRows(text: string, delimiters: string, lines = true): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
     if (ch === '"' && field.trim() === '') {
-      const close = closingQuote(text, i, delimiters);
+      const close = closingQuote(text, i, delimiters, lines);
       if (close >= 0) {
         field = text.slice(i + 1, close).replaceAll('""', '"');
         i = close;
@@ -124,12 +129,13 @@ export function parseRows(text: string, delimiters: string): string[][] {
   return rows;
 }
 
+const LINE_BREAK = /[\r\n]/;
 const THEME_HEADINGS = ['theme', 'themes', 'title', 'category', 'section', 'topic'];
 const WORD_HEADINGS = ['word', 'words'];
 
-/** A themed file's one delimiter, from its first line with any text: tab, else whichever of ; and , it has more of. */
+/** A themed file's one delimiter, from its first line with any text: tab, else whichever of ; and , it has more of, quotes aside. */
 function themeDelimiter(text: string): string {
-  const line = /^.*\S.*$/m.exec(text)?.[0] ?? '';
+  const line = (/^.*\S.*$/m.exec(text)?.[0] ?? '').replace(/"(?:[^"]|"")*"/g, '');
   if (line.includes('\t')) return '\t';
   return line.split(';').length > line.split(',').length ? ';' : ',';
 }
@@ -143,9 +149,12 @@ function headingColumns(cells: readonly string[]): { theme: number; words: numbe
   return theme >= 0 && words.length > 0 ? { theme, words, names } : null;
 }
 
-/** 'themes' when the first line with text is a theme and word heading; else one word list. */
+/** 'themes' when a theme and word heading has rows under it; else one word list. */
 export function detectLayout(text: string): ImportLayout {
-  const line = /^.*\S.*$/m.exec(text.slice(0, IMPORT_LIMITS.bytes))?.[0] ?? '';
+  const head = text.slice(0, IMPORT_LIMITS.bytes).trimStart();
+  const end = head.search(/[\r\n]/);
+  if (end < 0 || !/\S/.test(head.slice(end))) return 'list';
+  const line = head.slice(0, end);
   return headingColumns(parseRows(line, themeDelimiter(line))[0] ?? []) ? 'themes' : 'list';
 }
 
@@ -175,6 +184,11 @@ function checkWords(cells: readonly Cell[], { size, largePrint, existing }: { si
   }
   for (const cell of cells) {
     const typed = cell.text;
+    // The engine ignores white space, so two quoted lines would join into one word.
+    if (LINE_BREAK.test(typed)) {
+      skipped.push(skip(cell, 'has a line break inside quotes'));
+      continue;
+    }
     if (typed.length > BOOK_LIMITS.customWordLength) {
       skipped.push(skip(cell, `longer than ${BOOK_LIMITS.customWordLength} characters`));
       continue;
@@ -245,7 +259,7 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
   const current = section?.words.source === 'custom' ? section.words.list : [];
   const existing = options.mode === 'add' ? current : [];
   const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing });
-  skipped.push(...checked.skipped);
+  for (const one of checked.skipped) skipped.push(one);
   if (checked.words.length === 0) return { changes: [], groups: [], skipped, notes };
 
   const list = [...existing, ...checked.words];
@@ -271,6 +285,7 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
   const themes = new Map<string, { title: string; cells: Cell[] }>();
   const start = rows.findIndex((row) => row.some((c) => c.trim()));
   const heading = start >= 0 ? headingColumns(rows[start]!) : null;
+  if (heading) notes.push(`Row ${start + 1} was read as the column headings: “${shortQuote(heading.names.filter(Boolean).join(', '))}”.`);
 
   rows.forEach((row, i) => {
     const cells = row.map((c) => c.trim());
@@ -285,14 +300,19 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
       if (name && !heading.words.includes(column)) skipped.push(skip({ row: at, text }, `in the “${shortQuote(name)}” column, which isn’t imported`));
       else words.push({ row: at, text });
     });
-    if (!title) {
-      for (const word of words) skipped.push(skip(word, 'no theme in this row'));
-    } else if (words.length === 0) {
+    const refused = !title
+      ? 'no theme in this row'
+      : LINE_BREAK.test(title)
+        ? 'the theme name has a line break inside quotes'
+        : title.length > BOOK_LIMITS.sectionTitle
+          ? `its theme name is longer than ${BOOK_LIMITS.sectionTitle} characters`
+          : characterProblem('It', title, spec.largePrint)
+            ? 'its theme name has a character the book’s fonts can’t print'
+            : null;
+    if (words.length === 0) {
       skipped.push(skip({ row: at, text: title }, 'a theme with no word'));
-    } else if (title.length > BOOK_LIMITS.sectionTitle) {
-      skipped.push(skip({ row: at, text: title }, `the theme name is longer than ${BOOK_LIMITS.sectionTitle} characters`));
-    } else if (characterProblem('It', title, spec.largePrint)) {
-      skipped.push(skip({ row: at, text: title }, 'the theme name has a character the book’s fonts can’t print'));
+    } else if (refused) {
+      for (const word of words) skipped.push(skip(word, refused));
     } else {
       const key = title.toLowerCase();
       const theme = themes.get(key) ?? { title, cells: [] };
@@ -307,7 +327,7 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
   for (const { title, cells } of themes.values()) {
     const target = newSection(spec, sections, title, options.puzzles);
     const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing: [] });
-    skipped.push(...checked.skipped);
+    for (const one of checked.skipped) skipped.push(one);
     const refuse = (reason: string) => {
       for (const word of checked.words) skipped.push(skip(cells.find((c) => c.text === word)!, reason));
     };
@@ -325,21 +345,35 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
   return { changes, groups, skipped, notes };
 }
 
-/** What importing `text` would do to `spec`: nothing is changed until `applyImport`. */
+/** What importing `text` would do to `spec`: nothing is changed until `applyImport`. Never throws. */
 export function planImport(spec: BookSpec, text: string, options: ImportOptions): ImportResult {
+  try {
+    return plan(spec, text, options);
+  } catch {
+    return { ok: false, message: 'This couldn’t be read. Try a smaller or simpler list.' };
+  }
+}
+
+function plan(spec: BookSpec, text: string, options: ImportOptions): ImportResult {
   if (text.length > IMPORT_LIMITS.bytes) return { ok: false, message: TOO_LARGE };
   const clean = text.replace(/^\uFEFF/, '').normalize('NFC');
-  const rows = parseRows(clean, options.layout === 'themes' ? themeDelimiter(clean) : ',;\t');
+  const themed = options.layout === 'themes';
+  const rows = parseRows(clean, themed ? themeDelimiter(clean) : ',;\t', themed);
   if (rows.length > IMPORT_LIMITS.rows) {
     return { ok: false, message: `This has more than ${IMPORT_LIMITS.rows.toLocaleString('en-US')} rows, too many to import. Split it into smaller files.` };
   }
-  const plan = (options.layout === 'themes' ? planThemes : planList)(spec, rows, options);
+  let cells = 0;
+  for (const row of rows) for (const cell of row) if (cell.trim()) cells++;
+  if (cells > IMPORT_LIMITS.cells) {
+    return { ok: false, message: `This has more than ${IMPORT_LIMITS.cells.toLocaleString('en-US')} words and other entries, too many to import. Split it into smaller files.` };
+  }
+  const planned = (themed ? planThemes : planList)(spec, rows, options);
   return {
     ok: true,
-    ...plan,
+    ...planned,
     // Stable: rows in order, and a row's cells as they were met.
-    skipped: plan.skipped.sort((a, b) => a.row - b.row),
-    words: plan.groups.reduce((n, g) => n + g.words.length, 0),
+    skipped: planned.skipped.sort((a, b) => a.row - b.row),
+    words: planned.groups.reduce((n, g) => n + g.words.length, 0),
     blankRows: rows.flatMap((row, i) => (row.some((c) => c.trim()) ? [] : [i + 1])),
   };
 }
@@ -352,18 +386,54 @@ export function applyImport(spec: BookSpec, plan: Pick<ImportPlan, 'changes'>): 
   return { ...spec, sections };
 }
 
-/** Takes an import back: its new sections go, and a filled section gets its words back; other edits stay. */
-export function undoImport(spec: BookSpec, plan: Pick<ImportPlan, 'changes'>): BookSpec {
-  let sections = spec.sections;
-  for (const change of plan.changes) {
-    if (change.kind === 'add') {
-      const left = sections.filter((s) => s.id !== change.after.id);
-      // A book keeps at least one section.
-      if (left.length > 0) sections = left;
-    } else {
-      const { words, wordsPerPuzzle } = change.before as WordSearchSectionSpec;
-      sections = sections.map((s) => (s.id === change.before.id ? ({ ...s, words, wordsPerPuzzle } as SectionSpec) : s));
-    }
+/*
+ * Undo works from the book as it was before the import and as the import left it
+ * (`applied`, after anything fitted along with it), so only the import's own changes are
+ * reversed. `undoBlocked` says when later work makes that impossible.
+ */
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const byId = (spec: BookSpec) => new Map(spec.sections.map((s) => [s.id, s]));
+
+/** Whether the visitor has since changed what the import made: undo would discard their work. */
+export function undoBlocked(current: BookSpec, before: BookSpec, applied: BookSpec): boolean {
+  const now = byId(current);
+  const old = byId(before);
+  let added = 0;
+  for (const made of applied.sections) {
+    const was = old.get(made.id);
+    if (was && same(was, made)) continue;
+    const is = now.get(made.id);
+    if (!is || is.type !== made.type) return true;
+    // An added section goes as a whole, so any change to it counts; a filled one only loses the words.
+    if (!was) {
+      if (!same(is, made)) return true;
+      added++;
+    } else if (!same((is as WordSearchSectionSpec).words, (made as WordSearchSectionSpec).words)) return true;
   }
-  return { ...spec, sections };
+  // A book keeps at least one section.
+  return added > 0 && added === current.sections.length;
+}
+
+/** `current` with each key the import changed, and nobody has changed since, back as it was. */
+function revert<T extends object>(current: T, before: T, applied: T): T {
+  const next = { ...current };
+  for (const key of Object.keys(applied) as (keyof T)[]) {
+    if (!same(before[key], applied[key]) && same(current[key], applied[key])) next[key] = before[key];
+  }
+  return next;
+}
+
+/** Takes an import back: its new sections go, a filled one gets its words back; later edits stay. */
+export function undoImport(current: BookSpec, before: BookSpec, applied: BookSpec): BookSpec {
+  if (undoBlocked(current, before, applied)) return current;
+  const old = byId(before);
+  const made = byId(applied);
+  const sections = current.sections.flatMap((section) => {
+    const after = made.get(section.id);
+    if (!after) return [section];
+    const was = old.get(section.id);
+    return was ? [revert(section, was, after)] : [];
+  });
+  return { ...current, sections, solutions: revert(current.solutions, before.solutions, applied.solutions) };
 }

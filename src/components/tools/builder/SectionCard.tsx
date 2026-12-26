@@ -19,7 +19,7 @@ import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, 
 import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
-import { state } from './state';
+import { previousWords, state } from './state';
 
 const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze' } as const;
 const LEVELS3 = [
@@ -28,9 +28,6 @@ const LEVELS3 = [
   { value: 'hard', label: 'Hard' },
 ] as const;
 const ANSWER_STYLE_LABELS: Record<WordSearchAnswerStyle, string> = { line: 'Lines', capsule: 'Capsules' };
-
-/** The words a section used before switching source, so switching back restores them. */
-const previousWords = new Map<string, Partial<Record<'themes' | 'custom', WordSearchSectionSpec['words']>>>();
 
 interface CardProps {
   section: SectionSpec;

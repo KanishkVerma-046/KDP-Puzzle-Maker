@@ -43,11 +43,16 @@ export function ImportWords() {
       </div>
       {imported && (
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-border-soft px-4 py-3">
-          <p class="text-body-md text-ink">Imported {count(imported.words, 'word')}.</p>
+          <p class="min-w-0 text-body-md text-ink">
+            Imported {count(imported.words, 'word')}.
+            {imported.expired && ' It can no longer be undone here: you have changed what it added, and undoing would lose that.'}
+          </p>
           <div class="flex gap-2">
-            <Button id="builder-import-undo" variant="secondary" size="sm" onClick={state.undoImport}>
-              Undo import
-            </Button>
+            {!imported.expired && (
+              <Button id="builder-import-undo" variant="secondary" size="sm" onClick={state.undoImport}>
+                Undo import
+              </Button>
+            )}
             <Button variant="tertiary" size="sm" onClick={state.dismissImport}>
               Dismiss
             </Button>
@@ -125,10 +130,12 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
     setFileError(null);
     setFile(null);
     // Checked before reading, so a huge file is never loaded.
-    const decoded =
-      chosen.size > IMPORT_LIMITS.bytes
-        ? decodeImport(new Uint8Array(IMPORT_LIMITS.bytes + 1))
-        : await chosen.arrayBuffer().then((buffer) => decodeImport(new Uint8Array(buffer)), () => ({ ok: false as const, message: 'The file couldn’t be read. Choose it again.' }));
+    let decoded: ReturnType<typeof decodeImport>;
+    try {
+      decoded = decodeImport(chosen.size > IMPORT_LIMITS.bytes ? new Uint8Array(IMPORT_LIMITS.bytes + 1) : new Uint8Array(await chosen.arrayBuffer()));
+    } catch {
+      decoded = { ok: false, message: 'The file couldn’t be read. Choose it again.' };
+    }
     if (turn !== reading.current) return;
     if (decoded.ok) {
       setLayout(null);

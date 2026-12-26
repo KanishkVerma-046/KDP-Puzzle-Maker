@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyImport, decodeImport, detectLayout, IMPORT_LIMITS, parseRows, planImport, undoImport, type ImportOptions, type ImportPlan } from './import';
+import { applyImport, decodeImport, detectLayout, IMPORT_LIMITS, parseRows, planImport, undoBlocked, undoImport, type ImportOptions, type ImportPlan } from './import';
 import { BOOK_LIMITS, defaultBookSpec, defaultSection, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -99,7 +99,7 @@ describe('one word list', () => {
     const replaced = run(spec, 'lion', { mode: 'replace' });
     expect(listOf(applyImport(spec, replaced))).toEqual(['lion']);
     expect(replaced.notes.join(' ')).toContain('replaces the 2 words');
-    expect(undoImport(applyImport(spec, replaced), replaced)).toEqual(spec);
+    expect(undoImport(applyImport(spec, replaced), spec, applyImport(spec, replaced))).toEqual(spec);
   });
 
   it('says that a section on theme lists switches to your own list', () => {
@@ -107,7 +107,7 @@ describe('one word list', () => {
     const plan = run(spec, 'lion\ntiger');
     expect(plan.notes.join(' ')).toContain('uses theme lists');
     expect(listOf(applyImport(spec, plan))).toEqual(['lion', 'tiger']);
-    expect(undoImport(applyImport(spec, plan), plan)).toEqual(spec);
+    expect(undoImport(applyImport(spec, plan), spec, applyImport(spec, plan))).toEqual(spec);
   });
 
   it('keeps a list within 500 words', () => {
@@ -128,7 +128,7 @@ describe('one word list', () => {
     expect(next.sections[1]).toMatchObject({ id: 's2', type: 'wordsearch', count: 4, wordsPerPuzzle: 6, title: 'Word Search' });
     expect(listOf(next, 0)).toBeNull();
     expect(validateBookSpec(next).issues).toEqual([]);
-    expect(undoImport(next, plan)).toEqual(spec);
+    expect(undoImport(next, spec, next)).toEqual(spec);
   });
 });
 
@@ -145,7 +145,7 @@ describe('themes and words', () => {
     expect(next.sections[0]).toBe(spec.sections[0]);
     expect(plan.words).toBe(11);
     expect(validateBookSpec(next).issues).toEqual([]);
-    expect(undoImport(next, plan)).toEqual(spec);
+    expect(undoImport(next, spec, next)).toEqual(spec);
   });
 
   it('works without a heading, with several words a row, and a column order from the heading', () => {
@@ -189,5 +189,94 @@ describe('bounds', () => {
     const plan = run(custom([]), '  \n\n');
     expect(plan.words).toBe(0);
     expect(plan.changes).toEqual([]);
+  });
+});
+
+describe('large input', () => {
+  it('refuses more entries than it can show, with a message', () => {
+    for (const text of ['1,2,3,4,5,6,7,8\n'.repeat(19_999), 'apple,'.repeat(150_000), '1,'.repeat(200_000)]) {
+      for (const layout of ['list', 'themes'] as const) {
+        expect(planImport(custom([]), text, options({ layout }))).toMatchObject({ ok: false, message: expect.stringContaining('words') });
+      }
+    }
+  });
+
+  it('handles the most entries it takes, all of them skipped', () => {
+    for (const layout of ['list', 'themes'] as const) {
+      const text = layout === 'list' ? '1\n'.repeat(IMPORT_LIMITS.rows) : `Zoo,${'1,'.repeat(IMPORT_LIMITS.cells - 1)}`;
+      expect(run(custom([]), text, { layout }).skipped.length).toBeGreaterThan(IMPORT_LIMITS.cells - 2);
+    }
+  });
+});
+
+describe('undo after later edits', () => {
+  const zoo = 'theme,word\n' + ['lion', 'tiger', 'bear', 'wolf', 'zebra'].map((w) => `Zoo,${w}`).join('\n');
+  const patch = (spec: BookSpec, id: string, change: Partial<WordSearchSectionSpec>): BookSpec => ({
+    ...spec,
+    sections: spec.sections.map((s) => (s.id === id ? ({ ...s, ...change } as WordSearchSectionSpec) : s)),
+  });
+  const imported = (spec: BookSpec, text: string, o: Partial<ImportOptions> = {}) => ({ spec, applied: applyImport(spec, run(spec, text, o)) });
+
+  it('is refused once an added section is changed, gone or replaced under its id', () => {
+    const { spec, applied } = imported(defaultBookSpec(), zoo, { layout: 'themes' });
+    expect(undoBlocked(applied, spec, applied)).toBe(false);
+    expect(undoBlocked(patch(applied, 's2', { count: 3 }), spec, applied)).toBe(true);
+    expect(undoBlocked(spec, spec, applied)).toBe(true);
+    const reused = { ...spec, sections: [...spec.sections, defaultSection('wordsearch', 's2')] };
+    expect(undoBlocked(reused, spec, applied)).toBe(true);
+    // Changes elsewhere are fine, and stay.
+    const elsewhere = patch({ ...applied, title: 'New' }, 's1', { gridSize: 12 });
+    expect(undoBlocked(elsewhere, spec, applied)).toBe(false);
+    expect(undoImport(elsewhere, spec, applied)).toEqual(patch({ ...spec, title: 'New' }, 's1', { gridSize: 12 }));
+  });
+
+  it('is refused once the imported words are changed; other settings stay', () => {
+    const { spec, applied } = imported(custom(['cat']), 'lion');
+    expect(undoBlocked(patch(applied, 's1', { words: { source: 'custom', list: ['cat', 'lion', 'mole'] } }), spec, applied)).toBe(true);
+    const later = patch(applied, 's1', { wordsPerPuzzle: 6, difficulty: 'hard' });
+    expect(undoBlocked(later, spec, applied)).toBe(false);
+    expect(undoImport(later, spec, applied)).toEqual(patch(spec, 's1', { wordsPerPuzzle: 6, difficulty: 'hard' }));
+  });
+
+  it('takes back what was fitted along with the import', () => {
+    const { spec, applied: raw } = imported(custom(['cat']), 'lion');
+    const applied = patch({ ...raw, solutions: { include: true, perPage: 2 } }, 's1', { gridSize: 12 });
+    expect(undoImport(applied, spec, applied)).toEqual(spec);
+  });
+});
+
+describe('quotes, headings and rejected themes', () => {
+  const five = ['lion', 'tiger', 'bear', 'wolf', 'zebra'];
+
+  it('never merges lines of a word list', () => {
+    const plan = run(custom([]), '"apple\nbanana\ncherry\nmango"\nkiwi');
+    expect(plan.groups[0]!.words).toEqual(['banana', 'cherry', 'kiwi']);
+    expect(plan.skipped.map((s) => s.row)).toEqual([1, 4]);
+  });
+
+  it('never joins two words from a quoted line break in a themed file', () => {
+    const plan = run(custom([]), `Zoo,"ant\nbee",${five.join(',')}`, { layout: 'themes' });
+    expect(plan.groups[0]!.words).toEqual(five);
+    expect(reasons(plan)).toEqual(['1: has a line break inside quotes']);
+  });
+
+  it('takes a single line that looks like headings as a list', () => {
+    expect(detectLayout('section, word, letter, page, author, printer')).toBe('list');
+  });
+
+  it('says which row was read as headings', () => {
+    expect(run(custom([]), 'theme,word\nZoo,lion', { layout: 'themes' }).notes.join(' ')).toContain('Row 1 was read as the column headings: “theme, word”');
+  });
+
+  it('ignores delimiters inside quotes when choosing one', () => {
+    const plan = run(custom([]), five.map((w) => `"Fish, shells, and more";${w}`).join('\n'), { layout: 'themes' });
+    expect(plan.groups).toEqual([{ name: 'Fish, shells, and more', words: five }]);
+  });
+
+  it('lists the words of a theme it rejects', () => {
+    const long = 'T'.repeat(BOOK_LIMITS.sectionTitle + 1);
+    const plan = run(custom([]), `theme,word\n${long},tiger,bear\n日本,wolf`, { layout: 'themes' });
+    expect(plan.skipped.map((s) => s.text)).toEqual(['tiger', 'bear', 'wolf']);
+    expect(plan.skipped[0]!.reason).toContain('its theme name is longer than');
   });
 });

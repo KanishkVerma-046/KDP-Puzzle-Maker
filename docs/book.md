@@ -514,21 +514,26 @@ worker.
 ## Importing words (`import.ts`, R10)
 
 `planImport(spec, text, options)` describes what pasted or loaded text would add; it never
-changes the spec. `applyImport` makes the change and `undoImport` takes it back (new
-sections go, a filled section gets its old words and words per puzzle). Nothing is stored in
+changes the spec and never throws. `applyImport` makes the change. Nothing is stored in
 BookSpec beyond ordinary custom lists, so the spec version and output don't change.
 
 - **Reading:** UTF-8 only (`decodeImport`), BOM removed, NFC; at most `IMPORT_LIMITS`
-  (1 MB, 20,000 rows). CSV quoting; a quote that never closes stays text.
+  (1 MB, 20,000 rows, 20,000 filled cells). CSV quoting; a quote that never closes stays
+  text. In a word list a quoted field can't span lines; in a themed file it can, but a
+  theme or word with a line break is skipped.
 - **One list:** every cell of every row (comma, semicolon, tab) is a word; a lone first cell
   `word`/`words` is a heading. Add to or replace one section's list, or make a new section.
 - **Themes:** a heading row naming a theme column (theme, title, category, section, topic)
-  and `word`/`words` columns selects this layout by itself; without one, the first column is
-  the theme and every other cell a word. Each theme (matched ignoring case) is a new section
-  copying the first word search section, within `BOOK_LIMITS.sections`.
-- **Skipped, never altered:** each is listed with its row and reason (unplaceable or
+  and `word`/`words` columns, with rows under it, selects this layout by itself; without
+  one, the first column is the theme and every other cell a word. Each theme (matched
+  ignoring case) is a new section copying the first word search section, within
+  `BOOK_LIMITS.sections`.
+- **Skipped, never altered:** each entry is listed with its row and reason (unplaceable or
   unprintable, too long for the target grid or `customWordLength`, blocklisted, repeated,
-  over `customWords`, a theme with fewer than 5 words or no room). Two settings can change,
-  both said before confirming: a list using themes becomes the seller's own, and a new
-  section with a short theme takes fewer words per puzzle.
-
+  over `customWords`, a refused theme name, a theme with fewer than 5 words or no room).
+  The heading row is named in a note, blank rows by number. Two settings can change, both
+  said before confirming: a list using themes becomes the seller's own, and a new section
+  with a short theme takes fewer words per puzzle.
+- **Undo** (`undoImport(current, before, applied)`) reverses only the keys the import (and
+  its auto-fit) changed. It is withdrawn for good (`undoBlocked`) once an added section is
+  edited or removed, or an imported list is edited, so later work is never discarded.

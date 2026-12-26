@@ -143,7 +143,7 @@ export interface PageDrawing {
   texts: PlacedText[];
   rules: PlacedRule[];
   figure: ExampleFigure | null;
-  /** The page's one-line heading (a member of `texts`), for a page style's marks. */
+  /** The page's heading, or a wrapped title's last line (a member of `texts`), for a page style's mark. */
   heading?: PlacedText;
 }
 
@@ -229,7 +229,7 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
     if (previous) top -= 0.6 * previous.size;
     const m = fontMetrics(block.font);
     texts.push(...centredLines(block, box, top - m.ascent * block.size));
-    if (path === 'title' && block.lines.length === 1) heading = texts.at(-1);
+    if (path === 'title') heading = texts.at(-1);
     top -= blockHeight(block);
     previous = block;
   }
@@ -285,7 +285,7 @@ export function layoutDividerPage({ title, line }: { title: string; line: string
     top -= blockHeight(block);
   });
   // The first block is the section's name (never empty: its type's name stands in).
-  return { ok: true, texts, rules: [], figure: null, ...(blocks[0]?.lines.length === 1 && { heading: texts[0]! }) };
+  return { ok: true, texts, rules: [], figure: null, heading: texts[blocks[0]!.lines.length - 1]! };
 }
 
 /**

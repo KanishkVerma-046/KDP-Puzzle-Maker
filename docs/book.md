@@ -225,9 +225,11 @@ limits and seeds never read it, so no puzzle or setting can change.
   8.25 pt outside the content box. Every page has it except blank ones (notes pages do).
 - **Minimum margins** (settings files only) leave no room: nothing is drawn and the
   `page-style-no-room` issue on `pageStyle` blocks export until the style is None.
-- **Heading marks** flank one-line headings (book and section titles, front matter, notes,
-  Solutions, puzzle labels; not solution thumbnails) and are left out where the slot or page
-  is too narrow. Nothing moves to make room.
+- **Heading marks** sit centred under every heading (book and section titles, a wrapped one
+  under its last line; front matter, notes, Solutions, puzzle labels; not solution thumbnails),
+  in the space headings already leave. They never depend on the heading's width, so a book
+  never mixes marked and unmarked pages. Nothing moves to make room.
+- `corners` is heavy corners on a fine frame: loose brackets looked like bars beside wide headings.
 
 ## Layout (`layoutBook`)
 

@@ -6,7 +6,7 @@ import { centredBaseline, PdfFitError } from '@lib/pdf/layout';
 import { renderMaze, type MazeLayout } from '@lib/pdf/maze';
 import { pageSizePt } from '@lib/pdf/page-size';
 import { renderSudoku, type SudokuLayout } from '@lib/pdf/sudoku';
-import type { Box, DrawSurface } from '@lib/pdf/surface';
+import type { DrawSurface } from '@lib/pdf/surface';
 import { measureText } from '@lib/pdf/text';
 import { drawAnswerThumbnail } from '@lib/pdf/thumbnail';
 import { DEFAULT_ANSWER_STYLE, renderWordSearch, wordSearchSpec, type WordSearchLayout } from '@lib/pdf/wordsearch';
@@ -24,7 +24,7 @@ import {
   type PageDrawing,
   type PageDrawingResult,
 } from './front-matter';
-import { drawBorder, drawHeadingMarks, type MarkedHeading } from './page-style';
+import { drawBorder, drawHeadingMark, type MarkedHeading } from './page-style';
 import { bookSudokuSizes, dividerText, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
 import { bookSizePhrase, type BookSpec } from './spec';
 
@@ -63,11 +63,11 @@ function contentOf(item: PuzzleItem): PuzzleContent {
 }
 
 /** A puzzle in its slot, drawn from the slot's own fit check (the layout's). */
-function drawPuzzle(page: DrawSurface, spec: BookSpec, slot: BookSlot, item: PuzzleItem, marks: Marks): void {
+function drawPuzzle(page: DrawSurface, spec: BookSpec, slot: BookSlot, item: PuzzleItem, mark: Mark): void {
   const fit = fitPuzzleSlot(spec, slot, contentOf(item));
   if (!fit.ok) throw new PdfFitError(`${slot.label} doesn’t fit its place on the page: ${fit.error}`);
   const { heading } = fit.layout as { heading: MarkedHeading | null };
-  if (heading) marks(heading, slot.box);
+  if (heading) mark(heading);
   switch (item.kind) {
     case 'wordsearch':
       return renderWordSearch(page, fit.layout as WordSearchLayout, item.result, { mode: 'puzzle', gridLines: false, answerStyle: DEFAULT_ANSWER_STYLE });
@@ -106,11 +106,11 @@ function drawFigure(page: DrawSurface, figure: ExampleFigure): void {
   }
 }
 
-/** A page style's marks beside a heading, within `area`; nothing without a style. */
-type Marks = (heading: MarkedHeading, area: Box) => void;
+/** A page style's mark under a heading; nothing without a style. */
+type Mark = (heading: MarkedHeading) => void;
 
-function drawPageDrawing(page: DrawSurface, drawing: PageDrawing, marks: (heading: MarkedHeading) => void): void {
-  if (drawing.heading) marks(drawing.heading);
+function drawPageDrawing(page: DrawSurface, drawing: PageDrawing, mark: Mark): void {
+  if (drawing.heading) mark(drawing.heading);
   for (const r of drawing.rules) page.line(r.from, r.to, { width: r.width, shade: r.shade });
   if (drawing.figure) drawFigure(page, drawing.figure);
   for (const t of drawing.texts) page.text(t.text, { x: t.x, y: t.baseline, font: t.font, size: t.size, ...(t.role && { role: t.role }) });
@@ -152,8 +152,8 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
   // Minimum margins leave no room for a style: the layout says so and nothing is drawn.
   const style = spec.margins === 'recommended' ? spec.pageStyle : undefined;
   if (style && (p.kind !== 'blank' || spec.blankPageStyle === 'notes')) drawBorder(page, style, p.content);
-  const marks: Marks = (heading, area) => style && drawHeadingMarks(page, style, heading, area);
-  const front = (drawing: PageDrawing) => drawPageDrawing(page, drawing, (heading) => marks(heading, p.body));
+  const mark: Mark = (heading) => style && drawHeadingMark(page, style, heading);
+  const front = (drawing: PageDrawing) => drawPageDrawing(page, drawing, mark);
   const slots = (draw: (slot: BookSlot, item: PuzzleItem) => void) => {
     for (const slot of p.slots) {
       const item = puzzle(slot);
@@ -180,10 +180,10 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
       front(must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where)));
       break;
     case 'puzzles':
-      slots((slot, item) => drawPuzzle(page, spec, slot, item, marks));
+      slots((slot, item) => drawPuzzle(page, spec, slot, item, mark));
       break;
     case 'solutions':
-      if (p.heading) marks(p.heading, p.body);
+      if (p.heading) mark(p.heading);
       if (p.heading) page.text(p.heading.text, { x: p.heading.x, y: p.heading.baseline, font: p.heading.font, size: p.heading.size });
       slots((slot, item) => drawSolution(page, spec, slot, item));
       break;

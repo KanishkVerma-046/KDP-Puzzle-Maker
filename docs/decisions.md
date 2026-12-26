@@ -1894,9 +1894,11 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 
 ## R13: page borders and layout themes (27 December 2026)
 
-- Four styles (single line, double line, corner brackets, rounded grey) and None, one choice
+- Four styles (single line, double line, bold corners, rounded grey) and None, one choice
   for the whole book, `pageStyle` omitted for none; no spec or output version change.
 - The border uses the margin room the recommended profile adds, never the content box, so fit
   checks, grids, maze sizes and page counts are untouched by construction.
 - With minimum margins (settings file only) the style is refused with a blocking issue rather
   than drawn outside KDP's margins or shrinking content.
+- Heading marks go under the heading, not beside it: side marks fitted only some headings, so
+  pages of one book differed. A mark narrower than the text fits every heading.

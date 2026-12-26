@@ -39,7 +39,33 @@ const BOOKS: [string, BookSpec][] = [
   ['8.5 × 11 large print', book({ trim: '8.5x11', largePrint: true })],
   ['8.27 × 11.69 with bleed, large print, no page numbers', book({ trim: '8.27x11.69', bleed: true, largePrint: true, pageNumbers: { show: false, position: 'outside' } })],
   ['8.5 × 11 with bleed', book({ trim: '8.5x11', bleed: true })],
+  // Headings as wide as the page, and a title and a section name that wrap.
+  [
+    '5 × 8 large print, long headings',
+    ((spec) => ({
+      ...spec,
+      title: 'The Very Big Weekend Puzzle Collection For Everyone',
+      solutions: { include: true, perPage: 1 },
+      sections: spec.sections.map((s) =>
+        s.type === 'wordsearch'
+          ? { ...s, words: { source: 'themes' as const, themes: ['animals', 'christmas-kids', 'st-patricks', 'thanksgiving-kids'] } }
+          : { ...s, perPage: 1 as const, title: 'Number Puzzles For Quiet Afternoons' },
+      ),
+    }))(small({ largePrint: true })),
+  ],
 ];
+
+/** Lines or shapes one heading mark takes. */
+const MARK_OPS: Record<string, number> = { line: 1, double: 2, corners: 1, rounded: 1 };
+
+/** The headings a page has: each puzzle's, or the page's own (none on the copyright page or later solutions pages). */
+function headingCount(layout: BookLayout, page: BookPage): number {
+  if (page.kind === 'puzzles') return page.slots.length;
+  if (page.kind === 'solutions') return page.heading ? 1 : 0;
+  if (page.kind === 'copyright') return 0;
+  if (page.kind === 'blank') return layout.spec.blankPageStyle === 'notes' ? 1 : 0;
+  return 1;
+}
 
 describe('spec', () => {
   it('leaves the page style out unless chosen, so old files are byte-identical', () => {
@@ -145,13 +171,13 @@ describe.each(BOOKS)('%s', (_, spec) => {
     const width = inToPt(plain.pageSize.width);
     const height = inToPt(plain.pageSize.height);
     const kdp = marginsFor({ pageCount: plain.pageCount, bleed: spec.bleed, profile: 'minimum' });
-    let ornamented = 0;
     for (const page of styled.pages) {
       const base = opsOf(plain, plain.pages[page.number - 1]!, results);
       const extra = added(opsOf(styled, page, results), base);
       const blank = page.kind === 'blank' && spec.blankPageStyle !== 'notes';
       expect(extra.length > 0, `page ${page.number}`).toBe(!blank);
       const { content } = page;
+      let marks = 0;
       const left = inToPt(page.side === 'right' ? kdp.inside : kdp.outside);
       const right = width - inToPt(page.side === 'right' ? kdp.outside : kdp.inside);
       for (const op of extra) {
@@ -167,7 +193,7 @@ describe.each(BOOKS)('%s', (_, spec) => {
           expect(p.y + half).toBeLessThanOrEqual(height - inToPt(kdp.top));
         }
         const inContent = pts.every((p) => p.x >= content.x && p.x <= content.x + content.width && p.y >= content.y && p.y <= content.y + content.height);
-        if (inContent) ornamented++;
+        if (inContent) marks++;
         else {
           // A border: every point of it clear of the content box.
           const clear = BORDER_CLEARANCE + half - 1e-6;
@@ -178,15 +204,15 @@ describe.each(BOOKS)('%s', (_, spec) => {
           }
         }
       }
+      expect(marks, `page ${page.number} (${page.kind}): a mark under every heading`).toBe(headingCount(styled, page) * MARK_OPS[pageStyle]!);
     }
-    expect(ornamented).toBeGreaterThan(0);
   });
 });
 
 it('passes the PDF writer’s guards, and ornaments overlap nothing', async () => {
   const { createBookDocument, drawBook } = await import('./render');
   const fonts = await loadFontBytes();
-  for (const [, spec] of [BOOKS[0]!, BOOKS[2]!]) {
+  for (const [, spec] of [BOOKS[0]!, BOOKS[2]!, BOOKS.at(-1)!]) {
     for (const pageStyle of PAGE_STYLES) {
       const styled = layoutBook({ ...spec, pageStyle }, context);
       const jobs = planJobs(styled, context);

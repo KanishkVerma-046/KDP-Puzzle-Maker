@@ -4,12 +4,13 @@ import type { Box, DrawSurface, PathCommand, Point } from '@lib/pdf/surface';
 import { measureText } from '@lib/pdf/text';
 
 /*
- * The book-wide page styles (R13): a border and a matching mark beside headings. Both are
+ * The book-wide page styles (R13): a border and a matching mark under headings. Both are
  * extra lines and shapes only: the layout, the fit checks and the puzzles never see them.
  * The border lives in the room the recommended margins leave between the content box and
  * KDP's minimum margins (MARGIN_ALLOWANCES), so it takes nothing from the page; with
- * minimum margins there is no room and the layout refuses the style. Heading marks sit
- * beside a one-line heading and are left out when the width has no room for them.
+ * minimum margins there is no room and the layout refuses the style. A heading mark sits
+ * centred under its heading, narrower than the text, in the space every heading leaves
+ * below itself: it never depends on the heading's width, so every heading gets one.
  */
 
 export const PAGE_STYLES = ['line', 'double', 'corners', 'rounded'] as const;
@@ -43,7 +44,8 @@ function roundedRect({ x, y, width, height }: Box, r: number): PathCommand[] {
   ];
 }
 
-const CORNER_ARM = 36;
+/** Short, so the heavy part never runs down beside a heading. */
+const CORNER_ARM = 14;
 
 /** The border around a page's content box. */
 export function drawBorder(page: DrawSurface, style: PageStyle, content: Box): void {
@@ -56,7 +58,10 @@ export function drawBorder(page: DrawSurface, style: PageStyle, content: Box): v
       page.rect(grow(content, 4.5), { stroke: { width: 0.75 } });
       return;
     case 'corners': {
-      const { x, y, width, height } = grow(content, 7);
+      // Heavy corners on a thin frame: loose brackets read as stray bars beside a wide heading.
+      const frame = grow(content, 6.25);
+      page.rect(frame, { stroke: { width: 0.75 } });
+      const { x, y, width, height } = frame;
       for (const [cx, dx] of [[x, 1], [x + width, -1]] as const) {
         for (const [cy, dy] of [[y, 1], [y + height, -1]] as const) {
           page.path(
@@ -86,22 +91,25 @@ export interface MarkedHeading {
   baseline: number;
 }
 
-/** How wide one heading mark is, as a multiple of the heading's size. */
-const MARK_WIDTH: Record<PageStyle, number> = { line: 1.5, double: 1.5, corners: 0.44, rounded: 0.32 };
-/** Between the heading and its mark, as a multiple of the size. */
-const MARK_GAP = 0.5;
+/** How wide a heading mark is, as a multiple of the heading's size. */
+const MARK_WIDTH: Record<PageStyle, number> = { line: 2, double: 2, corners: 0.34, rounded: 0.28 };
+/** The mark's middle, below the heading's baseline, as a multiple of the size: under the descenders. */
+const MARK_DROP = 0.55;
 
-/** A mark from `from` rightwards, centred on height `y`. */
-function mark(page: DrawSurface, style: PageStyle, from: number, y: number, size: number): void {
+/** The mark centred under a heading. */
+export function drawHeadingMark(page: DrawSurface, style: PageStyle, heading: MarkedHeading): void {
+  const { size } = heading;
   const width = MARK_WIDTH[style] * size;
-  const rule = (dy: number, weight: number) => page.line({ x: from, y: y + dy }, { x: from + width, y: y + dy }, { width: weight });
+  const from = heading.x + (measureText(fontMetrics(heading.font), heading.text, size) - width) / 2;
+  const y = heading.baseline - MARK_DROP * size;
+  const rule = (dy: number) => page.line({ x: from, y: y + dy }, { x: from + width, y: y + dy }, { width: 0.75 });
   switch (style) {
     case 'line':
-      rule(0, 1.25);
+      rule(0);
       return;
     case 'double':
-      rule(1.5, 0.75);
-      rule(-1.5, 0.75);
+      rule(1.25);
+      rule(-1.25);
       return;
     case 'corners': {
       const r = width / 2;
@@ -114,18 +122,4 @@ function mark(page: DrawSurface, style: PageStyle, from: number, y: number, size
       page.path(roundedRect({ x: from, y: y - r, width, height: width }, r), { fill: SHADES.dark });
     }
   }
-}
-
-/** The marks either side of a heading, when `area` is wide enough for both. */
-export function drawHeadingMarks(page: DrawSurface, style: PageStyle, heading: MarkedHeading, area: Box): void {
-  const { size } = heading;
-  const metrics = fontMetrics(heading.font);
-  const width = measureText(metrics, heading.text, size);
-  const reach = (MARK_GAP + MARK_WIDTH[style]) * size;
-  const left = heading.x - reach;
-  const right = heading.x + width + reach;
-  if (left < area.x || right > area.x + area.width) return;
-  const y = heading.baseline + (metrics.capHeight * size) / 2;
-  mark(page, style, left, y, size);
-  mark(page, style, heading.x + width + MARK_GAP * size, y, size);
 }

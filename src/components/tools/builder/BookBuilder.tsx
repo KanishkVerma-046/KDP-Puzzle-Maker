@@ -61,10 +61,10 @@ const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = 
 /** The page styles, as the visitor chooses them. */
 const PAGE_STYLE_OPTIONS: { value: PageStyle | 'none'; label: string; hint: string }[] = [
   { value: 'none', label: 'None', hint: 'Plain pages.' },
-  { value: 'line', label: 'Single line', hint: 'A thin frame, with a short rule either side of headings.' },
-  { value: 'double', label: 'Double line', hint: 'A heavy and a thin frame, with double rules beside headings.' },
-  { value: 'corners', label: 'Corner brackets', hint: 'Brackets at the four corners, with diamonds beside headings.' },
-  { value: 'rounded', label: 'Rounded grey', hint: 'A rounded dark grey frame, with dots beside headings.' },
+  { value: 'line', label: 'Single line', hint: 'A thin frame, with a short rule under headings.' },
+  { value: 'double', label: 'Double line', hint: 'A heavy and a thin frame, with a double rule under headings.' },
+  { value: 'corners', label: 'Bold corners', hint: 'A fine frame with heavy corners, with a diamond under headings.' },
+  { value: 'rounded', label: 'Rounded grey', hint: 'A rounded dark grey frame, with a dot under headings.' },
 ];
 
 function PresetNotice() {
@@ -443,7 +443,7 @@ function FrontPart() {
           <RadioGroup<PageStyle | 'none'>
             name={builderId('pageStyle')}
             legend="Page style"
-            hint="A black and grey border in the margin of every page except blank ones, with a matching mark beside headings where there is room. Your puzzles, page count and settings stay the same."
+            hint="A black and grey border in the margin of every page except blank ones, with a matching mark under headings. Your puzzles, page count and settings stay the same."
             options={PAGE_STYLE_OPTIONS}
             value={spec.pageStyle ?? 'none'}
             onChange={(style) => state.setPageStyle(style)}

@@ -55,6 +55,8 @@ export interface BookPlanInput {
   startOnRight: boolean;
   /** A solutions section after the puzzles. Default true. */
   solutions?: boolean;
+  /** A title page before each puzzle section. Default false. */
+  dividers?: boolean;
   trim: TrimSize;
   paper: InkPaperId;
 }
@@ -69,6 +71,7 @@ export type PlanBlock = PageRange &
   (
     | { kind: 'title' | 'copyright' | 'belongs-to' }
     | { kind: 'how-to-play'; type: PuzzleKind }
+    | { kind: 'divider'; type: PuzzleKind; section: number }
     | {
         kind: 'puzzles' | 'solutions';
         type: PuzzleKind;
@@ -122,7 +125,7 @@ function checkSection(section: PlanSection, index: number): void {
 }
 
 /** Lays out the book page by page. Throws on impossible input; KDP limit problems come back as issues. */
-export function planBook({ sections, frontMatter, startOnRight, solutions = true, trim, paper }: BookPlanInput): BookPlan {
+export function planBook({ sections, frontMatter, startOnRight, solutions = true, dividers = false, trim, paper }: BookPlanInput): BookPlan {
   if (sections.length === 0) throw new Error('A book needs at least one puzzle section.');
   sections.forEach(checkSection);
 
@@ -151,6 +154,8 @@ export function planBook({ sections, frontMatter, startOnRight, solutions = true
 
   sections.forEach((s, section) => {
     toRightHand('puzzles', section);
+    // The section starts at its title page; the puzzles follow on its back, so no blank is added.
+    if (dividers) blocks.push({ kind: 'divider', type: s.type, section, ...range(1) });
     const fill = items(s.count, s.perPage);
     blocks.push({ kind: 'puzzles', type: s.type, section, ...fill, ...range(fill.pages) });
   });

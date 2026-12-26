@@ -111,6 +111,10 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Replacing one puzzle (R11): the “Changing one puzzle” section of
     `tool-guides/book-builder.mdx`; the heading, hint, button labels and status messages in
     `components/tools/builder/ReplacePanel.tsx`; the settings-file message in `lib/book/spec.ts`
+  - Section title pages (R12): the paragraph on them in `tool-guides/book-builder.mdx` (under
+    “Mixing puzzle types in one book”); the switch and field labels and hints in
+    `components/tools/builder/` `BookBuilder.tsx` and `SectionCard.tsx`; the two messages in
+    `lib/book/front-matter.ts` (`layoutDividerPage`) and `layout.ts` (`blameDividers`)
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

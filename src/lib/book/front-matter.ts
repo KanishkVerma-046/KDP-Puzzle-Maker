@@ -245,6 +245,44 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
   return { ok: true, texts, rules: [], figure: null };
 }
 
+/** Where a section title page's text sits: its middle this far up the box. */
+const DIVIDER_CENTRE = 0.58;
+
+/**
+ * A section's title page: its name, and the seller's line under it, centred a little above
+ * the middle, at the title page's title and subtitle sizes. Paths name the section's field.
+ */
+export function layoutDividerPage({ title, line }: { title: string; line: string }, box: Box, largePrint: boolean, where: string): PageDrawingResult {
+  const st = styleFor(largePrint);
+  const parts = [
+    { path: 'title', name: 'section name', text: title, style: st.title },
+    { path: 'dividerLine', name: 'line under the section name', text: line, style: st.subtitle },
+  ];
+  const blocks: Block[] = [];
+  for (const { path, name, text, style } of parts) {
+    // One paragraph: a settings file may carry a line break or a run of spaces.
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const block = shrinkToFit(clean, style, box.width);
+    if (!block) {
+      return problem(path, `The ${name} doesn’t fit on its title page ${where}, even at ${withUnit(style.minSize, 'pt')} on ${style.maxLines} lines. Shorten it.`);
+    }
+    blocks.push(block);
+  }
+  const gap = (i: number) => (i === 0 ? 0 : 0.6 * blocks[i - 1]!.size);
+  const height = blocks.reduce((h, b, i) => h + gap(i) + blockHeight(b), 0);
+  if (height > box.height) return problem('title', `The section name and its line don’t fit together on its title page ${where}. Shorten one of them.`);
+  let top = box.y + Math.min(box.height, box.height * DIVIDER_CENTRE + height / 2);
+  top = Math.max(top, box.y + height);
+  const texts: PlacedText[] = [];
+  blocks.forEach((block, i) => {
+    top -= gap(i);
+    texts.push(...centredLines(block, box, top - fontMetrics(block.font).ascent * block.size));
+    top -= blockHeight(block);
+  });
+  return { ok: true, texts, rules: [], figure: null };
+}
+
 /**
  * Copyright page: the copyright text (placeholders filled in, one paragraph per line
  * break) and the optional credit line, in small type at the foot of the page, flush left.

@@ -34,6 +34,7 @@ import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
   layoutCopyrightPage,
+  layoutDividerPage,
   layoutHowToPlayPage,
   layoutSolutionsHeading,
   layoutTitlePage,
@@ -54,7 +55,7 @@ import { bookSizePhrase, validateBookSpec, type BookSpec } from './spec';
  * Problems come back as issues, never thrown.
  */
 
-export type BookPageKind = 'title' | 'copyright' | 'belongs-to' | 'how-to-play' | 'puzzles' | 'solutions' | 'blank';
+export type BookPageKind = 'title' | 'copyright' | 'belongs-to' | 'how-to-play' | 'divider' | 'puzzles' | 'solutions' | 'blank';
 
 /** One puzzle, or one solution, and where it goes on its page. */
 export interface BookSlot {
@@ -73,16 +74,16 @@ export interface BookPage {
   number: number;
   side: 'right' | 'left';
   kind: BookPageKind;
-  /** How-to-play, puzzle and solutions pages: the puzzle type. */
+  /** How-to-play, section title, puzzle and solutions pages: the puzzle type. */
   type?: PuzzleKind;
-  /** Puzzle and solutions pages, and start-on-right blanks: the section. */
+  /** Section title, puzzle and solutions pages, and start-on-right blanks: the section. */
   section?: number;
   /** contentBox() for the final page count, in points. */
   content: ContentBox;
   /** The content box less the page-number band (when the book has page numbers): what renderers fill. */
   body: Box;
   /**
-   * Null when page numbers are off, on the title page and blank pages, and on the other
+   * Null when page numbers are off, on the title page, section title pages and blank pages, and on the other
    * front matter unless `frontMatterNumbers` is on. A number is always the page's own.
    */
   pageNumber: PageNumberLayout | null;
@@ -151,6 +152,15 @@ export function puzzleLabel(spec: BookSpec, section: number, index: number): str
   const before = spec.sections.slice(0, section).reduce((n, s) => n + s.count, 0);
   return `Puzzle ${before + index + 1}`;
 }
+
+/** A section's name, or its type's when it has none. */
+const sectionTitle = (s: BookSpec['sections'][number]): string => s.title.trim() || SECTION_NAMES[s.type];
+
+/** What a section's title page says. */
+export const dividerText = (spec: BookSpec, section: number): { title: string; line: string } => {
+  const s = spec.sections[section]!;
+  return { title: sectionTitle(s), line: s.dividerLine ?? '' };
+};
 
 /** "1", "1 or 2", "1, 2 or 4". */
 const orList = (items: readonly (string | number)[]) => (items.length < 2 ? String(items[0]) : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
@@ -284,6 +294,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     frontMatter: spec.frontMatter,
     startOnRight: spec.startOnRight,
     solutions: spec.solutions.include,
+    dividers: spec.dividerPages ?? false,
     trim,
     paper: spec.paper,
   });
@@ -316,7 +327,11 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   // Text the fonts can't print can't be measured either: the fit checks wait until it's fixed.
   const characters = characterIssues(spec);
   issues.push(...wordSourceIssues(spec, wordLists), ...characters);
-  if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
+  if (characters.length === 0) {
+    let fits = fitIssues(spec, pages, wordLists);
+    if (spec.dividerPages && fits.some((i) => i.code === 'puzzles-dont-fit')) fits = blameDividers(spec, fits, { wordLists, year });
+    issues.push(...fits, ...frontMatterIssues(spec, pages, year));
+  }
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
   }
@@ -341,9 +356,9 @@ const solutionMentions = (spec: BookSpec): BookIssue[] =>
 
 const FRONT_MATTER = new Set<BookPageKind>(['copyright', 'belongs-to', 'how-to-play']);
 
-/** Whether a page of this kind shows its number: never the title page or a blank; other front matter by choice. */
+/** Whether a page of this kind shows its number: never a title page (the book's or a section's) or a blank; other front matter by choice. */
 const showsNumber = (kind: BookPageKind, frontMatterNumbers: boolean): boolean =>
-  kind !== 'title' && kind !== 'blank' && (frontMatterNumbers || !FRONT_MATTER.has(kind));
+  kind !== 'title' && kind !== 'divider' && kind !== 'blank' && (frontMatterNumbers || !FRONT_MATTER.has(kind));
 
 /** The pages of one plan block, with their slots. */
 function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'left', ContentBox>, lists: WordLists): BookPage[] {
@@ -424,6 +439,12 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   // Placeholders are filled in, not printed.
   if (spec.frontMatter.copyright) fields.set('copyrightText', { name: 'The copyright text', text: spec.copyrightText.replace(/\{(year|title|author)\}/g, '') });
   if (spec.numbering === 'per-section') spec.sections.forEach((s, i) => fields.set(`sections[${i}].title`, { name: `${sectionName(spec, i)}: the title`, text: s.title }));
+  if (spec.dividerPages) {
+    spec.sections.forEach((s, i) => {
+      fields.set(`sections[${i}].title`, { name: `${sectionName(spec, i)}: the title`, text: s.title });
+      fields.set(`sections[${i}].dividerLine`, { name: `${sectionName(spec, i)}: the line on its title page`, text: s.dividerLine ?? '' });
+    });
+  }
   // The seller's own words are printed in the word banks.
   const words = spec.sections.flatMap((s, i): BookIssue[] => {
     if (s.type !== 'wordsearch' || s.words.source !== 'custom') return [];
@@ -448,8 +469,12 @@ function frontMatterIssues(spec: BookSpec, pages: readonly BookPage[], year: num
     else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where);
     else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where);
     else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where);
+    else if (page.kind === 'divider') result = layoutDividerPage(dividerText(spec, page.section!), page.body, spec.largePrint, where);
     if (!result || result.ok) return [];
-    return [{ code: 'front-matter-doesnt-fit', severity: 'error', path: result.path, message: result.error }];
+    const section = page.kind === 'divider' ? page.section! : null;
+    const path = section === null ? result.path : `sections[${section}].${result.path}`;
+    const message = section === null ? result.error : `${sectionName(spec, section)}: ${result.error}`;
+    return [{ code: 'front-matter-doesnt-fit', severity: 'error', path, message, ...(section !== null && { section }) }];
   });
 }
 
@@ -478,6 +503,16 @@ function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists)
     }
   }
   return issues;
+}
+
+/** Says so when a puzzle fits without the section title pages: their pages widened the gutter. */
+function blameDividers(spec: BookSpec, issues: readonly BookIssue[], context: LayoutContext): BookIssue[] {
+  const without = layoutBook({ ...spec, dividerPages: undefined }, context).issues;
+  return issues.map((issue) =>
+    issue.code !== 'puzzles-dont-fit' || without.some((i) => i.code === issue.code && i.section === issue.section)
+      ? issue
+      : { ...issue, message: `${issue.message} The section title pages add pages, which widens the gutter: or turn section title pages off.` },
+  );
 }
 
 function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: string, error: string, lists: WordLists): BookIssue {

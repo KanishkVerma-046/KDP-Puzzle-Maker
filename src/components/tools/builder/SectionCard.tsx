@@ -90,9 +90,20 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
           error={state.fieldError(sectionId(id, 'perPage'))}
           fullWidth
         />
-        <Field id={sectionId(id, 'title')} label="Section name" hint="Names its puzzles with per-section numbering (“Sudoku 12”)." error={state.fieldError(sectionId(id, 'title'))}>
+        <Field id={sectionId(id, 'title')} label="Section name" hint={spec.dividerPages ? 'Heads its title page, and names its puzzles with per-section numbering (“Sudoku 12”).' : 'Names its puzzles with per-section numbering (“Sudoku 12”).'} error={state.fieldError(sectionId(id, 'title'))}>
           <TextInput name={sectionId(id, 'title')} autoComplete="off" value={section.title} maxLength={BOOK_LIMITS.sectionTitle} onInput={(event) => set({ title: event.currentTarget.value })} />
         </Field>
+        {spec.dividerPages && (
+          <Field id={sectionId(id, 'dividerLine')} label="Line on the title page" hint="Optional. Printed under the section name." error={state.fieldError(sectionId(id, 'dividerLine'))}>
+            <TextInput
+              name={sectionId(id, 'dividerLine')}
+              autoComplete="off"
+              value={section.dividerLine ?? ''}
+              maxLength={BOOK_LIMITS.dividerLine}
+              onInput={(event) => state.setDividerLine(id, event.currentTarget.value)}
+            />
+          </Field>
+        )}
         {section.type === 'wordsearch' && <WordSearchFields index={index} section={section} limits={limits} where={where} />}
         {section.type === 'sudoku' && <SudokuFields section={section} />}
         {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}

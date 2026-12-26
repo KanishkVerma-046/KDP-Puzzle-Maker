@@ -36,6 +36,8 @@ export const BOOK_LIMITS = {
   author: 100,
   copyrightText: 600,
   sectionTitle: 60,
+  /** The line under the name on a section's title page. */
+  dividerLine: 150,
   /** Sections and puzzles per section: the page count planner's too (BOOK_PLAN_LIMITS). */
   sections: BOOK_PLAN_LIMITS.sections,
   puzzlesPerSection: BOOK_PLAN_LIMITS.puzzlesPerSection,
@@ -66,6 +68,8 @@ interface SectionCommon {
    * changes another section's puzzles.
    */
   id: string;
+  /** The line under the name on the section's title page; absent when empty. */
+  dividerLine?: string;
   /**
    * "New puzzles for this section": 0 at first, one more each time. Above 0 it joins the
    * puzzles' labels ("s2-v1-p17"), so the section gets new seeds and no other section changes.
@@ -145,6 +149,8 @@ export interface BookSpec {
   solutions: { include: boolean; perPage: number };
   /** Each puzzle section, and the solutions, start on a right-hand page. */
   startOnRight: boolean;
+  /** A title page before each section. Absent when off, so older files and books are unchanged. */
+  dividerPages?: boolean;
   /** Copyright, belongs-to and how-to-play pages show their page numbers (the title page never does). */
   frontMatterNumbers: boolean;
   /** "Puzzles created with …" on the copyright page; puzzle pages in a book never carry a credit. */
@@ -379,8 +385,10 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
   const replaced = raw.replaced === undefined ? null : readReplaced(raw.replaced);
   if (raw.replaced !== undefined && replaced === null) r.issue(`${at}.replaced`, `Section ${i + 1}: the list of replaced puzzles can’t be read.`);
   const name = `Section ${i + 1} (${SECTION_TITLES[type]})`;
+  const dividerLine = r.text(raw, 'dividerLine', `${at}.dividerLine`, '', BOOK_LIMITS.dividerLine, `${name}: the line on the title page`);
   const common = {
     id,
+    ...(dividerLine && { dividerLine }),
     variant: r.field(raw, 'variant', `${at}.variant`, d.variant, (v): v is number => isWhole(v, 0, UINT32_MAX), `${name}: the puzzle variant must be a whole number from 0.`),
     count: r.field(raw, 'count', `${at}.count`, d.count, (v): v is number => isWhole(v, 1, BOOK_LIMITS.puzzlesPerSection), `${name}: the puzzle count must be a whole number from 1 to ${BOOK_LIMITS.puzzlesPerSection}.`),
     perPage: r.field(raw, 'perPage', `${at}.perPage`, d.perPage, (v): v is PuzzlesPerPage => PUZZLES_PER_PAGE.includes(v as PuzzlesPerPage), `${name}: puzzles per page must be 1, 2 or 4.`),
@@ -548,6 +556,7 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
       perPage: r.field(solutions, 'perPage', 'solutions.perPage', d.solutions.perPage, (v): v is number => isWhole(v, min, max), `Solutions per page must be a whole number from ${min} to ${max}.`),
     },
     startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
+    ...(r.bool(raw, 'dividerPages', 'dividerPages', false) && { dividerPages: true }),
     frontMatterNumbers: r.bool(raw, 'frontMatterNumbers', 'frontMatterNumbers', d.frontMatterNumbers),
     copyrightCredit: r.bool(raw, 'copyrightCredit', 'copyrightCredit', d.copyrightCredit),
     copyrightText: r.field(raw, 'copyrightText', 'copyrightText', d.copyrightText, (v): v is string => copyrightProblem(v) === null, copyrightProblem(raw.copyrightText) ?? ''),

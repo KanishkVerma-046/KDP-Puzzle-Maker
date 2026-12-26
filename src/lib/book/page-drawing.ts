@@ -15,6 +15,7 @@ import { MAZE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
 import {
   layoutBelongsToPage,
   layoutCopyrightPage,
+  layoutDividerPage,
   layoutHowToPlayPage,
   layoutNotesPage,
   layoutTitlePage,
@@ -23,7 +24,7 @@ import {
   type PageDrawing,
   type PageDrawingResult,
 } from './front-matter';
-import { bookSudokuSizes, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
+import { bookSudokuSizes, dividerText, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
 import { bookSizePhrase, type BookSpec } from './spec';
 
 /*
@@ -163,6 +164,9 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
       drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where)));
       break;
     }
+    case 'divider':
+      drawPageDrawing(page, must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where)));
+      break;
     case 'puzzles':
       slots((slot, item) => drawPuzzle(page, spec, slot, item));
       break;

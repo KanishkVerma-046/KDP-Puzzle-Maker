@@ -186,8 +186,11 @@ function clampDown(value: number, allowed: readonly number[]): number {
  * and maze sizes, solutions per page, each to the nearest value that fits (smaller first).
  * Returns the new spec and a sentence per change, for the page to announce. Run it after
  * a change, never on a value the visitor just chose from what was offered.
+ * `withoutDividers` (the limits with section title pages off) keeps a grid or maze size
+ * that only those pages push out: shrinking it would change the puzzles, so the layout's
+ * issue asks the seller instead.
  */
-export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; changes: string[] } {
+export function autoFit(spec: BookSpec, limits: BookLimits, withoutDividers?: BookLimits): { spec: BookSpec; changes: string[] } {
   if (limits.unknown) return { spec, changes: [] };
   const changes: string[] = [];
   let next = spec;
@@ -196,13 +199,14 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
     if (!limit) return;
     const name = `Section ${i + 1} (${section.title || TYPE_LABELS[section.type].one})`;
     let s = section;
+    const kept = withoutDividers?.sections[i];
     if (limit.perPage.length > 0 && !limit.perPage.includes(s.perPage)) {
       s = { ...s, perPage: clampDown(s.perPage, limit.perPage) as SectionSpec['perPage'] };
       changes.push(`${name}: ${s.perPage} per page, the most that fit.`);
-    } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid) {
+    } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid && !(kept && kept.maxGrid !== null && s.gridSize <= kept.maxGrid)) {
       s = { ...s, gridSize: limit.maxGrid };
       changes.push(`${name}: grid set to ${limit.maxGrid} × ${limit.maxGrid}, the largest that fits.`);
-    } else if (s.type === 'maze' && limit.maxMaze !== null && (s.size.cols > limit.maxMaze.cols || s.size.rows > limit.maxMaze.rows)) {
+    } else if (s.type === 'maze' && limit.maxMaze !== null && (s.size.cols > limit.maxMaze.cols || s.size.rows > limit.maxMaze.rows) && !(kept?.maxMaze && s.size.cols <= kept.maxMaze.cols && s.size.rows <= kept.maxMaze.rows)) {
       const size = { cols: Math.min(s.size.cols, limit.maxMaze.cols), rows: Math.min(s.size.rows, limit.maxMaze.rows) };
       s = { ...s, size };
       changes.push(`${name}: maze size set to ${size.cols} × ${size.rows}, the largest that fits.`);

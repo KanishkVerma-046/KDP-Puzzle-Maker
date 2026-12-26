@@ -1,7 +1,7 @@
 import { hash53 } from '@lib/book/hash';
 import { bookOrder, type BookJobPlan } from '@lib/book/jobs';
 import { originalItem, smallSudokuSize } from '@lib/book/replace';
-import type { BookLayout, BookPage, BookSlot } from '@lib/book/layout';
+import { dividerText, type BookLayout, type BookPage, type BookSlot } from '@lib/book/layout';
 import { typeName } from '@lib/book/spec';
 import type { PuzzleItem } from '@lib/workers/protocol';
 
@@ -37,6 +37,7 @@ export type PageMapKind = 'front' | 'puzzle' | 'solutions' | 'blank';
 /** The page map's four kinds: front matter, puzzles, solutions, blank (notes pages are blank pages too). */
 export function pageMapKind(page: Pick<BookPage, 'kind'>): PageMapKind {
   switch (page.kind) {
+    case 'divider':
     case 'puzzles':
       return 'puzzle';
     case 'solutions':
@@ -71,6 +72,8 @@ export function pageTitle(layout: BookLayout, page: BookPage): string {
       return 'This book belongs to';
     case 'how-to-play':
       return `How to play (${capital(typeName(page.type!))})`;
+    case 'divider':
+      return `Section title page: ${dividerText(layout.spec, page.section!).title}`;
     case 'puzzles':
       return `${slotRange(page.slots)} (${capital(typeName(page.type!))})`;
     case 'solutions':
@@ -95,7 +98,7 @@ export function jumpTargets(layout: BookLayout): JumpTarget[] {
   const title = layout.pages.find((p) => p.kind === 'title');
   if (title) targets.push({ id: 'title', label: 'Title page', page: title.number });
   layout.spec.sections.forEach((section, s) => {
-    const first = layout.pages.find((p) => p.kind === 'puzzles' && p.section === s);
+    const first = layout.pages.find((p) => (p.kind === 'divider' || p.kind === 'puzzles') && p.section === s);
     if (first) targets.push({ id: `section-${section.id}`, label: `Section ${s + 1}: ${section.title || capital(typeName(section.type))}`, page: first.number });
   });
   const solutions = layout.pages.find((p) => p.kind === 'solutions');

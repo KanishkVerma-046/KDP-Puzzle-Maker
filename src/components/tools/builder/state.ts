@@ -164,7 +164,8 @@ function run(fit: boolean): void {
   let next = relayout(current);
   const said: string[] = [];
   for (let pass = 0; fit && pass < 3; pass++) {
-    const { spec: fitted, changes } = autoFit(current, limits.value!);
+    const without = current.dividerPages ? bookLimits(layoutBook({ ...current, dividerPages: undefined }, { wordLists: lists.value }), { wordLists: lists.value }) : undefined;
+    const { spec: fitted, changes } = autoFit(current, limits.value!, without);
     if (changes.length === 0) break;
     said.push(...changes);
     current = fitted;
@@ -242,6 +243,24 @@ function updateSection(id: string, patch: Partial<SectionSpec>): void {
   setSpec({ ...spec.value, sections: spec.value.sections.map((s) => (s.id === id ? ({ ...s, ...patch } as SectionSpec) : s)) });
 }
 
+/** Section title pages on or off; off, the field leaves the book (older books stay as they were). */
+function setDividerPages(on: boolean): void {
+  const { dividerPages: _, ...rest } = spec.value;
+  setSpec(on ? { ...rest, dividerPages: true } : rest);
+}
+
+/** The line on a section's title page; empty, the field leaves the section. */
+function setDividerLine(id: string, line: string): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id) return s;
+      const { dividerLine: _, ...rest } = s;
+      return (line ? { ...rest, dividerLine: line } : rest) as SectionSpec;
+    }),
+  });
+}
+
 /** Changes one section's replaced puzzles, if the book still makes the puzzle they are for; lays out at once. */
 function changePuzzle(id: string, puzzle: number, of: string, change: (section: SectionSpec) => SectionSpec | null): boolean {
   if (pending.peek()) run(true);
@@ -309,6 +328,8 @@ export const state = {
   exportError,
   update,
   updateSection,
+  setDividerPages,
+  setDividerLine,
   fieldError,
   invalid,
   version,

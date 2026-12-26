@@ -277,6 +277,8 @@ export function blockText(block: PlanBlock, sections: readonly { type: PuzzleKin
         return '“This book belongs to” page';
       case 'how-to-play':
         return `How to play: ${PUZZLE_TYPES[block.type].label.toLowerCase()}`;
+      case 'divider':
+        return `${sectionName(sections, block.section)}: title page`;
       case 'puzzles':
         return `${sectionName(sections, block.section)}: ${block.items} puzzles, ${block.perPage} per page${lastPage(block)}`;
       case 'solutions':

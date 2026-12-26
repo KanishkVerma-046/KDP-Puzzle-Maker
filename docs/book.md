@@ -49,7 +49,7 @@ KDP limit problems are not errors: they come back as `issues`.
 2. Copyright page: page 2, the back of the title page.
 3. "This book belongs to" page.
 4. How-to-play pages: one per puzzle type, in order of the type's first section.
-5. Puzzle sections, in the given order.
+5. Puzzle sections, in the given order (each after its title page, when `dividers` is on).
 6. Solutions, in the same section order. Each section's solutions start on a new page;
    the solutions section has no blanks between its sections.
 7. One blank page at the end when the count is odd (KDP prints an even number of pages).
@@ -102,6 +102,7 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `copyrightCredit` | false | "Puzzles created with <site> (<host>)" on the copyright page |
 | `copyrightText` | "Copyright © {year} {author}. All rights reserved." | up to 600 characters; {year}, {title}, {author}; a line break starts a paragraph |
 | `blankPageStyle` | `blank` | `blank` or `notes` |
+| `dividerPages` | absent | `true`: a title page before each section (see "Section title pages") |
 | `sections` | one word search section | 1 to 6 sections |
 
 Puzzle pages in a book never carry a credit line (the makers' "Made with" line is for
@@ -188,6 +189,28 @@ The builder (`state.start`): with no draft, the preset opens at once (and become
 over a draft that differs from it, an inline notice asks first ("Open the … book" or "Keep my
 book"). The `preset` parameter is then removed from the address, so a reload keeps what the
 visitor chose. The holiday printable pages link here from their sellers' section.
+
+### Section title pages (R12)
+
+`dividerPages: true` puts one title page (`kind: 'divider'`) before each puzzle section,
+never before the solutions. `dividerPages` and a section's `dividerLine` (up to 150
+characters) are optional and absent when off or empty, so older settings files, drafts and
+PDFs are unchanged and `specVersion` stays 1.
+
+- **Order and sides**: the title page is the section's first page, so `startOnRight` puts
+  *it* on a right-hand page and the puzzles start on its back. No blank page goes between
+  them (that would add filler against KDP's blank-page limits); with `startOnRight` off it
+  follows the page before.
+- **Numbers**: it is counted but shows none, like the book's title page. Puzzle numbers,
+  labels and seeds don't change. The builder has no contents page.
+- **Text**: the section's name (the type's when empty), then the line, centred a little
+  above the middle at the title page's title and subtitle styles (`layoutDividerPage`);
+  large print uses Atkinson at 16 pt or more. Text that can't fit or print is an issue on
+  `sections[i].title` or `sections[i].dividerLine`.
+- **Gutter**: the extra pages can cross into a wider gutter band, leaving a grid or maze at
+  the largest size too big. `autoFit` never shrinks a size for that reason (it takes the
+  limits without title pages too), because that would change the puzzles: the fit issue
+  says to choose a smaller size or turn the title pages off.
 
 ## Layout (`layoutBook`)
 

@@ -1883,3 +1883,11 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - Book preset `easter`: 40 word searches, 15 × 15, seed 328.
 - `BOOK_LIMITS.themes` raised from 20 to 40: with these lists there are 21, and choosing all of
   them in the builder was refused. Existing books are unchanged.
+
+## R12: section title pages (27 December 2026)
+
+- The title page is the section's first page: right-hand starts apply to it, puzzles follow on
+  its back (no extra blank), no page number. None before the solutions. No contents page exists.
+- `dividerPages` and `dividerLine` are omitted when unused; no spec or output version change.
+- Auto-fit never shrinks a grid or maze because of the added pages (puzzles must not change);
+  the layout's fit issue says to shrink it or turn the pages off.

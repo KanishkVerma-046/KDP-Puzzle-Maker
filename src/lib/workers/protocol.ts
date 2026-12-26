@@ -34,10 +34,12 @@ export interface PuzzleResultByKind {
 
 /**
  * One puzzle to make. `label` names it within the job and seeds it:
- * `deriveSeed(job.bookSeed, label)`. Labels must be unique within a job.
+ * `deriveSeed(job.bookSeed, label)`. Labels must be unique within a job. With `take` (a
+ * book's "New puzzle"), the result is another puzzle from a seed derived from that one;
+ * a sudoku's original is still made first, so later items' repeat checks don't change.
  */
 export type JobItem = {
-  [K in PuzzleKind]: { kind: K; label: string; options: PuzzleOptionsByKind[K] };
+  [K in PuzzleKind]: { kind: K; label: string; options: PuzzleOptionsByKind[K]; take?: number };
 }[PuzzleKind];
 
 /** 'abort' (default): stop at the first failed item. 'continue': report it and go on. */
@@ -73,6 +75,8 @@ export type PuzzleItem = {
     kind: K;
     seed: number;
     result: PuzzleResultByKind[K];
+    /** A replaced sudoku: the original's rating, which keeps its place in an easiest-first section. */
+    replaces?: SudokuResult['rating'];
   };
 }[PuzzleKind];
 

@@ -5,6 +5,8 @@ import { randomSeed } from '@components/generator/random-seed';
 import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
+import { planJobs } from '@lib/book/jobs';
+import { popTake, puzzleFingerprint, pushTake, replacedEntry } from '@lib/book/replace';
 import { applyImport, refitImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
@@ -240,6 +242,22 @@ function updateSection(id: string, patch: Partial<SectionSpec>): void {
   setSpec({ ...spec.value, sections: spec.value.sections.map((s) => (s.id === id ? ({ ...s, ...patch } as SectionSpec) : s)) });
 }
 
+/** Changes one section's replaced puzzles, if the book still makes the puzzle they are for; lays out at once. */
+function changePuzzle(id: string, puzzle: number, of: string, change: (section: SectionSpec) => SectionSpec | null): boolean {
+  if (pending.peek()) run(true);
+  const current = layout.peek();
+  if (!current) return false;
+  const jobs = planJobs(current, { wordLists: lists.peek() });
+  const s = current.spec.sections.findIndex((section) => section.id === id);
+  const section = current.spec.sections[s];
+  if (!section || puzzle > section.count || puzzleFingerprint(jobs, jobs.sections[s]!.first + puzzle - 1) !== of) return false;
+  const next = change(spec.peek().sections.find((x) => x.id === id)!);
+  if (!next) return false;
+  setSpec({ ...spec.peek(), sections: spec.peek().sections.map((x) => (x.id === id ? next : x)) });
+  run(true);
+  return true;
+}
+
 const sectionName = (s: SectionSpec, index: number) => `Section ${index + 1} (${s.title})`;
 
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -451,6 +469,19 @@ export const state = {
     setSpec(withRerolledSection(spec.value, id));
     const index = spec.value.sections.findIndex((s) => s.id === id);
     status.value = `${sectionName(spec.value.sections[index]!, index)}: new puzzles. The other sections keep theirs.`;
+  },
+
+  /**
+   * One puzzle's "New puzzle": `puzzle` is its number in the section as generated, `of` the
+   * fingerprint it was made for. False (and no change) when the book has since moved on.
+   */
+  replacePuzzle(id: string, puzzle: number, of: string, take: number): boolean {
+    return changePuzzle(id, puzzle, of, (section) => pushTake(section, puzzle, of, take));
+  },
+
+  /** Takes that puzzle's last replacement back. False when there is none to take back. */
+  undoPuzzle(id: string, puzzle: number, of: string): boolean {
+    return changePuzzle(id, puzzle, of, (section) => (replacedEntry(section, puzzle, of) ? popTake(section, puzzle, of) : null));
   },
 
   newSeed(): void {

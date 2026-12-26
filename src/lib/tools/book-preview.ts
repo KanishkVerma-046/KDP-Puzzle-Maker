@@ -1,7 +1,9 @@
+import { hash53 } from '@lib/book/hash';
 import { bookOrder, type BookJobPlan } from '@lib/book/jobs';
+import { originalItem, smallSudokuSize } from '@lib/book/replace';
 import type { BookLayout, BookPage, BookSlot } from '@lib/book/layout';
 import { typeName } from '@lib/book/spec';
-import type { JobItem, PuzzleItem } from '@lib/workers/protocol';
+import type { PuzzleItem } from '@lib/workers/protocol';
 
 /*
  * The book builder's page-by-page preview (T24), as plain logic: spreads (page 1 alone on
@@ -103,23 +105,6 @@ export function jumpTargets(layout: BookLayout): JumpTarget[] {
 
 // Puzzles
 
-/** A 4 × 4 or 6 × 6 sudoku item: the job remakes one that repeats an earlier one of its size (run-job). */
-const smallSudokuSize = (item: JobItem): 4 | 6 | null => (item.kind === 'sudoku' && (item.options.size === 4 || item.options.size === 6) ? item.options.size : null);
-
-/** cyrb53: a 53-bit string hash, for the small-sudoku chains. */
-function hash(text: string, seed = 0): number {
-  let h1 = 0xdeadbeef ^ seed;
-  let h2 = 0x41c6ce57 ^ seed;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-}
-
 /**
  * One cache key per job item: the book seed and the item (label and options), so changing
  * a section's settings or variant changes only that section's keys. A 4 × 4 or 6 × 6 sudoku
@@ -132,9 +117,10 @@ export function previewKeys(plan: Pick<BookJobPlan, 'bookSeed' | 'items'>): stri
     const own = JSON.stringify([plan.bookSeed, item]);
     const size = smallSudokuSize(item);
     if (size === null) return own;
-    const key = `${own}|after:${chains[size]}`;
-    chains[size] = String(hash(key));
-    return key;
+    const before = chains[size];
+    // The chain leaves replacements out: they are outside the repeat check, so later puzzles stay.
+    chains[size] = String(hash53(`${JSON.stringify([plan.bookSeed, originalItem(item)])}|after:${chains[size]}`));
+    return `${own}|after:${before}`;
   });
 }
 

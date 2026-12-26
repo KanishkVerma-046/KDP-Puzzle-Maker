@@ -1855,6 +1855,16 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   The book preset’s puzzles are not screened this way.
 - Book preset `st-patricks`: 40 word searches, 15 × 15, seed 317.
 
+## R11: replace one puzzle (27 December 2026)
+
+- The choice is a per-section `replaced` list, not a spec version bump: nothing is written
+  until the button is used.
+- In an easiest-first section the replacement keeps the level and the position (sorted by the
+  puzzle it replaced), so its score within the level may be out of order. The UI says so.
+- Small sudoku replacements lapse when the puzzles of that size change (count or levels),
+  to keep "no two puzzles share a solution".
+- Exchanging two puzzles' positions is not built (held for the owner).
+
 ## R03: Easter printables (26 December 2026)
 
 - Page `/easter-word-search` (address approved by the owner), lead keyword “easter word search”;

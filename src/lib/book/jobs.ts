@@ -3,6 +3,7 @@ import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
 import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
+import { withReplacements } from './replace';
 import { sudokuLevels, wordPool, type WordLists } from './sections';
 import type { BookSpec, SectionSpec } from './spec';
 
@@ -98,7 +99,7 @@ export const jobLabels = (spec: BookSpec): string[] => spec.sections.flatMap((s)
  */
 export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookJobPlan {
   const { spec } = layout;
-  const items = spec.sections.flatMap((section) => sectionItems(section, wordLists, spec.seed));
+  const items = withReplacements(spec, spec.seed, spec.sections.flatMap((section) => sectionItems(section, wordLists, spec.seed)));
   const sections = jobSections(spec);
   const issues = wordSourceIssues(spec, wordLists);
   return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };
@@ -117,10 +118,11 @@ export function bookOrder(plan: Pick<BookJobPlan, 'sections'>, results: readonly
   return plan.sections.map(({ first, count, order }) => {
     const indices = Array.from({ length: count }, (_, i) => first + i);
     if (order !== 'easiest-first') return indices;
+    // A replaced puzzle sorts as the one it replaced, so nothing moves (replace.ts).
     const rating = (i: number) => {
       const item = results[i]!;
       if (item.kind !== 'sudoku') throw new Error(`Item ${i + 1} is a ${item.kind}, not a sudoku.`);
-      return item.result.rating;
+      return item.replaces ?? item.result.rating;
     };
     return indices.sort((a, b) => rank(rating(a).difficulty) - rank(rating(b).difficulty) || rating(a).score - rating(b).score || a - b);
   });

@@ -511,6 +511,30 @@ CDP CPU throttling doesn't apply to workers, so no phone timing was measured. Ca
 rejects in under 1 ms, mid-generation or mid-render, and the next export works on a fresh
 worker.
 
+## Replacing one puzzle (`replace.ts`, R11)
+
+"New puzzle" in "Page by page" replaces one puzzle and its answer. It is stored on the
+section, `replaced: [{ puzzle, of, takes }]`, absent until used, so the spec version is
+still 1 and books without it are byte-identical. An older builder ignores the field.
+
+- `puzzle`: the number in the section in generation order (the `p17` of its label), not the
+  shown number, so an easiest-first section keeps it.
+- `of`: `puzzleFingerprint`, a hash of the book seed and the job item (label and options).
+  The entry applies only while the book makes that same puzzle, so a removed section, a
+  lower count, a reroll, a new seed or a changed setting never moves it to another puzzle; it
+  is kept, and applies again if the change is taken back. 4 × 4 and 6 × 6 entries also hash
+  every item of their size. Saved files depend on this hash (pinned in a test): changing
+  item options or theme word lists drops replacements, as it remakes the puzzles anyway.
+- `takes`: the chosen seeds, oldest first. `planJobs` sets `take` to the last on the item.
+  `runJob` makes a sudoku's original first, as always (repeat check, rating), then the
+  replacement from `deriveSeed(seed, 'new-N')` outside that check (a 4 × 4 without the
+  deck). `bookOrder` sorts it by the original's rating (`replaces`), so nothing moves.
+- `findTake` (on click, in a second puzzle worker) takes the first seed whose puzzle and
+  answer differ from the one shown; a small sudoku must also differ from every original of
+  its size and every replacement's takes, so no undo leaves two alike (once all 288 grids of
+  a 4 × 4 are used, only an answer may repeat).
+- "Undo" drops that puzzle's last take, and nothing else.
+
 ## Importing words (`import.ts`, R10)
 
 `planImport(spec, text, options)` describes what pasted or loaded text would add; it never

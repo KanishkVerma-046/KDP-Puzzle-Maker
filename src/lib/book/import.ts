@@ -234,7 +234,8 @@ const isWordSearch = (s: SectionSpec): s is WordSearchSectionSpec => s.type === 
 
 /** A new custom section, set up like the book's first word search section. */
 function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number): WordSearchSectionSpec {
-  const model = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
+  // Replaced puzzles belong to the section they were made in, not to a copy of its settings.
+  const { replaced: _, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
   return { ...model, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
 }
 
@@ -421,7 +422,8 @@ export function undoBlocked(current: BookSpec, before: BookSpec, applied: BookSp
     if (!was) {
       if (!same(is, made)) return true;
       added++;
-    } else if (!same((is as WordSearchSectionSpec).words, (made as WordSearchSectionSpec).words)) return true;
+      // A puzzle replaced since is later work too: taking the words back would remake it.
+    } else if (!same((is as WordSearchSectionSpec).words, (made as WordSearchSectionSpec).words) || !same(is.replaced, made.replaced)) return true;
   }
   // A book keeps at least one section.
   return added > 0 && added === current.sections.length;

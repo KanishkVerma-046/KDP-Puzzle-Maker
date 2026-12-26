@@ -21,6 +21,7 @@ import {
 import { BookPageSvg } from './BookPageSvg';
 import { focusById } from './fields';
 import { createBookPreview } from './preview';
+import { ReplacePanel } from './ReplacePanel';
 import { PREVIEW_ID, PreviewHeading } from './PreviewSlot';
 import { state } from './state';
 
@@ -361,6 +362,8 @@ export function BookPreview() {
       <p id={`${ID}-status`} role="status" class="sr-only">
         {announcement}
       </p>
+
+      <ReplacePanel preview={preview} pages={pages} />
 
       {preview.margins.value && <MarginsLegend bleed={layout.spec.bleed} />}
       <PageMap layout={layout} />

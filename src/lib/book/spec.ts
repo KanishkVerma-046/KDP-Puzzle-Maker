@@ -10,6 +10,7 @@ import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
+import { REPLACED_LIMITS } from './replace';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
 
 /*
@@ -75,6 +76,17 @@ interface SectionCommon {
   perPage: PuzzlesPerPage;
   /** The section's name; per-section numbering labels its puzzles with it ("Sudoku 12"). */
   title: string;
+  /** Puzzles replaced one at a time with "New puzzle" (replace.ts). Absent until used. */
+  replaced?: ReplacedPuzzle[];
+}
+
+export interface ReplacedPuzzle {
+  /** Its number in the section, from 1, in generation order (before any easiest-first sort). */
+  puzzle: number;
+  /** A fingerprint of the puzzle replaced: the entry applies only while the book still makes it. */
+  of: string;
+  /** The seeds chosen, oldest first: the last applies, "Undo" drops it. */
+  takes: number[];
 }
 
 export interface WordSearchSectionSpec extends SectionCommon {
@@ -364,6 +376,8 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     return null;
   }
   const d = defaultSection(type, id);
+  const replaced = raw.replaced === undefined ? null : readReplaced(raw.replaced);
+  if (raw.replaced !== undefined && replaced === null) r.issue(`${at}.replaced`, `Section ${i + 1}: the list of replaced puzzles can’t be read.`);
   const name = `Section ${i + 1} (${SECTION_TITLES[type]})`;
   const common = {
     id,
@@ -371,6 +385,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     count: r.field(raw, 'count', `${at}.count`, d.count, (v): v is number => isWhole(v, 1, BOOK_LIMITS.puzzlesPerSection), `${name}: the puzzle count must be a whole number from 1 to ${BOOK_LIMITS.puzzlesPerSection}.`),
     perPage: r.field(raw, 'perPage', `${at}.perPage`, d.perPage, (v): v is PuzzlesPerPage => PUZZLES_PER_PAGE.includes(v as PuzzlesPerPage), `${name}: puzzles per page must be 1, 2 or 4.`),
     title: r.text(raw, 'title', `${at}.title`, d.title, BOOK_LIMITS.sectionTitle, `${name}: the title`),
+    ...(replaced && replaced.length > 0 && { replaced }),
   };
 
   if (type === 'sudoku') {
@@ -449,6 +464,25 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     difficulty: r.oneOf(raw, 'difficulty', `${at}.difficulty`, dw.difficulty, Object.keys(wordSearchPresets) as WordSearchDifficulty[], `${name}: choose easy, medium or hard.`),
     answerStyle: r.oneOf(raw, 'answerStyle', `${at}.answerStyle`, dw.answerStyle, WORD_SEARCH_ANSWER_STYLES, `${name}: the answer style must be “line” or “capsule”.`),
   };
+}
+
+/** A section's `replaced` list, or null when it isn't one. */
+function readReplaced(value: unknown): ReplacedPuzzle[] | null {
+  if (!Array.isArray(value) || value.length > REPLACED_LIMITS.entries) return null;
+  const ok = value.every(
+    (e) =>
+      isObject(e) &&
+      isWhole(e.puzzle, 1, BOOK_LIMITS.puzzlesPerSection) &&
+      typeof e.of === 'string' &&
+      /^[0-9a-z]{1,12}$/.test(e.of) &&
+      Array.isArray(e.takes) &&
+      e.takes.length >= 1 &&
+      e.takes.length <= REPLACED_LIMITS.takes &&
+      e.takes.every((t) => isWhole(t, 1, UINT32_MAX)),
+  );
+  // One entry per puzzle and fingerprint, or "Undo" could act on the one that isn't applied.
+  if (!ok || new Set(value.map((e) => `${e.puzzle} ${e.of}`)).size !== value.length) return null;
+  return (value as ReplacedPuzzle[]).map(({ puzzle, of, takes }) => ({ puzzle, of, takes: [...takes] }));
 }
 
 /** Brings an older spec up to the current version; null (with an issue) when it can't. */

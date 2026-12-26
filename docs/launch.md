@@ -108,6 +108,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Word list import (R10): the “Importing your own words” section of
     `tool-guides/book-builder.mdx`; the panel's labels, notes, skip reasons and file errors in
     `components/tools/builder/ImportPanel.tsx` and `lib/book/import.ts`
+  - Replacing one puzzle (R11): the “Changing one puzzle” section of
+    `tool-guides/book-builder.mdx`; the heading, hint, button labels and status messages in
+    `components/tools/builder/ReplacePanel.tsx`; the settings-file message in `lib/book/spec.ts`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

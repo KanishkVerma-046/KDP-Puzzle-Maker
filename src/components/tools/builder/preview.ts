@@ -1,12 +1,13 @@
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { isAbort } from '@components/generator/errors';
 import { planJobs, type BookJobPlan } from '@lib/book/jobs';
-import type { BookLayout, BookPage } from '@lib/book/layout';
+import { findTake, type FoundTake } from '@lib/book/replace';
+import type { BookLayout, BookPage, BookSlot } from '@lib/book/layout';
 import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS } from '@lib/book/spec';
 import { itemsForPages, itemsToRun, previewKeys, slotPuzzles, spreadCount, spreadOf, spreadPages } from '@lib/tools/book-preview';
 import { createPuzzleClient, type PuzzleClient } from '@lib/workers/client';
-import type { PuzzleItem } from '@lib/workers/protocol';
+import type { JobItem, PuzzleItem } from '@lib/workers/protocol';
 
 /*
  * The builder's page-by-page preview (T24): which page is in view, spreads or single
@@ -150,6 +151,41 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
       });
   }
 
+  /** A second worker for "New puzzle", so it never interrupts the pages' own jobs. */
+  let replacer: PuzzleClient | null = null;
+  const make = (bookSeed: number) => async (items: JobItem[]) => {
+    replacer ??= createClient();
+    jobs++;
+    return (await replacer.run({ jobId: `replace-${jobs}`, bookSeed, items, onItemError: 'continue' })).filter((r): r is PuzzleItem => 'result' in r);
+  };
+
+  /** Where the slot's puzzle sits in the job: its section, its place there as generated, and the made puzzle. */
+  const itemAt = (slot: BookSlot) => {
+    const p = plan.value;
+    const current = puzzleFor.value(slot);
+    const section = layout.value?.spec.sections[slot.section];
+    if (!p || !current || !section) return null;
+    const k = p.items.findIndex((item) => item.label === current.label);
+    return k < 0 ? null : { plan: p, k, current, section, puzzle: k - p.sections[slot.section]!.first + 1 };
+  };
+
+  /** The next replacement for the slot's puzzle; null when it isn't made yet or nothing differs. */
+  async function findReplacement(slot: BookSlot): Promise<(FoundTake & { section: string; puzzle: number }) | null> {
+    const at = itemAt(slot);
+    if (!at) return null;
+    const found = await findTake(layout.value!.spec, at.plan, at.k, at.current, make(at.plan.bookSeed));
+    return found && { ...found, section: at.section.id, puzzle: at.puzzle };
+  }
+
+  /** After the book took a replacement: caches the puzzle already made, so the page shows it at once. */
+  function adopt(item: PuzzleItem, take: number): void {
+    const p = plan.value;
+    const k = p?.items.findIndex((i) => i.label === item.label) ?? -1;
+    if (k < 0 || p!.items[k]!.take !== take) return;
+    remember(keys.value[k]!, item);
+    version.value++;
+  }
+
   const goTo = (n: number) => {
     const count = pageCount.value;
     if (count === 0) return;
@@ -175,6 +211,9 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
     upcoming,
     puzzleFor,
     goTo,
+    itemAt,
+    findReplacement,
+    adopt,
     next: () => step(1),
     previous: () => step(-1),
     first: () => goTo(1),
@@ -211,6 +250,8 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
       running = null;
       client?.dispose();
       client = null;
+      replacer?.dispose();
+      replacer = null;
     },
   };
 }

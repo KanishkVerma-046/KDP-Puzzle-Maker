@@ -100,6 +100,21 @@ function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; s
   return fallback;
 }
 
+/**
+ * The replacement for an item with `take`: made from that take's own seed, outside the
+ * repeat check (the book chooses takes that don't repeat). A 4 × 4 leaves the deck, whose
+ * place would give the same solution again.
+ */
+function makeTake(item: JobItem, seed: number): { result: unknown; seed: number } {
+  const own = deriveSeed(seed, `new-${item.take}`);
+  if (item.kind === 'sudoku') {
+    const { deck: _, ...options } = item.options;
+    return { result: generators.sudoku({ ...item, options }, own), seed: own };
+  }
+  const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
+  return item.kind === 'wordsearch' ? makeWordSearch(make, own) : { result: make(own), seed: own };
+}
+
 const isKind = (kind: unknown): kind is PuzzleKind => PUZZLE_KINDS.includes(kind as PuzzleKind);
 
 /** Messages count items from 1 ("Item 2"); the `index` fields count from 0. */
@@ -147,6 +162,9 @@ function validate(job: Job): void {
     }
     if (typeof item.options !== 'object' || item.options === null) {
       throw new BadJob(`${itemName(index, label)} needs an options object.`, index, label);
+    }
+    if (item.take !== undefined && !(Number.isInteger(item.take) && item.take >= 1)) {
+      throw new BadJob(`${itemName(index, label)} has a bad take.`, index, label);
     }
     if (labels.has(label)) {
       throw new BadJob(
@@ -208,17 +226,20 @@ export async function runJob(
       const { kind, label } = item;
       let seed = deriveSeed(job.bookSeed, label);
       // Only the engine call is guarded: an emit failure is not the item's fault.
-      let outcome: { result: unknown } | { error: string; code: 'engine' | 'filler' };
+      let outcome: { result: unknown; replaces?: SudokuResult['rating'] } | { error: string; code: 'engine' | 'filler' };
       try {
-        const made = makeItem(item, seed, seen);
+        // A replaced word search or maze needs no original; a sudoku's is part of the repeat check and the order.
+        const original = item.take === undefined || item.kind === 'sudoku' ? makeItem(item, seed, seen) : null;
+        const made = item.take === undefined ? original! : makeTake(item, seed);
         seed = made.seed;
-        outcome = { result: made.result };
+        outcome = { result: made.result, ...(item.take !== undefined && item.kind === 'sudoku' && { replaces: (original!.result as SudokuResult).rating }) };
       } catch (err) {
         outcome = { error: errorMessage(err), code: err instanceof WordSearchFillError ? 'filler' : 'engine' };
       }
       done++;
       if ('result' in outcome) {
-        emit({ type: 'item', index, label, kind, seed, result: outcome.result } as PuzzleItem);
+        const { result, replaces } = outcome;
+        emit({ type: 'item', index, label, kind, seed, result, ...(replaces && { replaces }) } as PuzzleItem);
       } else {
         failed++;
         const { error: message, code } = outcome;

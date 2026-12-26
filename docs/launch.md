@@ -113,6 +113,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     in `src/content/printables/`; the `st-patricks` book preset's title and subtitle
     (`src/lib/book/presets.ts`); the St. Patrick’s link added to
     `tool-guides/word-search-maker.mdx` (seasonal section)
+  - Easter word search page (R03):
+    `src/content/printable-pages/easter-word-search.mdx` (guide, FAQ, card copy, the seller
+    block), the 5 `easter-word-search-*` sets' titles, descriptions and audiences in
+    `src/content/printables/`; the `easter` book preset's title and subtitle
+    (`src/lib/book/presets.ts`); the Easter link added to `tool-guides/word-search-maker.mdx`
+    (seasonal section); the nav description in `src/config/nav.ts`
   - Printable sudoku pages (T20): `src/content/printable-pages/printable-sudoku.mdx` (hub,
     with the seller block) and `printable-sudoku/` `easy.mdx`, `medium.mdx`, `hard.mdx`,
     `blank.mdx` (guide, FAQ, card copy); the 20 sudoku and blank-grid sets' titles,
@@ -152,9 +158,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     intro, legends: `components/tools/builder/BookPreview.tsx`, `PreviewSlot.tsx`), the page
     names it reads out (`src/lib/tools/book-preview.ts`), and the new "Page by page" line in
     `tool-guides/book-builder.mdx`'s review list
-  - Word lists: `data/wordlists/*.json` (19 lists: the 6 starters, T19's christmas,
+  - Word lists: `data/wordlists/*.json` (21 lists: the 6 starters, T19's christmas,
     christmas-kids, winter-holidays, thanksgiving, thanksgiving-kids, T21's nostalgia,
-    birds, travel, music, R01's valentines, valentines-kids, and R02's st-patricks, st-patricks-kids), and write 50–100 more
+    birds, travel, music, R01's valentines, valentines-kids, R02's st-patricks, st-patricks-kids, and R03's easter, easter-kids), and write 50–100 more
     (product plan §9)
   - Both tiers of `src/lib/puzzles/wordsearch/blocklist.ts` (then `npm test`:
     `presets-generate.test.ts` checks every preset book still generates)

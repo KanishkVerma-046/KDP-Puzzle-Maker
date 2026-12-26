@@ -1,0 +1,26 @@
+{
+  "id": "easter-word-search-adults",
+  "page": "/easter-word-search",
+  "order": 2,
+  "type": "wordsearch",
+  "title": "Easter word search for adults",
+  "puzzleTitle": "Easter Word Search",
+  "description": "16 words on a 15 × 15 grid, including Chocolate, Good Friday, Tulip and Choir. They run across, down and on both slants, never backwards.",
+  "audience": "Adults",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 16,
+  "wordLists": [
+    "easter"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 312,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

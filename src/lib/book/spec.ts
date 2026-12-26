@@ -40,8 +40,8 @@ export const BOOK_LIMITS = {
   puzzlesPerSection: BOOK_PLAN_LIMITS.puzzlesPerSection,
   /** Words per word search puzzle. */
   words: { min: 5, max: 40 },
-  /** Theme lists in one section, and words in a custom list. */
-  themes: 20,
+  /** Theme lists in one section (above the number that ship, so all can be ticked), and words in a custom list. */
+  themes: 40,
   customWords: 500,
   /** Longest custom entry, in characters as typed ("Ice Cream"). */
   customWordLength: 40,

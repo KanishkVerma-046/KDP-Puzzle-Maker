@@ -1,0 +1,26 @@
+{
+  "id": "easter-word-search-large-print",
+  "page": "/easter-word-search",
+  "order": 4,
+  "type": "wordsearch",
+  "title": "Large print Easter word search",
+  "puzzleTitle": "Easter Word Search",
+  "description": "A 13 × 13 grid with 12 words across and down, such as Duckling, Church and Palm Sunday, and no letter under 16 pt.",
+  "audience": "All ages",
+  "difficulty": "easy",
+  "gridSize": 13,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "easter"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 209,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

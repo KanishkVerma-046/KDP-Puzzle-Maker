@@ -1,0 +1,26 @@
+{
+  "id": "easter-word-search-kids",
+  "page": "/easter-word-search",
+  "order": 1,
+  "type": "wordsearch",
+  "title": "Easter word search for kids",
+  "puzzleTitle": "Easter Word Search",
+  "description": "Ten short spring words, Bunny, Chick, Lamb and Nest among them, on a 12 × 12 grid. Read across and down only.",
+  "audience": "Kids",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "easter-kids"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 121,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

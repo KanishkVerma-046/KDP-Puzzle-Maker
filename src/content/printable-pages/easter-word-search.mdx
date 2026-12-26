@@ -1,0 +1,100 @@
+---
+title: Easter word search printables
+metaTitle: 'Easter Word Search: Free Printable PDFs With Answers'
+description: 'Free Easter word search PDFs: a kids puzzle, adults, hard and large print versions and a 10-puzzle pack, each with its answers, sized for Letter or A4.'
+intro: Every Easter word search here is a free PDF with the solution included. Egg hunt words for the youngest, a mix of spring and church words for everyone else, ready for Sunday, March 28, 2027.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+setsTitle: Easter word search PDFs to print
+setsIntro: Five downloads, from a short children’s puzzle to a pack of ten. Each picture is the actual first page of the file, so you can judge the letter size before you print.
+makeYourOwn:
+  title: Fill the basket with your own words
+  text: Use the names of the cousins coming to lunch, the readings for a Sunday school lesson or the hiding spots in your yard. The maker opens on the Easter list, and you can edit any word before downloading.
+  label: Edit the Easter list in the maker
+  href: /word-search-maker?theme=easter
+sellers:
+  title: Making a spring puzzle book to sell on KDP?
+  text: The Easter preset gives you 40 word searches with a title page and solutions as a starting draft. Choose your trim size, adjust the count and difficulty, and download the interior as a single PDF.
+  label: Open the Easter book in the builder
+  href: /book-builder?preset=easter
+related:
+  - /word-search-maker
+  - /st-patricks-word-search
+  - /christmas-word-search
+  - /large-print-word-search
+  - /book-builder
+faq:
+  - question: What date is Easter in 2027?
+    answer: >-
+      <p>Easter Sunday is March 28, 2027 in the Western church calendar. The date moves each
+      year, so check it again before planning next spring.</p>
+  - question: Are these religious or secular puzzles?
+    answer: >-
+      <p>Both kinds of words appear. The kids’ puzzle draws only on spring and egg hunt words.
+      The other four use a longer list that also has words such as Resurrection, Hosanna, Lent
+      and Church. To leave some out, edit the list in the <a
+      href="/word-search-maker?theme=easter">word search maker</a>.</p>
+  - question: Can I put copies in plastic eggs or baskets?
+    answer: >-
+      <p>A full sheet folds small enough for a basket. A tiny egg is a tight fit, so a note
+      pointing to where the puzzle is hidden works better there.</p>
+  - question: Will colored paper work?
+    answer: >-
+      <p>Yes. The files are black letters with grey answer marks, which stay readable on pale
+      yellow, lilac or mint sheets.</p>
+  - question: May I hand these out at church or school?
+    answer: >-
+      <p>Go ahead. Copy as many as you need, with no fee, sign-up or permission. Each page has
+      a small “Made with” line at the bottom.</p>
+---
+
+import { HOME_MARGIN_IN } from '@lib/pdf/printable-layout';
+import { printableSet } from '@lib/printables/catalog';
+
+export const kids = printableSet('easter-word-search-kids');
+export const adults = printableSet('easter-word-search-adults');
+export const hard = printableSet('easter-word-search-hard');
+export const large = printableSet('easter-word-search-large-print');
+export const pack = printableSet('easter-word-search-pack');
+
+## Picking an Easter word search \{#picking}
+
+- **Early readers:** the kids’ sheet hides {kids.wordsPerPuzzle} short words on a
+  {kids.gridSize} × {kids.gridSize} grid. They read left to right or top to bottom only, and
+  include Bunny, Chick, Basket and Nest.
+- **Teens and adults:** {adults.wordsPerPuzzle} words on a {adults.gridSize} × {adults.gridSize}
+  grid, with diagonals in both directions. Nothing is spelled backwards.
+- **A real challenge:** the hard sheet packs {hard.wordsPerPuzzle} words into an
+  {hard.gridSize} × {hard.gridSize} square and uses all eight directions.
+- **Tired eyes or low light:** the large print sheet has {large.wordsPerPuzzle} words,
+  across and down, on a {large.gridSize} × {large.gridSize} grid.
+- **Groups:** the pack holds {pack.puzzles} separate grids of {pack.wordsPerPuzzle} words,
+  where a word may run diagonally but never backwards.
+
+## Where they fit on the weekend \{#ideas}
+
+Set a sheet and a crayon at each child’s place so the wait for brunch passes quietly. After an
+egg hunt, a puzzle gives everyone a reason to sit down with their candy. For a church hall
+coffee hour, put a stack by the door with a jar of pencils. Families spread across several
+towns can print the same page and compare finds on a video call.
+
+For a team round, cut the word list off a second copy and have one player read the words aloud
+while the other searches.
+
+## Easter word search answer pages \{#answers}
+
+The answers follow the puzzles in the same file. Print only the first page of a single sheet,
+or pages 1 to {pack.puzzles} of the pack, to keep them out of sight. On the answer page a grey
+line crosses each hidden word and its letters are heavier. The pack’s key comes after the last
+puzzle with {pack.answers} solutions per page.
+
+## Printing for Sunday \{#printing}
+
+Choose **Letter** in the United States and Canada, or **A4** where that is the normal paper.
+The margins are {HOME_MARGIN_IN} in, so print at 100% or “Actual size”. Photocopy the first
+clean print for a whole class or congregation.
+
+Celebrating something else soon? The [St. Patrick’s Day word
+search](/st-patricks-word-search) comes before Easter, and the [word search
+maker](/word-search-maker?theme=easter) will make a fresh Easter grid when these are solved.

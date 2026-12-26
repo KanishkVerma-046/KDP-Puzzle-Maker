@@ -92,6 +92,17 @@ describe('book presets', () => {
     expect(presetFromSearch('?preset=st-patricks')).toBe('st-patricks');
   });
 
+  it('easter: 40 medium 15 × 15 word searches from the Easter list (R03)', () => {
+    const { name, spec } = bookPreset('easter')!;
+    expect(name).toBe('the Easter word search book');
+    expect(spec.title).toBe('Easter Word Search');
+    expect(spec.solutions.include).toBe(true);
+    expect(spec.sections).toEqual([
+      expect.objectContaining({ type: 'wordsearch', count: 40, gridSize: 15, wordsPerPuzzle: 15, difficulty: 'medium', words: { source: 'themes', themes: ['easter'] } }),
+    ]);
+    expect(presetFromSearch('?preset=easter')).toBe('easter');
+  });
+
   it('round-trips as a settings file and hands out a fresh copy each time', () => {
     const a = bookPreset('christmas')!;
     a.spec.sections[0]!.count = 1;
@@ -101,7 +112,7 @@ describe('book presets', () => {
 
   it('accepts only known ids', () => {
     expect(isBookPresetId('christmas')).toBe(true);
-    for (const id of ['Christmas', 'easter', '', null, '__proto__', 'toString']) {
+    for (const id of ['Christmas', 'halloween', '', null, '__proto__', 'toString']) {
       expect(isBookPresetId(id), String(id)).toBe(false);
       expect(bookPreset(id)).toBeNull();
     }

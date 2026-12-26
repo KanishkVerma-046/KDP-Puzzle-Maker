@@ -1,0 +1,26 @@
+{
+  "id": "easter-word-search-hard",
+  "page": "/easter-word-search",
+  "order": 3,
+  "type": "wordsearch",
+  "title": "Hard Easter word search",
+  "puzzleTitle": "Hard Easter Word Search",
+  "description": "22 words on an 18 × 18 grid in all eight directions. Hosanna, Egg Hunt and Sweet Bread are among those to track down.",
+  "audience": "Adults",
+  "difficulty": "hard",
+  "gridSize": 18,
+  "wordsPerPuzzle": 22,
+  "wordLists": [
+    "easter"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1856,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

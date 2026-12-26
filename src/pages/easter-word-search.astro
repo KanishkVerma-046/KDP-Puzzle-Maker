@@ -1,0 +1,15 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Easter word search printables: free PDFs from the printable sets in src/content/printables,
+ * made at build time. Copy and the list of sets:
+ * src/content/printable-pages/easter-word-search.mdx.
+ */
+const entry = await getEntry('printablePages', 'easter-word-search');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/easter-word-search.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/easter-word-search')]} />

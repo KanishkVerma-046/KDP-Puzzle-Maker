@@ -240,7 +240,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(64);
+    expect(sets.length).toBe(69);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -248,8 +248,8 @@ describe('the printable sets', () => {
     }
   });
 
-  it('give every holiday page kids, adults and hard sets and a pack, and Christmas, Valentine’s and St. Patrick’s a large-print one', () => {
-    for (const page of ['/christmas-word-search', '/thanksgiving-word-search', '/valentines-word-search', '/st-patricks-word-search']) {
+  it('give every holiday page kids, adults and hard sets and a pack, and Christmas, Valentine’s, St. Patrick’s and Easter a large-print one', () => {
+    for (const page of ['/christmas-word-search', '/thanksgiving-word-search', '/valentines-word-search', '/st-patricks-word-search', '/easter-word-search']) {
       const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, '').replace(/-v2$/, ''));
       expect(ids).toEqual(expect.arrayContaining(['kids', 'adults', 'hard', 'pack']));
     }
@@ -257,6 +257,8 @@ describe('the printable sets', () => {
     expect(onPage('/valentines-word-search').find((s) => s.largePrint)).toBeDefined();
     expect(onPage('/st-patricks-word-search').find((s) => s.largePrint)).toBeDefined();
     expect(sets.find((s) => s.id === 'st-patricks-word-search-pack')!.puzzles).toBe(10);
+    expect(onPage('/easter-word-search').find((s) => s.largePrint)).toBeDefined();
+    expect(sets.find((s) => s.id === 'easter-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'christmas-word-search-pack-v2')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'valentines-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack-v2')!.puzzles).toBe(6);
@@ -300,6 +302,28 @@ describe('the printable sets', () => {
       for (const [i, { result }] of content.puzzles.entries()) {
         for (const word of ['COK', 'DIK', 'HORE', 'PEDO', 'KLAN', 'SHYT', 'PUSY', 'BEER', 'WINE', 'RUM', 'PUB', 'MICK', 'PADDY', 'TAIG']) {
           // A listed word may hold one (none does today); filler and crossings may not spell it.
+          const spelt = findOccurrences(result.grid, word).filter(
+            (o) => !result.placements.some((p) => o.cells.every((c) => p.cells.some((d) => d.row === c.row && d.col === c.col))),
+          );
+          expect(spelt, `${set.id} puzzle ${i + 1} ${word}`).toEqual([]);
+        }
+      }
+      const directions = new Set(content.puzzles[0]!.result.placements.map((p) => p.direction));
+      if (set.difficulty === 'hard') expect(directions.size, set.id).toBe(8);
+      // The adults' card says words run on both slants.
+      if (set.audience === 'Adults' && set.difficulty === 'medium') expect([...directions]).toEqual(expect.arrayContaining(['NE', 'SE']));
+    }
+  });
+
+  it('really use all eight directions on the Easter hard puzzle, and spell no offensive string outside a listed word (R03)', async () => {
+    // Seeds were chosen for this; the blocklist does not hold all of these strings.
+    const strings = 'COK DIK HORE PEDO KLAN SHYT PUSY NIG THOT VAG TARD HOE CNT FUK FUC FAG CUM SHIT SLUT PISS KKK RAPE NAZI HELL HATE KILL SEX ASS TIT DAMN CUNT DICK COCK'.split(' ');
+    for (const set of onPage('/easter-word-search') as WordSearchSet[]) {
+      const content = await contentOf(set);
+      if (content.type !== 'wordsearch') throw new Error('unreachable');
+      for (const [i, { result }] of content.puzzles.entries()) {
+        for (const word of strings) {
+          // Allowed only when every cell belongs to one listed word.
           const spelt = findOccurrences(result.grid, word).filter(
             (o) => !result.placements.some((p) => o.cells.every((c) => p.cells.some((d) => d.row === c.row && d.col === c.col))),
           );
@@ -831,6 +855,11 @@ const GOLDEN: Record<string, string> = {
   'sudoku-4-per-page': '4e866ab3a0349ed6',
   'sudoku-large-print': 'c5dade48d78f33fa',
   'sudoku-sampler': 'e2e747bf0b915d18',
+  'easter-word-search-adults': '048e3141086fac4f',
+  'easter-word-search-hard': '4e3f3e472703f1d4',
+  'easter-word-search-kids': 'b6098ff47deb28dd',
+  'easter-word-search-large-print': 'a983b874ea5d0a11',
+  'easter-word-search-pack': '001b6477d52b0a58',
   'st-patricks-word-search-adults': '4f92d06c0f7c5fb8',
   'st-patricks-word-search-hard': '40c43ca61ea12620',
   'st-patricks-word-search-kids': '1126786c846e72e4',

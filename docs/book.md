@@ -179,6 +179,7 @@ issues from word lists that exist.
 | `thanksgiving` | "Thanksgiving Word Search", seed 1126 | 40 word searches, 15 × 15, 15 words, medium, theme thanksgiving |
 | `valentines` (R01) | "Valentine’s Day Word Search", seed 214 | 40 word searches, 15 × 15, 15 words, medium, theme valentines |
 | `st-patricks` (R02) | "St. Patrick’s Day Word Search", seed 317 | 40 word searches, 15 × 15, 15 words, medium, theme st-patricks |
+| `easter` (R03) | "Easter Word Search", seed 328 | 40 word searches, 15 × 15, 15 words, medium, theme easter |
 | `sudoku` (T20) | "Sudoku Puzzle Book", seed 2120, 8.5 × 11 | 120 sudoku, 34/33/33 easy/medium/hard, easiest first, 2 per page |
 | `kids-sudoku` (T20b) | "Sudoku for Kids", seed 2123, 8.5 × 11 | 60 4 × 4 four a page, then 60 6 × 6 two a page, each 50/50 easy/medium, easiest first |
 | `large-print-word-search` (T21) | "Large Print Word Search", seed 2121, 8.5 × 11, large print, compact answers, blank pages blank | 100 word searches, 13 × 13, 12 words, easy, themes nostalgia, birds, garden, travel, music |

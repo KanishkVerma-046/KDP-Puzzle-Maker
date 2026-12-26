@@ -1,0 +1,26 @@
+{
+  "id": "easter-word-search-pack",
+  "page": "/easter-word-search",
+  "order": 5,
+  "type": "wordsearch",
+  "title": "Easter word search pack (10 puzzles)",
+  "puzzleTitle": "Easter Word Search",
+  "description": "Ten grids in one file, each 14 × 14 with 18 words from spring and Holy Week, followed by the answer key.",
+  "audience": "All ages",
+  "difficulty": "medium",
+  "gridSize": 14,
+  "wordsPerPuzzle": 18,
+  "wordLists": [
+    "easter"
+  ],
+  "puzzles": 10,
+  "perPage": 1,
+  "answers": 4,
+  "largePrint": false,
+  "seed": 103658,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

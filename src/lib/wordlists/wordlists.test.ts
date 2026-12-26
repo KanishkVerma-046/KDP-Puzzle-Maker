@@ -67,7 +67,7 @@ describe('starter word lists', () => {
   const lists = loadWordLists();
 
   const STARTER = ['animals', 'garden', 'kitchen', 'ocean', 'sports', 'weather'];
-  const HOLIDAY = ['christmas', 'christmas-kids', 'st-patricks', 'st-patricks-kids', 'thanksgiving', 'thanksgiving-kids', 'valentines', 'valentines-kids', 'winter-holidays'];
+  const HOLIDAY = ['christmas', 'christmas-kids', 'easter', 'easter-kids', 'st-patricks', 'st-patricks-kids', 'thanksgiving', 'thanksgiving-kids', 'valentines', 'valentines-kids', 'winter-holidays'];
   /** The large print page's themes (T21), for every age. */
   const LARGE_PRINT = ['birds', 'music', 'nostalgia', 'travel'];
 

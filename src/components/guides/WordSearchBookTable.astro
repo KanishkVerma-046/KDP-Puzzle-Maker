@@ -1,0 +1,50 @@
+---
+import { getTrim } from '@lib/kdp';
+import { formatMoney } from '@lib/tools/royalty';
+import { EXAMPLE_BOOKS, EXAMPLE_PRICE, EXAMPLE_PUZZLES, exampleBook } from '@lib/tools/word-search-book';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/**
+ * The word search book guide's worked books, laid out at build time by the book builder's
+ * own layout: pages, printing cost and royalty. Static HTML, so it reads without JS.
+ */
+const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
+const rows = EXAMPLE_BOOKS.map((book) => exampleBook(book, lists));
+const bare = (amount: number) => formatMoney('us', amount).replace(/\s*[A-Z]{3}$/, '');
+---
+
+<div class="table-scroll" role="region" aria-label="Worked example books" tabindex="0">
+  <table>
+    <caption>
+      {EXAMPLE_PUZZLES} puzzles, black ink, Amazon.com, USD; royalty at {bare(EXAMPLE_PRICE)}.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Book</th>
+        <th scope="col">Pages</th>
+        <th scope="col">Printing</th>
+        <th scope="col">Minimum</th>
+        <th scope="col">Royalty</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {getTrim(row.trim).label}
+              {row.largePrint ? ', large print' : ''}
+              <span class="block">
+                {row.perPage} a page, {row.solutionsPerPage} {row.solutionsPerPage === 1 ? 'answer' : 'answers'} a page
+              </span>
+            </th>
+            <td>{row.pages}</td>
+            <td>{bare(row.cost)}</td>
+            <td>{bare(row.minPrice)}</td>
+            <td>{bare(row.royalty)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

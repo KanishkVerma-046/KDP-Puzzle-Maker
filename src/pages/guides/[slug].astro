@@ -1,0 +1,25 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { guidesIndex } from '@config/nav';
+import { routePath } from '@config/routes';
+import GuideLayout from '@layouts/GuideLayout.astro';
+
+/*
+ * The guides under /guides: one MDX file each in src/content/guides/guides/, whose entry id
+ * (guides/<slug>) is the page's path. The trim sizes guide has its own page at the top level.
+ */
+export async function getStaticPaths() {
+  const guides = await getCollection('guides', (guide) => guide.id.startsWith('guides/'));
+  return guides.map((guide) => ({ params: { slug: guide.id.slice('guides/'.length) }, props: { guide } }));
+}
+
+const { guide } = Astro.props as { guide: CollectionEntry<'guides'> };
+---
+
+<GuideLayout
+  entry={guide}
+  breadcrumbs={[
+    { label: 'Guides', href: guidesIndex.href },
+    { label: guide.data.title, href: routePath(Astro.url.pathname) },
+  ]}
+/>

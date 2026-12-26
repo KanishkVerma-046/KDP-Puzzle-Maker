@@ -94,6 +94,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Royalty calculator (R04): `src/content/tool-guides/kdp-royalty-calculator.mdx` (guide, FAQ);
     the sentence added to `hubs/kdp-calculators.mdx`; the nav description in `src/config/nav.ts`
   - Guide and hub: `src/content/guides/kdp-trim-sizes.mdx`, `src/content/hubs/kdp-calculators.mdx`
+  - Three guides (R05): `src/content/guides/guides/` `how-to-make-a-puzzle-book.mdx`,
+    `low-content-books.mdx` and `how-to-make-a-word-search-book.mdx` (guide, FAQ); the guide
+    links added to `tool-guides/` `book-builder.mdx`, `word-search-maker.mdx` and
+    `kdp-royalty-calculator.mdx`; the captions of `components/guides/WordSearch*.astro`; the
+    nav descriptions in `src/config/nav.ts`; the H1 of `src/pages/guides.astro`. Re-read the KDP
+    help pages the guides cite before relying on their dates
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

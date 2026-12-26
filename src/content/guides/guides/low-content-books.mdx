@@ -1,0 +1,142 @@
+---
+title: 'Low content books: what KDP counts and what it limits'
+metaTitle: 'Low Content Books: What KDP Says'
+description: What low content books are on KDP, where puzzle books stand, the ISBN, series and distribution limits, and what to expect, from KDP’s own help pages.
+intro: Low content books are a KDP category with rules of their own. Here is what KDP’s help pages say counts, where puzzle books fall, and which features you give up, read on 26 December 2026.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /guides/how-to-make-a-puzzle-book
+  - /book-builder
+  - /kdp-royalty-calculator
+  - /kdp-trim-sizes
+faq:
+  - question: Are puzzle books low content books?
+    answer: >-
+      <p>KDP’s help page lists puzzle books on the side of books that are generally not low
+      content, next to coloring books, and notes there can be exceptions.</p>
+  - question: Are there best niches for low content books?
+    answer: >-
+      <p>We have no sales or demand figures, and KDP’s help pages don’t publish any, so we won’t
+      name one. A list of “best niches” you can’t check is a guess. Look at what you know, who you
+      could make a better book for, and how much the printing cost leaves you at a price you can
+      defend.</p>
+  - question: Can I use a free KDP ISBN for a notebook or planner?
+    answer: >-
+      <p>No. KDP says low-content books are not eligible for the free KDP ISBN. You can bring your
+      own ISBN or publish without one.</p>
+  - question: Can I change my ISBN choice after publishing?
+    answer: >-
+      <p>No. KDP says the choice is fixed once the book is published. To change it you would have
+      to unpublish and publish the book again.</p>
+  - question: Do low content books make money?
+    answer: >-
+      <p>Nobody can promise that, and we don’t. What can be worked out is the royalty on one sale:
+      list price times the rate, minus the printing cost. Whether anyone buys it is not something a
+      calculator knows.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import { bookBuilder, kdpCalculators, trimSizesGuide } from '@config/nav';
+import { KDP_VALUES as kdp } from '@lib/kdp';
+
+export const [, , , pagePlanner, royaltyCalculator] = kdpCalculators;
+
+## What KDP means by low content \{#definition}
+
+KDP’s help page on low-content books describes a book with little or nothing printed inside, in
+pages that repeat and are meant to be filled in by the person who buys it. Its own examples are:
+
+- notebooks, diaries and journals, including prompt journals;
+- planners and log books, such as habit or activity trackers;
+- coupon books and score card templates;
+- crafting templates, such as scrapbook paper;
+- blank sheet music.
+
+The same page lists, as generally not low content: novels, nonfiction, puzzle books, coloring
+books, photography, sheet music, manuals, textbooks and children’s books. It adds that there can
+be exceptions.
+
+### Where puzzle books stand \{#puzzle-books}
+
+A puzzle book usually has a different puzzle on each page, and KDP says activity books like
+puzzle and coloring books generally don’t belong in the category. So a word search, sudoku or
+maze book is normally published as an ordinary paperback, with an ISBN. That does not mean it is
+free of limits: two below apply to puzzle books too. A book that is mostly repeated blank grids
+for the buyer to fill in is closer to the notebook end, and KDP’s exceptions note means you
+should judge your own interior, not your category name.
+
+<AdSlot type="in-article" />
+
+## ISBN rules \{#isbn}
+
+For paperbacks and hardcovers KDP requires an ISBN, with low-content books the exception. A
+low-content paperback does not need one. You have two choices:
+
+| Feature | Publish without an ISBN | Use your own ISBN |
+|---|---|---|
+| Free KDP ISBN | Not available for low-content books | Not available for low-content books |
+| Barcode on the back cover | KDP places its own | Yours, or KDP places one |
+| Read Sample (Look Inside) | Not supported | Supported |
+| Series | Not eligible | Not eligible |
+| Expanded Distribution | Not supported | Not supported |
+
+If KDP places the barcode, it goes in a white box of {kdp.barcodeWidth} × {kdp.barcodeHeight} in
+in the lower right corner of the back cover, so keep pictures and words out of that area. KDP
+also says you can use A+ Content to show pages of the interior if your book has no Read Sample.
+
+When you set up a low-content book, you must tick the Low-content box under Categories. KDP says
+a book in the wrong box, or with the box unticked, will be rejected. It doesn’t currently offer
+a release date for these books.
+
+## Limits that matter for both kinds of book \{#limits}
+
+**Expanded Distribution.** KDP’s Expanded Distribution page says the requirements come from its
+distributors, and they may not accept paperbacks with frequent blank or lined pages, such as
+journals and planners. The same page’s list of content not currently accepted as excessively
+reused or repeated includes puzzle books, with word search, sudoku, crossword and maze books
+among them. So do not count on bookshop or library distribution for either kind.
+
+**Series.** KDP says low-content books, such as notebooks and journals, cannot be put in a
+series. Puzzle books are not named there.
+
+**Review time.** KDP’s timelines page says a book or update normally goes live 3 business days
+after you submit it, but reviews of low-content books and activity books might take 3 to 4
+weeks. Plan seasonal books early.
+
+**Content and metadata.** The usual rules still apply: you are responsible for the rights to
+everything inside, including trademarks, and KDP doesn’t allow titles stuffed with generic words
+such as “notebook” or “journal” repeated, or references to trademarks you don’t own. If you used
+an AI tool to create text or images, KDP asks you to say so.
+
+<AdSlot type="in-article" />
+
+## Honest expectations \{#expectations}
+
+Because the pages repeat, a low content interior can be quick to make. What makes one worth
+buying is the reader it serves well: a layout that suits how it is used,
+readable type, and enough pages to be worth buying. Before you publish:
+
+- Order a proof and write in it, to see the line spacing and the margins near the fold.
+- Work out the printing cost and royalty at your price with the{' '}
+  <a href={royaltyCalculator.href}>royalty calculator</a>.
+- Check the page count against KDP’s minimum of {kdp.minPages} pages for black ink, using the{' '}
+  <a href={pagePlanner.href}>page count planner</a>.
+
+This site does not make notebook or planner interiors. It makes puzzle books: the{' '}
+<a href={bookBuilder.href}>KDP puzzle book maker</a> builds word search, sudoku and maze
+interiors, and <a href="/guides/how-to-make-a-puzzle-book">this walkthrough of making a puzzle
+book</a> covers the whole path. The <a href={trimSizesGuide.href}>KDP trim sizes</a> guide lists
+page sizes and margins for any paperback, low content or not.
+
+## Sources \{#sources}
+
+Read on 26 December 2026; rules change, so check them again before you publish:
+<a href="https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM">Low-content books</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201834170">What is an ISBN and imprint?</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/GQTT4W3T5AYK7L45">Expanded Distribution</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/GMFKBUS43QQ5AJ5A">Start a book series</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G202173620">Timelines</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201097560">Metadata guidelines</a> and{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content guidelines</a>.

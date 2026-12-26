@@ -1,0 +1,160 @@
+---
+title: How to make a word search book for KDP
+metaTitle: How to Make a Word Search Book for KDP
+description: How to make a word search book for KDP. Pick the trim, grid, word count and difficulty, plan answer pages, then price it with worked printing costs.
+intro: Here is how to make a word search book for KDP, one decision at a time, with page counts and printing costs worked out from the same code the book builder uses.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /word-search-maker
+  - /book-builder
+  - /kdp-royalty-calculator
+  - /large-print-word-search
+  - /guides/how-to-make-a-puzzle-book
+faq:
+  - question: How many words should each word search have?
+    answer: >-
+      <p>KDP has no rule. A common starting point is about one word for each row of the grid, so
+      around 15 words in a 15 × 15 grid. Use fewer for children or large print, and test a page by
+      solving it.</p>
+  - question: How many puzzles should a word search book have?
+    answer: >-
+      <p>As many as give the reader enough to do at the price you want. KDP needs at least
+      {minPages} pages for a black-ink paperback. Every puzzle adds pages, and beyond a short
+      book every page adds to the printing cost.</p>
+  - question: Can I use theme words that are trademarks or brand names?
+    answer: >-
+      <p>Better not. KDP says you are responsible for making sure your content doesn’t violate
+      copyright or trademark rights, and that goes for word lists, titles and keywords. Choose
+      general words, and check any name you are unsure of.</p>
+  - question: Do I need answer pages in a word search book?
+    answer: >-
+      <p>A puzzle paperback doesn’t need them to be published, but without them a solver has no way
+      to check. The builder adds a solutions section at the back, with the answers marked, and you
+      can put several on a page to save paper.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import WordSearchBookTable from '@components/guides/WordSearchBookTable.astro';
+import WordSearchFitTable from '@components/guides/WordSearchFitTable.astro';
+import LevelTable from '@components/tools/wordsearch/LevelTable.astro';
+import { bookBuilder, kdpCalculators, puzzleMakers, trimSizesGuide } from '@config/nav';
+import { KDP_VALUES as kdp, getTrim, minListPrice, printingCost, royalty } from '@lib/kdp';
+import { formatMoney } from '@lib/tools/royalty';
+import { BOOK_LIMITS } from '@lib/book/spec';
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { exampleBook, EXAMPLE_BOOKS, EXAMPLE_PRICE } from '@lib/tools/word-search-book';
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+export const [spineCalculator, coverCalculator, , pagePlanner, royaltyCalculator] = kdpCalculators;
+export const [wordSearchMaker] = puzzleMakers;
+export const lists = loadWordLists();
+export const byId = Object.fromEntries(lists.map((list) => [list.id, list]));
+export const big = exampleBook(EXAMPLE_BOOKS[1], byId, 200);
+export const hundred = exampleBook(EXAMPLE_BOOKS[1], byId);
+export const usd = (amount) => formatMoney('us', amount);
+export const below = Number(kdp.usHighRateFrom) - 0.01;
+
+## Pick the size of the page \{#trim-size}
+
+Two trim sizes cover most word search books. At 8.5 × 11 in a single grid has room for large
+letters and a long word list. At 6 × 9 in the book is easy to carry, and KDP prints it at the
+regular-trim price, where 8.5 × 11 in pays the large-trim price. The guide to{' '}
+<a href={trimSizesGuide.href}>KDP book sizes</a> lists the others.
+
+## Grid size, words and puzzles per page \{#grid-and-words}
+
+A bigger grid hides longer words and takes longer to search. More words make a puzzle last,
+but the word list has to fit under or beside the grid. Two or four puzzles on a page make a
+thinner, cheaper book with smaller letters. This table shows what fits:
+
+<WordSearchFitTable />
+
+In the builder a section takes {BOOK_LIMITS.words.min} to {BOOK_LIMITS.words.max} words per puzzle
+and grids from {MIN_GRID_SIZE} × {MIN_GRID_SIZE} to {MAX_GRID_SIZE} × {MAX_GRID_SIZE}. You can use
+one of {lists.length} ready themes, in turn, or paste your own words. Words inside words (CAT in
+CATERPILLAR) give two finds, so check your list in the{' '}
+<a href={wordSearchMaker.href}>word search maker</a>, which warns you about them.
+
+## Difficulty \{#difficulty}
+
+Difficulty here means the directions words can run, the grid range and the letters that fill
+the gaps:
+
+<LevelTable />
+
+A book that runs easy, then medium, then hard gives a reader a way in. Say on the cover what
+levels are inside, and solve a few from each before you publish.
+
+<AdSlot type="in-article" />
+
+## Large print \{#large-print}
+
+Large print on this site means every letter and word at {LARGE_PRINT_MIN_FONT_PT} pt or larger
+in Atkinson Hyperlegible, a typeface made for legibility. That is our own standard; KDP only
+requires text of at least {kdp.interiorMinFontSizePt} pt. It costs room: as the table shows,
+large print fits one puzzle a page, and the grid is smaller on 6 × 9 in. Twelve words in a 13 × 13
+grid is a sensible start. You can see what the pages look like on the{' '}
+<a href="/large-print-word-search">large print word search printables</a> page.
+
+## Answers and page count \{#answers}
+
+Solutions go at the back, and the builder marks each word on a small copy of the grid. Up to
+nine solutions fit on a page where the page is big enough and the grid small enough; on a small
+trim in large print only one or two do. Fewer solutions a page means a thicker, dearer book, but
+answers that are easier to check. Turning solutions off saves pages, but leaves solvers nothing
+to check against.
+
+Total pages are the front matter, the puzzle pages and the solution pages, rounded up to an even
+number. The <a href={pagePlanner.href}>page count planner</a> adds them up for your mix.
+
+## Worked examples: pages and printing cost \{#worked-examples}
+
+Five books of 100 puzzles, laid out by the book builder with its default front matter and every
+section and the solutions starting on a right-hand page. The standard books use a 15 × 15 grid
+with 15 words, the large print ones a 13 × 13 grid with 12:
+
+<WordSearchBookTable />
+
+Things to notice:
+
+- Two puzzles a page and nine solutions a page roughly halve the page count of the one-a-page
+  book at 8.5 × 11 in, and lower the printing cost.
+- 6 × 9 in is cheaper to print than 8.5 × 11 in at the same page count, but in large print it
+  needs more pages for the same puzzles.
+- Books shorter than {kdp.blackPerPageFrom} pages pay one fixed printing cost on Amazon.com
+  with black ink, however many pages they have.
+
+## Price the book \{#price}
+
+A royalty is list price times the rate, minus the printing cost. On Amazon.com the rate is{' '}
+{kdp.royaltyHighRate}% from {kdp.usHighRateFrom} USD and {kdp.royaltyLowRate}% below it. For
+the {hundred.pages}-page 8.5 × 11 in book above, printing is {usd(hundred.cost)}: at{' '}
+{usd(below)} a sale pays {usd(royalty('us', below, hundred.cost))}, at {usd(EXAMPLE_PRICE)} it
+pays {usd(royalty('us', EXAMPLE_PRICE, hundred.cost))}.
+
+Make it 200 puzzles and the book is {big.pages} pages. Printing rises to {usd(big.cost)}, the
+minimum list price is {usd(big.minPrice)}, and {usd(EXAMPLE_PRICE)} pays only{' '}
+{usd(big.royalty)}. A thick book is not automatically a better deal for you: put your own
+numbers in the <a href={royaltyCalculator.href}>royalty and printing cost calculator</a> before
+you decide. It also shows other marketplaces, ink and paper. None of this says how many copies
+will sell.
+
+## Build and check the book \{#build}
+
+1. Open the <a href={bookBuilder.href}>KDP puzzle book maker</a>, choose the trim and paper, and
+   set the title and author.
+2. Add a word search section: the number of puzzles, grid size, words, difficulty and themes.
+   Add another section if you want levels or themes in order.
+3. Choose front matter and solutions per page, then read the page-by-page preview.
+4. Fix what the Issues list names, export the PDF and download the settings file.
+5. Size the cover from the final page count with the{' '}
+   <a href={coverCalculator.href}>KDP cover calculator</a> and the{' '}
+   <a href={spineCalculator.href}>spine width calculator</a>.
+6. Upload, run Print Previewer and order a proof. <a href="/guides/how-to-make-a-puzzle-book">Our
+   walkthrough of the whole process</a> covers the upload, ISBN and review steps.
+
+Printing and royalty figures use KDP’s costs and rates as checked on {kdp.royaltyVerifiedOn}. Rules
+change; confirm the price on your book’s pricing page before you publish.

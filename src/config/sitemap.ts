@@ -19,7 +19,7 @@ export const guidesIndexIndexable = (guideCount: number): boolean => guideCount 
  */
 export function countGuides(root = process.cwd()): number {
   const dir = join(root, 'src/content/guides');
-  return readdirSync(dir).filter((name) => name.endsWith('.mdx')).length;
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.mdx')).length;
 }
 
 const pathOf = (page: string) => new URL(page).pathname.replace(/\/$/, '');

@@ -74,10 +74,12 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/printable-mazes/7-year-olds` | printable mazes for 7 year olds | — | live | T22 | H1 = the lead. Sets: one maze, two smaller ones (8 × 15) to a page, a pack of 10 (backtracker then Wilson). Links the hub, 5 year olds and adults. |
 | `/printable-mazes/adults` | printable mazes for adults | printable mazes hard, hard printable mazes | live | T22 | H1 “Printable mazes for adults, quick to hard”; H2 “How hard are these printable mazes?”; FAQ “Are these printable mazes hard enough for adults?”. Sets: hard one per page, 4 medium per page, 6 quick per page (labelled “Quick”), a hard pack of 12. Links the hub and 7 year olds. |
 | `/kdp-royalty-calculator` | kdp royalty calculator | kdp pricing calculator, amazon kdp royalty calculator, kdp printing cost calculator | live | R04 | Took "kdp printing cost calculator" from the hub. |
+| `/guides` | kdp puzzle book guides | — | live | R05 | The guides index, indexable from three guides. |
 | `/cryptogram-maker` | cryptogram | cryptogram maker, cryptogram generator, cryptogram solver, cryptogram puzzles, cryptogram puzzles printable, free cryptogram puzzles, how to solve a cryptogram | new | Later | Map: maker and solver on one page. |
 | `/printable-word-search` | printable word search | free printable word search, printable word search puzzles, printable word search for kids, printable word search for adults, free printable word search puzzles for adults, printable word search hard | planned | Later | Hub linking every themed word search page. |
-| `/guides/low-content-books` | low content books | amazon low content books, creating low content books, selling low content books on amazon, kdp low content books, best niches for amazon kdp low content books 2026 | planned | Later | The home page leads with the free-tool phrase; this guide with the informational one. |
-| `/guides/how-to-make-a-puzzle-book` | how to make a puzzle book for kdp | — | planned | Later | Not in the keyword map; needs research before it is written. The builder's guide stays about using the tool and links here once it exists. |
+| `/guides/low-content-books` | low content books | amazon low content books, creating low content books, selling low content books on amazon, kdp low content books, best niches for amazon kdp low content books 2026 | live | R05 | The home page leads with the free-tool phrase; this guide with the informational one. H1 “Low content books: what KDP counts and what it limits”. No niche or income claims (the niche FAQ says there are no figures). |
+| `/guides/how-to-make-a-puzzle-book` | how to make a puzzle book for kdp | — | live | R05 | Not in the keyword map. Whole path, with the page count planner embedded. The builder's guide links here. |
+| `/guides/how-to-make-a-word-search-book` | how to make a word search book | word search book, how to make a word search book for kdp | live | R05 | Not in the keyword map. Worked books computed from the builder. “word search maker” stays the maker’s: no heading. |
 | `/dot-to-dot-printables` | dot to dot printables | free dot to dot printables, extreme dot to dot printables, dot to dot printables for adults, dot to dot printables 1-100, free dot to dot printables 1-1000 pdf | planned | Later | |
 | `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | planned | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | planned | Later | |
@@ -87,6 +89,6 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/terms` | — | — | exempt | T18 | Terms of service, including the terms for generated puzzles. Exempt. |
 | `/disclaimer` | — | — | exempt | Legal pages | Not affiliated with Amazon, KDP rules change, your book your responsibility. Exempt. |
 
-Pages with no lead keyword: `/guides` (an index, noindex below three guides), `/404`,
+Pages with no lead keyword: `/404`,
 `/styleguide` (noindex), and the exempt rows above (About, Contact and the legal pages).
 `/cookies` is gone: merged into `/privacy#cookies`, with a 301 in `public/_redirects`.

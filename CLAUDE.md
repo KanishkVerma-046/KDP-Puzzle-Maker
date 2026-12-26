@@ -118,7 +118,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
   T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T22, T20b launch, printables · T23 cover · T24 preview
-- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty done), then `docs/launch.md`, `docs/backlog.md`
+- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05 guides done), then `docs/launch.md`, `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -171,7 +171,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
 
 ## Guides (GuideLayout, from T9c)
 
-- `src/content/guides/<slug>.mdx` (+ `published`, `updated`, `related` hrefs) → `GuideLayout`. H2s make the contents;
+- `src/content/guides/<slug>.mdx` (+ `published`, `updated`, `related` hrefs; `guides/<slug>.mdx` = `/guides/<slug>`) → `GuideLayout`. H2s make the contents;
   fixed anchors `## Heading \{#id}`. Tools: `EmbeddedTool` (one island, `client:visible`, prefixed URL params).
   In-article ads only before an h2; sidebar ad on top.
 - Hubs (`content/hubs/`): GuideLayout, own `jsonLd`, off /guides; /guides noindex below 3 guides, planned routes out of

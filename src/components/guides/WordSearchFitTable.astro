@@ -1,0 +1,40 @@
+---
+import { getTrim } from '@lib/kdp';
+import { gridFits } from '@lib/tools/word-search-book';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/** The largest word search grid the book builder offers, by page size, print size and puzzles per page (build time). */
+const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
+const rows = gridFits(lists);
+---
+
+<div class="table-scroll" role="region" aria-label="Largest grid that fits a page" tabindex="0">
+  <table>
+    <caption>
+      The largest grid the book builder offers, with 15 words a puzzle (12 in large print). Longer word lists or
+      longer words leave less room.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Page and print</th>
+        <th scope="col">1 a page</th>
+        <th scope="col">2 a page</th>
+        <th scope="col">4 a page</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {getTrim(row.trim).label}, {row.largePrint ? 'large print' : 'standard'}
+            </th>
+            {row.largest.map((size) => (
+              <td>{size === null ? 'Doesn’t fit' : `${size} × ${size}`}</td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

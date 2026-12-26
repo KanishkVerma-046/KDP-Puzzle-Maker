@@ -1,0 +1,202 @@
+---
+title: How to make a puzzle book for KDP
+metaTitle: How to Make a Puzzle Book for KDP
+description: How to make a puzzle book for KDP, step by step. Pick puzzles and a reader, build the interior PDF, size the cover, check the previewer and set a price.
+intro: This guide shows how to make a puzzle book for KDP from a blank start to a published paperback, using the free tools on this site, and says where a KDP rule, not taste, decides.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /book-builder
+  - /kdp-cover-calculator
+  - /kdp-royalty-calculator
+  - /guides/how-to-make-a-word-search-book
+  - /guides/low-content-books
+faq:
+  - question: Is a puzzle book a low-content book?
+    answer: >-
+      <p>Not generally, according to KDP’s help page on low-content books, read on 26 December
+      2026: it lists puzzle books on the side of books that are usually not low-content. That
+      means a puzzle paperback needs an ISBN, which KDP can give you free. Our
+      <a href="/guides/low-content-books">guide to what KDP counts as low content</a> sets out
+      the difference.</p>
+  - question: Do I need to buy an ISBN for a puzzle book?
+    answer: >-
+      <p>No, unless you want your own. A puzzle paperback needs an ISBN, and KDP’s help page says
+      you can use a free one from KDP or bring your own. A free KDP ISBN only works on KDP, and
+      the imprint shows as “Independently published”.</p>
+  - question: How long does it take for a puzzle book to go live?
+    answer: >-
+      <p>KDP’s timelines page, read on 26 December 2026, says 3 business days after you submit,
+      but that reviews for activity books, which include puzzle books, might take 3 to 4 weeks.
+      If your book is for a season or a holiday, submit it well ahead.</p>
+  - question: Do I have to say the puzzles were made with AI?
+    answer: >-
+      <p>KDP asks you to tell it about AI-generated content, not about AI-assisted content, and
+      the decision about your book is yours as publisher. The puzzles from this site are made by
+      algorithms from a seed number, not by an AI model. If you write text or art with an AI tool,
+      read KDP’s Content Guidelines before you answer.</p>
+  - question: How many pages does a puzzle book need?
+    answer: >-
+      <p>KDP needs at least {minPages} pages for a black-ink paperback, and always an even
+      number. There is no rule about how many puzzles make a good book. Pick a number that gives
+      the reader enough to do, then check the page count and printing cost that follow from it.</p>
+---
+
+import EmbeddedTool from '@components/guides/EmbeddedTool.astro';
+import AdSlot from '@components/AdSlot.astro';
+import PagePlanner from '@components/tools/planner/PagePlanner';
+import { bookBuilder, kdpCalculators, puzzleMakers, trimSizesGuide } from '@config/nav';
+import { getTrim, KDP_VALUES as kdp, gutterFor, coverSize, formatCoverSize, formatLength, SOURCES } from '@lib/kdp';
+
+export const [spineCalculator, coverCalculator, , pagePlanner, royaltyCalculator] = kdpCalculators;
+export const [wordSearchMaker, sudokuGenerator, mazeGenerator] = puzzleMakers;
+export const exampleCover = coverSize({ trim: getTrim('8.5x11'), pageCount: 120, paper: 'black-white' });
+
+## Start with the reader, not the puzzles \{#reader}
+
+Decide who will hold the book before you choose anything else, because that choice sets the
+type size, page size, difficulty and how many puzzles go on a page.
+
+- **Who solves it?** A child of six, an adult on a train and a person who wants large letters
+  need different books.
+- **Where?** At a kitchen table, a big page is comfortable. In a bag, a small one matters more.
+- **Which puzzles?** One kind makes a clear book to describe. A mix suits a gift or a holiday.
+
+Then pick the puzzle makers you will use. Each one makes a single page you can test on paper:
+the <a href={wordSearchMaker.href}>word search maker</a>, the
+<a href={sudokuGenerator.href}>sudoku generator</a> and the
+<a href={mazeGenerator.href}>maze generator</a>. Print a sample page and let someone like your
+reader try it before you generate a hundred of them.
+
+## Choose the trim size and paper \{#trim-and-paper}
+
+The trim size is the width and height of the printed page. 8.5 × 11 in gives the most room for
+big grids and large print. 6 × 9 in is smaller to carry and costs less to print, because KDP
+treats it as a regular trim while 8.5 × 11 in counts as large. The guide to
+<a href={trimSizesGuide.href}>KDP book sizes</a> lists all {kdp.trimCount} sizes and their
+page limits.
+
+Black ink on white paper is a sensible default for puzzles: it gives the strongest contrast, and
+colour costs more per page. Keep the paper choice in mind, since it changes the spine width.
+
+## Plan the page count \{#page-count}
+
+Page count decides three things later: the gutter margin, the spine width and the printing
+cost. So plan it before you make anything. Count the title page and any other front matter, a
+page for the instructions, the puzzle pages and the solution pages. KDP prints an even number
+of pages, at least {kdp.minPages} with black ink, and rounds an odd count up.
+
+The planner below starts with one word search section. Change it to match your book, or add
+sudoku and maze sections, and watch the total and the spine width update.
+
+<EmbeddedTool
+  id="page-count-planner"
+  title="Page count planner"
+  description="Puzzle sections, front matter and solutions, page by page."
+>
+  <noscript>
+    <p class="mb-6 text-body-md text-body">
+      The planner needs JavaScript. Without it, count one page for each page of front matter, the
+      puzzle pages (puzzles divided by puzzles per page, rounded up), the solution pages, then
+      round the total up to an even number.
+    </p>
+  </noscript>
+  <PagePlanner client:visible={{ rootMargin: '400px' }} />
+</EmbeddedTool>
+
+<AdSlot type="in-article" />
+
+## Build the interior PDF \{#interior}
+
+The <a href={bookBuilder.href}>KDP puzzle book maker</a> lays out the whole interior in your
+browser. You set the title, trim and paper, add up to six sections of word searches, sudoku or
+mazes, choose the front matter and how many solutions go on a page, and export one PDF.
+
+Things worth doing while you are there:
+
+1. **Read the page-by-page preview.** It shows every page as it will print, facing pages side by
+   side. Turn on the margins to see the gutter.
+2. **Look at the Issues list.** It names what would stop the export, such as a grid that is too
+   big for the page, and the setting to change.
+3. **Download the settings file.** It holds every setting and the seed, so the same book can be
+   made again, or corrected after a proof, without changing the puzzles.
+4. **Keep sections honest.** A section of easy puzzles should be easy. Test one puzzle from each
+   level by solving it.
+
+Margins are not a matter of taste. The inside margin, or gutter, grows with the page count: a
+120-page book needs at least {formatLength(gutterFor(120), { decimals: 3 })}, and a 200-page one at least{' '}
+{formatLength(gutterFor(200), { decimals: 3 })}. The builder sets it from your page count. If you lay out
+pages in another app, the <a href={`${trimSizesGuide.href}#margins`}>margin rules and calculator</a>{' '}
+give the numbers.
+
+A few of KDP’s limits matter most if you add artwork of your own: fonts embedded, images at 300
+DPI or more, lines at least {kdp.interiorMinLineWidthPt} pt, text at least{' '}
+{kdp.interiorMinFontSizePt} pt, and no more than {kdp.maxBlankPagesInRow} blank pages in a row
+at the start or in the middle. Also check the rights on any picture, font or word you add:
+KDP’s Content Guidelines make you responsible for trademarks and copyright.
+
+## Make the cover \{#cover}
+
+A paperback cover is one PDF holding the back, the spine and the front. Its size follows from
+the trim, the paper and the final page count, so finish the interior first. For example, a
+120-page 8.5 × 11 in book on white paper has a spine of about{' '}
+{formatLength(exampleCover.spineWidth, { decimals: 3 })} and a full cover of{' '}
+{formatCoverSize(exampleCover.width, exampleCover.height)}, bleed included.
+
+1. Open the <a href={coverCalculator.href}>KDP cover calculator</a> with your trim, page count and
+   paper. The builder’s review panel links to it with those filled in.
+2. Download the <a href={`${coverCalculator.href}#cover-template`}>cover template</a> as PDF or
+   PNG. It marks the trim, spine, bleed, safe areas and barcode box.
+3. Design over it in Canva or another app, then remove the template layer before you export.
+4. Put text on the spine only if the book has at least {kdp.spineTextMinPages} pages. The{' '}
+   <a href={spineCalculator.href}>spine width calculator</a> says whether yours does.
+
+The builder makes the interior, not the cover artwork.
+
+<AdSlot type="in-article" />
+
+## Upload, preview and proof \{#upload}
+
+On KDP, choose a paperback, enter the book details and upload the two files. Make the title,
+subtitle and author name match what is printed on the cover and title page. KDP’s metadata
+guidelines say the title field should hold only the actual title, and ban words like “free” and
+references to trademarks you don’t own; title and subtitle together must be under 200
+characters. You can add up to seven keywords.
+
+Then run Print Previewer. KDP’s help page says it checks things such as margins, cover size and
+fonts; errors must be fixed before you can submit, and warnings don’t block you but are worth
+reading. KDP also checks the files by hand after you submit.
+
+Order a proof copy before you publish. It prints with a “Not for Resale” mark and shows what a
+screen can’t: how thin lines and pale grey look on paper, and whether the gutter is wide enough
+with the book open. Solve a few puzzles in it with a pencil.
+
+## Set a price \{#price}
+
+A paperback royalty is list price times a rate, minus the printing cost. On Amazon.com the rate
+is {kdp.royaltyHighRate}% from {kdp.usHighRateFrom} USD and {kdp.royaltyLowRate}% below that,
+so the price just under the threshold pays noticeably less. The minimum price depends on the
+printing cost, which depends on page count and trim. Put your book into the{' '}
+<a href={royaltyCalculator.href}>royalty and printing cost calculator</a> before you decide.
+
+Don’t plan on bookshop or library sales through Expanded Distribution: KDP’s page on it lists
+puzzle books among content its distributors don’t currently accept. And we make no claim about
+how many copies a puzzle book sells.
+
+## Where to read the rules \{#sources}
+
+The KDP statements on this page come from KDP’s help pages, read on 26 December 2026, and the
+numbers from the rules data this site uses, checked on {kdp.verifiedOn}:
+<a href={SOURCES.submission}>paperback submission guidelines</a>,{' '}
+<a href={SOURCES.margins}>trim size, bleed and margins</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM">low-content books</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201834170">ISBN and imprint</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201097560">metadata guidelines</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201298500">keywords</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201834260">formatting issues</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G7BBN68RYX5UMDZF">proof copies</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G200672390">content guidelines</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/GQTT4W3T5AYK7L45">Expanded Distribution</a> and{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G202173620">timelines</a>. Rules change, so
+check the page that applies to your book before you submit.

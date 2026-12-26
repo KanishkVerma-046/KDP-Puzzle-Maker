@@ -17,7 +17,7 @@ const guides = (await getCollection('guides')).sort(
 );
 const indexable = guidesIndexIndexable(guides.length);
 
-const title = 'Guides';
+const title = 'KDP puzzle book guides';
 const description =
   'Guides to making KDP puzzle books: trim sizes, margins, page counts and the files KDP asks for, with the numbers from KDP’s own help pages.';
 const url = new URL(routePath(Astro.url.pathname), Astro.site).href;

@@ -156,6 +156,31 @@ export const kdpCalculatorsHub: NavLink = {
   description: 'Spine, cover, margin and page count calculators for KDP paperbacks.',
 };
 
+/**
+ * The guides under /guides (R05). Their pages list them by date; these entries let guides and
+ * tools link to each other (`related`).
+ */
+export const guidePages: NavLink[] = [
+  {
+    label: 'Making a puzzle book for KDP',
+    href: '/guides/how-to-make-a-puzzle-book',
+    status: 'live',
+    description: 'From choosing the puzzles to the interior, cover, previewer and price.',
+  },
+  {
+    label: 'Low content books',
+    href: '/guides/low-content-books',
+    status: 'live',
+    description: 'What KDP counts as low content, the ISBN and distribution limits, and where puzzle books stand.',
+  },
+  {
+    label: 'Making a word search book',
+    href: '/guides/how-to-make-a-word-search-book',
+    status: 'live',
+    description: 'Page size, grids, difficulty, large print, answers and price, with worked costs.',
+  },
+];
+
 /** The guides index (T9d): every guide in the guides collection. */
 export const guidesIndex: NavLink = { label: 'Guides', href: '/guides', status: 'live' };
 
@@ -232,6 +257,7 @@ export const allNavLinks: NavLink[] = [
   ...printablePages,
   ...sudokuPrintablePages,
   ...mazePrintablePages,
+  ...guidePages,
   bookBuilder,
   kdpCalculatorsHub,
   ...mainNav,

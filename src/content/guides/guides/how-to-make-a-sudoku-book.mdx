@@ -1,0 +1,146 @@
+---
+title: How to make a sudoku book for KDP
+metaTitle: How to Make a Sudoku Book for KDP
+description: How to make a sudoku book for KDP. Choose grid sizes and levels, set puzzles per page, plan the answers and page count, then check the printing cost.
+intro: Here is how to make a sudoku book for KDP, from the grid size and difficulty to answer pages, large print and price, with the numbers taken from the same code the book builder uses.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /sudoku-generator
+  - /book-builder
+  - /kdp-royalty-calculator
+  - /guides/kdp-royalties-for-puzzle-books
+  - /guides/large-print-puzzle-books
+faq:
+  - question: How many sudoku should a book have?
+    answer: >-
+      <p>KDP sets no number. It needs at least {minPages} pages for a black-ink paperback, and
+      a long book costs more to print. Pick the number you want a reader to have, then check the
+      price with the page count.</p>
+  - question: Does every sudoku in the book have one solution?
+    answer: >-
+      <p>Yes. Each puzzle is solved by logic before it is used, and a separate search checks that
+      there is no second answer. Solve a few yourself from the printed proof all the same.</p>
+  - question: Can I make volume two without repeating puzzles?
+    answer: >-
+      <p>Give the new book a different seed: press New puzzles beside Seed. The same settings and
+      seed make exactly the same puzzles. 4 × 4 sudoku are the exception to plan for, since there
+      are only 288 different filled grids.</p>
+  - question: Should the answers be in the book?
+    answer: >-
+      <p>We found no KDP rule requiring them, but without them a solver cannot check a puzzle.
+      The builder puts a solutions section at the back, in puzzle order.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import LevelTable from '@components/tools/sudoku/LevelTable.astro';
+import SudokuBookTable from '@components/guides/SudokuBookTable.astro';
+import { bookBuilder, kdpCalculators, puzzleMakers } from '@config/nav';
+import { BOOK_LIMITS } from '@lib/book/spec';
+import { SOLUTIONS_PER_PAGE } from '@lib/book/plan';
+import { KDP_VALUES as kdp } from '@lib/kdp';
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { guideBook } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { EXAMPLE_PRICE } from '@lib/tools/word-search-book';
+
+export const [, sudokuGenerator] = puzzleMakers;
+export const [spineCalculator, coverCalculator, , pagePlanner, royaltyCalculator] = kdpCalculators;
+export const usd = (amount) => formatMoney('us', amount);
+export const one = guideBook({ type: 'sudoku', trim: '8.5x11', mode: 'standard', perPage: 1 }, {});
+export const two = guideBook({ type: 'sudoku', trim: '8.5x11', mode: 'standard', perPage: 2 }, {});
+export const four = guideBook({ type: 'sudoku', trim: '8.5x11', mode: 'standard', perPage: 4 }, {});
+
+## Choose the grid sizes \{#sizes}
+
+The classic 9 × 9 grid suits most books. For children or first-timers the builder also makes 6 × 6
+(boxes of 2 rows by 3 columns) and 4 × 4 (boxes of 2 by 2). The small sizes come in easy and
+medium only. A book section holds up to {BOOK_LIMITS.puzzlesPerSection} puzzles, or{' '}
+{BOOK_LIMITS.fourByFourPuzzles} for 4 × 4, because that is how many different filled 4 × 4 grids
+exist. Two 4 × 4 books can share answers, so do not sell several volumes of them without checking.
+
+## What the difficulty levels mean here \{#difficulty}
+
+A puzzle’s level here is not a number of clues. The maker solves it the way a person would, one
+step at a time, using the easiest technique that makes progress, and the level is the band of
+the hardest technique it needed:
+
+<LevelTable />
+
+The levels are our own definitions, so describe them that way. Another publisher’s “hard” may
+mean something else. Hard and expert puzzles can have as many givens as each other: what differs
+is the technique they call for. 6 × 6 and 4 × 4 use singles only at both levels, and medium
+starts with fewer digits.
+
+A section can be one level or a mix, such as a third easy, a third medium and a third hard, and
+can run easiest first, so a reader works up through the book. Try the levels in the{' '}
+<a href={sudokuGenerator.href}>sudoku generator</a> before you commit to a mix.
+
+<AdSlot type="in-article" />
+
+## Puzzles per page \{#per-page}
+
+The builder offers 1, 2 or 4 puzzles a page, and only the counts whose digits stay readable on
+your trim and print size. One a page gives large squares and room for pencil marks, which the
+harder levels need. Two or four make a thinner book. As the table below shows, the saving stops
+once a black-ink book is under {kdp.blackPerPageFrom} pages, because printing is then a flat price.
+
+## Answer pages \{#answers}
+
+Solutions go at the back in the same order, {SOLUTIONS_PER_PAGE.min} to {SOLUTIONS_PER_PAGE.max}{' '}
+to a page, each labelled like its puzzle. The given digits print in black and the filled ones in
+grey. More solutions on a page means fewer pages and smaller answer grids.
+
+## Page count and price \{#page-count}
+
+The books below each hold 100 puzzles: a third each of easy, medium and hard, easiest first,
+with the builder’s default front matter and every section starting on a right-hand page.
+
+<SudokuBookTable />
+
+At 8.5 × 11 in, one a page is {one.pages} pages and costs {usd(one.cost)} to print. Two a page
+is {two.pages} pages at {usd(two.cost)}, and four a page is {four.pages} pages at {usd(four.cost)}.
+Four a page saves no more than two here, and the grids are smaller. A royalty at{' '}
+{usd(EXAMPLE_PRICE)} is {usd(one.royalty)} for the one-a-page book and {usd(two.royalty)} for the
+two-a-page one. Run your own figures through the{' '}
+<a href={royaltyCalculator.href}>royalty calculator</a> and read{' '}
+<a href="/guides/kdp-royalties-for-puzzle-books">how puzzle book royalties work</a>. These are
+costs, not a forecast of sales.
+
+For another mix, or a book with more sections, the{' '}
+<a href={pagePlanner.href}>page count planner</a> adds up the pages.
+
+## Large print sudoku \{#large-print}
+
+In large print, every digit on a puzzle page is at least {LARGE_PRINT_MIN_FONT_PT} pt, our own
+standard. Fewer puzzles fit a page on smaller trims. Answer grids are the exception: the
+builder’s default, Compact, lets them go down to 12 pt, so choose Full size under Solutions in
+large print if you want {LARGE_PRINT_MIN_FONT_PT} pt there too, and recheck the page count.{' '}
+<a href="/guides/large-print-puzzle-books">The large print puzzle book guide</a> shows what fits
+each trim.
+
+## Build and check the book \{#build}
+
+1. Open the <a href={bookBuilder.href}>KDP puzzle book maker</a>, choose the trim and ink, and
+   type the title and author. A first visit opens a large print sample book, so switch Large
+   print off if you want standard print.
+2. Set up the sudoku section: the number of puzzles, grid size, difficulty or mix, order and
+   puzzles per page. The sample also has a word search section: remove it if you only want
+   sudoku.
+3. In the Review panel, press New puzzles beside Seed, so your book gets its own seed. Every new
+   visitor starts on the same one, and the same settings with the same seed make the same puzzles
+   as anyone else’s.
+4. Choose front matter and solutions per page, then read the page-by-page preview.
+5. Fix what the Issues list names, export the PDF and download the settings file.
+6. Size the cover from the final page count with the{' '}
+   <a href={coverCalculator.href}>KDP cover calculator</a> and the{' '}
+   <a href={spineCalculator.href}>spine width calculator</a>.
+7. Upload, run Print Previewer and order a proof. Our{' '}
+   <a href="/guides/how-to-make-a-puzzle-book">walkthrough of the whole process</a> covers the
+   upload, ISBN and review steps.
+
+The sudoku grids are made by algorithms from a seed number. If you add text or art of your own,
+KDP’s questions about AI-generated content are yours to answer for it.
+
+Printing and royalty figures use KDP’s costs and rates as checked on {kdp.royaltyVerifiedOn}.

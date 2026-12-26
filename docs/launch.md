@@ -100,6 +100,11 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `kdp-royalty-calculator.mdx`; the captions of `components/guides/WordSearch*.astro`; the
     nav descriptions in `src/config/nav.ts`; the H1 of `src/pages/guides.astro`. Re-read the KDP
     help pages the guides cite before relying on their dates
+  - Three more guides (R09): `src/content/guides/guides/` `kdp-royalties-for-puzzle-books.mdx`,
+    `how-to-make-a-sudoku-book.mdx` and `large-print-puzzle-books.mdx` (guide, FAQ); the captions
+    of `components/guides/` `PrintingByPagesTable`, `PriceForRoyaltyTable`, `SudokuBookTable`,
+    `LargePrint*.astro`; their nav descriptions. Re-read the KDP help pages they cite, and the
+    large print search, before relying on December 26, 2026
   - Word list import (R10): the “Importing your own words” section of
     `tool-guides/book-builder.mdx`; the panel's labels, notes, skip reasons and file errors in
     `components/tools/builder/ImportPanel.tsx` and `lib/book/import.ts`

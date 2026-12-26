@@ -1,0 +1,43 @@
+---
+import { getTrim } from '@lib/kdp';
+import { pageFit, type PageFit } from '@lib/tools/guide-books';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/** What the book builder offers on four trims, standard against large print with compact answers (build time). */
+const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
+const rows = (['5x8', '6x9', '8x10', '8.5x11'] as const).flatMap((trim) =>
+  (['standard', 'compact'] as const).map((mode) => pageFit(trim, mode, lists)),
+);
+const counts = (list: PageFit['sudokuPerPage']) => list.join(', ');
+---
+
+<div class="table-scroll" role="region" aria-label="What fits a page in standard and large print" tabindex="0">
+  <table>
+    <caption>
+      For 100 puzzles: the largest word search grid (15 words; 12 in large print) and maze at one a page, and the sudoku per page the
+      builder offers.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Page and print</th>
+        <th scope="col">Word search grid</th>
+        <th scope="col">Sudoku a page</th>
+        <th scope="col">Maze</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {getTrim(row.trim).label}, {row.mode === 'standard' ? 'standard' : 'large'}
+            </th>
+            <td>{row.wordSearchGrid === null ? 'Doesn’t fit' : `${row.wordSearchGrid} × ${row.wordSearchGrid}`}</td>
+            <td>{counts(row.sudokuPerPage)}</td>
+            <td>{row.maze === null ? 'Doesn’t fit' : `${row.maze.cols} × ${row.maze.rows}`}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

@@ -179,6 +179,24 @@ export const guidePages: NavLink[] = [
     status: 'live',
     description: 'Page size, grids, difficulty, large print, answers and price, with worked costs.',
   },
+  {
+    label: 'How to make a sudoku book',
+    href: '/guides/how-to-make-a-sudoku-book',
+    status: 'live',
+    description: 'Grid sizes, what the levels mean, puzzles per page, answers, pages and printing cost.',
+  },
+  {
+    label: 'KDP royalties for puzzle books',
+    href: '/guides/kdp-royalties-for-puzzle-books',
+    status: 'live',
+    description: 'How price, page count and trim move the royalty, and how to work back from the one you want.',
+  },
+  {
+    label: 'Large print puzzle books',
+    href: '/guides/large-print-puzzle-books',
+    status: 'live',
+    description: 'What large print means here, what fits each trim, compact answers, jumbo and cost.',
+  },
 ];
 
 /** The guides index (T9d): every guide in the guides collection. */

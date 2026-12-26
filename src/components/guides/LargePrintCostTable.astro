@@ -1,0 +1,48 @@
+---
+import { getTrim } from '@lib/kdp';
+import { guideBook, type PrintMode } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { EXAMPLE_PUZZLES } from '@lib/tools/word-search-book';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/** The same one-a-page book in standard and large print: solutions per page, pages and printing cost (build time). */
+const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
+const NAMES: Record<PrintMode, string> = { standard: 'standard', compact: 'large, compact answers', full: 'large, full-size answers' };
+const bare = (amount: number) => formatMoney('us', amount).replace(/\s*[A-Z]{3}$/, '');
+const rows = (['wordsearch', 'sudoku'] as const).flatMap((type) =>
+  (['6x9', '8.5x11'] as const).flatMap((trim) =>
+    (['standard', 'compact', 'full'] as const).map((mode) => guideBook({ type, trim, mode, perPage: 1 }, lists)!),
+  ),
+);
+---
+
+<div class="table-scroll" role="region" aria-label="Pages and printing cost in standard and large print" tabindex="0">
+  <table>
+    <caption>
+      {EXAMPLE_PUZZLES} puzzles, one a page, up to four solutions a page, black ink, Amazon.com, USD.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Book</th>
+        <th scope="col">Solutions a page</th>
+        <th scope="col">Pages</th>
+        <th scope="col">Printing</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {row.type === 'sudoku' ? 'Sudoku' : 'Word search'}, {getTrim(row.trim).label}
+              <span class="block">{NAMES[row.mode]}</span>
+            </th>
+            <td>{row.solutionsPerPage}</td>
+            <td>{row.pages}</td>
+            <td>{bare(row.cost)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

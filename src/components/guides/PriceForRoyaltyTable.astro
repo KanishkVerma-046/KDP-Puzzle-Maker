@@ -1,0 +1,39 @@
+---
+import { printingCost } from '@lib/kdp';
+import { priceForRoyalty } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+
+/** The lowest Amazon.com list price that pays a chosen royalty, by page count, 8.5 × 11 in (build time). */
+const PAGES = [80, 130, 200, 300];
+const TARGETS = [2, 3, 4];
+const bare = (amount: number) => formatMoney('us', amount).replace(/\s*[A-Z]{3}$/, '');
+const rows = PAGES.map((pages) => {
+  const costed = printingCost('us', 'black-white', '8.5x11', pages);
+  if (!costed.ok) throw new Error(`No printing cost: ${costed.reason}`);
+  return { pages, cost: costed.cost, prices: TARGETS.map((target) => priceForRoyalty(target, costed.cost)) };
+});
+---
+
+<div class="table-scroll" role="region" aria-label="List price needed for a chosen royalty" tabindex="0">
+  <table>
+    <caption>Lowest list price that pays at least the royalty per sale: Amazon.com, 8.5 × 11 in, black ink, USD.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Pages</th>
+        <th scope="col">Printing</th>
+        {TARGETS.map((target) => <th scope="col">For {bare(target)}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">{row.pages}</th>
+            <td>{bare(row.cost)}</td>
+            {row.prices.map((price) => <td>{bare(price)}</td>)}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

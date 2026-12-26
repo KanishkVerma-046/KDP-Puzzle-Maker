@@ -1,0 +1,136 @@
+---
+title: 'Large print puzzle books: fit, answers and cost'
+metaTitle: Large Print Puzzle Books for KDP
+description: Large print puzzle books for KDP. What large print means on this site, what fits each trim, compact or full-size answers, jumbo and the printing cost.
+intro: Large print puzzle books trade puzzles per page for bigger type. Here is what that costs on each trim, what the book builder’s large print setting does and does not do, and what KDP’s help pages say.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /book-builder
+  - /large-print-word-search
+  - /word-search-maker
+  - /sudoku-generator
+  - /guides/kdp-royalties-for-puzzle-books
+faq:
+  - question: What font size is large print?
+    answer: >-
+      <p>We use 16 pt as our own floor. In the KDP help pages we searched we found no size that
+      defines large print, only a minimum of {interiorMinFontSizePt} pt for any paperback text.
+      Say on your cover or description what size you used.</p>
+  - question: Which trim is best for large print puzzles?
+    answer: >-
+      <p>A bigger page fits a bigger grid and more puzzles. 8.5 × 11 in gives the most room of
+      the common sizes. 6 × 9 in works with one puzzle a page and smaller word search grids.</p>
+  - question: Are the answers large print too?
+    answer: >-
+      <p>Only if you choose it. The default, Compact, lets answer grids go down to 12 pt. Choose
+      Full size under Solutions in large print to keep 16 pt.</p>
+  - question: Can I make jumbo print in the book builder?
+    answer: >-
+      <p>No. The builder has a large print switch only. Jumbo is one of the ready-made printable
+      sets on the large print word search page, on an 8 × 8 grid.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import LargePrintFitTable from '@components/guides/LargePrintFitTable.astro';
+import LargePrintCostTable from '@components/guides/LargePrintCostTable.astro';
+import { bookBuilder, kdpCalculators, puzzleMakers } from '@config/nav';
+import { KDP_VALUES as kdp } from '@lib/kdp';
+import { JUMBO_PRINT, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { guideBook } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+export const [wordSearchMaker, sudokuGenerator] = puzzleMakers;
+export const [, , , pagePlanner] = kdpCalculators;
+export const usd = (amount) => formatMoney('us', amount);
+export const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
+export const book = (trim, mode) => guideBook({ type: 'wordsearch', trim, mode, perPage: 1 }, lists);
+export const std = book('6x9', 'standard');
+export const big = book('6x9', 'compact');
+
+## What large print means here \{#what-it-means}
+
+Switching on Large print in the builder sets puzzle pages in Atkinson Hyperlegible, a typeface
+made for legibility, with every letter, digit and word at {LARGE_PRINT_MIN_FONT_PT} pt or larger.
+The page numbers, headings, front matter and solution labels follow the same floor (the optional credit line is smaller). The one
+exception is inside the answer grids, covered below. The {LARGE_PRINT_MIN_FONT_PT} pt floor is our
+own standard. It is not a KDP rule.
+
+The setting changes more than the font. The builder only offers grids, puzzles per page and
+solutions per page that fit at the larger size, and lowers a choice that no longer does. Check the
+settings and preview again after you switch it on.
+
+## What KDP says \{#kdp}
+
+KDP’s <a href="https://kdp.amazon.com/en_US/help/topic/G201857950">paperback submission
+guidelines</a> give a minimum font size of {kdp.interiorMinFontSizePt} pt for every paperback. We
+searched KDP’s public help pages on December 26, 2026 and found none that defines large print or
+sets a larger minimum for it. We did not see the signed-in title setup, so read what it asks you.
+
+KDP’s <a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a> say it
+does not allow descriptive content that misleads customers or does not accurately represent the
+book. If you call a book large print, make the pages match, and say which parts are smaller.
+
+<AdSlot type="in-article" />
+
+## What fits a page \{#what-fits}
+
+This table shows a book of 100 puzzles with solutions, at the builder’s own limits:
+
+<LargePrintFitTable />
+
+Large print word searches take one puzzle a page on all four sizes. The smallest grid is{' '}
+{MIN_GRID_SIZE} × {MIN_GRID_SIZE}. Longer words and longer lists leave less room than the table
+shows. Sudoku keep more than one a page only on the bigger trims. Mazes change little: large
+print enlarges their labels and arrows, and the path size depends on how many squares you choose.
+
+On 6 × 9 and 5 × 8 in, the large print word search how to play page leaves out its worked
+example because there is no room for it.
+
+## Answers: compact or full size \{#answers}
+
+Under Solutions in large print the builder offers two choices. **Compact**, the default, lets the
+letters and digits inside answer grids go down to {LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT} pt so
+more solutions fit a page. **Full size** keeps {LARGE_PRINT_MIN_FONT_PT} pt, so fewer fit and the
+book gets longer. If you advertise every page as {LARGE_PRINT_MIN_FONT_PT} pt, you need Full size.
+Solution labels stay at {LARGE_PRINT_MIN_FONT_PT} pt in both.
+
+## Jumbo print \{#jumbo}
+
+Jumbo is a bigger step that this site uses only in one printable set on the{' '}
+<a href="/large-print-word-search">large print word search printables</a> page: grid letters of{' '}
+{JUMBO_PRINT.minLetterPt} to {JUMBO_PRINT.maxLetterPt} pt and a word list of at least{' '}
+{JUMBO_PRINT.minBankPt} pt on an 8 × 8 grid. The book builder has no jumbo setting, and you cannot
+choose an 8 × 8 grid there.
+
+## What it costs to print \{#cost}
+
+Bigger type costs money only when it adds pages. Here is the same book of 100 puzzles, one a page,
+with up to four solutions a page:
+
+<LargePrintCostTable />
+
+At 6 × 9 in, the word search book goes from {std.pages} pages to {big.pages} in large print, and
+printing from {usd(std.cost)} to {usd(big.cost)} a copy, because only one solution grid fits a
+page. The other rows show where large print adds nothing, and where Full size answers do. Books
+with 100 puzzles of other sizes, levels or words will differ: the{' '}
+<a href={pagePlanner.href}>page count planner</a> and the{' '}
+<a href="/guides/kdp-royalties-for-puzzle-books">royalty guide</a> help with your own.
+
+## Build and check the book \{#build}
+
+1. Open the <a href={bookBuilder.href}>KDP puzzle book maker</a>, choose the trim and check that
+   Large print is on. A first visit opens a sample book that already has it on.
+2. Set up your sections. Pick enough themes, or paste your own words: the ready lists are short,
+   so a long word search book repeats them.
+3. In the Review panel, press New puzzles beside Seed, so your book gets its own seed. Every new
+   visitor starts on the same one, and the same settings with the same seed make the same puzzles
+   as anyone else’s.
+4. Choose Compact or Full size under Solutions in large print.
+5. Read the page-by-page preview, export, and order a proof. Read it in print at actual size.
+
+For a single page to try first, the <a href={wordSearchMaker.href}>word search maker</a> and{' '}
+<a href={sudokuGenerator.href}>sudoku generator</a> both have a large print switch.

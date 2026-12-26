@@ -1,0 +1,142 @@
+---
+title: KDP royalties for puzzle books and how to price them
+metaTitle: 'KDP Royalties for Puzzle Books: Pricing'
+description: KDP royalties for puzzle books depend on price, page count and trim. See what extra pages cost, where the royalty rate steps up and which price to pick.
+intro: KDP royalties for puzzle books come down to three things you control, the list price, the page count and the trim. Here is how each one moves the money, with numbers worked out from KDP’s published costs.
+published: 2026-12-26
+updated: 2026-12-26
+reviewed: false
+related:
+  - /kdp-royalty-calculator
+  - /book-builder
+  - /kdp-trim-sizes
+  - /guides/how-to-make-a-sudoku-book
+  - /guides/large-print-puzzle-books
+faq:
+  - question: Why does a puzzle book earn so little at a low price?
+    answer: >-
+      <p>Below {usHighRateFrom} USD on Amazon.com the royalty rate is {royaltyLowRate}% and not
+      {royaltyHighRate}%, and the printing cost comes off in full either way. Try the price on
+      both sides of the step before you settle on it.</p>
+  - question: Do more puzzles always mean a lower royalty?
+    answer: >-
+      <p>Not always. Black-ink books under {blackPerPageFrom} pages pay one fixed printing cost
+      for their trim, so adding pages costs nothing until you reach that count. Above it, every
+      page adds to the cost.</p>
+  - question: Can a puzzle book be priced too low?
+    answer: >-
+      <p>Yes. KDP sets a minimum list price from the printing cost, so that the royalty covers
+      it, and a maximum too. On Amazon.com the maximum is {usMaxListPrice} USD.</p>
+  - question: Are taxes included in these royalty figures?
+    answer: >-
+      <p>No. They leave out taxes of every kind and use one marketplace, Amazon.com. KDP’s
+      pricing page for your book shows the figures that apply to you.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import PrintingByPagesTable from '@components/guides/PrintingByPagesTable.astro';
+import PriceForRoyaltyTable from '@components/guides/PriceForRoyaltyTable.astro';
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import { KDP_VALUES as kdp, printingCost, royalty, ROYALTY_SOURCES } from '@lib/kdp';
+import { formatMoney } from '@lib/tools/royalty';
+
+export const [, , , pagePlanner, royaltyCalculator] = kdpCalculators;
+export const usd = (amount) => formatMoney('us', amount);
+export const step = Number(kdp.usHighRateFrom);
+export const under = Number((step - 0.01).toFixed(2));
+export const cost = (paper, pages) => printingCost('us', paper, '8.5x11', pages).cost;
+export const mid = cost('black-white', 130);
+
+## Three numbers decide the royalty \{#three-numbers}
+
+For each copy sold on Amazon, KDP multiplies your list price by a royalty rate and subtracts
+what the copy cost to print. On Amazon.com the rate is {kdp.royaltyHighRate}% from{' '}
+{kdp.usHighRateFrom} USD and {kdp.royaltyLowRate}% below it. The printing cost depends on the
+trim, ink and page count, and is taken off whatever price you choose. To work out your own
+book, use the <a href={royaltyCalculator.href}>royalty calculator</a>. This guide is about the
+choices that move the result. Figures below are for Amazon.com with black ink unless noted.
+
+## Page count and trim set the printing cost \{#page-count}
+
+<PrintingByPagesTable />
+
+Three things follow from this table:
+
+- **Short books pay a flat price.** Under {kdp.blackPerPageFrom} pages the cost does not move,
+  so a book of 80 pages costs the same to print as one of {Number(kdp.blackPerPageFrom) - 2}.
+- **After that, each page costs money.** A hundred extra pages add{' '}
+  {usd(Number(kdp.usBlackPerPage) * 100)} to a regular trim and{' '}
+  {usd(Number(kdp.usBlackLargePerPage) * 100)} to a large one, straight off each royalty.
+- **A large trim costs more per page.** A trim wider than {kdp.largeTrimMaxWidth} in or taller
+  than {kdp.largeTrimMaxHeight} in counts as large. The{' '}
+  <a href="/kdp-trim-sizes">guide to KDP book sizes</a> lists them all.
+
+KDP prints an even number of pages, so an odd total is rounded up. Count the title page, how to
+play pages and solutions as well as the puzzles: the{' '}
+<a href={pagePlanner.href}>page count planner</a> adds them up.
+
+<AdSlot type="in-article" />
+
+## The price step between the two rates \{#price-step}
+
+The rate changes all at once, not gradually. Take a 130-page 8.5 × 11 in book, which costs{' '}
+{usd(mid)} to print. At {usd(under)} a sale pays {usd(royalty('us', under, mid))}. At{' '}
+{usd(step)}, one cent more, it pays {usd(royalty('us', step, mid))}. A price just under the
+step gives up about a dollar a copy, so check both sides of it.
+
+## Pick a price from the royalty you want \{#target-royalty}
+
+You can also work backwards. Choose what you want to receive per sale, then read the price off
+the table. It is the lowest price that reaches that figure, not advice about what buyers will
+pay.
+
+<PriceForRoyaltyTable />
+
+The longer the book, the higher the price needed for the same royalty. If that price looks high
+beside similar books on Amazon, shorten the book, or accept a smaller royalty. We have no sales
+figures and make no promise about what will sell.
+
+## The list price limits \{#limits}
+
+KDP accepts a price only between a minimum and a maximum. The minimum comes from your printing
+cost: it is the lowest price whose royalty covers printing, so a thicker book has a higher floor.
+The table above shows the minimum for some lengths. On Amazon.com the maximum is{' '}
+{kdp.usMaxListPrice} USD, and each marketplace has its own limits in its own currency. The
+calculator shows both ends for every marketplace.
+
+## Fewer pages for the same puzzles \{#puzzles-per-page}
+
+Two or four puzzles on a page, or more solutions on each solution page, make a shorter book.
+That lowers the cost only while the book is above the flat-price length: once it is under{' '}
+{kdp.blackPerPageFrom} pages, packing more in saves nothing and makes the puzzles smaller. The{' '}
+<a href="/guides/how-to-make-a-sudoku-book">guide to making a sudoku book</a> shows this with
+the same 100 puzzles at one, two and four a page. Large print usually needs more room, which the{' '}
+<a href="/guides/large-print-puzzle-books">large print guide</a> prices.
+
+## Colour ink costs much more \{#colour}
+
+For the same 130-page 8.5 × 11 in book, black ink costs {usd(mid)}, standard colour{' '}
+{usd(cost('standard-color', 130))} and premium colour {usd(cost('premium-color', 130))}. The
+puzzles on this site are black and grey, so black ink is the one to use unless you add colour
+pages of your own.
+
+## Expanded Distribution is a separate rate \{#expanded-distribution}
+
+Through Expanded Distribution the rate is {kdp.royaltyExpandedRate}%: the 130-page book at{' '}
+{usd(step)} would pay {usd(royalty('us', step, mid, true))} a copy. Do not count on it for a
+puzzle book. KDP says these rules are set by its distributors, and its list of content not
+currently accepted names puzzle books under content that is excessively reused or repeated:
+read the <a href={ROYALTY_SOURCES.expandedDistribution}>Expanded Distribution requirements</a>.
+
+## Before you set the price \{#checklist}
+
+1. In the <a href={bookBuilder.href}>KDP puzzle book maker</a>, press New puzzles beside Seed.
+   Every new visitor starts on the same seed, and the same settings with the same seed make the
+   same puzzles as anyone else’s.
+2. Export the finished interior, so you price the page count you will upload.
+3. Check the royalty at your price and at the step, in each marketplace you care about.
+4. Confirm the figure on the pricing page of your book in KDP, which decides what you are paid.
+
+Costs and rates are those KDP published when we checked on {kdp.royaltyVerifiedOn}:{' '}
+<a href={ROYALTY_SOURCES.royalty}>paperback royalty</a> and{' '}
+<a href={ROYALTY_SOURCES.printingCost}>paperback printing cost</a>. They can change.

@@ -1,0 +1,43 @@
+---
+import { getTrim } from '@lib/kdp';
+import { guideBook, PER_PAGE_CHOICES } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { EXAMPLE_PRICE, EXAMPLE_PUZZLES } from '@lib/tools/word-search-book';
+
+/** Sudoku books of one mixed section, laid out by the book builder at build time. */
+const bare = (amount: number) => formatMoney('us', amount).replace(/\s*[A-Z]{3}$/, '');
+const rows = (['6x9', '8.5x11'] as const).flatMap((trim) =>
+  PER_PAGE_CHOICES.map((perPage) => guideBook({ type: 'sudoku', trim, mode: 'standard', perPage }, {})!),
+);
+---
+
+<div class="table-scroll" role="region" aria-label="Worked sudoku books" tabindex="0">
+  <table>
+    <caption>{EXAMPLE_PUZZLES} puzzles, four solutions a page, black ink, Amazon.com, USD; royalty at {bare(EXAMPLE_PRICE)}.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Book</th>
+        <th scope="col">Pages</th>
+        <th scope="col">Printing</th>
+        <th scope="col">Minimum</th>
+        <th scope="col">Royalty</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {getTrim(row.trim).label}
+              <span class="block">{row.perPage} a page</span>
+            </th>
+            <td>{row.pages}</td>
+            <td>{bare(row.cost)}</td>
+            <td>{bare(row.minPrice)}</td>
+            <td>{bare(row.royalty)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

@@ -52,7 +52,7 @@ describe('replacing one puzzle', () => {
     expect(bookOrder(plan(next), b)).toEqual(bookOrder(plan(spec), a));
   });
 
-  it.each([4, 6] as const)('changes one %i × %i sudoku only, with an answer no other puzzle has', async (size) => {
+  it.each([4, 6] as const)('changes one sudoku of size %i only, with an answer no other puzzle has', async (size) => {
     const small = { ...defaultSection('sudoku', 's1'), size, count: 60, difficulty: { easy: 50, medium: 50 }, order: 'easiest-first' as const };
     const spec = book([small, { ...small, id: 's2', count: 20 }]);
     let next = await replaced(spec, 0, 1);
@@ -134,5 +134,44 @@ describe('undoing an import', () => {
     expect(undoBlocked(applied, before, applied)).toBe(false);
     const after = { ...applied, sections: [pushTake(applied.sections[0]!, 1, 'abc', 1)] };
     expect(undoBlocked(after, before, applied)).toBe(true);
+  });
+});
+
+describe('a replacement and the rest of the book', () => {
+  const small = (id: string, size: 4 | 6, count = 24) => ({ ...defaultSection('sudoku', id), title: id, size, count, difficulty: 'easy' as const });
+  const made = (items: PuzzleItem[], label: string) => text(items.find((i) => i.label === label)!);
+
+  it.each([4, 6] as const)('stays through anything done to other sections (size %i)', async (size) => {
+    const spec = await replaced(book([small('s1', size), small('s2', size)], { seed: 3 }), 0, 1);
+    const kept = made(await run(plan(spec)), 's1-p1');
+    const [a, b] = spec.sections as [SectionSpec, SectionSpec];
+    const actions: SectionSpec[][] = [
+      [a, { ...b, variant: 1 }],
+      [b, a],
+      [a],
+      [a, { ...b, count: 40 }],
+      [a, b, small('s3', size)],
+      [small('s3', size), a, b],
+    ];
+    for (const sections of actions) {
+      const jobs = plan({ ...spec, sections });
+      expect(jobs.items.find((i) => i.label === 's1-p1')!.take).toBe(1);
+      expect(made(await run(jobs), 's1-p1')).toBe(kept);
+    }
+  });
+
+  it('keeps every answer of a 4 × 4 section different when puzzles are added later', async () => {
+    let spec = book([small('s1', 4)], { seed: 3 });
+    for (const number of [1, 2, 3]) spec = await replaced(spec, 0, number);
+    const items = await run(plan({ ...spec, sections: [{ ...spec.sections[0]!, count: 280 }] }));
+    expect(new Set(items.map((i) => (i.kind === 'sudoku' ? i.result.solution.join('') : ''))).size).toBe(280);
+  });
+
+  it('finds a different answer for many replacements in one 4 × 4 section', async () => {
+    let spec = book([small('s1', 4, 8)], { seed: 3 });
+    for (let i = 0; i < 70; i++) spec = await replaced(spec, 0, 1);
+    for (const number of [2, 3]) spec = await replaced(spec, 0, number);
+    const items = await run(plan(spec));
+    expect(new Set(items.map((i) => (i.kind === 'sudoku' ? i.result.solution.join('') : ''))).size).toBe(8);
   });
 });

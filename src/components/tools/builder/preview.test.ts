@@ -1,7 +1,9 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it } from 'vitest';
 import type { BookLayout } from '@lib/book/layout';
+import { bookOrder, planJobs } from '@lib/book/jobs';
 import { layoutBook } from '@lib/book/layout';
+import { pushTake } from '@lib/book/replace';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from '@lib/book/spec';
 import { rerollSection } from '@lib/tools/builder';
 import { loadWordLists } from '@lib/wordlists/catalog';
@@ -135,4 +137,34 @@ describe('the book preview', () => {
     preview.next();
     expect(preview.shown.value).toEqual([2]);
   });
+});
+
+describe('a replaced puzzle in the preview', () => {
+  it('sorts as it does in the PDF, without a reload, though its original was remade as a repeat', async () => {
+    const four = (id: string) => ({ ...defaultSection('sudoku', id), size: 4, count: 50, perPage: 4, difficulty: { easy: 50, medium: 50 }, order: 'easiest-first' }) as SectionSpec;
+    const spec: BookSpec = { ...defaultBookSpec(), seed: 12, solutions: { include: true, perPage: 9 }, sections: [four('s1'), four('s2')] };
+    const { layout, preview } = setup(spec);
+    const slots = () => layout.value!.pages.filter((p) => p.kind === 'puzzles' && p.section === 1).flatMap((p) => p.slots);
+    const exported = async () => {
+      const jobs = planJobs(layout.value!, { wordLists });
+      const items = (await runJobNow({ jobId: 'x', bookSeed: jobs.bookSeed, items: jobs.items })) as PuzzleItem[];
+      return bookOrder(jobs, items)[1]!.map((i) => items[i]!.label);
+    };
+    const shown = async () => {
+      for (const page of layout.value!.pages.filter((p) => p.kind === 'puzzles' && p.section === 1)) {
+        preview.goTo(page.number);
+        await preview.whenIdle();
+      }
+      return slots().map((slot) => preview.puzzleFor.value(slot)!.label);
+    };
+    preview.start();
+    expect(await shown()).toEqual(await exported());
+    // The puzzle generated 19th in section 2, wherever the sort put it.
+    const found = await preview.findReplacement(slots()[(await exported()).indexOf('s2-p19')]!);
+    expect(found?.puzzle).toBe(19);
+    layout.value = layoutBook({ ...spec, sections: [spec.sections[0]!, pushTake(spec.sections[1]!, 19, found!.of, found!.take)] }, { wordLists });
+    preview.adopt(found!.item, found!.take);
+    expect(await shown()).toEqual(await exported());
+    preview.dispose();
+  }, 30_000);
 });

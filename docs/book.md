@@ -519,20 +519,26 @@ still 1 and books without it are byte-identical. An older builder ignores the fi
 
 - `puzzle`: the number in the section in generation order (the `p17` of its label), not the
   shown number, so an easiest-first section keeps it.
-- `of`: `puzzleFingerprint`, a hash of the book seed and the job item (label and options).
-  The entry applies only while the book makes that same puzzle, so a removed section, a
-  lower count, a reroll, a new seed or a changed setting never moves it to another puzzle; it
-  is kept, and applies again if the change is taken back. 4 × 4 and 6 × 6 entries also hash
-  every item of their size. Saved files depend on this hash (pinned in a test): changing
-  item options or theme word lists drops replacements, as it remakes the puzzles anyway.
+- `of`: `puzzleFingerprint`, a hash of the book seed and the job item (label and options),
+  and nothing from other items: moving, rerolling, adding or removing another section never
+  drops a replacement. It applies only while the book makes that same puzzle, so a removed
+  section, a lower count, a reroll, a new seed or a changed setting never moves it to
+  another one; it is kept, and applies again if the change is taken back (the panel says
+  when a change puts replaced puzzles back). Saved files depend on this hash (pinned in a
+  test): changing item options or theme word lists drops replacements, as it remakes the
+  puzzles anyway.
 - `takes`: the chosen seeds, oldest first. `planJobs` sets `take` to the last on the item.
   `runJob` makes a sudoku's original first, as always (repeat check, rating), then the
-  replacement from `deriveSeed(seed, 'new-N')` outside that check (a 4 × 4 without the
-  deck). `bookOrder` sorts it by the original's rating (`replaces`), so nothing moves.
+  replacement from `deriveSeed(seed, 'new-N')` outside that check. A 4 × 4 takes its
+  solution from the far end of the section's deck (take 1 is place 287), so puzzles added
+  later, dealt from the start, don't meet it until the section is nearly full. `bookOrder` sorts it by the original's rating (`replaces`), so nothing moves.
 - `findTake` (on click, in a second puzzle worker) takes the first seed whose puzzle and
   answer differ from the one shown; a small sudoku must also differ from every original of
   its size and every replacement's takes, so no undo leaves two alike (once all 288 grids of
-  a 4 × 4 are used, only an answer may repeat).
+  a 4 × 4 are used, only an answer may repeat). The preview orders the new puzzle by the
+  rating of the one shown (the lone job's original may not have been remade as a repeat).
+  Takes already had in this visit are passed over, so "Undo" then "New puzzle" gives a
+  fresh one (after a reload it can deal the undone one again).
 - "Undo" drops that puzzle's last take, and nothing else.
 
 ## Importing words (`import.ts`, R10)

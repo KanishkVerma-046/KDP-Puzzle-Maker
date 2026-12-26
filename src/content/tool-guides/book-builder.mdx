@@ -106,13 +106,16 @@ a list up to {BOOK_LIMITS.customWords} words. **Undo import** puts things back.
 
 Under **Page by page**, turn to a puzzle and press **New puzzle**. That puzzle and its answer
 are replaced; every other page stays as it is. **Undo** brings the earlier one back. The
-choice is saved with your book and in the settings file. It applies while the book would
-still make the puzzle you replaced, so changing that section’s puzzle settings, its
-puzzles or the seed starts fresh.
+choice is saved with your book and in the settings file.
 
-In an easiest-first section the new puzzle keeps the same level and the same place. On
-6 × 6 and 4 × 4 grids it lasts while the book keeps the same number and levels of puzzles
-of that size.
+Changes to other sections, including moving them, leave it alone. It lasts until a change
+remakes the puzzle you replaced: its own section’s puzzle settings (words, grid, maze size
+or difficulty), **New puzzles** on that section, or a new book seed. A smaller page or large
+print can shrink that section’s grid or maze to fit, which does the same.
+
+In an easiest-first section the new puzzle keeps the same level and the same place. A
+4 × 4 section filled to nearly all of its {BOOK_LIMITS.fourByFourPuzzles} grids after a
+replacement may print one answer grid twice.
 
 ## Choosing a trim size and large print \{#trim-size}
 

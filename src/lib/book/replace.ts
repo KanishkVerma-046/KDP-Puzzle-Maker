@@ -5,6 +5,7 @@
  * `of` is a fingerprint of the puzzle that was replaced: an entry applies only while the
  * book still makes that same puzzle, so stale entries do nothing.
  */
+import { FOUR_BY_FOUR_GRID_COUNT } from '@lib/puzzles/sudoku/bands';
 import type { JobItem, PuzzleItem } from '@lib/workers/protocol';
 import { hash53 } from './hash';
 import type { BookJobPlan } from './jobs';
@@ -12,7 +13,7 @@ import type { BookSpec, ReplacedPuzzle, SectionSpec } from './spec';
 
 /** The most entries a section keeps, and the most steps each can be undone. */
 export const REPLACED_LIMITS = { entries: 1000, takes: 50 } as const;
-/** How many seeds "New puzzle" tries before it gives up. */
+/** How many seeds "New puzzle" tries before it gives up (a 4 × 4 also walks its deck). */
 const TRIES = 60;
 
 /** A 4 × 4 or 6 × 6 sudoku item: the job remakes one that repeats an earlier one of its size (run-job). */
@@ -26,15 +27,11 @@ export function originalItem(item: JobItem): JobItem {
 }
 
 /**
- * What makes item `k` the puzzle it is: the book seed and the item (label and options). A
- * 4 × 4 or 6 × 6 sudoku also depends on the others of its size, and its replacement is
- * chosen to differ from them all, so theirs count too.
+ * What makes item `k` the puzzle it is: the book seed and the item (label and options),
+ * nothing from other items, so nothing done to another section can drop a replacement.
  */
 export function puzzleFingerprint({ bookSeed, items }: { bookSeed: number; items: readonly JobItem[] }, k: number): string {
-  const item = originalItem(items[k]!);
-  const size = smallSudokuSize(item);
-  const of = size === null ? item : [item, items.filter((i) => smallSudokuSize(i) === size).map(originalItem)];
-  return hash53(JSON.stringify([bookSeed, of])).toString(36);
+  return hash53(JSON.stringify([bookSeed, originalItem(items[k]!)])).toString(36);
 }
 
 /** The items with `take` set on each one a section's entry still applies to. */
@@ -95,9 +92,10 @@ export interface FoundTake {
  * The next replacement for item `k`, now showing `current`: the first seed whose puzzle and
  * answer both differ from it. A 4 × 4 or 6 × 6 one must also differ from every original of
  * its size and every replacement made of one (so no undo can leave two alike); once every
- * grid is used, only its answer may repeat. Null when no seed does.
+ * grid is used, only its answer may repeat. Seeds up to `after` are passed over (ones the
+ * visitor has already had). Null when no seed does.
  */
-export async function findTake(spec: BookSpec, plan: Pick<BookJobPlan, 'bookSeed' | 'items'>, k: number, current: PuzzleItem, make: MakeItems): Promise<FoundTake | null> {
+export async function findTake(spec: BookSpec, plan: Pick<BookJobPlan, 'bookSeed' | 'items'>, k: number, current: PuzzleItem, make: MakeItems, after = 0): Promise<FoundTake | null> {
   const item = originalItem(plan.items[k]!);
   const of = puzzleFingerprint(plan, k);
   const size = smallSudokuSize(item);
@@ -128,9 +126,11 @@ export async function findTake(spec: BookSpec, plan: Pick<BookJobPlan, 'bookSeed
   }
 
   const now = shown(current);
-  const start = Math.max(0, ...takes[k]!) + 1;
+  const start = Math.max(after, 0, ...takes[k]!) + 1;
+  // A 4 × 4 take is a place in the deck, so all of them may have to be passed.
+  const tries = size === 4 ? FOUR_BY_FOUR_GRID_COUNT + TRIES : TRIES;
   let repeat: FoundTake | null = null;
-  for (let take = start; take < start + TRIES; take++) {
+  for (let take = start; take < start + tries; take++) {
     const [made] = await make([{ ...item, take }]);
     if (!made) continue;
     const next = shown(made);

@@ -384,9 +384,10 @@ export const state = {
     }
     setSpec(applyImport(before, plan));
     // Fitted now, not after the pause, so what Undo compares against is what the import left.
+    status.value = '';
     run(true);
     imported.value = { words: plan.words, before, applied: spec.value, expired: false };
-    const fitted = status.value.startsWith('Section ') || status.value.startsWith('Solutions:') ? ` ${status.value}` : '';
+    const fitted = status.value ? ` ${status.value}` : '';
     status.value = `Imported ${plan.words} ${plan.words === 1 ? 'word' : 'words'}. Undo import is available.${fitted}`;
   },
 

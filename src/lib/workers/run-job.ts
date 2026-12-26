@@ -4,6 +4,7 @@
  */
 import {
   deriveSeed,
+  FOUR_BY_FOUR_GRID_COUNT,
   generateMaze,
   generateSudoku,
   generateWordSearch,
@@ -102,13 +103,16 @@ function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; s
 
 /**
  * The replacement for an item with `take`: made from that take's own seed, outside the
- * repeat check (the book chooses takes that don't repeat). A 4 × 4 leaves the deck, whose
- * place would give the same solution again.
+ * repeat check (the book chooses takes that don't repeat). A 4 × 4 takes its solution from
+ * the far end of its section's deck (take 1 the last grid), which the section's own
+ * puzzles, dealt from the start, reach only when it is nearly full.
  */
 function makeTake(item: JobItem, seed: number): { result: unknown; seed: number } {
   const own = deriveSeed(seed, `new-${item.take}`);
   if (item.kind === 'sudoku') {
-    const { deck: _, ...options } = item.options;
+    const { deck, ...rest } = item.options;
+    const index = FOUR_BY_FOUR_GRID_COUNT - 1 - ((item.take! - 1) % FOUR_BY_FOUR_GRID_COUNT);
+    const options = deck ? { ...rest, deck: { seed: deck.seed, index } } : rest;
     return { result: generators.sudoku({ ...item, options }, own), seed: own };
   }
   const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);

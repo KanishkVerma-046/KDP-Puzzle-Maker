@@ -1861,8 +1861,11 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   until the button is used.
 - In an easiest-first section the replacement keeps the level and the position (sorted by the
   puzzle it replaced), so its score within the level may be out of order. The UI says so.
-- Small sudoku replacements lapse when the puzzles of that size change (count or levels),
-  to keep "no two puzzles share a solution".
+- Nothing done to another section may drop a replacement, so the fingerprint is the item
+  alone; 4 × 4 answers stay distinct by taking them from the deck's far end. Residual: a
+  4 × 4 section raised to nearly 288 after a replacement can repeat one answer grid (the
+  guide says so). Small grids added or changed elsewhere could in theory repeat a
+  replacement's puzzle; on 6 × 6 the space makes that negligible.
 - Exchanging two puzzles' positions is not built (held for the owner).
 
 ## R03: Easter printables (26 December 2026)

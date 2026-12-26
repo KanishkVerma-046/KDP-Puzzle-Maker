@@ -1,7 +1,7 @@
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { isAbort } from '@components/generator/errors';
 import { planJobs, type BookJobPlan } from '@lib/book/jobs';
-import { findTake, type FoundTake } from '@lib/book/replace';
+import { findTake, puzzleFingerprint, type FoundTake } from '@lib/book/replace';
 import type { BookLayout, BookPage, BookSlot } from '@lib/book/layout';
 import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS } from '@lib/book/spec';
@@ -159,6 +159,9 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
     return (await replacer.run({ jobId: `replace-${jobs}`, bookSeed, items, onItemError: 'continue' })).filter((r): r is PuzzleItem => 'result' in r);
   };
 
+  /** The highest take each puzzle was given this visit, so an undone one isn't dealt again. */
+  const had = new Map<string, number>();
+
   /** Where the slot's puzzle sits in the job: its section, its place there as generated, and the made puzzle. */
   const itemAt = (slot: BookSlot) => {
     const p = plan.value;
@@ -173,8 +176,15 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
   async function findReplacement(slot: BookSlot): Promise<(FoundTake & { section: string; puzzle: number }) | null> {
     const at = itemAt(slot);
     if (!at) return null;
-    const found = await findTake(layout.value!.spec, at.plan, at.k, at.current, make(at.plan.bookSeed));
-    return found && { ...found, section: at.section.id, puzzle: at.puzzle };
+    const id = `${at.section.id}|${at.puzzle}|${puzzleFingerprint(at.plan, at.k)}`;
+    const found = await findTake(layout.value!.spec, at.plan, at.k, at.current, make(at.plan.bookSeed), had.get(id));
+    if (!found) return null;
+    had.set(id, found.take);
+    // The lone job made the original without the earlier puzzles, so it may not have been
+    // remade as a repeat: the order comes from the rating of the puzzle shown, the book's own.
+    const { current } = at;
+    const item = current.kind === 'sudoku' ? ({ ...found.item, replaces: current.replaces ?? current.result.rating } as PuzzleItem) : found.item;
+    return { ...found, item, section: at.section.id, puzzle: at.puzzle };
   }
 
   /** After the book took a replacement: caches the puzzle already made, so the page shows it at once. */

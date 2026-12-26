@@ -217,6 +217,17 @@ describe('importing words in the book builder', () => {
     expect(document.body.textContent).toContain('can no longer be undone');
   });
 
+  it('doesn’t repeat an earlier message after an import', async () => {
+    await change(() => state.startOver());
+    await change(() => state.removeSection('s1'));
+    await change(() => state.undoRemove());
+    expect(state.status.value).toContain('is back.');
+    await openAndPaste(themed);
+    fireEvent.click(button('Import 5 words'));
+    await settle();
+    expect(state.status.value).toBe('Imported 5 words. Undo import is available.');
+  });
+
   it('drops the offer when another book is opened', async () => {
     await importPort();
     await change(() => state.startOver());

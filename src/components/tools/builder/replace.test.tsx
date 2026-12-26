@@ -89,6 +89,40 @@ describe('replacing a puzzle from the preview', () => {
     expect(section().replaced![0]!.puzzle).not.toBe(one!.puzzle);
   });
 
+  it('gives another puzzle, not the one just undone, when asked again', async () => {
+    const newest = () => section().replaced!.at(-1)!.takes.at(-1)!;
+    await click('New puzzle for Puzzle 1');
+    const first = newest();
+    await click('Undo new puzzle for Puzzle 1');
+    await click('New puzzle for Puzzle 1');
+    expect(newest()).toBeGreaterThan(first);
+  });
+
+  it('says so when Undo is pressed while another puzzle is being made', async () => {
+    await act(async () => {
+      fireEvent.click(button('New puzzle for Puzzle 2')!);
+      fireEvent.click(button('Undo new puzzle for Puzzle 1')!);
+    });
+    expect(status()).toBe('One change at a time: try again in a moment.');
+    await vi.waitFor(() => expect(status()).toMatch(/^Puzzle 2 has a new puzzle/));
+    await settle();
+  });
+
+  it('says when a change to the section puts a replaced puzzle back', async () => {
+    expect(section().replaced!.length).toBeGreaterThan(0);
+    await act(async () => {
+      state.updateSection('s1', { difficulty: 'hard' } as Partial<SectionSpec>);
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect(status()).toMatch(/^Section 1 changed, so (its replaced puzzle is|2 replaced puzzles are) as first made again\.$/);
+    await act(async () => {
+      state.updateSection('s1', { difficulty: { easy: 50, medium: 50 } } as Partial<SectionSpec>);
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect(status()).toBe('');
+    await settle();
+  });
+
   it('changes nothing for a book that has moved on, or with nothing to undo', () => {
     const { puzzle, of } = section().replaced![0]!;
     const spec = state.spec.value;

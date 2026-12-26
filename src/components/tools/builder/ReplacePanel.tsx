@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '@components/ui/Button';
 import type { BookPage, BookSlot } from '@lib/book/layout';
-import { puzzleFingerprint, replacedEntry, smallSudokuSize } from '@lib/book/replace';
+import { puzzleFingerprint, replacedEntry } from '@lib/book/replace';
 import type { BookPreview } from './preview';
 import { PREVIEW_ID } from './PreviewSlot';
 import { state } from './state';
@@ -14,30 +14,65 @@ import { state } from './state';
 
 const ID = `${PREVIEW_ID}-replace`;
 const buttonId = (slot: BookSlot) => `${ID}-${slot.section}-${slot.index}`;
+const ONE_AT_A_TIME = 'One change at a time: try again in a moment.';
+
+/** How many replaced puzzles each section of the job shows, by section id. */
+function replacedCounts(preview: BookPreview): Map<string, number> {
+  const plan = preview.plan.value;
+  const sections = state.layout.value?.spec.sections ?? [];
+  return new Map(sections.map((section, s) => {
+    const at = plan?.sections[s];
+    return [section.id, at ? plan!.items.slice(at.first, at.first + at.count).filter((item) => item.take !== undefined).length : 0];
+  }));
+}
 
 export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: readonly BookPage[] }) {
   /** The button id of the slot being worked on; one at a time. */
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  /** `busy` as of now: two presses can land before the next render. */
+  const working = useRef(false);
+  /** The next change of the book is this panel's own, with its own message. */
+  const own = useRef(false);
+  const counts = useRef(replacedCounts(preview));
+  const loading = state.loadingThemes.value.size;
+  // Any other change clears the last message, and says so if it put replaced puzzles back.
+  useEffect(() => {
+    if (loading > 0) return;
+    const before = counts.current;
+    const after = replacedCounts(preview);
+    counts.current = after;
+    if (own.current) {
+      own.current = false;
+      return;
+    }
+    const lapsed = [...after].flatMap(([id, count], s) => {
+      const gone = (before.get(id) ?? 0) - count;
+      if (gone <= 0) return [];
+      return `Section ${s + 1} changed, so ${gone === 1 ? 'its replaced puzzle is' : `${gone} replaced puzzles are`} as first made again.`;
+    });
+    setMessage(lapsed.join(' '));
+  }, [preview.plan.value, loading]);
   const slots = pages.filter((p) => p.kind === 'puzzles').flatMap((p) => p.slots);
   const spec = state.layout.value?.spec;
   if (!spec) return null;
 
   const replace = async (slot: BookSlot) => {
-    if (busy) {
-      setMessage('One new puzzle at a time: try again in a moment.');
+    if (working.current) {
+      setMessage(ONE_AT_A_TIME);
       return;
     }
     if (!preview.itemAt(slot)) {
       setMessage(`${slot.label} is still being made. Try again in a moment.`);
       return;
     }
+    working.current = true;
     setBusy(buttonId(slot));
     setMessage(`Making a new puzzle for ${slot.label}…`);
     try {
       const found = await preview.findReplacement(slot);
       if (!found) setMessage(`No different puzzle could be made for ${slot.label}, so it is unchanged.`);
-      else if (!state.replacePuzzle(found.section, found.puzzle, found.of, found.take)) setMessage(`The book changed while ${slot.label} was being made, so it is unchanged.`);
+      else if (!(own.current = state.replacePuzzle(found.section, found.puzzle, found.of, found.take))) setMessage(`The book changed while ${slot.label} was being made, so it is unchanged.`);
       else {
         preview.adopt(found.item, found.take);
         setMessage(`${slot.label} has a new puzzle${spec.solutions.include ? ' and a new answer' : ''}. The other puzzles are unchanged.`);
@@ -46,6 +81,7 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
       console.error('[book preview] new puzzle failed', error);
       setMessage(`A new puzzle couldn’t be made for ${slot.label}, so it is unchanged.`);
     } finally {
+      working.current = false;
       setBusy(null);
     }
   };
@@ -58,12 +94,16 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
   });
   const sections = [...new Set(slots.map((s) => s.section))];
   const sorted = sections.some((s) => plan?.sections[s]?.order === 'easiest-first');
-  const small = sections.some((s) => plan && smallSudokuSize(plan.items[plan.sections[s]!.first]!) !== null);
 
   const undo = (row: (typeof rows)[number]) => {
-    if (busy || !row.at) return;
+    if (working.current) {
+      setMessage(ONE_AT_A_TIME);
+      return;
+    }
+    if (!row.at) return;
     const last = replacedEntry(row.at.section, row.at.puzzle, row.of!)?.takes.length === 1;
     const done = state.undoPuzzle(row.at.section.id, row.at.puzzle, row.of!);
+    own.current = done;
     setMessage(done ? `${row.slot.label}: its earlier puzzle is back.` : `There is nothing to undo for ${row.slot.label}.`);
     // The Undo button goes once nothing is left to undo: keep focus on its neighbour.
     if (done && last) document.getElementById(buttonId(row.slot))?.focus();
@@ -77,9 +117,9 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
             Change one puzzle
           </h4>
           <p class="max-w-reading text-body-sm text-body">
-            “New puzzle” replaces that puzzle and its answer. The others stay as they are.
+            “New puzzle” replaces that puzzle and its answer. The others stay as they are. It lasts until a change remakes
+            that puzzle: its own section’s puzzle settings or “New puzzles”, or a new book seed.
             {sorted && ' In an easiest-first section it keeps the same level and the same place.'}
-            {small && ' On 6 × 6 and 4 × 4 grids it lasts while the book keeps the same number and levels of that size.'}
           </p>
           <ul aria-labelledby={`${ID}-title`} class="flex flex-wrap gap-x-6 gap-y-2">
             {rows.map((row) => (

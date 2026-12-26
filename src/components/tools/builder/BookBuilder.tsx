@@ -425,7 +425,7 @@ function FrontPart() {
           <Switch
             id={builderId('dividerPages')}
             label="Title page before each section"
-            hint="Shows the section name, and a line of your own if you add one under Sections. It has no page number, and the section’s puzzles follow on its back."
+            hint="Shows the section name, and a line of your own if you add one under Sections. It has no page number, and the section’s puzzles start on the next page."
             checked={spec.dividerPages ?? false}
             onChange={(e) => state.setDividerPages(e.currentTarget.checked)}
           />

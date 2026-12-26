@@ -210,39 +210,3 @@ describe('sudoku grid sizes in the builder (T20b)', () => {
   });
 });
 
-
-describe('section title pages and auto-fit (R12)', () => {
-  // 150 pages without them: the two title pages cross into the next gutter band.
-  const at = (dividerPages: boolean, gridSize = 23): BookSpec => ({
-    ...defaultBookSpec(),
-    ...(dividerPages && { dividerPages }),
-    trim: '5.5x8.5',
-    startOnRight: false,
-    frontMatter: { title: true, copyright: true, belongsTo: false, howToPlay: false },
-    solutions: { include: true, perPage: 1 },
-    sections: [
-      { ...defaultSection('wordsearch', 's1'), count: 37, gridSize },
-      { ...defaultSection('wordsearch', 's2'), count: 37, gridSize },
-    ],
-  });
-  const fitted = (spec: BookSpec, keep: boolean) => {
-    const limitsOf = (s: BookSpec) => bookLimits(layoutBook(s, context), context);
-    return autoFit(spec, limitsOf(spec), keep ? limitsOf({ ...spec, dividerPages: undefined }) : undefined);
-  };
-
-  it('never shrinks a grid because of them, so no puzzle changes', () => {
-    expect(fitted(at(false), false).changes).toEqual([]);
-    expect(fitted(at(true), false).changes).not.toEqual([]);
-    expect(fitted(at(true), true)).toEqual({ spec: at(true), changes: [] });
-  });
-
-  it('says why the grid no longer fits', () => {
-    const issues = layoutBook(at(true), context).issues.filter((i) => i.code === 'puzzles-dont-fit');
-    expect(issues).toHaveLength(2);
-    for (const issue of issues) expect(issue.message).toMatch(/turn section title pages off/);
-  });
-
-  it('still shrinks a grid that doesn’t fit without them', () => {
-    expect(fitted(at(true, 25), true).changes).not.toEqual([]);
-  });
-});

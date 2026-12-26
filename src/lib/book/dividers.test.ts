@@ -146,6 +146,44 @@ describe('layout', () => {
   });
 });
 
+describe('issues the title pages cause', () => {
+  const codes = (l: BookLayout, code: string) => l.issues.filter((i) => i.code === code);
+  const words = (id: string, count: number, patch: Partial<SectionSpec> = {}) => section('wordsearch', id, { count, ...patch });
+
+  it('says they widened the gutter, for solutions too', () => {
+    const spec = book({ largePrint: true, solutions: { include: true, perPage: 4 }, sections: [words('s1', 116, { gridSize: 13 })] } as Partial<BookSpec>);
+    expect(codes(layoutBook(spec, context), 'solutions-dont-fit')).toEqual([]);
+    const [issue] = codes(layoutBook({ ...spec, dividerPages: true }, context), 'solutions-dont-fit');
+    expect(issue!.message).toMatch(/widens the gutter\. Choose a smaller setting or turn section title pages off\.$/);
+  });
+
+  it('says they count towards KDP’s maximum', () => {
+    const spec = book({ startOnRight: false, frontMatter: { title: false, copyright: false, belongsTo: false, howToPlay: false }, solutions: { include: false, perPage: 4 }, paper: 'premium-color', sections: [] } as Partial<BookSpec>);
+    const max = planBook({ sections: [{ type: 'sudoku', count: 1, perPage: 1, solutionsPerPage: 4 }], frontMatter: spec.frontMatter, startOnRight: false, solutions: false, trim: getTrim(spec.trim), paper: spec.paper }).limits!.max;
+    let left = max;
+    const sections = Array.from({ length: 6 }, (_, i) => {
+      const count = Math.min(500, left);
+      left -= count;
+      return count > 0 ? section('sudoku', `s${i + 1}`, { count }) : null;
+    }).filter((s): s is SectionSpec => s !== null);
+    expect(left).toBe(0);
+    expect(codes(layoutBook({ ...spec, sections }, context), 'page-count-too-high')).toEqual([]);
+    const [issue] = codes(layoutBook({ ...spec, sections, dividerPages: true }, context), 'page-count-too-high');
+    expect(issue!.message).toMatch(/section title pages/);
+  });
+
+  it('never advises a grid smaller than the smallest there is', () => {
+    const spec = on({ trim: '5x8', largePrint: true, solutions: { include: true, perPage: 1 }, sections: [words('s1', 116, { gridSize: 10 })] });
+    for (const issue of codes(layoutBook(spec, context), 'puzzles-dont-fit')) expect(issue.message).not.toMatch(/at most [1-9] ×/);
+    expect(codes(layoutBook(spec, context), 'puzzles-dont-fit')).toHaveLength(1);
+  });
+
+  it('collapses white space in the line, as the page draws it', () => {
+    const spec = on({ sections: [section('maze', 's1', { dividerLine: 'Ready,\tset,\u00a0\u00a0go' })] });
+    expect(codes(layoutBook(spec, context), 'unsupported-character')).toEqual([]);
+  });
+});
+
 describe('PDF', () => {
   const fonts = loadFontBytes();
   const texts = (els: readonly DrawnElement[]) => els.filter((e) => e.kind === 'text').map((e) => e as Extract<DrawnElement, { kind: 'text' }>);

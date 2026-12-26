@@ -134,6 +134,11 @@ function relayout(spec: BookSpec): BookLayout {
   return next;
 }
 
+function limitsWithoutDividers(current: BookSpec): BookLimits {
+  const context = { wordLists: lists.value };
+  return bookLimits(layoutBook({ ...current, dividerPages: undefined }, context), context);
+}
+
 /** Starts loading the theme lists the spec uses that aren't loaded yet; lays out again as each arrives. */
 function loadLists(current: BookSpec): void {
   const known = new Set(themeList.value.map((t) => t.id));
@@ -164,8 +169,9 @@ function run(fit: boolean): void {
   let next = relayout(current);
   const said: string[] = [];
   for (let pass = 0; fit && pass < 3; pass++) {
-    const without = current.dividerPages ? bookLimits(layoutBook({ ...current, dividerPages: undefined }, { wordLists: lists.value }), { wordLists: lists.value }) : undefined;
-    const { spec: fitted, changes } = autoFit(current, limits.value!, without);
+    // Section title pages never change a setting: auto-fit works as on the book without them,
+    // and what their extra pages push out is the layout's issue to show.
+    const { spec: fitted, changes } = autoFit(current, current.dividerPages ? limitsWithoutDividers(current) : limits.value!);
     if (changes.length === 0) break;
     said.push(...changes);
     current = fitted;

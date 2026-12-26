@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
+import { defaultBookSpec, defaultSection, type BookSpec } from '@lib/book/spec';
 import { SAMPLE_THEMES } from '@lib/tools/builder';
 import { loadWordLists, wordListIndex } from '@lib/wordlists/catalog';
 import BookBuilder from './BookBuilder';
@@ -56,5 +57,62 @@ describe('section title pages (R12)', () => {
     await settle();
     expect('dividerPages' in state.spec.value).toBe(false);
     expect(byId('builder-s1-divider-line')).toBeNull();
+  });
+
+  const words = (count: number, gridSize: number) => ({ ...defaultSection('wordsearch', 's1'), count, gridSize });
+  const maze = (id: string, count: number, cols: number, rows: number) => ({ ...defaultSection('maze', id), count, size: { cols, rows } });
+  const open = async (patch: Partial<BookSpec>) => {
+    state.update({ ...defaultBookSpec(), ...patch });
+    await settle();
+    return state.spec.value;
+  };
+  const flip = async () => {
+    fireEvent.click(toggle());
+    await settle();
+  };
+  const errors = () => state.layout.value!.issues.filter((i) => i.severity === 'error');
+
+  it.each<[string, Partial<BookSpec>]>([
+    ['word searches and mazes, 6 × 9', { trim: '6x9', solutions: { include: true, perPage: 9 }, sections: [words(124, 10), maze('s2', 4, 12, 14)] }],
+    ['large print, 8 × 10', { trim: '8x10', largePrint: true, solutions: { include: true, perPage: 4 }, sections: [words(110, 12), maze('s2', 4, 17, 16)] }],
+    ['one large print section', { largePrint: true, solutions: { include: true, perPage: 4 }, sections: [words(116, 13)] }],
+    ['mazes only', { trim: '6x9', solutions: { include: true, perPage: 4 }, sections: [maze('s1', 116, 12, 14)] }],
+  ])('changes nothing but the switch, on and off (%s)', async (_, patch) => {
+    const before = await open(patch);
+    expect(errors()).toEqual([]);
+    await flip();
+    expect(state.spec.value).toEqual({ ...before, dividerPages: true });
+    for (const issue of errors()) expect(issue.message).toContain('section title pages');
+    // Any later change leaves them alone too.
+    state.update({ title: 'Another title' });
+    await settle();
+    expect(state.spec.value.sections).toEqual(before.sections);
+    expect(state.spec.value.solutions).toEqual(before.solutions);
+    await flip();
+    expect(state.spec.value).toEqual({ ...before, title: 'Another title' });
+    expect(errors()).toEqual([]);
+  });
+
+  it('shows the size the book holds while it doesn’t fit, and a step down fixes it', async () => {
+    await open({ trim: '6x9', solutions: { include: true, perPage: 4 }, sections: [maze('s1', 116, 12, 14)] });
+    await flip();
+    const across = byId('builder-s1-cols')!;
+    expect(errors()).not.toEqual([]);
+    expect([across.value, across.max]).toEqual(['12', '12']);
+    fireEvent.input(across, { target: { value: '11' } });
+    await settle();
+    expect(state.spec.value.sections[0]).toMatchObject({ size: { cols: 11, rows: 14 } });
+    expect(errors()).toEqual([]);
+    expect(byId('builder-s1-cols')!.max).toBe('11');
+    await flip();
+  });
+
+  it('does the same for a word search grid', async () => {
+    await open({ largePrint: true, solutions: { include: true, perPage: 1 }, sections: [words(36, 20), { ...words(36, 20), id: 's2' }] });
+    await flip();
+    const grid = byId('builder-s1-grid-size')!;
+    expect(errors()).not.toEqual([]);
+    expect([grid.value, grid.max]).toEqual(['20', '20']);
+    await flip();
   });
 });

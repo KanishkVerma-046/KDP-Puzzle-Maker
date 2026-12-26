@@ -1889,5 +1889,5 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - The title page is the section's first page: right-hand starts apply to it, puzzles follow on
   its back (no extra blank), no page number. None before the solutions. No contents page exists.
 - `dividerPages` and `dividerLine` are omitted when unused; no spec or output version change.
-- Auto-fit never shrinks a grid or maze because of the added pages (puzzles must not change);
-  the layout's fit issue says to shrink it or turn the pages off.
+- Title pages change no setting (puzzles and solutions per page included): auto-fit runs on the
+  book without them, and what the added pages push out is a blocking issue that says so.

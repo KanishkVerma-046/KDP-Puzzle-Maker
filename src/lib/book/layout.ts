@@ -30,6 +30,8 @@ import {
 } from '@lib/pdf/fit';
 import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
@@ -327,11 +329,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   // Text the fonts can't print can't be measured either: the fit checks wait until it's fixed.
   const characters = characterIssues(spec);
   issues.push(...wordSourceIssues(spec, wordLists), ...characters);
-  if (characters.length === 0) {
-    let fits = fitIssues(spec, pages, wordLists);
-    if (spec.dividerPages && fits.some((i) => i.code === 'puzzles-dont-fit')) fits = blameDividers(spec, fits, { wordLists, year });
-    issues.push(...fits, ...frontMatterIssues(spec, pages, year));
-  }
+  if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
   }
@@ -340,7 +338,8 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
   }
-  return { spec, plan, pageCount, margins, pageSize, pages, issues };
+  const layout = { spec, plan, pageCount, margins, pageSize, pages, issues };
+  return spec.dividerPages && issues.some((i) => BLAMED[i.code]) ? { ...layout, issues: blameDividers(spec, issues, { wordLists, year }) } : layout;
 }
 
 /** Title page text that speaks of solutions in a book without them. The words are the seller's: a note, never a change. */
@@ -442,7 +441,7 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   if (spec.dividerPages) {
     spec.sections.forEach((s, i) => {
       fields.set(`sections[${i}].title`, { name: `${sectionName(spec, i)}: the title`, text: s.title });
-      fields.set(`sections[${i}].dividerLine`, { name: `${sectionName(spec, i)}: the line on its title page`, text: s.dividerLine ?? '' });
+      fields.set(`sections[${i}].dividerLine`, { name: `${sectionName(spec, i)}: the line on its title page`, text: (s.dividerLine ?? '').replace(/\s+/g, ' ') });
     });
   }
   // The seller's own words are printed in the word banks.
@@ -505,13 +504,20 @@ function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists)
   return issues;
 }
 
-/** Says so when a puzzle fits without the section title pages: their pages widened the gutter. */
+/** What to add to an issue that only the section title pages cause, by its code. */
+const BLAMED: Partial<Record<BookIssueCode, string>> = {
+  'puzzles-dont-fit': 'The section title pages add pages, which widens the gutter. Choose a smaller setting or turn section title pages off.',
+  'solutions-dont-fit': 'The section title pages add pages, which widens the gutter. Choose a smaller setting or turn section title pages off.',
+  'page-count-too-high': 'The section title pages count towards it: remove some puzzles or turn section title pages off.',
+};
+
+/** Says so when the book has no such issue without its section title pages. */
 function blameDividers(spec: BookSpec, issues: readonly BookIssue[], context: LayoutContext): BookIssue[] {
   const without = layoutBook({ ...spec, dividerPages: undefined }, context).issues;
   return issues.map((issue) =>
-    issue.code !== 'puzzles-dont-fit' || without.some((i) => i.code === issue.code && i.section === issue.section)
+    !BLAMED[issue.code] || without.some((i) => i.code === issue.code && i.section === issue.section)
       ? issue
-      : { ...issue, message: `${issue.message} The section title pages add pages, which widens the gutter: or turn section title pages off.` },
+      : { ...issue, message: `${issue.message} ${BLAMED[issue.code]}` },
   );
 }
 
@@ -533,6 +539,11 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
     const fit = fitPuzzleSlot(spec, failed, worstCases(spec, failed, lists)?.[0] ?? {});
     return 'largest' in fit ? fit.largest : null;
   })();
+  const smallest = section.type === 'maze' ? MAZE_LIMITS.minSize : MIN_GRID_SIZE;
+  if (largest && Math.min(largest.cols, largest.rows) < smallest) {
+    const what = section.type === 'maze' ? 'maze' : 'grid';
+    return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size.` };
+  }
   if (section.type === 'maze' && largest) {
     const { cols, rows } = section.size;
     return { ...base, path: `${at}.size`, message: `${name}: a ${cols} × ${rows} maze doesn’t fit ${where} at ${section.perPage} per page; choose at most ${largest.cols} × ${largest.rows} squares.` };

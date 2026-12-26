@@ -209,8 +209,8 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
         <Range
           name={sectionId(id, 'gridSize')}
           min={MIN_GRID_SIZE}
-          max={Math.max(MIN_GRID_SIZE, maxGrid ?? MIN_GRID_SIZE)}
-          value={Math.min(section.gridSize, Math.max(MIN_GRID_SIZE, maxGrid ?? MIN_GRID_SIZE))}
+          max={Math.max(maxGrid ?? MIN_GRID_SIZE, section.gridSize)}
+          value={section.gridSize}
           unit={`× ${section.gridSize}`}
           onValueChange={(gridSize) => set({ gridSize })}
         />
@@ -324,10 +324,10 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         <FieldHint id={`${sectionId(id, 'size')}-hint`}>{sizeHint}</FieldHint>
         <div class="mt-3 grid gap-4">
           <Field id={sectionId(id, 'cols')} label="Across" disabled={max === null}>
-            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(min, max?.cols ?? min)} value={Math.min(section.size.cols, Math.max(min, max?.cols ?? min))} unit="squares" onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
+            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(max?.cols ?? min, section.size.cols)} value={section.size.cols} unit="squares" onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
           </Field>
           <Field id={sectionId(id, 'rows')} label="Down" disabled={max === null}>
-            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(min, max?.rows ?? min)} value={Math.min(section.size.rows, Math.max(min, max?.rows ?? min))} unit="squares" onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
+            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(max?.rows ?? min, section.size.rows)} value={section.size.rows} unit="squares" onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
           </Field>
         </div>
         {state.fieldError(sectionId(id, 'size')) && (

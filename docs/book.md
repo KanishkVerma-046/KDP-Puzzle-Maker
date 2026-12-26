@@ -208,9 +208,10 @@ PDFs are unchanged and `specVersion` stays 1.
   large print uses Atkinson at 16 pt or more. Text that can't fit or print is an issue on
   `sections[i].title` or `sections[i].dividerLine`.
 - **Gutter**: the extra pages can cross into a wider gutter band, leaving a grid or maze at
-  the largest size too big. `autoFit` never shrinks a size for that reason (it takes the
-  limits without title pages too), because that would change the puzzles: the fit issue
-  says to choose a smaller size or turn the title pages off.
+  the largest size or solutions per page too big. Title pages change no setting: with them
+  on, `autoFit` runs on the limits of the book without them, so on then off gives back the
+  same spec. The fit issue (and KDP's page maximum) says the title pages caused it
+  (`blameDividers`), and the size sliders keep showing the size the book holds.
 
 ## Layout (`layoutBook`)
 

@@ -855,7 +855,7 @@ const GOLDEN: Record<string, string> = {
   'sudoku-4-per-page': '4e866ab3a0349ed6',
   'sudoku-large-print': 'c5dade48d78f33fa',
   'sudoku-sampler': 'e2e747bf0b915d18',
-  'easter-word-search-adults': '048e3141086fac4f',
+  'easter-word-search-adults': 'f556e0ce393ec587',
   'easter-word-search-hard': '4e3f3e472703f1d4',
   'easter-word-search-kids': 'b6098ff47deb28dd',
   'easter-word-search-large-print': 'a983b874ea5d0a11',

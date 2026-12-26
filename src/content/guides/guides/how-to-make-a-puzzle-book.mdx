@@ -32,10 +32,12 @@ faq:
       If your book is for a season or a holiday, submit it well ahead.</p>
   - question: Do I have to say the puzzles were made with AI?
     answer: >-
-      <p>KDP asks you to tell it about AI-generated content, not about AI-assisted content, and
-      the decision about your book is yours as publisher. The puzzles from this site are made by
-      algorithms from a seed number, not by an AI model. If you write text or art with an AI tool,
-      read KDP’s Content Guidelines before you answer.</p>
+      <p>KDP requires you to tell it about AI-generated text, images and translations, but not
+      about AI-assisted content. The puzzle grids from this site are made by algorithms from a
+      seed number, not by an AI model. Ready-made word lists and instruction text are part of your
+      book’s content too, so judge for yourself what you need to disclose, using KDP’s
+      <a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a>. The
+      answer is your responsibility as publisher.</p>
   - question: How many pages does a puzzle book need?
     answer: >-
       <p>KDP needs at least {minPages} pages for a black-ink paperback, and always an even
@@ -47,7 +49,7 @@ import EmbeddedTool from '@components/guides/EmbeddedTool.astro';
 import AdSlot from '@components/AdSlot.astro';
 import PagePlanner from '@components/tools/planner/PagePlanner';
 import { bookBuilder, kdpCalculators, puzzleMakers, trimSizesGuide } from '@config/nav';
-import { getTrim, KDP_VALUES as kdp, gutterFor, coverSize, formatCoverSize, formatLength, SOURCES } from '@lib/kdp';
+import { getTrim, KDP_VALUES as kdp, gutterFor, coverSize, formatCoverSize, formatLength, ROYALTY_SOURCES, SOURCES } from '@lib/kdp';
 
 export const [spineCalculator, coverCalculator, , pagePlanner, royaltyCalculator] = kdpCalculators;
 export const [wordSearchMaker, sudokuGenerator, mazeGenerator] = puzzleMakers;
@@ -98,8 +100,8 @@ sudoku and maze sections, and watch the total and the spine width update.
   <noscript>
     <p class="mb-6 text-body-md text-body">
       The planner needs JavaScript. Without it, count one page for each page of front matter, the
-      puzzle pages (puzzles divided by puzzles per page, rounded up), the solution pages, then
-      round the total up to an even number.
+      puzzle pages (puzzles divided by puzzles per page, rounded up), the solution pages, plus any
+      blank page before a section, then round the total up to an even number.
     </p>
   </noscript>
   <PagePlanner client:visible={{ rootMargin: '400px' }} />
@@ -119,9 +121,13 @@ Things worth doing while you are there:
    side. Turn on the margins to see the gutter.
 2. **Look at the Issues list.** It names what would stop the export, such as a grid that is too
    big for the page, and the setting to change.
-3. **Download the settings file.** It holds every setting and the seed, so the same book can be
-   made again, or corrected after a proof, without changing the puzzles.
-4. **Keep sections honest.** A section of easy puzzles should be easy. Test one puzzle from each
+3. **Get your own seed.** In the Review panel, press New puzzles beside Seed. Every new visitor
+   starts on the same seed, and the same settings with the same seed make the same puzzles as
+   anyone else’s.
+4. **Download the settings file.** It holds every setting and the seed, so the same book can be
+   made again. Fixing the title or front matter normally keeps the puzzles; changing puzzle
+   settings, trim or print size may not.
+5. **Keep sections honest.** A section of easy puzzles should be easy. Test one puzzle from each
    level by solving it.
 
 Margins are not a matter of taste. The inside margin, or gutter, grows with the page count: a
@@ -164,6 +170,10 @@ guidelines say the title field should hold only the actual title, and ban words 
 references to trademarks you don’t own; title and subtitle together must be under 200
 characters. You can add up to seven keywords.
 
+Choose up to three categories that fit. A reading age is optional, but KDP says a children’s
+book without one may not be eligible for children’s categories. Keep trademarks, other authors’
+names and words like “free” or “bestselling” out of your keywords.
+
 Then run Print Previewer. KDP’s help page says it checks things such as margins, cover size and
 fonts; errors must be fixed before you can submit, and warnings don’t block you but are worth
 reading. KDP also checks the files by hand after you submit.
@@ -190,6 +200,8 @@ The KDP statements on this page come from KDP’s help pages, read on 26 Decembe
 numbers from the rules data this site uses, checked on {kdp.verifiedOn}:
 <a href={SOURCES.submission}>paperback submission guidelines</a>,{' '}
 <a href={SOURCES.margins}>trim size, bleed and margins</a>,{' '}
+<a href={ROYALTY_SOURCES.royalty}>paperback royalty</a>,{' '}
+<a href={ROYALTY_SOURCES.printingCost}>printing cost</a>,{' '}
 <a href="https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM">low-content books</a>,{' '}
 <a href="https://kdp.amazon.com/en_US/help/topic/G201834170">ISBN and imprint</a>,{' '}
 <a href="https://kdp.amazon.com/en_US/help/topic/G201097560">metadata guidelines</a>,{' '}

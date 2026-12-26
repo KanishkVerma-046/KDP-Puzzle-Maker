@@ -54,6 +54,7 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
   const own = useRef(false);
   const replaced = useRef(replacedNumbers(preview));
   const book = useRef(state.version.value);
+  const seen = useRef(state.spec.value);
   const loading = state.loadingThemes.value.size;
   // Any other change clears the last message, and says so if it took replacements away.
   useEffect(() => {
@@ -67,7 +68,13 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
     const mine = own.current;
     own.current = false;
     if (another) setMessage('');
-    else if (!mine) setMessage(lapses(before, after));
+    // The preview can be worked out again for an unchanged book: the last message stays.
+    const changed = state.spec.value !== seen.current;
+    seen.current = state.spec.value;
+    if (!another && !mine) {
+      const lost = lapses(before, after);
+      if (changed || lost) setMessage(lost);
+    }
   }, [preview.plan.value, state.version.value, loading]);
   const slots = pages.filter((p) => p.kind === 'puzzles').flatMap((p) => p.slots);
   const spec = state.layout.value?.spec;

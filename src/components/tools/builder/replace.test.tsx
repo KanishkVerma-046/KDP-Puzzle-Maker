@@ -80,6 +80,19 @@ describe('replacing a puzzle from the preview', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(button('New puzzle for Puzzle 2')));
   });
 
+  it('keeps its message when the preview is worked out again for the same book', async () => {
+    await click('New puzzle for Puzzle 1');
+    const said = status();
+    await act(async () => {
+      // As a late list or layout does: a new plan, the same book.
+      state.lists.value = { ...state.lists.value };
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    await settle();
+    expect(status()).toBe(said);
+    await click('Undo new puzzle for Puzzle 1');
+  });
+
   it('undoes one replacement without touching a later one', async () => {
     await click('New puzzle for Puzzle 1');
     const one = section().replaced![0];

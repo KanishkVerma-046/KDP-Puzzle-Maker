@@ -143,6 +143,8 @@ export interface PageDrawing {
   texts: PlacedText[];
   rules: PlacedRule[];
   figure: ExampleFigure | null;
+  /** The page's one-line heading (a member of `texts`), for a page style's marks. */
+  heading?: PlacedText;
 }
 
 /** Why a page can't be laid out: the spec field to change and a plain-English message. */
@@ -220,12 +222,14 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
 
   let top = box.y + box.height * (1 - TITLE_TOP);
   let previous: Block | null = null;
+  let heading: PlacedText | undefined;
   for (const { path } of parts) {
     const block = blocks[path];
     if (!block) continue;
     if (previous) top -= 0.6 * previous.size;
     const m = fontMetrics(block.font);
     texts.push(...centredLines(block, box, top - m.ascent * block.size));
+    if (path === 'title' && block.lines.length === 1) heading = texts.at(-1);
     top -= blockHeight(block);
     previous = block;
   }
@@ -242,7 +246,7 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
   if (top < floor) {
     return problem('title', `The title, subtitle and author don’t fit together on the title page ${where}. Shorten the title or subtitle.`);
   }
-  return { ok: true, texts, rules: [], figure: null };
+  return { ok: true, texts, rules: [], figure: null, ...(heading && { heading }) };
 }
 
 /** Where a section title page's text sits: its middle this far up the box. */
@@ -280,7 +284,8 @@ export function layoutDividerPage({ title, line }: { title: string; line: string
     texts.push(...centredLines(block, box, top - fontMetrics(block.font).ascent * block.size));
     top -= blockHeight(block);
   });
-  return { ok: true, texts, rules: [], figure: null };
+  // The first block is the section's name (never empty: its type's name stands in).
+  return { ok: true, texts, rules: [], figure: null, ...(blocks[0]?.lines.length === 1 && { heading: texts[0]! }) };
 }
 
 /**
@@ -332,9 +337,11 @@ export function layoutBelongsToPage(box: Box, largePrint: boolean, where: string
   const baseline = box.y + box.height * 0.62;
   const width = measureText(fontMetrics(st.heading.font), text, fit.size);
   const lineY = baseline - 2.5 * fit.size;
+  const heading: PlacedText = { text, font: st.heading.font, size: fit.size, x: box.x + (box.width - width) / 2, baseline };
   return {
     ok: true,
-    texts: [{ text, font: st.heading.font, size: fit.size, x: box.x + (box.width - width) / 2, baseline }],
+    texts: [heading],
+    heading,
     rules: [{ from: { x: box.x + box.width * 0.12, y: lineY }, to: { x: box.x + box.width * 0.88, y: lineY }, width: st.rule, shade: SHADES.black }],
     figure: null,
   };
@@ -453,7 +460,7 @@ export function layoutHowToPlayPage(
       texts.push(...centredLines({ lines: captionLines, font, size, lineHeight }, box, bottom - lineHeight - m.ascent * size));
     }
   }
-  return { ok: true, texts, rules: [], figure };
+  return { ok: true, texts, rules: [], figure, heading: texts[0]! };
 }
 
 /** A notes page: the "Notes" heading and writing lines down to the foot of the box. */
@@ -468,7 +475,7 @@ export function layoutNotesPage(box: Box, largePrint: boolean): PageDrawing {
   for (let y = top - gap; y - width / 2 >= box.y; y -= gap) {
     rules.push({ from: { x: box.x + width / 2, y }, to: { x: box.x + box.width - width / 2, y }, width, shade });
   }
-  return { texts, rules, figure: null };
+  return { texts, rules, figure: null, ...(texts[0] && { heading: texts[0] }) };
 }
 
 /** The solutions heading at the top of `box` (the first solutions page's body), and the room left below it. */

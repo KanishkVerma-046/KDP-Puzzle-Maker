@@ -1891,3 +1891,12 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - `dividerPages` and `dividerLine` are omitted when unused; no spec or output version change.
 - Title pages change no setting (puzzles and solutions per page included): auto-fit runs on the
   book without them, and what the added pages push out is a blocking issue that says so.
+
+## R13: page borders and layout themes (27 December 2026)
+
+- Four styles (single line, double line, corner brackets, rounded grey) and None, one choice
+  for the whole book, `pageStyle` omitted for none; no spec or output version change.
+- The border uses the margin room the recommended profile adds, never the content box, so fit
+  checks, grids, maze sizes and page counts are untouched by construction.
+- With minimum margins (settings file only) the style is refused with a blocking issue rather
+  than drawn outside KDP's margins or shrinking content.

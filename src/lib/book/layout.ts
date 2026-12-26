@@ -104,6 +104,7 @@ export type BookIssueCode =
   | 'front-matter-doesnt-fit'
   | 'unsupported-character'
   | 'empty-title'
+  | 'page-style-no-room'
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'blank-pages';
@@ -327,6 +328,14 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   }
 
   // Text the fonts can't print can't be measured either: the fit checks wait until it's fixed.
+  if (spec.pageStyle && spec.margins === 'minimum') {
+    issues.push({
+      code: 'page-style-no-room',
+      severity: 'error',
+      path: 'pageStyle',
+      message: 'This book uses KDP’s minimum margins, which leave no room for a page border. Set the page style to None.',
+    });
+  }
   const characters = characterIssues(spec);
   issues.push(...wordSourceIssues(spec, wordLists), ...characters);
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));

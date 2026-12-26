@@ -6,7 +6,7 @@ import { centredBaseline, PdfFitError } from '@lib/pdf/layout';
 import { renderMaze, type MazeLayout } from '@lib/pdf/maze';
 import { pageSizePt } from '@lib/pdf/page-size';
 import { renderSudoku, type SudokuLayout } from '@lib/pdf/sudoku';
-import type { DrawSurface } from '@lib/pdf/surface';
+import type { Box, DrawSurface } from '@lib/pdf/surface';
 import { measureText } from '@lib/pdf/text';
 import { drawAnswerThumbnail } from '@lib/pdf/thumbnail';
 import { DEFAULT_ANSWER_STYLE, renderWordSearch, wordSearchSpec, type WordSearchLayout } from '@lib/pdf/wordsearch';
@@ -24,6 +24,7 @@ import {
   type PageDrawing,
   type PageDrawingResult,
 } from './front-matter';
+import { drawBorder, drawHeadingMarks, type MarkedHeading } from './page-style';
 import { bookSudokuSizes, dividerText, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
 import { bookSizePhrase, type BookSpec } from './spec';
 
@@ -62,9 +63,11 @@ function contentOf(item: PuzzleItem): PuzzleContent {
 }
 
 /** A puzzle in its slot, drawn from the slot's own fit check (the layout's). */
-function drawPuzzle(page: DrawSurface, spec: BookSpec, slot: BookSlot, item: PuzzleItem): void {
+function drawPuzzle(page: DrawSurface, spec: BookSpec, slot: BookSlot, item: PuzzleItem, marks: Marks): void {
   const fit = fitPuzzleSlot(spec, slot, contentOf(item));
   if (!fit.ok) throw new PdfFitError(`${slot.label} doesn’t fit its place on the page: ${fit.error}`);
+  const { heading } = fit.layout as { heading: MarkedHeading | null };
+  if (heading) marks(heading, slot.box);
   switch (item.kind) {
     case 'wordsearch':
       return renderWordSearch(page, fit.layout as WordSearchLayout, item.result, { mode: 'puzzle', gridLines: false, answerStyle: DEFAULT_ANSWER_STYLE });
@@ -103,7 +106,11 @@ function drawFigure(page: DrawSurface, figure: ExampleFigure): void {
   }
 }
 
-function drawPageDrawing(page: DrawSurface, drawing: PageDrawing): void {
+/** A page style's marks beside a heading, within `area`; nothing without a style. */
+type Marks = (heading: MarkedHeading, area: Box) => void;
+
+function drawPageDrawing(page: DrawSurface, drawing: PageDrawing, marks: (heading: MarkedHeading) => void): void {
+  if (drawing.heading) marks(drawing.heading);
   for (const r of drawing.rules) page.line(r.from, r.to, { width: r.width, shade: r.shade });
   if (drawing.figure) drawFigure(page, drawing.figure);
   for (const t of drawing.texts) page.text(t.text, { x: t.x, y: t.baseline, font: t.font, size: t.size, ...(t.role && { role: t.role }) });
@@ -142,6 +149,11 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
   const { spec } = layout;
   const where = `in ${bookSizePhrase(spec)}`;
   const missing: BookSlot[] = [];
+  // Minimum margins leave no room for a style: the layout says so and nothing is drawn.
+  const style = spec.margins === 'recommended' ? spec.pageStyle : undefined;
+  if (style && (p.kind !== 'blank' || spec.blankPageStyle === 'notes')) drawBorder(page, style, p.content);
+  const marks: Marks = (heading, area) => style && drawHeadingMarks(page, style, heading, area);
+  const front = (drawing: PageDrawing) => drawPageDrawing(page, drawing, (heading) => marks(heading, p.body));
   const slots = (draw: (slot: BookSlot, item: PuzzleItem) => void) => {
     for (const slot of p.slots) {
       const item = puzzle(slot);
@@ -151,31 +163,32 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
   };
   switch (p.kind) {
     case 'title':
-      drawPageDrawing(page, must(layoutTitlePage(spec, p.body, where)));
+      front(must(layoutTitlePage(spec, p.body, where)));
       break;
     case 'copyright':
-      drawPageDrawing(page, must(layoutCopyrightPage(spec, p.body, year, where)));
+      front(must(layoutCopyrightPage(spec, p.body, year, where)));
       break;
     case 'belongs-to':
-      drawPageDrawing(page, must(layoutBelongsToPage(p.body, spec.largePrint, where)));
+      front(must(layoutBelongsToPage(p.body, spec.largePrint, where)));
       break;
     case 'how-to-play': {
       const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
-      drawPageDrawing(page, must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where)));
+      front(must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where)));
       break;
     }
     case 'divider':
-      drawPageDrawing(page, must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where)));
+      front(must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where)));
       break;
     case 'puzzles':
-      slots((slot, item) => drawPuzzle(page, spec, slot, item));
+      slots((slot, item) => drawPuzzle(page, spec, slot, item, marks));
       break;
     case 'solutions':
+      if (p.heading) marks(p.heading, p.body);
       if (p.heading) page.text(p.heading.text, { x: p.heading.x, y: p.heading.baseline, font: p.heading.font, size: p.heading.size });
       slots((slot, item) => drawSolution(page, spec, slot, item));
       break;
     case 'blank':
-      if (spec.blankPageStyle === 'notes') drawPageDrawing(page, layoutNotesPage(p.body, spec.largePrint));
+      if (spec.blankPageStyle === 'notes') front(layoutNotesPage(p.body, spec.largePrint));
       break;
   }
   const n = p.pageNumber;

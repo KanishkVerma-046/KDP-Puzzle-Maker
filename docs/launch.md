@@ -116,6 +116,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `components/tools/builder/` `BookBuilder.tsx` and `SectionCard.tsx`; the two messages in
     `lib/book/front-matter.ts` (`layoutDividerPage`) and `layout.ts` (`blameDividers`, and the
     “even the smallest grid” message)
+  - Page borders (R13): the “Page borders” section of `tool-guides/book-builder.mdx`; the
+    “Page style” control’s labels and hints in `components/tools/builder/BookBuilder.tsx`;
+    the two messages in `lib/book/layout.ts` (minimum margins) and `spec.ts` (unknown style)
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

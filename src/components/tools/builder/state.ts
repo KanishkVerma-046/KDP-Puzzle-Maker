@@ -9,6 +9,7 @@ import { planJobs } from '@lib/book/jobs';
 import { popTake, puzzleFingerprint, pushTake, replacedEntry } from '@lib/book/replace';
 import { applyImport, refitImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
+import type { PageStyle } from '@lib/book/page-style';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
 import { bookPreset, presetFromSearch, type BookPreset } from '@lib/book/presets';
@@ -250,6 +251,12 @@ function updateSection(id: string, patch: Partial<SectionSpec>): void {
 }
 
 /** Section title pages on or off; off, the field leaves the book (older books stay as they were). */
+/** 'none' leaves the field out, so the book is exactly the one without a style. */
+function setPageStyle(style: PageStyle | 'none'): void {
+  const { pageStyle: _, ...rest } = spec.value;
+  setSpec(style === 'none' ? rest : { ...rest, pageStyle: style });
+}
+
 function setDividerPages(on: boolean): void {
   const { dividerPages: _, ...rest } = spec.value;
   setSpec(on ? { ...rest, dividerPages: true } : rest);
@@ -335,6 +342,7 @@ export const state = {
   update,
   updateSection,
   setDividerPages,
+  setPageStyle,
   setDividerLine,
   fieldError,
   invalid,

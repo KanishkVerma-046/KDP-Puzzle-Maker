@@ -5,12 +5,14 @@ import { Callout } from '@components/ui/Callout';
 import { Checkbox } from '@components/ui/Checkbox';
 import { Field } from '@components/ui/Field';
 import { Icon } from '@components/ui/Icon';
+import { RadioGroup } from '@components/ui/RadioGroup';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { Textarea } from '@components/ui/Textarea';
 import { TextInput } from '@components/ui/TextInput';
 import { copyrightCreditText } from '@lib/book/front-matter';
+import type { PageStyle } from '@lib/book/page-style';
 import type { FrontMatter } from '@lib/book/plan';
 import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS, copyrightParagraphs, DEFAULT_COPYRIGHT_TEXT } from '@lib/book/spec';
@@ -56,6 +58,15 @@ const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = 
  * @lib/tools/builder and @lib/book.
  */
 /** A preset link over a draft of the visitor's own: open the preset, or keep the draft (no browser dialog). */
+/** The page styles, as the visitor chooses them. */
+const PAGE_STYLE_OPTIONS: { value: PageStyle | 'none'; label: string; hint: string }[] = [
+  { value: 'none', label: 'None', hint: 'Plain pages.' },
+  { value: 'line', label: 'Single line', hint: 'A thin frame, with a short rule either side of headings.' },
+  { value: 'double', label: 'Double line', hint: 'A heavy and a thin frame, with double rules beside headings.' },
+  { value: 'corners', label: 'Corner brackets', hint: 'Brackets at the four corners, with diamonds beside headings.' },
+  { value: 'rounded', label: 'Rounded grey', hint: 'A rounded dark grey frame, with dots beside headings.' },
+];
+
 function PresetNotice() {
   const preset = state.pendingPreset.value;
   if (!preset) return null;
@@ -428,6 +439,15 @@ function FrontPart() {
             hint="Shows the section name, and a line of your own if you add one under Sections. It has no page number, and the section’s puzzles start on the next page."
             checked={spec.dividerPages ?? false}
             onChange={(e) => state.setDividerPages(e.currentTarget.checked)}
+          />
+          <RadioGroup<PageStyle | 'none'>
+            name={builderId('pageStyle')}
+            legend="Page style"
+            hint="A black and grey border in the margin of every page except blank ones, with a matching mark beside headings where there is room. Your puzzles, page count and settings stay the same."
+            options={PAGE_STYLE_OPTIONS}
+            value={spec.pageStyle ?? 'none'}
+            onChange={(style) => state.setPageStyle(style)}
+            error={err(builderId('pageStyle'))}
           />
           <Switch
             id={builderId('pageNumbers.show')}

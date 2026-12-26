@@ -10,6 +10,7 @@ import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
+import { PAGE_STYLES, type PageStyle } from './page-style';
 import { REPLACED_LIMITS } from './replace';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
 
@@ -151,6 +152,8 @@ export interface BookSpec {
   startOnRight: boolean;
   /** A title page before each section. Absent when off, so older files and books are unchanged. */
   dividerPages?: boolean;
+  /** A border and heading marks on every page (page-style.ts). Absent for none. */
+  pageStyle?: PageStyle;
   /** Copyright, belongs-to and how-to-play pages show their page numbers (the title page never does). */
   frontMatterNumbers: boolean;
   /** "Puzzles created with …" on the copyright page; puzzle pages in a book never carry a credit. */
@@ -290,6 +293,15 @@ class Reader {
     this.issue(path, `${pathName(path)} must be an object.`);
     return {};
   }
+}
+
+/** The page style: absent for none ("none" reads as absent too). */
+function readPageStyle(r: Reader, raw: Json): { pageStyle?: PageStyle } {
+  const value = raw.pageStyle;
+  if (value === undefined || value === 'none') return {};
+  if (PAGE_STYLES.includes(value as PageStyle)) return { pageStyle: value as PageStyle };
+  r.issue('pageStyle', `The page style must be “none”, ${PAGE_STYLES.map((s) => `“${s}”`).join(', ')}.`);
+  return {};
 }
 
 /** A field named by its path (“pageNumbers.show”), for the few messages with no plainer name. */
@@ -557,6 +569,7 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
     },
     startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
     ...(r.bool(raw, 'dividerPages', 'dividerPages', false) && { dividerPages: true }),
+    ...readPageStyle(r, raw),
     frontMatterNumbers: r.bool(raw, 'frontMatterNumbers', 'frontMatterNumbers', d.frontMatterNumbers),
     copyrightCredit: r.bool(raw, 'copyrightCredit', 'copyrightCredit', d.copyrightCredit),
     copyrightText: r.field(raw, 'copyrightText', 'copyrightText', d.copyrightText, (v): v is string => copyrightProblem(v) === null, copyrightProblem(raw.copyrightText) ?? ''),

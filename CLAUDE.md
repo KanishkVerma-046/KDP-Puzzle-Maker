@@ -52,7 +52,7 @@ src/config/             site.ts (launch values, owner placeholders), indexing, h
                         well-known, nav, routes, sitemap, storage, licences, third-party (list new runtime deps) · integrations/: launch-files, og-images
 src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
-src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, renderBook, preflight, import
+src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, page-style, renderBook, preflight, import
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared; book-preview) · lib/markdown/ · lib/cover/: cover template
 src/lib/printables/     printable sets: sets.ts (validator, paths), catalog, generate, preview, pin, build.ts (Node)
 src/lib/wordlists/      word list validation; catalog.ts (build time only), load.ts (one list, lazy); lists: data/wordlists/

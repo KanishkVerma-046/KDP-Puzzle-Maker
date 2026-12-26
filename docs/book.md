@@ -103,6 +103,7 @@ One plain object describes a book. The builder's URL and state (T16) and saved p
 | `copyrightText` | "Copyright © {year} {author}. All rights reserved." | up to 600 characters; {year}, {title}, {author}; a line break starts a paragraph |
 | `blankPageStyle` | `blank` | `blank` or `notes` |
 | `dividerPages` | absent | `true`: a title page before each section (see "Section title pages") |
+| `pageStyle` | absent | `line`, `double`, `corners` or `rounded` (see "Page styles") |
 | `sections` | one word search section | 1 to 6 sections |
 
 Puzzle pages in a book never carry a credit line (the makers' "Made with" line is for
@@ -212,6 +213,21 @@ PDFs are unchanged and `specVersion` stays 1.
   on, `autoFit` runs on the limits of the book without them, so on then off gives back the
   same spec. The fit issue (and KDP's page maximum) says the title pages caused it
   (`blameDividers`), and the size sliders keep showing the size the book holds.
+
+### Page styles (R13)
+
+`pageStyle` adds a border and a matching heading mark (`page-style.ts`); absent (or `none`
+in a file) is the book as before, byte for byte. Drawing only: the layout, fit checks, jobs,
+limits and seeds never read it, so no puzzle or setting can change.
+
+- **Where the border goes**: between the content box and KDP's minimum margins, in the room
+  the `recommended` profile adds (`MARGIN_ALLOWANCES`, at least 9 pt). Its lines stay 4 to
+  8.25 pt outside the content box. Every page has it except blank ones (notes pages do).
+- **Minimum margins** (settings files only) leave no room: nothing is drawn and the
+  `page-style-no-room` issue on `pageStyle` blocks export until the style is None.
+- **Heading marks** flank one-line headings (book and section titles, front matter, notes,
+  Solutions, puzzle labels; not solution thumbnails) and are left out where the slot or page
+  is too narrow. Nothing moves to make room.
 
 ## Layout (`layoutBook`)
 

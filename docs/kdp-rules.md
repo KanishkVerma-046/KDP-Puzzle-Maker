@@ -172,8 +172,8 @@ marketplace live in the data module, not here.
 
 Where the sources disagree (re-check these):
 
-- [P] lists black-ink books of 110 pages (108 on .com.au) in both bands; the calculator
-  charges them per page.
+- [P] lists black-ink books of 110 pages in both bands, and keeps 108 on .com.au in the
+  fixed band; the calculator charges both per page.
 - [P] puts groundwood's fixed cost at 24–112 pages on every marketplace; the calculator
   charges per page at 110 and 112 (108 on .com.au). We follow the calculator. It also shows
   Japan's groundwood fixed costs as whole yen (411 and 514; [P] has 411.20 and 513.80).

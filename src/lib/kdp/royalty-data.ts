@@ -112,8 +112,8 @@ export interface PrintingTable {
 }
 
 /*
- * Black ink, white or cream paper. The help page's two bands both include 110 pages (108 on
- * Amazon.com.au); KDP's calculator charges that page count per page, so we do too.
+ * Black ink, white or cream paper. The help page's two bands both include 110 pages, and it keeps
+ * 108 pages on Amazon.com.au in the fixed band; KDP's calculator charges both per page, so we do too.
  */
 const BLACK: PrintingTable = {
   perPageFrom: 110,

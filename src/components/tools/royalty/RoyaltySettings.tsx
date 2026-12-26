@@ -50,7 +50,7 @@ function RoyaltySettings() {
         id="royalty-expanded"
         name="expanded"
         label="Show Expanded Distribution"
-        hint="Amazon.com and Amazon.co.uk only, on some trim sizes."
+        hint="Amazon.com and Amazon.co.uk only, on some trim sizes. Distributors may not accept puzzle books."
         checked={state.expanded.value}
         onChange={(event) => state.setExpanded(event.currentTarget.checked)}
       />

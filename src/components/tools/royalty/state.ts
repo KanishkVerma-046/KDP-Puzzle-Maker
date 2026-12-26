@@ -25,14 +25,16 @@ const calculator = createCalculatorState({
 });
 const { settings, update, shown, settled } = calculator;
 
-let lastPriced: RoyaltyOutcome | undefined;
+let lastPriced: { book: string; outcome: RoyaltyOutcome } | undefined;
 
 /** `shown`, but while a price is being typed it keeps the last one KDP would take. */
 export const view = computed(() => {
   const current = shown.value;
   if (!current.ok) return current;
-  if (current.result.priceError && !settled.value && lastPriced) return lastPriced;
-  if (!current.result.priceError) lastPriced = current;
+  // Everything but the price: an earlier result is only kept for the same book.
+  const book = JSON.stringify({ ...settings.peek(), price: '' });
+  if (current.result.priceError && !settled.value && lastPriced?.book === book) return lastPriced.outcome;
+  if (!current.result.priceError) lastPriced = { book, outcome: current };
   return current;
 });
 

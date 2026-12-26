@@ -114,6 +114,7 @@ function ResultView({ result }: { result: Result }) {
           <div class={row}>
             <dt class="text-mute">Expanded Distribution</dt>
             <dd class="text-ink">
+              <span class="mb-1 block text-body">Its distributors may not accept puzzle books: see the note below.</span>
               {!expanded.ok ? (
                 <span class="flex items-start gap-1.5">
                   <Icon name="warning" size={16} class="mt-0.5 shrink-0 text-warning" />
@@ -121,13 +122,13 @@ function ResultView({ result }: { result: Result }) {
                 </span>
               ) : expanded.royalty === null ? (
                 <span>
-                  Needs a list price of at least {money(expanded.minPrice)}, so that {formatRate(ROYALTY_RATES.expanded)} of
-                  it covers printing.
+                  Needs a list price of about {money(expanded.minPrice)} or more, so that {formatRate(ROYALTY_RATES.expanded)} of
+                  it covers printing. That minimum is our estimate.
                 </span>
               ) : (
                 <span>
-                  {money(expanded.royalty)} per sale ({formatRate(ROYALTY_RATES.expanded)} rate). Lowest price for it:{' '}
-                  {money(expanded.minPrice)}.
+                  {money(expanded.royalty)} per sale ({formatRate(ROYALTY_RATES.expanded)} rate). Lowest price that covers printing, by
+                  our estimate: {money(expanded.minPrice)}.
                 </span>
               )}
             </dd>

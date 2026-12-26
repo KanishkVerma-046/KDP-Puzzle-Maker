@@ -70,6 +70,17 @@ describe('book presets', () => {
     expect(layout.pages.indexOf(solutions[0]!)).toBeGreaterThan(layout.pages.findLastIndex((p) => p.kind === 'puzzles'));
   });
 
+  it('valentines: 40 medium 15 × 15 word searches from the Valentine list (R01)', () => {
+    const { name, spec } = bookPreset('valentines')!;
+    expect(name).toBe('the Valentine’s word search book');
+    expect(spec.title).toBe('Valentine’s Day Word Search');
+    expect(spec.solutions.include).toBe(true);
+    expect(spec.sections).toEqual([
+      expect.objectContaining({ type: 'wordsearch', count: 40, gridSize: 15, wordsPerPuzzle: 15, difficulty: 'medium', words: { source: 'themes', themes: ['valentines'] } }),
+    ]);
+    expect(presetFromSearch('?preset=valentines')).toBe('valentines');
+  });
+
   it('round-trips as a settings file and hands out a fresh copy each time', () => {
     const a = bookPreset('christmas')!;
     a.spec.sections[0]!.count = 1;

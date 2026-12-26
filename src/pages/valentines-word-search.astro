@@ -1,0 +1,14 @@
+---
+import { getEntry } from 'astro:content';
+import { navLink } from '@config/nav';
+import PrintablesLayout from '@layouts/PrintablesLayout.astro';
+
+/*
+ * Valentine’s Day word search printables: free PDFs from the printable sets in src/content/printables,
+ * made at build time. Copy and the list of sets: src/content/printable-pages/valentines-word-search.mdx.
+ */
+const entry = await getEntry('printablePages', 'valentines-word-search');
+if (!entry) throw new Error('Missing printable page: src/content/printable-pages/valentines-word-search.mdx');
+---
+
+<PrintablesLayout entry={entry} breadcrumbs={[navLink('/valentines-word-search')]} />

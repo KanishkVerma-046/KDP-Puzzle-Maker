@@ -1,0 +1,26 @@
+{
+  "id": "valentines-word-search-adults",
+  "page": "/valentines-word-search",
+  "order": 2,
+  "type": "wordsearch",
+  "title": "Valentine word search for adults",
+  "puzzleTitle": "Valentine Word Search",
+  "description": "A Valentine word search for adults: 16 words of love letters, keepsakes and romance on a 15 × 15 grid, across, down and diagonally.",
+  "audience": "Adults",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 16,
+  "wordLists": [
+    "valentines"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1402,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

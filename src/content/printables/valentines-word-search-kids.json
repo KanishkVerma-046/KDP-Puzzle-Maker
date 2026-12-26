@@ -1,0 +1,26 @@
+{
+  "id": "valentines-word-search-kids",
+  "page": "/valentines-word-search",
+  "order": 1,
+  "type": "wordsearch",
+  "title": "Valentine word search for kids",
+  "puzzleTitle": "Valentine Word Search",
+  "description": "An easy Valentine word search for kids: 10 short words such as Heart and Cupcake, across and down only, on a 12 × 12 grid.",
+  "audience": "Kids",
+  "difficulty": "easy",
+  "gridSize": 12,
+  "wordsPerPuzzle": 10,
+  "wordLists": [
+    "valentines-kids"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1504,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

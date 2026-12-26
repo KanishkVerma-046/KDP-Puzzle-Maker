@@ -1,0 +1,26 @@
+{
+  "id": "valentines-word-search-large-print",
+  "page": "/valentines-word-search",
+  "order": 4,
+  "type": "wordsearch",
+  "title": "Large print Valentine word search",
+  "puzzleTitle": "Valentine Word Search",
+  "description": "A large print Valentine word search: 12 words, across and down only, with every letter at 16 pt or more.",
+  "audience": "All ages",
+  "difficulty": "easy",
+  "gridSize": 13,
+  "wordsPerPuzzle": 12,
+  "wordLists": [
+    "valentines"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": true,
+  "seed": 1404,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

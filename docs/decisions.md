@@ -1828,3 +1828,14 @@ After verification: the maker's counts gained 10 and 8 (12 words still failed so
 and 11 × 11); the size limit is still worked out for 12. Version 2 also got the disguised spellings
 NIGA, NIGR, CNUT, PHAG, BICH, BOOB, PHUC, KUNT, FUX and JIZ, grid-only. Left for the owner as
 well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
+
+## R01: Valentine’s Day printables (26 December 2026)
+
+- Page `/valentines-word-search` (address approved by the owner), lead keyword “valentine word
+  search”; first among the holiday pages in the nav.
+- Lists `valentines` (48) and `valentines-kids` (25, at most 8 letters), `reviewed: false`.
+- Sets (seeds 1504 for kids, so the grid has Heart, Cupid and Cupcake as the copy says, and
+  1402–1405; date 2026-12-26): kids 12 × 12 (10), adults 15 × 15 (16), hard
+  18 × 18 (22), large print 13 × 13 (12), pack of 10 from `valentines` only (puzzle headings
+  are list titles, so the kids’ list would label pages “for Kids” in an all-ages pack).
+- Book preset `valentines`: 40 word searches, 15 × 15, seed 214.

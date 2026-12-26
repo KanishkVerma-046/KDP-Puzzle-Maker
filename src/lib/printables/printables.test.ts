@@ -239,7 +239,7 @@ describe('printableSetProblems', () => {
 
 describe('the printable sets', () => {
   it('are valid, offered on a live page each, in Letter and A4', () => {
-    expect(sets.length).toBe(54);
+    expect(sets.length).toBe(59);
     const live = new Set(allNavLinks.filter(isLive).map((l) => l.href));
     for (const set of sets) {
       expect(live.has(set.page), set.id).toBe(true);
@@ -247,13 +247,15 @@ describe('the printable sets', () => {
     }
   });
 
-  it('give every holiday page kids, adults and hard sets and a pack, and Christmas a large-print one', () => {
-    for (const page of ['/christmas-word-search', '/thanksgiving-word-search']) {
+  it('give every holiday page kids, adults and hard sets and a pack, and Christmas and Valentine’s a large-print one', () => {
+    for (const page of ['/christmas-word-search', '/thanksgiving-word-search', '/valentines-word-search']) {
       const ids = onPage(page).map((s) => s.id.replace(/^.*-word-search-/, '').replace(/-v2$/, ''));
       expect(ids).toEqual(expect.arrayContaining(['kids', 'adults', 'hard', 'pack']));
     }
     expect(onPage('/christmas-word-search').find((s) => s.largePrint)).toBeDefined();
+    expect(onPage('/valentines-word-search').find((s) => s.largePrint)).toBeDefined();
     expect(sets.find((s) => s.id === 'christmas-word-search-pack-v2')!.puzzles).toBe(10);
+    expect(sets.find((s) => s.id === 'valentines-word-search-pack')!.puzzles).toBe(10);
     expect(sets.find((s) => s.id === 'thanksgiving-word-search-pack-v2')!.puzzles).toBe(6);
   });
 
@@ -789,6 +791,11 @@ const GOLDEN: Record<string, string> = {
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',
   'thanksgiving-word-search-pack-v2': 'c6f4530759a87e07',
+  'valentines-word-search-adults': '0848177d9154bda8',
+  'valentines-word-search-hard': '16889114f7d62ba7',
+  'valentines-word-search-kids': 'e3eb7344e6904043',
+  'valentines-word-search-large-print': '8d7c33d889af27fb',
+  'valentines-word-search-pack': '9d81bae425ae4a6b',
 };
 
 const fingerprint = (content: PrintableContent): string => {

@@ -44,6 +44,7 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/kdp-trim-sizes': { kind: 'single', source: spreadDiagram, paper: false },
   '/kdp-calculators': { kind: 'single', source: spreadDiagram, paper: false },
   // Printable pages: their first set's preview, the puzzle page as it prints (T19).
+  '/valentines-word-search': { kind: 'single', source: { file: '/printables/valentines-word-search-kids.svg' }, paper: true },
   '/christmas-word-search': { kind: 'single', source: { file: '/printables/christmas-word-search-kids-v2.svg' }, paper: true },
   '/thanksgiving-word-search': { kind: 'single', source: { file: '/printables/thanksgiving-word-search-kids.svg' }, paper: true },
   // The jumbo puzzle rather than the first set: its big letters still read at a social card's size.

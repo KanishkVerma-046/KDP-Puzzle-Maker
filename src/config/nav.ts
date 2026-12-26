@@ -31,6 +31,12 @@ export const puzzleMakers: NavLink[] = [
  */
 export const printablePages: NavLink[] = [
   {
+    label: 'Valentine word search',
+    href: '/valentines-word-search',
+    status: 'live',
+    description: 'Free Valentine’s Day word search PDFs for kids and adults, with answer keys.',
+  },
+  {
     label: 'Christmas word search',
     href: '/christmas-word-search',
     status: 'live',

@@ -1,0 +1,26 @@
+{
+  "id": "valentines-word-search-hard",
+  "page": "/valentines-word-search",
+  "order": 3,
+  "type": "wordsearch",
+  "title": "Hard Valentine word search",
+  "puzzleTitle": "Hard Valentine Word Search",
+  "description": "A hard Valentine word search: 22 words tucked into an 18 × 18 grid, running in all eight directions, backwards included.",
+  "audience": "Adults",
+  "difficulty": "hard",
+  "gridSize": 18,
+  "wordsPerPuzzle": 22,
+  "wordLists": [
+    "valentines"
+  ],
+  "puzzles": 1,
+  "perPage": 1,
+  "answers": "pages",
+  "largePrint": false,
+  "seed": 1403,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

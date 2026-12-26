@@ -1,0 +1,26 @@
+{
+  "id": "valentines-word-search-pack",
+  "page": "/valentines-word-search",
+  "order": 5,
+  "type": "wordsearch",
+  "title": "Valentine word search pack (10 puzzles)",
+  "puzzleTitle": "Valentine Word Search",
+  "description": "10 different Valentine word searches in one PDF, 15 words each on a 15 × 15 grid, with the answer key at the back.",
+  "audience": "All ages",
+  "difficulty": "medium",
+  "gridSize": 15,
+  "wordsPerPuzzle": 15,
+  "wordLists": [
+    "valentines"
+  ],
+  "puzzles": 10,
+  "perPage": 1,
+  "answers": 4,
+  "largePrint": false,
+  "seed": 1405,
+  "date": "2026-12-26",
+  "pageSizes": [
+    "letter",
+    "a4"
+  ]
+}

@@ -15,6 +15,8 @@ Sources:
 - [B] Barcodes: https://kdp.amazon.com/en_US/help/topic/G5HDYGP4BXLX4RUW
 - [L] Low-content books: https://kdp.amazon.com/en_US/help/topic/GGE5T76TWKA85DJM
 - [P] Printing cost: https://kdp.amazon.com/en_US/help/topic/G201834340
+- [R] Paperback royalty: https://kdp.amazon.com/en_US/help/topic/G201834330
+- [E] Expanded Distribution: https://kdp.amazon.com/en_US/help/topic/GQTT4W3T5AYK7L45
 
 If a value can't be re-verified, keep it, set `verified: false` on its table in
 `data.ts` and mark it "unverified" here. All values below were verified.
@@ -149,3 +151,42 @@ practice.
 
 Units: inches in the KDP module. `contentBox()` also returns points (72/in) for the PDF
 writer; other conversions to points happen only in `src/lib/pdf`.
+
+## Paperback royalty and printing cost [R] [P] [E]
+
+Read 2026-12-26 and checked against KDP's royalty calculator (signed out) the same day.
+Data: `src/lib/kdp/royalty-data.ts`; arithmetic: `royalty.ts`; the calculator's answers for
+45 books on every marketplace: `__fixtures__/kdp-royalty-calculator.json`. Amounts per
+marketplace live in the data module, not here.
+
+| Rule | Value | Source |
+|---|---|---|
+| Royalty | list price × rate − printing cost | [R] |
+| Rates | 60% from a threshold per marketplace (9.99 USD/EUR, 7.99 GBP, 13.99 CAD/AUD, 1000 JPY, 40 PLN, 110 SEK), 50% below; Expanded Distribution 40% | [R] |
+| Printing cost | fixed for short books, else fixed + pages × per page; large trims (wider than 6.12" or taller than 9") cost more | [P] |
+| Per page from | black 110 (Amazon.com.au 108), groundwood the same, premium colour 42, standard colour 72 (no short band) | [P], calculator |
+| Standard colour | not printed on Amazon.com.au | [P], calculator |
+| Minimum list price | cost ÷ 50% if that is below the threshold, else max(threshold, cost ÷ 60%); to the nearest currency unit | [P], calculator |
+| Maximum list price | 250 USD/EUR/GBP, 350 CAD/AUD, 30,000 JPY, 1,200 PLN, 2,500 SEK | [P] |
+| Expanded Distribution | US and UK list prices only; a trim table per ink and paper | [E] |
+
+Where the sources disagree (re-check these):
+
+- [P] lists black-ink books of 110 pages (108 on .com.au) in both bands; the calculator
+  charges them per page.
+- [P] puts groundwood's fixed cost at 24–112 pages on every marketplace; the calculator
+  charges per page at 110 and 112 (108 on .com.au). We follow the calculator. It also shows
+  Japan's groundwood fixed costs as whole yen (411 and 514; [P] has 411.20 and 513.80).
+- [R] says trim size doesn't affect printing cost; [P]'s tables and the calculator price
+  large trims higher.
+- KDP's "Price Troubleshooting" page gives Sweden's threshold as 98/99 SEK; [R] and the
+  calculator say 110.
+- With Amazon.com.au as the primary marketplace the calculator refuses standard colour; with
+  another primary it still prints an AUD figure for it. [P] has no row: we offer none.
+- [E]'s chart lists "8.25 x 11", not a paperback trim; A4 (8.27 × 11.69) isn't in it, so we
+  treat A4 as not eligible.
+
+An odd page count is costed as entered, like KDP's calculator and its 333-page example; the
+page also shows the even (printed) book's cost. Ours, not KDP's: the Expanded Distribution minimum (cost ÷ 40%,
+rounded up). Not modelled: VAT, GST, consumption tax, withholding, exchange rates, hardcover.
+

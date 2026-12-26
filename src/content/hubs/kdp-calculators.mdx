@@ -55,7 +55,7 @@ import { SOLUTIONS_PER_PAGE } from '@lib/book/plan';
 import { getTrim, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
 import { calculatePlan, PLANNER_EXAMPLE } from '@lib/tools/planner';
 
-export const [spineCalculator, coverCalculator, marginCalculator] = kdpCalculators;
+export const [spineCalculator, coverCalculator, marginCalculator, , royaltyCalculator] = kdpCalculators;
 export const example = calculatePlan(PLANNER_EXAMPLE).plan;
 export const exampleTrim = getTrim(PLANNER_EXAMPLE.trim).label;
 export const exampleSolutions = PLANNER_EXAMPLE.sections[0].solutionsPerPage;
@@ -65,7 +65,9 @@ export const exampleSolutions = PLANNER_EXAMPLE.sections[0].solutionsPerPage;
 Each one works in your browser, takes your trim size and page count, and gives the numbers KDP
 checks when you upload your files. To make the interior itself, the
 <a href={bookBuilder.href}>KDP puzzle book maker</a> uses the same rules and sizes the whole book
-for you.
+for you. When the page count is settled, the
+<a href={royaltyCalculator.href}>KDP royalty calculator</a> shows the printing cost and what each
+sale pays.
 
 <RelatedTools links={[...kdpCalculators, bookBuilder]} columns={2} />
 

@@ -41,6 +41,7 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/book-builder': { kind: 'fan', sources: [sudokuPage, mazePage, wordSearchPage] },
   '/kdp-cover-calculator': { kind: 'single', source: coverDiagram, paper: false },
   '/kdp-spine-calculator': { kind: 'single', source: coverDiagram, paper: false },
+  '/kdp-royalty-calculator': { kind: 'single', source: coverDiagram, paper: false },
   '/kdp-trim-sizes': { kind: 'single', source: spreadDiagram, paper: false },
   '/kdp-calculators': { kind: 'single', source: spreadDiagram, paper: false },
   // Printable pages: their first set's preview, the puzzle page as it prints (T19).

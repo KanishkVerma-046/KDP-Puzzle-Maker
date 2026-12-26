@@ -1,0 +1,51 @@
+---
+import { getTrim } from '@lib/kdp';
+import { formatMoney, royaltyTableRows, TABLE_BOOK, TABLE_PRICES } from '@lib/tools/royalty';
+
+/**
+ * Royalty by page count and list price for one common puzzle book, built at build time
+ * from @lib/kdp. Static HTML, so it answers the question with JavaScript off. Used inside
+ * the MDX guide.
+ */
+const rows = royaltyTableRows();
+const { market, trim } = TABLE_BOOK;
+const bare = (amount: number) => formatMoney(market, amount).replace(/\s*[A-Z]{3}$/, '');
+---
+
+<div class="table-scroll relative" role="region" aria-label="Royalty by page count and list price" tabindex="0">
+  <table>
+    <caption>
+      Royalty per sale at each list price: Amazon.com, {getTrim(trim).label}, black ink on white or cream paper. All amounts in USD.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Pages</th>
+        <th scope="col">Printing</th>
+        <th scope="col">Minimum</th>
+        {TABLE_PRICES.map((price) => <th scope="col">At {bare(price)}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">{row.pages}</th>
+            <td>{bare(row.cost)}</td>
+            <td>{bare(row.minPrice)}</td>
+            {row.royalties.map(({ royalty }) => (
+              <td>
+                {royalty === null ? (
+                  <>
+                    –<span class="sr-only">below the minimum price</span>
+                  </>
+                ) : (
+                  bare(royalty)
+                )}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

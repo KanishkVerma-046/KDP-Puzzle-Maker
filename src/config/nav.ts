@@ -218,6 +218,12 @@ export const kdpCalculators: NavLink[] = [
     status: 'live',
     description: 'Total pages from your puzzle sections, front matter and solutions.',
   },
+  {
+    label: 'Royalty calculator',
+    href: '/kdp-royalty-calculator',
+    status: 'live',
+    description: 'Printing cost, royalty and list price limits for a paperback, by marketplace.',
+  },
 ];
 
 /** Every link above (some twice). */

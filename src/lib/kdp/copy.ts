@@ -1,5 +1,6 @@
 import { BARCODE, BLANK_PAGES, COVER, EDGE_MARGINS, GUTTER_BANDS, INTERIOR, LARGE_TRIM, OWN_BARCODE, PAPERBACK_TRIMS, COVER_VERIFIED_ON, VERIFIED_ON } from './data';
 import { MARGIN_ALLOWANCES } from './margins';
+import { EXPANDED_DISTRIBUTION, MARKETPLACES, PRINTING_COSTS, ROYALTY_RATES, ROYALTY_VERIFIED_ON } from './royalty-data';
 import { getInkPaper } from './trims';
 
 /**
@@ -13,7 +14,28 @@ const factor = (id: Parameters<typeof getInkPaper>[0]) => String(getInkPaper(id)
 
 const longDate = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
 
+const [us] = MARKETPLACES;
+const percent = (rate: number) => String(Math.round(rate * 100));
+const blackUs = PRINTING_COSTS.tables['black-white'];
+
 export const KDP_VALUES = {
+  royaltyHighRate: percent(ROYALTY_RATES.high),
+  royaltyLowRate: percent(ROYALTY_RATES.low),
+  royaltyExpandedRate: percent(ROYALTY_RATES.expanded),
+  /** Amazon.com's prices and black-ink costs, for examples. */
+  usHighRateFrom: us!.highRateFrom.toFixed(2),
+  usMaxListPrice: String(us!.maxListPrice),
+  usBlackFlatCost: blackUs.flat!.us[0].toFixed(2),
+  usBlackFlatLargeCost: blackUs.flat!.us[1].toFixed(2),
+  usBlackFixed: blackUs.perPage.us![0].toFixed(2),
+  usBlackPerPage: String(blackUs.perPage.us![1]),
+  usBlackLargePerPage: String(blackUs.perPage.us![3]),
+  blackPerPageFrom: String(blackUs.perPageFrom),
+  blackPerPageFromAu: String(blackUs.perPageFromAu),
+  marketplaceCount: String(MARKETPLACES.length),
+  expandedMarketplaceCount: String(EXPANDED_DISTRIBUTION.marketplaces.length),
+  /** When the royalty and printing cost pages and KDP's calculator were read. */
+  royaltyVerifiedOn: longDate(ROYALTY_VERIFIED_ON),
   spinePerPageWhite: factor('black-white'),
   spinePerPageCream: factor('black-cream'),
   spinePerPageGroundwood: factor('black-groundwood'),

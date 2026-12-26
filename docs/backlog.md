@@ -48,7 +48,6 @@ Next: the launch tasks (`docs/launch.md`), then the "Later" list below.
 
 ## Later, in keyword-map order
 
-- KDP royalty calculator (`/kdp-royalty-calculator`; also "kdp pricing calculator").
 - Cryptogram maker and solver (`/cryptogram-maker`; the head term passes 10,000).
 - Printable word search hub (`/printable-word-search`), linking every themed page.
 - Low content books guide (`/guides/low-content-books`).

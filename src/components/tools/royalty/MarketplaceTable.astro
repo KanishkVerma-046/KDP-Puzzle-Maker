@@ -1,0 +1,48 @@
+---
+import { getMarketplace, MARKETPLACES, PRINTING_COSTS, type MarketplaceId } from '@lib/kdp';
+import { formatMoney } from '@lib/tools/royalty';
+
+/** Each price row of KDP's tables: its rate threshold, maximum price and black-ink cost. */
+const rows: { id: MarketplaceId; label: string }[] = [
+  ...MARKETPLACES.filter((m) => m.group !== 'eu').map((m) => ({ id: m.id, label: m.name })),
+  { id: 'de' as const, label: 'Euro stores' },
+];
+const black = PRINTING_COSTS.tables['black-white'];
+const euroStores = MARKETPLACES.filter((m) => m.group === 'eu')
+  .map((m) => m.name)
+  .join(', ');
+---
+
+<div class="table-scroll relative" role="region" aria-label="Royalty threshold, maximum price and black ink printing cost by marketplace" tabindex="0">
+  <table>
+    <caption>Black ink on white or cream paper, regular trim size. Euro stores: {euroStores}.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Marketplace</th>
+        <th scope="col">Higher rate from</th>
+        <th scope="col">Maximum</th>
+        <th scope="col">Short books</th>
+        <th scope="col">Longer: fixed + per page</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map(({ id, label }) => {
+          const market = getMarketplace(id);
+          const [fixed, perPage] = black.perPage[market.group]!;
+          return (
+            <tr>
+              <th scope="row">{label}</th>
+              <td>{formatMoney(id, market.highRateFrom)}</td>
+              <td>{formatMoney(id, market.maxListPrice)}</td>
+              <td>{formatMoney(id, black.flat![market.group][0])}</td>
+              <td>
+                {formatMoney(id, fixed)} + {perPage}
+              </td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>

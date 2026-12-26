@@ -1,0 +1,144 @@
+---
+title: KDP royalty calculator
+metaTitle: KDP Royalty Calculator for Paperbacks
+description: Free KDP royalty calculator for paperbacks. See printing cost, royalty per sale and the minimum and maximum list price for each Amazon marketplace.
+intro: This KDP royalty calculator shows what a paperback earns per sale, with its printing cost and the lowest and highest list price KDP accepts, for each marketplace where KDP prints paperbacks.
+reviewed: false
+faq:
+  - question: How is a KDP paperback royalty calculated?
+    answer: >-
+      <p>Multiply your list price by the royalty rate, then subtract the printing cost. The rate
+      is {royaltyHighRate}% from a set price in each marketplace and {royaltyLowRate}% below it.
+      On Amazon.com that price is {usHighRateFrom} USD.</p>
+  - question: What is the printing cost of a puzzle book?
+    answer: >-
+      <p>It depends on the marketplace, the ink and paper, the page count and whether the trim
+      size counts as large. A black-ink book with a regular trim on Amazon.com costs
+      {usBlackFlatCost} USD when it is short. From {blackPerPageFrom} pages it costs
+      {usBlackFixed} USD plus {usBlackPerPage} USD a page. The calculator shows the sum for
+      your book.</p>
+  - question: Does an 8.5 x 11 puzzle book cost more to print?
+    answer: >-
+      <p>Yes. Trims wider than {largeTrimMaxWidth} in or taller than {largeTrimMaxHeight} in are
+      large trims, with their own higher prices. For black ink on Amazon.com that is
+      {usBlackLargePerPage} USD a page instead of {usBlackPerPage} USD.</p>
+  - question: Is this the Amazon KDP royalty calculator?
+    answer: >-
+      <p>No. It is an independent calculator, not made or endorsed by Amazon, that uses the
+      rates and printing costs KDP publishes. KDP’s own calculator and the pricing page of your
+      book decide what you are paid.</p>
+  - question: Are VAT and other taxes included?
+    answer: >-
+      <p>No. Enter the list price before tax, as KDP’s pricing page asks for it. In some
+      marketplaces Amazon adds VAT, GST or consumption tax for the buyer, and withholding or
+      other taxes on your royalties are not modelled here.</p>
+  - question: Does this work for hardcover books?
+    answer: >-
+      <p>No. KDP prices hardcovers differently. This calculator is for paperbacks.</p>
+---
+
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import ExampleTable from '@components/tools/royalty/ExampleTable.astro';
+import MarketplaceTable from '@components/tools/royalty/MarketplaceTable.astro';
+import {
+  getTrim,
+  KDP_VALUES as kdp,
+  printingCost,
+  ROYALTY_CALCULATOR_URL,
+  ROYALTY_SOURCES,
+  royalty,
+} from '@lib/kdp';
+import { formatMoney } from '@lib/tools/royalty';
+
+export const [spineCalculator, coverCalculator, , pagePlanner] = kdpCalculators;
+export const cost = (pages, trim) => printingCost('us', 'black-white', trim, pages).cost;
+export const usd = (amount) => formatMoney('us', amount);
+export const price = Number(kdp.usHighRateFrom);
+export const example = cost(120, '8.5x11');
+export const small = cost(120, '6x9');
+export const bookSize = (id) => getTrim(id).label;
+
+## How the royalty is worked out
+
+For each copy sold on Amazon, your royalty is a share of the list price, less what the copy
+cost to print:
+
+**Royalty = list price × royalty rate − printing cost**
+
+The rate is {kdp.royaltyHighRate}% when the list price reaches a set amount for the
+marketplace, and {kdp.royaltyLowRate}% below it. You choose the price, the book’s options set
+the cost, and the difference is yours before tax.
+
+**A 120-page puzzle book at {usd(price)}:** at {bookSize('8.5x11')} with black ink it costs
+{usd(example)} to print on Amazon.com, so each sale pays {usd(royalty('us', price, example))}.
+The same pages at {bookSize('6x9')} cost {usd(small)}, and pay {usd(royalty('us', price, small))}.
+
+## Royalty at a few prices
+
+A common large-format puzzle book, by page count and list price:
+
+<ExampleTable />
+
+## The minimum list price
+
+KDP won’t accept a price that would leave the printing cost unpaid. The minimum is the
+printing cost divided by the royalty rate. Because there are two rates, one case needs care:
+when dividing by {kdp.royaltyLowRate}% gives a price that already earns
+{kdp.royaltyHighRate}%, the cost is divided by {kdp.royaltyHighRate}% instead, and if that
+falls back below the threshold, the minimum is the threshold itself. The calculator handles
+this and shows the lowest price for your book.
+
+## Pricing a puzzle book
+
+- **Check the step between the two rates.** On Amazon.com, one cent more than the highest
+  lower-rate price moves you to the higher rate and adds about a dollar a sale.
+- **Count the answer pages.** Solutions add pages, and past the short-book band every page
+  adds to the cost. The <a href={pagePlanner.href}>page count planner</a> gives the total.
+- **Put more on a page.** Two or four puzzles to a page need fewer pages than one, which
+  lowers the cost once a book is past the short-book band. Large-print buyers expect one.
+- **Choose the trim with the cost in mind.** A large trim gives puzzles more room and costs
+  more per page.
+- **Leave colour ink for books that need it.** Colour costs more a page than black, and
+  premium colour several times more.
+
+## Expanded Distribution
+
+Expanded Distribution offers a paperback to bookshops and libraries through distributors in
+the United States and the United Kingdom. Its rate is {kdp.royaltyExpandedRate}% of the list
+price, less printing, so tick it above to see that royalty beside the Amazon one. Only some
+trim sizes qualify for each ink and paper.
+
+Puzzle sellers should read KDP’s
+<a href={ROYALTY_SOURCES.expandedDistribution}>Expanded Distribution requirements</a> before
+counting on it: under its rule on reused or repeated content, KDP lists puzzle books,
+including word search, sudoku, crossword and maze books, among the kinds concerned.
+
+## Rates and printing costs by marketplace
+
+<MarketplaceTable />
+
+A short book pays the fixed cost only. The page where the per-page price starts is
+{kdp.blackPerPageFrom} for black ink ({kdp.blackPerPageFromAu} on Amazon.com.au). KDP’s help
+page lists that page count in both bands. We charge it per page, as KDP’s calculator did on
+{kdp.royaltyVerifiedOn}. For groundwood paper the help page lists the fixed cost up to a
+slightly higher page count than the calculator does, and we again follow the calculator, so
+check a groundwood book near that length with KDP.
+
+## What these figures leave out
+
+They are estimates. Taxes (VAT, GST, consumption tax and withholding) are not modelled, and
+neither are exchange rates: enter a price in each marketplace’s own currency. Hardcovers are
+not covered. Before you publish, confirm the price with
+<a href={ROYALTY_CALCULATOR_URL}>KDP’s royalty calculator</a> or your book’s pricing page.
+
+## Next steps
+
+Settle the page count with the <a href={pagePlanner.href}>page count planner</a>, then size the
+cover with the <a href={coverCalculator.href}>KDP cover calculator</a> and the
+<a href={spineCalculator.href}>spine width calculator</a>. The
+<a href={bookBuilder.href}>KDP puzzle book maker</a> makes the interior as one print-ready PDF.
+
+Checked against KDP’s help pages and calculator on {kdp.royaltyVerifiedOn}:
+<a href={ROYALTY_SOURCES.royalty}>Paperback royalty</a>,
+<a href={ROYALTY_SOURCES.printingCost}>Paperback printing cost</a> and
+<a href={ROYALTY_SOURCES.expandedDistribution}>Expanded Distribution</a>.

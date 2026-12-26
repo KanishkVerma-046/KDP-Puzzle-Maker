@@ -83,7 +83,15 @@ export function PageCountField({
   );
 }
 
-export function PaperField({ state, prefix, hint }: FieldProps & { hint?: string }) {
+export function PaperField({
+  state,
+  prefix,
+  hint,
+}: {
+  state: ErrorState & { paper: ReadonlySignal<InkPaperId>; setPaper: (value: InkPaperId) => void };
+  prefix: string;
+  hint?: string;
+}) {
   return (
     <Field id={`${prefix}-paper`} label="Ink and paper" hint={hint} error={errorFor(state, 'paper')}>
       <Select

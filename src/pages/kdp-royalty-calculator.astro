@@ -1,0 +1,65 @@
+---
+import { getEntry, render } from 'astro:content';
+import FAQ from '@components/FAQ.astro';
+import RelatedTools from '@components/RelatedTools.astro';
+import RoyaltyResult from '@components/tools/royalty/RoyaltyResult';
+import RoyaltySettings from '@components/tools/royalty/RoyaltySettings';
+import { bookBuilder, kdpCalculators, kdpCalculatorsHub } from '@config/nav';
+import { routePath } from '@config/routes';
+import ToolLayout from '@layouts/ToolLayout.astro';
+
+/*
+ * Royalty calculator, on the tool-page template (see kdp-spine-calculator.astro): two
+ * islands sharing state, build-time tables inside the MDX guide for no-JS visitors, FAQ
+ * from frontmatter, WebApplication JSON-LD.
+ */
+const path = routePath(Astro.url.pathname);
+const guide = await getEntry('toolGuides', 'kdp-royalty-calculator');
+if (!guide) throw new Error('Missing tool guide: src/content/tool-guides/kdp-royalty-calculator.mdx');
+const { Content } = await render(guide);
+const { title, metaTitle, description, intro, faq } = guide.data;
+
+/** The tool's own name: breadcrumb and WebApplication name (the H1 carries the lead keyword). */
+const toolName = 'Royalty calculator';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: toolName,
+  url: new URL(path, Astro.site).href,
+  description,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const related = [...kdpCalculators.filter((link) => link.href !== path), bookBuilder];
+---
+
+<ToolLayout
+  title={title}
+  metaTitle={metaTitle}
+  description={description}
+  breadcrumbs={[
+    kdpCalculatorsHub,
+    { label: toolName, href: path },
+  ]}
+  jsonLd={jsonLd}
+  settingsTitle="Your book"
+  previewTitle="Royalty"
+>
+  <p slot="intro">{intro}</p>
+  <Fragment slot="settings">
+    <noscript>
+      <p class="text-body-md text-body">
+        The calculator needs JavaScript. Without it, the <a href="#royalty-at-a-few-prices" class="text-link underline">royalty table</a> below covers a common puzzle book.
+      </p>
+    </noscript>
+    <RoyaltySettings client:load />
+  </Fragment>
+  <RoyaltyResult slot="preview" client:load />
+  <Content slot="guide" />
+  <RelatedTools slot="related" links={related} />
+  <FAQ slot="faq" items={faq} />
+</ToolLayout>

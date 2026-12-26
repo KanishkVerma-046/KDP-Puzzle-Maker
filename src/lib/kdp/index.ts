@@ -38,3 +38,16 @@ export {
 export type { LengthUnit } from './units';
 export { validateInterior } from './validate';
 export type { InteriorIssue, InteriorIssueCode, InteriorSpec } from './validate';
+export * from './royalty-data';
+export {
+  expandedDistribution,
+  expandedMinListPrice,
+  getMarketplace,
+  minListPrice,
+  parseMoney,
+  printingCost,
+  roundMoney,
+  royalty,
+  royaltyRate,
+} from './royalty';
+export type { ExpandedDistribution, PrintingCost } from './royalty';

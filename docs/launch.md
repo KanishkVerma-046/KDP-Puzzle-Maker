@@ -91,6 +91,8 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Tool guides and FAQs: `src/content/tool-guides/` `word-search-maker.mdx`,
     `sudoku-generator.mdx`, `maze-generator.mdx`, `kdp-spine-calculator.mdx`,
     `kdp-cover-calculator.mdx`, `book-builder.mdx`
+  - Royalty calculator (R04): `src/content/tool-guides/kdp-royalty-calculator.mdx` (guide, FAQ);
+    the sentence added to `hubs/kdp-calculators.mdx`; the nav description in `src/config/nav.ts`
   - Guide and hub: `src/content/guides/kdp-trim-sizes.mdx`, `src/content/hubs/kdp-calculators.mdx`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`

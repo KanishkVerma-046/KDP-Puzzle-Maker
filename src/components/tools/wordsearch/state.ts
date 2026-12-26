@@ -249,8 +249,10 @@ function run() {
   effect(() => {
     if (settings.value.largePrint) void loadPreviewFont();
   });
-  // Keep the grid within what the page can hold.
+  // Keep the grid within what the page can hold. Not while a list loads: the words on screen
+  // aren't the ones asked for, and a linked size would be cut to what they allow (F-065).
   effect(() => {
+    if (loadingTheme.value !== null) return;
     const lim = limit.value;
     if (lim !== null && settings.value.size > lim) settings.value = { ...settings.value, size: Math.max(WORD_SEARCH_LIMITS.minSize, lim) };
   });

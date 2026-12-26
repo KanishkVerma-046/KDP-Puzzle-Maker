@@ -276,7 +276,13 @@ describe('the printable sets', () => {
       const content = await contentOf(set);
       if (content.type !== 'wordsearch') throw new Error('unreachable');
       for (const [i, { result }] of content.puzzles.entries()) {
-        for (const word of ['KLAN', 'DIK']) expect(findOccurrences(result.grid, word), `${set.id} puzzle ${i + 1} ${word}`).toEqual([]);
+        for (const word of ['COK', 'DIK', 'HORE', 'PEDO', 'KLAN', 'SHYT', 'PUSY']) {
+          // A listed word may hold one (none does today); filler and crossings may not spell it.
+          const spelt = findOccurrences(result.grid, word).filter(
+            (o) => !result.placements.some((p) => o.cells.every((c) => p.cells.some((d) => d.row === c.row && d.col === c.col))),
+          );
+          expect(spelt, `${set.id} puzzle ${i + 1} ${word}`).toEqual([]);
+        }
       }
       if (set.difficulty === 'hard') {
         expect(new Set(content.puzzles[0]!.result.placements.map((p) => p.direction)).size, set.id).toBe(8);
@@ -806,11 +812,11 @@ const GOLDEN: Record<string, string> = {
   'thanksgiving-word-search-hard': 'c763b50cd1d721f3',
   'thanksgiving-word-search-kids': 'a17dae7ca9f128c7',
   'thanksgiving-word-search-pack-v2': 'c6f4530759a87e07',
-  'valentines-word-search-adults': '8360229b2c97d420',
-  'valentines-word-search-hard': '9d535c338549369a',
+  'valentines-word-search-adults': 'fd065dda7efe69c4',
+  'valentines-word-search-hard': '57c10fa3d2ed9849',
   'valentines-word-search-kids': '4aa88cb18652a64a',
   'valentines-word-search-large-print': '66367a373f29098b',
-  'valentines-word-search-pack': '8b060d152fbb0345',
+  'valentines-word-search-pack': 'c33f239b540f71c9',
 };
 
 const fingerprint = (content: PrintableContent): string => {

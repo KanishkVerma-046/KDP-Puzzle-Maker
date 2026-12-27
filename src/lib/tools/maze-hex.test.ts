@@ -62,6 +62,24 @@ describe('hexagon cells in the maze maker', () => {
     expect(refused).toBeGreaterThan(20);
   });
 
+  it('never suggest a larger page that isn’t larger', () => {
+    for (const pageSize of ['a4', '8.27x11.69'] as const) {
+      const message = error(hex({ pageSize, cols: 10, rows: 12 }))!;
+      expect(message).toContain('holds at most');
+      expect(message).not.toContain('larger page');
+    }
+  });
+
+  it('suggest, where nothing fits, changes that clear the refusal alone or say a size is next', () => {
+    const s = hex({ perPage: 6, difficulty: 'hard', cols: 14, rows: 18 });
+    const message = error(s)!;
+    expect(message).toMatch(/Not even/);
+    expect(message).toMatch(/, then a size that fits\.$/);
+    const small = hex({ perPage: 6, cols: 8, rows: 10 });
+    expect(error(small)).not.toContain('then a size');
+    expect(error({ ...small, perPage: 1 })).toBeNull();
+  });
+
   it('are called hexagons', () => {
     expect(mazeFacts(generateMaze({ cols: 8, rows: 9, algorithm: 'prim', cellStyle: 'hex', seed: 1 }))).toMatch(/^8 × 9 hexagons\..*through \d+ hexagons/);
   });

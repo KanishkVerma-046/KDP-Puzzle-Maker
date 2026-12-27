@@ -504,9 +504,14 @@ function mazeRoom(spec: BookSpec, s: number, body: Box): { cols: number; rows: n
 
 /** `mazeRoom` for a book not yet laid out: what a changed setting would leave. */
 function mazeRoomIn(spec: BookSpec, s: number): { cols: number; rows: number } | null {
+  return mazeRoom(spec, s, bodyOf(spec));
+}
+
+/** The room on a page of a book not yet laid out (every page's body has one size). */
+export function bodyOf(spec: BookSpec): Box {
   const pageCount = marginPageCount(planOf(spec, getTrim(spec.trim)).totalPages);
   const content = contentBox({ trim: getTrim(spec.trim), pageCount, pageNumber: 1, bleed: spec.bleed, profile: spec.margins });
-  return mazeRoom(spec, s, spec.pageNumbers.show ? pageBody(content, spec.largePrint) : content);
+  return spec.pageNumbers.show ? pageBody(content, spec.largePrint) : content;
 }
 
 /** The refusal of a hexagon maze the page can't hold, at the size field, with only changes that work. */
@@ -516,16 +521,16 @@ function hexFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
   const room = mazeRoom(spec, s, body);
   const limit = room && Math.min(room.cols, room.rows) >= MAZE_LIMITS.minSize ? room : null;
   const { cols, rows } = section.size;
-  const holds = (next: BookSpec) => {
-    const found = mazeRoomIn(next, s);
-    if (!found || Math.min(found.cols, found.rows) < MAZE_LIMITS.minSize) return false;
-    return limit === null || (cols <= found.cols && rows <= found.rows);
-  };
   const patched = (patch: Partial<MazeSectionSpec>): BookSpec => ({ ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
   const refusal = hexRefusal(
     { cols, rows, perPage: section.perPage, audience: section.audience },
     limit,
-    () => {
+    (holdingSize) => {
+      const holds = (next: BookSpec) => {
+        const found = mazeRoomIn(next, s);
+        if (!found || Math.min(found.cols, found.rows) < MAZE_LIMITS.minSize) return false;
+        return !holdingSize || (cols <= found.cols && rows <= found.rows);
+      };
       // Square cells would shrink a size they can't hold, so they must hold this one.
       const squares = mazeRoomIn(patched({ cellStyle: undefined }), s);
       return {

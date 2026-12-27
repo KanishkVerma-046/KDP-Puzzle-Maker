@@ -5,7 +5,7 @@ import { MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
 import type { WordLists } from './sections';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
@@ -78,6 +78,22 @@ const solutionProbe = (spec: BookSpec, s: number, box: Box): BookSlot => ({ sect
 type Largest = { cols: number; rows: number } | null;
 const smaller = (a: Largest, b: Largest): Largest => (a && b ? { cols: Math.min(a.cols, b.cols), rows: Math.min(a.rows, b.rows) } : null);
 
+/**
+ * Whether a hexagon section still fits with `n` solutions a page: the page count, and so the
+ * margins, can change with `n`, and section 1's solutions use the heading page's boxes and
+ * then the taller page's.
+ */
+function hexFitsAt(spec: BookSpec, s: number, n: number, lists: WordLists): boolean {
+  const at: BookSpec = { ...spec, solutions: { ...spec.solutions, perPage: n } };
+  const body = bodyOf(at);
+  const section = spec.sections[s]!;
+  const boxes = [thumbnailBox(at, s, body, n), ...(s === 0 && section.count > n ? [thumbnailBoxes(body, n, { largePrint: spec.largePrint })[0]!] : [])];
+  return (
+    boxes.every((box) => fitSolutionSlot(at, solutionProbe(at, s, box)).ok) &&
+    puzzlesFit(at, s, puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!, lists)
+  );
+}
+
 /** The largest size of a word search or maze section in its cells (and thumbnails): each fit check's `largest` at the largest size. */
 function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): Largest {
   const section = spec.sections[s]!;
@@ -95,6 +111,11 @@ function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): La
     // At one a page: the size leaves some solutions count that fits, and that list follows the size.
     const fit = fitSolutionSlot(big, solutionProbe(big, s, thumbnailBox(big, s, body, SOLUTIONS_PER_PAGE.min)));
     largest = smaller(largest, 'largest' in fit && fit.largest ? { cols: fit.largest.cols, rows: fit.largest.rows } : null);
+    // A hexagon maze can fit the heading page and not the wider, shorter cells after it.
+    if (s === 0 && section.type === 'maze' && section.cellStyle && section.count > SOLUTIONS_PER_PAGE.min) {
+      const later = fitSolutionSlot(big, solutionProbe(big, s, thumbnailBoxes(body, SOLUTIONS_PER_PAGE.min, { largePrint: spec.largePrint })[0]!));
+      largest = smaller(largest, 'largest' in later && later.largest ? { cols: later.largest.cols, rows: later.largest.rows } : null);
+    }
   }
   return largest;
 }
@@ -142,7 +163,8 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
       // A hexagon maze the page can't hold is refused at its size; it mustn't move the solutions.
       const max = sections[s]!.maxMaze;
       if (section.type === 'maze' && section.cellStyle && (!max || section.size.cols > max.cols || section.size.rows > max.rows || !sections[s]!.perPage.includes(section.perPage))) return true;
-      return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
+      if (section.type !== 'maze' || !section.cellStyle) return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
+      return hexFitsAt(spec, s, n, wordLists);
     }),
   );
   return { unknown: false, sections, solutionsPerPage };

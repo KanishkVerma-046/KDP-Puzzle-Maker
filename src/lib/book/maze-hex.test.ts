@@ -44,6 +44,17 @@ describe('hexagon cells in a book maze section', () => {
     }
   });
 
+  it('offers only solutions per page the layout accepts, on the heading page and after it', () => {
+    for (const spec of [
+      book({ count: 52, perPage: 2, size: { cols: 10, rows: 28 }, endpoints: 'corners' }, { trim: '7.44x9.69', largePrint: true }),
+      book({ count: 52, size: { cols: 28, rows: 12 } }, { trim: '8.5x11' }),
+    ]) {
+      const offered = bookLimits(layoutBook(spec)).solutionsPerPage;
+      expect(offered.length).toBeGreaterThan(0);
+      for (const perPage of offered) expect(errors({ ...spec, solutions: { ...spec.solutions, perPage } }), `${perPage} a page`).toEqual([]);
+    }
+  });
+
   it('offers only sizes and counts the layout accepts', () => {
     for (const audience of ['kids', 'adults'] as const) {
       for (const trim of ['5x8', '8.5x11']) {

@@ -299,35 +299,42 @@ export interface HexFixes extends ShapeFixes {
 export function hexRefusal(
   { cols, rows, perPage, audience }: { cols: number; rows: number; perPage: number; audience: MazeAudience },
   limit: MazeSize | null,
-  fixes: () => HexFixes,
+  fixes: (holdingSize: boolean) => HexFixes,
   page = 'page',
 ): string | null {
   if (limit && cols <= limit.cols && rows <= limit.rows) return null;
-  const { fewerPerPage, largerPage, adults, squares } = fixes();
+  // Changes that clear it by themselves; where nothing fits and none does, ones that make room.
+  let found = fixes(true);
+  const thenSize = limit === null && !Object.values(found).some(Boolean);
+  if (thenSize) found = fixes(false);
+  const { fewerPerPage, largerPage, adults, squares } = found;
   const changes = [limit !== null && 'a size within that', fewerPerPage && 'fewer mazes per page', largerPage && `a larger ${page}`, adults && 'Adults', squares && 'square cells'].filter((c): c is string => c !== false);
   const opening = `with openings at least ${withUnit(MAZE_MIN_CELL_IN[audience], 'in')}`;
   const why = limit
     ? `This page holds at most ${limit.cols} × ${limit.rows} hexagons at ${perPage} per page, ${opening}.`
     : `Not even the smallest hexagon maze fits this page at ${perPage} per page, ${opening}.`;
-  return `${why} Choose ${either(changes.length > 0 ? changes : ['fewer mazes per page'])}.`;
+  return `${why} Choose ${either(changes.length > 0 ? changes : ['fewer mazes per page'])}${thenSize ? ', then a size that fits' : ''}.`;
 }
 
 /** Why hexagon cells can't be used with these settings, or null. Neither size nor count is changed for them. */
 export function cellError(s: MazeMakerSettings, limit: MazeSize | null): string | null {
   if (!s.cellStyle) return null;
   if (s.shape) return HEX_SHAPE_REFUSAL;
-  const holds = (next: MazeMakerSettings) => {
-    const room = sizeLimit(next, next.perPage);
-    // With no room at all now, any maze is a step on; else the size chosen has to fit.
-    return room !== null && (limit === null || (s.cols <= room.cols && s.rows <= room.rows));
+  const area = (pageSize: MazeMakerSettings['pageSize']) => {
+    const { width, height } = printableLayout(pageSize, { page: 1, credit: false, largePrint: false }).size;
+    return width * height;
   };
-  return hexRefusal(s, limit, () => {
+  return hexRefusal(s, limit, (holdingSize) => {
+    const holds = (next: MazeMakerSettings) => {
+      const room = sizeLimit(next, next.perPage);
+      return room !== null && (!holdingSize || (s.cols <= room.cols && s.rows <= room.rows));
+    };
     const { cellStyle: _, ...square } = s;
     return {
       fewerPerPage: PER_PAGE_COUNTS.some((perPage) => perPage < s.perPage && holds({ ...s, perPage })),
       largerPage: pageSizeOptions()
         .flatMap((o) => ('options' in o ? o.options : [o]))
-        .some((o) => isPageSize(o.value) && holds({ ...s, pageSize: o.value })),
+        .some((o) => isPageSize(o.value) && area(o.value) > area(s.pageSize) && holds({ ...s, pageSize: o.value })),
       adults: s.audience === 'kids' && holds({ ...s, audience: 'adults' }),
       // Square cells would shrink a size they can't hold, so they must hold this one.
       squares: (sizeLimit(square, s.perPage)?.cols ?? 0) >= s.cols && (sizeLimit(square, s.perPage)?.rows ?? 0) >= s.rows,

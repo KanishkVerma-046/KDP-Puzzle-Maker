@@ -1,6 +1,7 @@
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
 import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { withReplacements } from './replace';
@@ -55,9 +56,9 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
   switch (section.type) {
     case 'wordsearch': {
       const { directions, filler } = wordSearchPresets[section.difficulty];
-      // A shape with a theme list: a puzzle whose words find no room takes one fewer, and so on.
-      // Squares and the seller's own words are never changed.
-      const fewer = section.shape && section.words.source === 'themes' ? Array.from({ length: section.wordsPerPuzzle - 1 }, (_, i) => section.wordsPerPuzzle - 1 - i) : null;
+      // A shape with a theme list: a puzzle whose words find no room takes one fewer, and so on,
+      // never under SHAPE_MIN_THEME_WORDS. Squares and the seller's own words are never changed.
+      const fewer = section.shape && section.words.source === 'themes' ? Array.from({ length: section.wordsPerPuzzle - SHAPE_MIN_THEME_WORDS }, (_, i) => section.wordsPerPuzzle - 1 - i) : null;
       return Array.from({ length: section.count }, (_, i) => {
         const message = messageOf(section, i);
         return {

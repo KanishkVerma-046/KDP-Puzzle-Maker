@@ -29,6 +29,9 @@ export const SHAPE_MIN_SIZE: Readonly<Record<ShapeId, number>> = {
   cross: 10,
 };
 
+/** The fewest words a shaped theme puzzle may take (a book section's smallest words per puzzle). */
+export const SHAPE_MIN_THEME_WORDS = 5;
+
 export const isShapeId = (value: unknown): value is ShapeId => (SHAPE_IDS as readonly unknown[]).includes(value);
 
 type Point = readonly [number, number];

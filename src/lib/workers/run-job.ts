@@ -10,6 +10,7 @@ import {
   seedToUint32,
   verifyMaze,
   WordSearchFillError,
+  WordSearchFitError,
   type MazeResult,
   type SudokuResult,
 } from '@lib/puzzles';
@@ -58,13 +59,18 @@ interface Seen {
  * A word search whose filler kept spelling a blocked word (`WordSearchFillError`) is made
  * again from `deriveSeed(seed, 'repeat-N')`, up to `REPEAT_TRIES` times; other errors stand.
  */
-function makeWordSearch(make: (seed: number) => unknown, seed: number): { result: unknown; seed: number } {
+/**
+ * Another seed also helps a shaped theme puzzle that can't hold its fewest words (R18): it
+ * draws other words. Every other word search keeps the words it was asked for.
+ */
+function makeWordSearch(make: (seed: number) => unknown, seed: number, redraws: boolean): { result: unknown; seed: number } {
   for (let attempt = 0; ; attempt++) {
     const s = attempt === 0 ? seed : deriveSeed(seed, `repeat-${attempt}`);
     try {
       return { result: make(s), seed: s };
     } catch (err) {
-      if (!(err instanceof WordSearchFillError) || attempt === REPEAT_TRIES) throw err;
+      const again = err instanceof WordSearchFillError || (redraws && err instanceof WordSearchFitError);
+      if (!again || attempt === REPEAT_TRIES) throw err;
     }
   }
 }
@@ -76,9 +82,11 @@ function makeWordSearch(make: (seed: number) => unknown, seed: number): { result
  * `REPEAT_TRIES` (a 4 × 4 job past 288 grids), a repeated puzzle never. Repeats need a
  * tiny 4 × 4 or 6 × 6 space to happen at all: on 9 × 9 the first try always stands.
  */
+const redraws = ({ options }: Extract<JobItem, { kind: 'wordsearch' }>): boolean => options.shape !== undefined && options.fallbackWordCounts !== undefined;
+
 function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; seed: number } {
   const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
-  if (item.kind === 'wordsearch') return makeWordSearch(make, seed);
+  if (item.kind === 'wordsearch') return makeWordSearch(make, seed, redraws(item));
   const first = make(seed);
   if (item.kind !== 'sudoku') return { result: first, seed };
   const keys = (r: SudokuResult) => ({ puzzle: r.puzzle.join(''), solution: r.solution.join(''), fixed: r.settings.deck !== undefined });
@@ -114,7 +122,7 @@ function makeTake(item: JobItem, seed: number): { result: unknown; seed: number 
     return { result: generators.sudoku({ ...item, options }, own), seed: own };
   }
   const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
-  return item.kind === 'wordsearch' ? makeWordSearch(make, own) : { result: make(own), seed: own };
+  return item.kind === 'wordsearch' ? makeWordSearch(make, own, redraws(item)) : { result: make(own), seed: own };
 }
 
 const isKind = (kind: unknown): kind is PuzzleKind => PUZZLE_KINDS.includes(kind as PuzzleKind);

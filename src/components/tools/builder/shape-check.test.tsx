@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
+import { signal } from '@preact/signals';
 import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultSection, type SectionSpec } from '@lib/book/spec';
+import { layoutBook } from '@lib/book/layout';
+import { defaultBookSpec, defaultSection, type SectionSpec } from '@lib/book/spec';
 import { sectionId } from '@lib/tools/builder';
 import { loadWordLists, wordListIndex } from '@lib/wordlists/catalog';
 import type { PuzzleItem, PuzzleItemError } from '@lib/workers/protocol';
@@ -35,6 +37,7 @@ vi.mock('@components/generator/pdf-download', async (importOriginal) => ({ ...(a
 
 const { default: BookBuilder } = await import('./BookBuilder');
 const { state } = await import('./state');
+const { createShapeCheck } = await import('./shape-check');
 
 const initialLists = Object.fromEntries(loadWordLists().map((l) => [l.id, l]));
 const LONG = ['Butterfly', 'Crocodile', 'Porcupine', 'Alligator', 'Chameleon', 'Armadillo', 'Partridge', 'Barracuda', 'Jellyfish', 'Salamander', 'Rhinoceros', 'Chimpanzee'];
@@ -87,6 +90,14 @@ describe('a shaped word search whose words may not fit', () => {
     expect(state.blocking.value).toEqual([]);
     expect(document.body.textContent).toMatch(/puzzles take fewer than 12 words so they fit the star shape/);
     expect(document.body.textContent).toContain('a puzzle takes fewer of the theme’s words when they don’t all fit');
+  });
+
+  it('starts no worker and makes nothing for a square book', async () => {
+    const createClient = vi.fn();
+    const check = createShapeCheck({ lists: signal(initialLists), createClient });
+    check.update(layoutBook({ ...defaultBookSpec(), sections: [section({ shape: undefined })] }, { wordLists: initialLists }));
+    expect(createClient).not.toHaveBeenCalled();
+    expect(check.checking.value).toBe(false);
   });
 
   it('checks nothing for a square', async () => {

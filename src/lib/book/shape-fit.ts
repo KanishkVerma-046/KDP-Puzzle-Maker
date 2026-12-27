@@ -1,3 +1,4 @@
+import { SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem } from '@lib/workers/protocol';
 import type { BookJobPlan } from './jobs';
 import { puzzleLabel, sectionName, type BookIssue } from './layout';
@@ -6,8 +7,8 @@ import type { BookSpec } from './spec';
 /*
  * Whether a shaped word search's words fit is only known once the puzzle is made (R18), so
  * the builder makes the shaped puzzles ahead of the export (from the export's own job plan)
- * and reports them here: the seller's own words that find no room stop the export, and
- * theme puzzles that take fewer words are counted.
+ * and reports them here: words that find no room stop the export (a theme's, only when not
+ * even SHAPE_MIN_THEME_WORDS of them fit), and theme puzzles that take fewer are counted.
  */
 
 export interface ShapeCheck {
@@ -53,12 +54,19 @@ export function shapeIssues(spec: BookSpec, checks: readonly ShapeCheck[], outco
 
     const failed = made.filter((m) => 'failed' in m.outcome);
     if (failed.length > 0) {
+      const theme = section.words.source === 'themes';
       const label = (index: number) => puzzleLabel(spec, s, index);
       const numbers = failed.map((m) => Number(/\d+$/.exec(label(m.index))![0]));
       const { outcome, index } = failed[0]!;
       const reason = (outcome as { failed: string }).failed;
       const words = /These words did not fit: (.+?)\. Try/.exec(reason)?.[1];
-      const which = failed.length === 1 ? `${label(index)} can’t fit its words` : `puzzles ${ranges(numbers)} can’t fit their words`;
+      const who = failed.length === 1 ? label(index) : `puzzles ${ranges(numbers)}`;
+      const its = failed.length === 1 ? 'its' : 'their';
+      if (theme) {
+        const message = `${name}: ${who} can’t fit even ${SHAPE_MIN_THEME_WORDS} of ${its} theme’s words in a ${grid}. Use a larger grid, another theme or the square shape.`;
+        return [{ ...base, path: `sections[${s}].gridSize`, code: 'shape-words', severity: 'error', message }];
+      }
+      const which = `${who} can’t fit ${its} words`;
       const why = words ? ` ${label(index)} has no room for ${words}.` : ` ${reason}`;
       return [{ ...base, code: 'shape-words', severity: 'error', message: `${name}: ${which} in a ${grid}.${why} Use fewer words per puzzle, a larger grid or the square shape.` }];
     }

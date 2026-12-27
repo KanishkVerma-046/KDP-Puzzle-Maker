@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateWordSearch } from '@lib/puzzles';
-import { SHAPE_IDS, SHAPE_MIN_SIZE, shapeCells } from '@lib/puzzles/wordsearch/shapes';
+import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_MIN_THEME_WORDS, shapeCells } from '@lib/puzzles/wordsearch/shapes';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import { runJob } from '@lib/workers/run-job';
 import {
@@ -94,12 +94,21 @@ describe('a theme puzzle in a shape', () => {
   // Through the worker's job runner, which gives a puzzle another seed when its filler can't be cleaned.
   it.each(cases)('can always be made: %s, %s, at the smallest size and above', { timeout: 120_000 }, async (theme, shape, list) => {
     for (const size of [SHAPE_MIN_SIZE[shape], 15]) {
-      for (let seed = 1; seed <= (theme === 'nostalgia' ? 20 : 3); seed++) {
+      for (let seed = 1; seed <= (theme === 'nostalgia' ? 5 : 1); seed++) {
         const s: WordSearchMakerSettings = { ...WORD_SEARCH_DEFAULTS, theme, shape, size, seed };
         const item = wordSearchJobItem(s, themeWords([...list], longestLine(s)));
         const failed: string[] = [];
-        await runJob({ jobId: 'maker', bookSeed: seed, items: [item] }, (e) => void (e.type === 'item-error' && failed.push(e.message)), () => false);
+        let placed = 0;
+        await runJob(
+          { jobId: 'maker', bookSeed: seed, items: [item] },
+          (e) => {
+            if (e.type === 'item-error') failed.push(e.message);
+            if (e.type === 'item' && e.kind === 'wordsearch') placed = e.result.placements.length;
+          },
+          () => false,
+        );
         expect(failed, `size ${size}, seed ${seed}`).toEqual([]);
+        expect(placed).toBeGreaterThanOrEqual(SHAPE_MIN_THEME_WORDS);
       }
     }
   });

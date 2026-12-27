@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFontBytes } from '@lib/pdf/__tests__/harness';
-import { shapeCells } from '@lib/puzzles/wordsearch/shapes';
+import { SHAPE_MIN_THEME_WORDS, shapeCells } from '@lib/puzzles/wordsearch/shapes';
+import { BOOK_LIMITS } from './spec';
 import { autoFit } from '@lib/tools/builder';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import type { PuzzleItem } from '@lib/workers/protocol';
@@ -79,7 +80,8 @@ describe('shaped grids in a book', () => {
 
   it('let only a shaped theme section take fewer words: never a square, nor the seller’s own words', () => {
     const counts = (spec: BookSpec) => jobs(spec).items.map((i) => (i.kind === 'wordsearch' ? i.options.fallbackWordCounts : undefined));
-    expect(counts(book({ wordsPerPuzzle: 8, words: { source: 'themes', themes: ['animals'] } }))[0]).toEqual([7, 6, 5, 4, 3, 2, 1]);
+    expect(counts(book({ wordsPerPuzzle: 8, words: { source: 'themes', themes: ['animals'] } }))[0]).toEqual([7, 6, 5]);
+    expect(SHAPE_MIN_THEME_WORDS).toBe(BOOK_LIMITS.words.min);
     expect(counts(book({ shape: undefined, words: { source: 'themes', themes: ['animals'] } })).every((c) => c === undefined)).toBe(true);
     expect(counts(book({ words: { source: 'custom', list: [...words] } })).every((c) => c === undefined)).toBe(true);
   });

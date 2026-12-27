@@ -9,7 +9,7 @@ import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
-import { isShapeId, longestRun, SHAPE_MIN_SIZE, shapeCells, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
+import { isShapeId, longestRun, SHAPE_MIN_SIZE, shapeCells, type ShapeId, SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
 import { isPageSize, MAX_SEED, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
@@ -335,7 +335,7 @@ const THEME_LIMIT_WORDS = 12;
  * where 12 words can't be placed, and don't move the size limit.
  */
 export const THEME_WORD_COUNTS = [24, 22, 20, 18, 16, 14, THEME_LIMIT_WORDS, 10, 8] as const;
-const SHAPE_WORD_COUNTS = [7, 6, 5, 4, 3, 2, 1] as const;
+const SHAPE_WORD_COUNTS = [7, 6, SHAPE_MIN_THEME_WORDS] as const;
 
 /** The longest theme lists the default 15 × 15 grid takes whole have this many words. */
 const WHOLE_THEME_WORDS = 26;

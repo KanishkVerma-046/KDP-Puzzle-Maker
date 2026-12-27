@@ -49,4 +49,17 @@ describe('what shaped word search puzzles actually hold', () => {
   it('says nothing when every puzzle holds all its words', async () => {
     expect((await check(book({ shape: 'heart', gridSize: 20, wordsPerPuzzle: 8, words: { source: 'themes', themes: ['animals'] } }))).issues).toEqual([]);
   });
+
+  it('never ships a token word list: a theme puzzle holds five words or more, or is refused', async () => {
+    const spec = book({ gridSize: 13, wordsPerPuzzle: 12, words: { source: 'themes', themes: ['nostalgia'] } });
+    const layout = layoutBook(spec, { wordLists });
+    const checks = shapeChecks(layout, planJobs(layout, { wordLists }));
+    const results: JobResult[] = [];
+    await runJob({ jobId: 'f', bookSeed: layout.spec.seed, items: checks.map((c) => c.item), onItemError: 'continue' }, (e) => void ((e.type === 'item' || e.type === 'item-error') && (results[e.index] = e)), () => false);
+    for (const r of results) expect(r.type === 'item' && r.kind === 'wordsearch' && r.result.placements.length).toBeGreaterThanOrEqual(5);
+
+    const [issue] = shapeIssues(layout.spec, checks, checks.map((c) => (c.index < 2 ? { failed: 'no room' } : { placed: 12 })));
+    expect(issue).toMatchObject({ code: 'shape-words', severity: 'error', path: 'sections[0].gridSize' });
+    expect(issue!.message).toContain('puzzles 1 and 2 can’t fit even 5 of their theme’s words in a 13 × 13 star grid. Use a larger grid, another theme or the square shape.');
+  });
 });

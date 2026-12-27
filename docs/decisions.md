@@ -1957,7 +1957,9 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - The frame is the shape's outline, on puzzles, answers and solution thumbnails.
 - Whether words find room depends on placement. A theme list in a shape therefore takes fewer
   words, one at a time, until they fit (verify round: most presets failed to export otherwise).
-  Only shaped theme puzzles: squares and the seller's own words are never changed.
+  Only shaped theme puzzles: squares and the seller's own words are never changed. Never under 5
+  words (the builder's smallest words per puzzle): a token word list isn't a sellable puzzle.
+  When 5 don't fit, `runJob` redraws the words, which keeps every preset exportable.
 - The builder makes the shaped puzzles after each change (the export's own items and seeds), so
   own words that find no room are refused at their field before export. A rule from letter counts
   would have refused lists that work and still missed some.

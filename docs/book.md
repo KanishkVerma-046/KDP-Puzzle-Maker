@@ -637,8 +637,10 @@ level's directions; theme words longer than that line are left out of the pool; 
 counts the shape's cells. Auto-fit never shrinks a grid below its shape's minimum. Whether the
 words of a puzzle find room is only known when it is made:
 
-- **Theme lists:** a shaped item carries `fallbackWordCounts` from `wordsPerPuzzle - 1` down to 1,
-  so a puzzle takes one word fewer until they fit. Squares and custom lists never get the field.
+- **Theme lists:** a shaped item carries `fallbackWordCounts` from `wordsPerPuzzle - 1` down to
+  `SHAPE_MIN_THEME_WORDS` (5), so a puzzle takes one word fewer until they fit; if even 5 don't,
+  `runJob` draws other words from a derived seed, and a puzzle that still can't is refused at Grid
+  size. Squares and custom lists never get the field.
 - **Checked ahead:** `shape-check.ts` in the builder makes the shaped items in the puzzle worker
   after each change (cached by `previewKeys`); `shapeIssues` (`lib/book/shape-fit.ts`) turns the
   results into `shape-words` (error at `wordsPerPuzzle`, naming the puzzles) or `shape-fewer`

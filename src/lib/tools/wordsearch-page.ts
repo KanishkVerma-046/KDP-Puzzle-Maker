@@ -14,6 +14,7 @@ import {
   type PuzzleMode,
   type WordSearchAnswerStyle,
 } from '@lib/pdf/fit';
+import type { ClueMap } from '@lib/clues';
 import { characterProblem, printedTitle, shortQuote } from '@lib/printable-text';
 import type { WordSearchResult } from '@lib/puzzles';
 
@@ -34,7 +35,7 @@ export interface PageText {
   anchor: 'start' | 'middle';
   /** The PDF's fill: every word search text is black (found letters change weight, not colour). */
   shade: number;
-  role: 'heading' | 'letter' | 'word' | 'message' | 'credit';
+  role: 'heading' | 'letter' | 'word' | 'clue' | 'message' | 'credit';
 }
 
 export type PageMark = { shape: 'path'; d: string; width: number } | { shape: 'line'; x1: number; y1: number; x2: number; y2: number; width: number };
@@ -62,6 +63,8 @@ export interface WordSearchPageOptions {
   minLetterPt?: number;
   maxLetterPt?: number;
   minBankPt?: number;
+  /** Clue mode: as the PDF draws it. */
+  clues?: ClueMap;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -81,12 +84,13 @@ export function svgPath(commands: readonly PathCommand[], height: number): strin
 /** The page the PDF draws for this puzzle (page 1 puzzle, page 2 answer), or why it doesn't fit. */
 export function wordSearchPage(
   result: WordSearchResult,
-  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber, minLetterPt, maxLetterPt, minBankPt }: WordSearchPageOptions,
+  { pageSize, largePrint, title, credit, mode, answerStyle = DEFAULT_ANSWER_STYLE, puzzleNumber, minLetterPt, maxLetterPt, minBankPt, clues }: WordSearchPageOptions,
 ): { ok: true; page: WordSearchPage } | { ok: false; error: string } {
   const page = mode === 'answer' ? 2 : 1;
   const shownTitle = printedTitle(title, largePrint);
-  const spec = wordSearchSpec(result);
+  const spec = wordSearchSpec(result, clues);
   // A puzzle made before large print was switched on may hold a word its font can't draw.
+  // Clues the fonts can't draw print as nothing; the clue field names them.
   const unfit = spec.words.map((word) => characterProblem(`“${shortQuote(word)}”`, word, largePrint)).find(Boolean)
     ?? (spec.message ? characterProblem('The hidden message', spec.message, largePrint) : null);
   if (unfit) return { ok: false, error: unfit };
@@ -126,6 +130,9 @@ export function wordSearchPage(
         texts.push({ text: word, x: round(bank.columnX[i]!), y: flip(bank.firstBaseline - k * bank.lineHeight), size: bank.size, font: fonts.words, anchor: 'start', shade: SHADES.black, role: 'word' });
       }),
     );
+  }
+  for (const line of layout.clues?.[mode] ?? []) {
+    texts.push({ text: line.text, x: round(line.x), y: flip(line.baseline), size: line.size, font: line.font, anchor: 'start', shade: SHADES.black, role: 'clue' });
   }
   for (const line of layout.message?.[mode] ?? []) {
     texts.push({ text: line.text, x: round(line.x), y: flip(line.baseline), size: line.size, font: line.font, anchor: 'start', shade: SHADES.black, role: 'message' });

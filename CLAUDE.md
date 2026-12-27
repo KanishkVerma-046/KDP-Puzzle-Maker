@@ -167,7 +167,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
   and in the review. Summary bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
   `?preset=<id>` (`lib/book/presets.ts`, known ids only) opens a preset, asking inline first over a different draft.
 - Review's "Page by page" (T24, docs/book.md "Preview"): `drawBookPage` lists as SVG, loaded near view (`PreviewSlot`);
-  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12) and the seller's title font (`titleFont`, R14, never changes a layout or puzzle): docs/book.md.
+  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12) and the seller's title font (`titleFont`, R14, never changes a layout or puzzle): docs/book.md. Clue mode (R17, `lib/clues.ts`): clues never reach the engine.
 
 ## Guides (GuideLayout, from T9c)
 

@@ -99,20 +99,20 @@ function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): La
   return largest;
 }
 
-const withoutMessages = (spec: BookSpec): BookSpec => ({
+const withoutExtras = (spec: BookSpec): BookSpec => ({
   ...spec,
   sections: spec.sections.map((s) => {
-    if (s.type !== 'wordsearch' || !s.messages) return s;
-    const { messages: _, ...rest } = s;
+    if (s.type !== 'wordsearch' || (!s.messages && !s.clues)) return s;
+    const { messages: _, clues: __, ...rest } = s;
     return rest;
   }),
 });
 
 /** What the builder may offer for each setting the fit checks limit. */
 export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?: WordLists } = {}): BookLimits {
-  // Limits ignore hidden messages, so auto-fit never changes a setting to make one fit: the
-  // layout's own issue says what to change.
-  const spec = withoutMessages(layout.spec);
+  // Limits ignore hidden messages and clues, so auto-fit never changes a setting to make one
+  // fit: the layout's own issue says what to change.
+  const spec = withoutExtras(layout.spec);
   if (layout.issues.some((i) => i.code === 'unsupported-character')) {
     return { unknown: true, sections: spec.sections.map(() => NO_LIMITS), solutionsPerPage: ALL_SOLUTIONS };
   }

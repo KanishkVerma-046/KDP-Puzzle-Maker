@@ -27,6 +27,7 @@ import {
 } from './front-matter';
 import { drawBorder, drawHeadingMark, type MarkedHeading } from './page-style';
 import { bookSudokuSizes, dividerText, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
+import { bookClueMode } from './sections';
 import { bookSizePhrase, type BookSpec } from './spec';
 
 /*
@@ -177,7 +178,7 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
       break;
     case 'how-to-play': {
       const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
-      front(must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where, face)));
+      front(must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include, clues: bookClueMode(spec.sections) }, where, face)));
       break;
     }
     case 'divider':

@@ -135,6 +135,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `SectionCard.tsx`; the puzzle page line and answer label in `lib/pdf/message-block.ts`; the
     messages in `lib/tools/wordsearch.ts`, `lib/puzzles/wordsearch/message.ts` and
     `generate.ts`, and `lib/book/layout.ts` (`message-*`, `withMessageAdvice`)
+  - Clue mode (R17): “Give clues instead of words” in `tool-guides/word-search-maker.mdx` and
+    “Clues instead of word lists” in `tool-guides/book-builder.mdx`; the switch, field, hints and
+    notes in `WordSearchSettings.tsx`, `SectionCard.tsx` and `ImportPanel.tsx`; the messages in
+    `lib/clues.ts`, `lib/tools/wordsearch.ts` (`cluesProblem`), `lib/pdf/wordsearch.ts`,
+    `lib/book/layout.ts` (`clue*`) and `lib/book/import.ts`; the clue paragraphs in
+    `content/book/how-to-play.json`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

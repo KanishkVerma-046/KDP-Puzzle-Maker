@@ -10,7 +10,17 @@
         "Stuck? Look for a rare letter such as Q, X or Z, or for a double letter."
       ],
       "caption": "FOX runs diagonally from the top corner.",
-      "solutionsCaption": "The solutions at the back mark each word like this."
+      "solutionsCaption": "The solutions at the back mark each word like this.",
+      "clues": {
+        "all": [
+          "Each puzzle hides the answers to the numbered clues under its grid. Work out a word from its clue, then find it. Words run in straight lines: across, down or diagonally, and in harder puzzles backwards too.",
+          "When you find a word, circle it or draw a line through its letters, then cross off its clue. Words that cross can share a letter."
+        ],
+        "some": [
+          "Each puzzle hides words, either listed under its grid or given as numbered clues to work out. They run in straight lines: across, down or diagonally, and in harder puzzles backwards too.",
+          "When you find a word, circle it or draw a line through its letters, then cross it, or its clue, off. Words that cross can share a letter."
+        ]
+      }
     },
     "sudoku": {
       "heading": "How to Play Sudoku",

@@ -52,6 +52,8 @@ export const BOOK_LIMITS = {
   customWordLength: 40,
   /** Longest hidden message, in characters as typed (the maker's limit too). */
   messageLength: 100,
+  /** Longest clue line read at all (a clue itself may be CLUE_MAX). */
+  clueLineLength: 1000,
   /**
    * Puzzles in a 4 × 4 sudoku section (T20b): one for each different 4 × 4 grid, so no two
    * puzzles in a section share a solution.
@@ -111,6 +113,11 @@ export interface WordSearchSectionSpec extends SectionCommon {
    * every puzzle the same one). The unused cells spell it. Absent for none.
    */
   messages?: string[];
+  /**
+   * Clue mode (the seller's own words only): "word: clue" lines, matched to words by name.
+   * The clues print instead of the word list. Present (even empty) means on; absent, off.
+   */
+  clues?: string[];
 }
 
 export interface SudokuSectionSpec extends SectionCommon {
@@ -495,6 +502,14 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       messages = (m as string[]).map((t) => t.trim()).filter(Boolean);
     } else r.issue(`${at}.messages`, `${name}: hidden messages are up to ${puzzlesPerSection} lines of up to ${messageLength} characters.`);
   }
+  let clues: string[] | null = null;
+  if (raw.clues !== undefined) {
+    const c = raw.clues;
+    // Generous: what is too long or malformed is named per line by the layout, with clue mode kept on.
+    const ok = Array.isArray(c) && c.length <= 2 * BOOK_LIMITS.customWords && c.every((t) => typeof t === 'string' && t.length <= BOOK_LIMITS.clueLineLength);
+    clues = ok ? (c as string[]).map((t) => t.trim()).filter(Boolean) : [];
+    if (!ok) r.issue(`${at}.clues`, `${name}: clues are up to ${2 * BOOK_LIMITS.customWords} lines of up to ${BOOK_LIMITS.clueLineLength} characters, each “word: clue”.`);
+  }
   const { min, max } = BOOK_LIMITS.words;
   return {
     type,
@@ -505,6 +520,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     difficulty: r.oneOf(raw, 'difficulty', `${at}.difficulty`, dw.difficulty, Object.keys(wordSearchPresets) as WordSearchDifficulty[], `${name}: choose easy, medium or hard.`),
     answerStyle: r.oneOf(raw, 'answerStyle', `${at}.answerStyle`, dw.answerStyle, WORD_SEARCH_ANSWER_STYLES, `${name}: the answer style must be “line” or “capsule”.`),
     ...(messages.length > 0 && { messages }),
+    ...(clues !== null && { clues }),
   };
 }
 

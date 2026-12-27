@@ -8,6 +8,7 @@ import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { TextInput } from '@components/ui/TextInput';
 import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import { CLUE_MAX } from '@lib/clues';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { messageRoom } from '@lib/book/sections';
@@ -188,6 +189,30 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
             hint={`One word or phrase per line, up to ${BOOK_LIMITS.customWords}. Each puzzle picks its words from this list.`}
             error={wordsError}
             onWords={(list) => set({ words: { source: 'custom', list } })}
+          />
+        )}
+      </div>
+      <div class="flex flex-col gap-4 sm:col-span-2 lg:col-span-3">
+        <Checkbox
+          id={sectionId(id, 'clueMode')}
+          label="Print clues instead of the word list"
+          checked={section.words.source === 'custom' && section.clues !== undefined}
+          disabled={section.words.source !== 'custom'}
+          hint={
+            section.words.source === 'custom'
+              ? 'Puzzle pages print your clues; the solutions print each clue with its word.'
+              : 'For your own list only: the ready theme lists have no clues. Choose “Your own list” to use it.'
+          }
+          onChange={(event) => state.setClueMode(id, event.currentTarget.checked)}
+        />
+        {section.words.source === 'custom' && section.clues !== undefined && (
+          <WordListField
+            id={sectionId(id, 'clues')}
+            label="Clues"
+            words={section.clues}
+            hint={`One line for each word, as word: clue. Up to ${CLUE_MAX} characters a clue. A puzzle prints the clues of its words, numbered, in the order of your list.`}
+            error={state.fieldError(sectionId(id, 'clues'))}
+            onWords={(lines) => state.setClues(id, lines)}
           />
         )}
       </div>

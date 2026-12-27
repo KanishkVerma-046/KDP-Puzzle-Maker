@@ -613,6 +613,17 @@ still 1 and books without it are byte-identical. An older builder ignores the fi
   fresh one (after a reload it can deal the undone one again).
 - "Undo" drops that puzzle's last take, and nothing else.
 
+## Clue mode (R17)
+
+A word search section with its own list may hold `clues`: "word: clue" lines (a tab also
+separates), matched to words by grid form (`lib/clues.ts`, clue up to 150 characters). Present,
+even empty, means on; theme sections are never in clue mode (a note says so). The clues are not
+in the job items, so turning them on changes no puzzle. A word without a clue (`clue-missing`)
+or a bad line (`clue-invalid`) stops the PDF, not the puzzle preview. `lib/pdf/clue-block.ts`
+sets them in place of the word bank (puzzle: clue; answer and solution thumbnail: word and
+clue); fit checks use the tallest entries of the whole list. Imports take a clue column
+(`word,clue`; `theme,word,clue` with a heading row).
+
 ## Importing words (`import.ts`, R10)
 
 `planImport(spec, text, options)` describes what pasted or loaded text would add; it never

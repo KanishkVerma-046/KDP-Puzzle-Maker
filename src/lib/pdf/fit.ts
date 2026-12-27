@@ -30,7 +30,9 @@ export {
   WORD_SEARCH_ANSWER_STYLES,
   WORD_SEARCH_STYLES,
   wordSearchSpec,
+  clueEntries,
 } from './wordsearch';
+export type { ClueEntry, ClueList } from './clue-block';
 export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordSearchLayout, WordSearchSpec } from './wordsearch';
 export { fitSudoku, SUDOKU_STYLES } from './sudoku';
 export { fitAnswerThumbnail, thumbnailBoxes } from './thumbnail';

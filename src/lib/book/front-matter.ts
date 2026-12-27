@@ -27,7 +27,7 @@ import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { markReach } from './page-style';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { howToPlayCopy, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type SudokuBoxExample } from './examples';
+import { howToPlayCopy, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
 
 /*
@@ -485,6 +485,7 @@ interface HowToPlayOptions {
   answerStyle: WordSearchAnswerStyle;
   sudokuSizes?: readonly SudokuGridSize[];
   solutions?: boolean;
+  clues?: ClueMode;
 }
 
 /** The smallest a seller font sets the how-to-play text before it stays in the book's own (points). */
@@ -498,12 +499,12 @@ const BODY_MIN_SIZE = 9;
 export function layoutHowToPlayPage(
   type: PuzzleKind,
   box: Box,
-  { largePrint, answerStyle, sudokuSizes = [9], solutions = true }: HowToPlayOptions,
+  { largePrint, answerStyle, sudokuSizes = [9], solutions = true, clues = 'none' }: HowToPlayOptions,
   where: string,
   face?: SellerFontId,
 ): PageDrawingResult {
   const st = styleFor(largePrint);
-  const copy = howToPlayCopy(type, sudokuSizes, solutions);
+  const copy = howToPlayCopy(type, sudokuSizes, solutions, clues);
   // The example box is the largest grid's (a 9 × 9 book: 3 × 3 missing its 5).
   const sudokuSize = [...sudokuSizes].sort((a, b) => b - a)[0] ?? 9;
   const fail = problem('frontMatter.howToPlay', `The how-to-play page for ${typeName(type)} doesn’t fit ${where}. Turn off how-to-play pages or choose a larger trim size.`);

@@ -1919,3 +1919,20 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   reported before export (maker warning, book note): refusing it would refuse phrases like
   "Reach for the star".
 - No outputVersion change: without a message the engine draws exactly what it drew.
+
+## R17: clue mode in word searches (27 December 2026)
+
+- Clues never reach the engine: they are matched to the placed words when a page is laid out, so
+  the grid, seeds and worker items are those of the word list. No outputVersion or spec change;
+  `clues` is absent from specs and settings unless clue mode is on (present but empty is on).
+- A clue belongs to its word by name ("word: clue" lines, matched by grid form), not by line
+  position, so editing the word list can't move a clue to another word.
+- Order: the order of the word list. Placement is random, so it says nothing about where a word
+  is (a seller who types alphabetically gets alphabetical clues).
+- Your own words only: theme lists ship without clues and none are written for them.
+- Fit: the clue list takes the word bank's place at the word bank's sizes (solution thumbnails:
+  7 pt, large print 16 pt), in up to three columns. Limits and auto-fit ignore clues, as they do
+  hidden messages; what doesn't fit is refused with a change to make. A book's check before the
+  puzzles exist takes the tallest entries any puzzle could draw, so a book that passes exports.
+- Book solutions print word and clue under each grid, so they usually need fewer to a page.
+

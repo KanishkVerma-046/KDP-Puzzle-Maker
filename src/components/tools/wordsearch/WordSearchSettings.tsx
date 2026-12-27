@@ -14,6 +14,7 @@ import { Select } from '@components/ui/Select';
 import { Switch } from '@components/ui/Switch';
 import { Textarea } from '@components/ui/Textarea';
 import { TextInput } from '@components/ui/TextInput';
+import { CLUE_MAX } from '@lib/clues';
 import { withUnit } from '@lib/kdp';
 import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty } from '@lib/puzzles';
@@ -25,6 +26,12 @@ import {
   cancelTheme,
   check,
   chooseTheme,
+  cluesError,
+  cluesSettled,
+  cluing,
+  setClueMode,
+  setClues,
+  settleClues,
   directionsError,
   failedTheme,
   init,
@@ -178,6 +185,28 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
           onBlur={settleWords}
         />
       </Field>
+      <Switch
+        id="wordsearch-clue-mode"
+        label="Clues instead of the word list"
+        hint={
+          s.theme === null
+            ? 'The puzzle page prints your clues; the answer page prints each clue with its word.'
+            : 'For your own words only: the ready theme lists have no clues. Choose “Your own words” under Theme to use it.'
+        }
+        checked={cluing.value}
+        disabled={s.theme !== null}
+        onChange={(event) => setClueMode(event.currentTarget.checked)}
+      />
+      {cluing.value && (
+        <Field
+          id="wordsearch-clues"
+          label="Clues"
+          hint={`One line for each word, as word: clue. Up to ${CLUE_MAX} characters a clue. They print numbered, in the order of your words.`}
+          error={cluesSettled.value && wordsSettled.value ? (cluesError.value ?? undefined) : undefined}
+        >
+          <Textarea name="clues" rows={8} spellcheck value={s.clues ?? ''} onInput={(event) => setClues((event.currentTarget as HTMLTextAreaElement).value)} onBlur={settleClues} />
+        </Field>
+      )}
       {wordsSettled.value &&
         check.value.warnings.map((warning) => (
           <Callout key={warning} tone="warning" title="Worth checking">

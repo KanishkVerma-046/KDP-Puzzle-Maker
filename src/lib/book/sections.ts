@@ -1,9 +1,10 @@
+import { checkClues, type ClueMap } from '@lib/clues';
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
-import type { SudokuSectionSpec, WordSearchSectionSpec } from './spec';
+import type { SectionSpec, SudokuSectionSpec, WordSearchSectionSpec } from './spec';
 
 /*
  * What a section's settings mean puzzle by puzzle, shared by the layout (headings and fit
@@ -27,6 +28,20 @@ export function themeOf(section: WordSearchSectionSpec, index: number): string |
 
 /** The hidden message of word search `index`: the section's messages in turn; undefined without any. */
 export const messageOf = (section: WordSearchSectionSpec, index: number): string | undefined => section.messages?.[index % section.messages.length];
+
+/**
+ * The section's clues by word, when it is in clue mode; null otherwise. Theme lists have no
+ * clues, so only a section with its own list is ever in clue mode.
+ */
+export const cluesOf = (section: WordSearchSectionSpec): ClueMap | null =>
+  section.words.source === 'custom' && section.clues ? checkClues(section.words.list, section.clues, false).map : null;
+
+/** Whether no, some or all of the word search sections print clues (their how-to-play page follows). */
+export function bookClueMode(sections: readonly SectionSpec[]): 'none' | 'some' | 'all' {
+  const searches = sections.filter((s): s is WordSearchSectionSpec => s.type === 'wordsearch');
+  const clued = searches.filter((s) => cluesOf(s) !== null).length;
+  return clued === 0 ? 'none' : clued === searches.length ? 'all' : 'some';
+}
 
 /**
  * A theme list's words short enough for the section's grid: longer ones are left out (F-020).
@@ -108,6 +123,8 @@ export type WordSourceProblem =
   | { code: 'word-list-invalid'; message: string }
   | { code: 'word-too-long'; word: string; letters: number }
   | { code: 'message-invalid'; line: number; message: string }
+  | { code: 'clue-missing'; words: string[] }
+  | { code: 'clue-invalid'; message: string }
   /** `room`: the letters every puzzle of the section can take. */
   | { code: 'message-too-long'; line: number; letters: number; room: number };
 
@@ -184,7 +201,7 @@ function messageProblems(section: WordSearchSectionSpec, lists: WordLists): Word
  * per puzzle, a custom list the engine refuses (bad characters, duplicates), or a custom
  * word longer than the (square) grid. Each list is checked once.
  */
-export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLists): WordSourceProblem[] {
+export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLists, largePrint = false): WordSourceProblem[] {
   const problems: WordSourceProblem[] = [];
   const pools: { theme: string | null; words: readonly string[] }[] = [];
   if (section.words.source === 'custom') {
@@ -211,5 +228,10 @@ export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLi
     if (longest.word.length > section.gridSize) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length });
   }
   problems.push(...messageProblems(section, lists));
+  if (section.words.source === 'custom' && section.clues) {
+    const { errors, missing } = checkClues(section.words.list, section.clues, largePrint, 'the book’s fonts');
+    problems.push(...errors.map((message): WordSourceProblem => ({ code: 'clue-invalid', message })));
+    if (missing.length > 0) problems.push({ code: 'clue-missing', words: missing });
+  }
   return problems;
 }

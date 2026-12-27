@@ -1,3 +1,4 @@
+import type { ClueMap } from '@lib/clues';
 import { site } from '@config/site';
 import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
@@ -29,7 +30,8 @@ export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printa
  */
 
 export type PrintableInput =
-  | { kind: 'wordsearch'; result: WordSearchResult; answerStyle?: WordSearchAnswerStyle }
+  /** `clues` (by grid form): clue mode, the clues print instead of the word bank. */
+  | { kind: 'wordsearch'; result: WordSearchResult; answerStyle?: WordSearchAnswerStyle; clues?: ClueMap }
   /** 1, 2, 4 or 6 puzzles on the page (a classroom sheet); the answer page shows them all. */
   | { kind: 'sudoku'; results: readonly SudokuResult[]; difficultyLabel?: string }
   /** 1, 2, 4 or 6 mazes of one size on the page; the answer page shows them all solved. */
@@ -48,7 +50,7 @@ export interface PrintableOptions {
 function drawPuzzle(page: PdfPage, box: Box, input: PrintableInput, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
   const common = { mode, largePrint, ...(title !== undefined && { title }) };
   if (input.kind === 'wordsearch') {
-    return drawWordSearch(page, box, input.result, { ...common, ...(input.answerStyle !== undefined && { answerStyle: input.answerStyle }) });
+    return drawWordSearch(page, box, input.result, { ...common, ...(input.answerStyle !== undefined && { answerStyle: input.answerStyle }), ...(input.clues !== undefined && { clues: input.clues }) });
   }
   if (input.kind === 'sudoku') {
     return drawSudokuSheet(page, box, input.results, { ...common, ...(input.difficultyLabel !== undefined && { difficultyLabel: input.difficultyLabel }) });

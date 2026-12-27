@@ -1,8 +1,10 @@
+import { gridForm, type ClueMap } from '@lib/clues';
 import { withUnit } from '@lib/kdp';
 import type { WordSearchResult } from '@lib/puzzles';
 import { ENGINE_MIN_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
+import { clueBlock, type ClueList } from './clue-block';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PathCommand, DrawSurface, Point } from './surface';
 import { messageBlock, type MessageLine, type MessageStyle } from './message-block';
@@ -42,6 +44,8 @@ export interface WordSearchStyle {
   answerLine: { ratio: number; minWidth: number; extend: number };
   /** Text sizes of a hidden message's lines. */
   message: MessageStyle;
+  /** Clue text sizes where the word bank's don't serve: solution thumbnails, which have no bank. */
+  clue?: { size: number; minSize: number };
   /** Its sizes on a page of several puzzles, when smaller. */
   compactMessage?: MessageStyle;
 }
@@ -98,6 +102,7 @@ export const WORD_SEARCH_STYLES = {
     maxCell: 24,
     frameWidth: 0.75,
     message: { size: 7, blank: 7 },
+    clue: { size: 7, minSize: 7 },
   },
   thumbnailLargePrint: {
     ...LARGE_PRINT,
@@ -106,6 +111,7 @@ export const WORD_SEARCH_STYLES = {
     frameWidth: 1,
     answerWidth: 1.25,
     message: { size: 16, blank: 16 },
+    clue: { size: 16, minSize: 16 },
   },
   /** Large print with compact answers: letters may go down to 12 pt; the label stays at 16. */
   thumbnailLargePrintCompact: {
@@ -116,6 +122,7 @@ export const WORD_SEARCH_STYLES = {
     frameWidth: 1,
     answerWidth: 1.25,
     message: { size: 16, blank: 16 },
+    clue: { size: 16, minSize: 16 },
   },
 } as const satisfies Record<string, WordSearchStyle>;
 
@@ -155,6 +162,8 @@ export interface WordSearchDrawOptions {
   maxLetterPt?: number;
   /** Raise the word bank's floor (and its starting size) above the style's; never lowers it. */
   minBankPt?: number;
+  /** Clue mode: a clue for each word (by grid form) prints instead of the word bank. */
+  clues?: ClueMap;
 }
 
 /** What a word search page needs to be laid out, known before the puzzle is generated. */
@@ -165,6 +174,8 @@ export interface WordSearchSpec {
   words: readonly string[];
   /** A hidden message, as typed: its blanks (or, on the answer page, the message) go under the word bank. */
   message?: string;
+  /** Clue mode: the clues that replace the word bank. */
+  clues?: ClueList;
 }
 
 export interface WordSearchLayout {
@@ -177,6 +188,8 @@ export interface WordSearchLayout {
   bank: { size: number; columns: string[][]; columnX: number[]; firstBaseline: number; lineHeight: number } | null;
   /** The hidden message's lines for the puzzle and the answer page; only with a message. */
   message?: { puzzle: MessageLine[]; answer: MessageLine[] };
+  /** The numbered clues of each page; only in clue mode. */
+  clues?: { puzzle: MessageLine[]; answer: MessageLine[] };
 }
 
 /** The largest grid that fits at the minimum letter size (word bank at its minimum); null if nothing can. */
@@ -184,11 +197,16 @@ export type GridLimit = { rows: number; cols: number } | null;
 
 export type WordSearchFit = ({ ok: true; layout: WordSearchLayout } | DoesntFit) & { largest: GridLimit };
 
-export const wordSearchSpec = (result: WordSearchResult): WordSearchSpec => ({
+/** The clues of these words, in their order; a word without one has an empty clue. */
+export const clueEntries = (words: readonly string[], clues: ClueMap): ClueList['entries'] =>
+  words.map((word) => ({ word: word.trim(), clue: clues[gridForm(word) ?? ''] ?? '' }));
+
+export const wordSearchSpec = (result: WordSearchResult, clues?: ClueMap): WordSearchSpec => ({
   rows: result.grid.length,
   cols: result.grid[0]!.length,
   words: result.placements.map((p) => p.display),
   ...(result.settings?.message && { message: result.settings.message }),
+  ...(clues && { clues: { entries: clueEntries(result.placements.map((p) => p.display), clues) } }),
 });
 
 /** Word bank text sizes to try, largest first, in half points. */
@@ -227,7 +245,7 @@ export function mostCells(length: number, min: number): number {
 function layout(
   style: WordSearchStyle,
   box: Box,
-  { rows, cols, words: unsorted, message }: WordSearchSpec,
+  { rows, cols, words: unsorted, message, clues }: WordSearchSpec,
   {
     headingText,
     wordBank,
@@ -243,7 +261,8 @@ function layout(
   const { heading, top } = head;
 
   const wordsFont = fontMetrics(style.fonts.words);
-  const words = wordBank ? [...unsorted].sort((a, b) => a.localeCompare(b, 'en')) : null;
+  // Clues take the word bank's place, and solution thumbnails print them too.
+  const words = wordBank && !clues ? [...unsorted].sort((a, b) => a.localeCompare(b, 'en')) : null;
   const minCell = style.minLetterSize / style.letterRatio;
   const gridWidth = box.width - frame;
   let gridHeight = 0;
@@ -252,7 +271,8 @@ function layout(
   const hidden = messageBlock(message, { font: style.fonts.words, style: (compact && style.compactMessage) || style.message, width: box.width, answerOnly: thumbnail, compact });
   const messageHeight = hidden?.height ?? 0;
 
-  for (const size of words ? bankSizes(style.bank) : [0]) {
+  const textSizes = clues ? bankSizes(style.clue ?? style.bank) : words ? bankSizes(style.bank) : [0];
+  for (const size of textSizes) {
     let bank: ReturnType<typeof bankColumns> = null;
     let bankHeight = 0;
     if (words) {
@@ -265,6 +285,8 @@ function layout(
       if (!bank) continue;
       bankHeight = size * 1.5 + (bank.rows - 1) * size * 1.45 + (wordsFont.ascent - wordsFont.descent) * size;
     }
+    const listed = clues ? clueBlock(clues, { font: style.fonts.words, size, box, compact: compact || thumbnail }) : null;
+    if (listed) bankHeight = listed.height;
     gridHeight = top - box.y - frame - bankHeight - messageHeight;
     cell = Math.min(gridWidth / cols, gridHeight / rows, style.maxCell);
     if (found || cell < minCell) continue;
@@ -296,6 +318,7 @@ function layout(
       cell,
       letterSize: cell * style.letterRatio,
       bank: bankLayout,
+      ...(listed && { clues: listed.place(grid.y - frame / 2) }),
       ...(hidden && { message: hidden.place(grid.y - frame / 2 - bankHeight, box.x, box.width) }),
     };
   }
@@ -311,6 +334,15 @@ function layout(
 
   const print = largePrint ? ' in large print' : '';
   const orShorter = hidden ? ' A shorter hidden message leaves the grid more room.' : '';
+  if (clues && gridWidth / cols >= minCell) {
+    // The clues are what leaves no room: say so, and what to change.
+    const most = Math.min(maxRows, maxCols);
+    const smaller = most >= smallestGrid && !thumbnail ? ', use a smaller grid' : '';
+    const fewer = thumbnail ? 'put fewer solutions on each page, ' : '';
+    const change = `${fewer}shorten the clues, use fewer words${smaller} or choose a larger trim size`;
+    const min = withUnit(style.minLetterSize, 'pt');
+    return { ...doesntFit(`The clues leave this ${rows} × ${cols} grid too little room${print}: its letters would be under the ${min} minimum. ${change[0]!.toUpperCase()}${change.slice(1)}.`), largest };
+  }
   const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${withUnit(oneDecimal(cell * style.letterRatio), 'pt')}, under the ${withUnit(style.minLetterSize, 'pt')} minimum.`;
   if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.${orShorter}`), largest };
   const most = Math.min(maxRows, maxCols);
@@ -367,6 +399,8 @@ export interface ThumbnailOptions {
 
 export interface WordSearchThumbnailOptions extends ThumbnailOptions {
   answerStyle?: WordSearchAnswerStyle;
+  /** Clue mode: each word and its clue under the solution. */
+  clues?: ClueMap;
 }
 
 /** One word's answer mark in page points, in ANSWER_SHADE: a capsule outline or a round-capped line. */
@@ -418,7 +452,7 @@ export function renderWordSearch(
   result: WordSearchResult,
   { mode, gridLines, answerStyle }: { mode: PuzzleMode; gridLines: boolean; answerStyle: WordSearchAnswerStyle },
 ): void {
-  const { style, heading, grid, cell, letterSize, bank, message } = fit;
+  const { style, heading, grid, cell, letterSize, bank, message, clues } = fit;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
   // Marks first, so the letters sit on top of them.
@@ -461,6 +495,7 @@ export function renderWordSearch(
       });
     });
   }
+  for (const line of clues?.[mode] ?? []) page.text(line.text, { x: line.x, y: line.baseline, font: line.font, size: line.size });
   for (const line of message?.[mode] ?? []) page.text(line.text, { x: line.x, y: line.baseline, font: line.font, size: line.size });
 }
 
@@ -470,7 +505,7 @@ export function renderWordSearch(
  * letters in semibold. Returns fitWordSearch's answer; draws nothing when it doesn't fit.
  */
 export function drawWordSearch(page: DrawSurface, box: Box, result: WordSearchResult, options: WordSearchDrawOptions): WordSearchFit {
-  const fit = fitWordSearch(box, wordSearchSpec(result), options);
+  const fit = fitWordSearch(box, wordSearchSpec(result, options.clues), options);
   if (fit.ok) {
     renderWordSearch(page, fit.layout, result, {
       mode: options.mode ?? 'puzzle',
@@ -483,7 +518,7 @@ export function drawWordSearch(page: DrawSurface, box: Box, result: WordSearchRe
 
 /** A compact solution: grid with grey answer marks and a label, no word bank. */
 export function drawWordSearchThumbnail(page: DrawSurface, box: Box, result: WordSearchResult, options: WordSearchThumbnailOptions): WordSearchFit {
-  const fit = fitWordSearchThumbnail(box, wordSearchSpec(result), options);
+  const fit = fitWordSearchThumbnail(box, wordSearchSpec(result, options.clues), options);
   if (fit.ok) renderWordSearch(page, fit.layout, result, { mode: 'answer', gridLines: false, answerStyle: options.answerStyle ?? DEFAULT_ANSWER_STYLE });
   return fit;
 }

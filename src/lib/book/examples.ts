@@ -36,6 +36,9 @@ export const SUDOKU_BOX_EXAMPLES: Readonly<Record<SudokuGridSize, SudokuBoxExamp
 const boxName = (size: SudokuGridSize) => `${SUDOKU_BOX_EXAMPLES[size].boxRows} × ${SUDOKU_BOX_EXAMPLES[size].boxCols}`;
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
 
+/** Whether no, some or all of a book's word search sections print clues. */
+export type ClueMode = 'none' | 'some' | 'all';
+
 /**
  * A type's how-to-play copy. Sudoku's rule and caption follow the grid sizes the book uses
  * (largest first; T20b): one size names its box and digits ("every 3 × 3 box holds each
@@ -43,7 +46,13 @@ const fill = (template: string, values: Record<string, string | number>) => temp
  * answer, from the largest size. A 9 × 9 book reads exactly as before. The sentence about the
  * solutions at the back (`solutionsCaption`) is printed only when the book has `solutions`.
  */
-export function howToPlayCopy(type: PuzzleKind, sudokuSizes: readonly SudokuGridSize[] = [9], solutions = true): HowToPlayCopy {
+export function howToPlayCopy(type: PuzzleKind, sudokuSizes: readonly SudokuGridSize[] = [9], solutions = true, clues: ClueMode = 'none'): HowToPlayCopy {
+  if (type === 'wordsearch') {
+    const { solutionsCaption, caption, clues: clueCopy, ...page } = howToPlay.pages.wordsearch;
+    // A clue book's first two paragraphs speak of clues, not a printed word list.
+    const paragraphs = clues === 'none' ? page.paragraphs : [...clueCopy[clues], ...page.paragraphs.slice(2)];
+    return { ...page, paragraphs, caption: solutions ? `${caption} ${solutionsCaption}` : caption };
+  }
   if (type !== 'sudoku') {
     const { solutionsCaption, caption, ...page } = howToPlay.pages[type];
     return { ...page, caption: solutions ? `${caption} ${solutionsCaption}` : caption };

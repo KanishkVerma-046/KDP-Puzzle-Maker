@@ -38,7 +38,7 @@ const PAGE = { gap: 1.2, leading: 1.45 };
 const TIGHT = { gap: 0.5, leading: 1.25 };
 
 /** Greedy lines of whole words; a word wider than the line is cut into pieces that fit. */
-function wrap(font: FontMetrics, words: readonly string[], size: number, width: number, gap: string): string[] {
+export function wrap(font: FontMetrics, words: readonly string[], size: number, width: number, gap: string): string[] {
   const lines: string[] = [];
   let line = '';
   for (const word of words) {

@@ -1,4 +1,5 @@
 import { batch, computed, effect, signal } from '@preact/signals';
+import { clueTemplate } from '@lib/clues';
 import { toolError, type ToolError } from '@components/generator/errors';
 import { downloadPrintable, pdfStatus, prefetchPdf } from '@components/generator/pdf-download';
 import { loadPreviewFont } from '@components/generator/preview-font';
@@ -15,6 +16,9 @@ import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import {
   checkWordList,
+  cluesOn,
+  cluesProblem,
+  makerClues,
   describeEngineError,
   gridLimit,
   MAKER_ANSWER_STYLE,
@@ -129,6 +133,9 @@ export const titleError = computed(() => {
   return titleProblem({ pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, credit: s.credit });
 });
 export const messageError = computed(() => messageProblem(settings.value, bankWords.value));
+export const cluesError = computed(() => cluesProblem(settings.value, bankWords.value));
+/** The clues to draw, in clue mode. */
+export const clues = computed(() => makerClues(settings.value, words.value));
 export const directionsError = computed(() => (settings.value.directions.length === 0 ? 'Choose at least one direction.' : null));
 /** Everything needed to make a puzzle is valid. */
 export const ready = computed(() => {
@@ -157,7 +164,8 @@ export const output = computed<Output>(() => {
   // The words on screen aren't the ones asked for yet: offer nothing, and say why.
   if (loading !== null) return { kind: 'blocked', reason: `Loading the ${themeTitle(loading)} list. Download and Print are ready once it arrives.`, arriving: true };
   if (failedTheme.value !== null) return blocked(`The ${failedTheme.value} list didn’t load, so there is nothing to download or print. See the message by the theme.`);
-  if (!ready.value) return SETTINGS_INVALID;
+  // Clues aren't part of the puzzle, so they block the PDF without stopping generation.
+  if (!ready.value || cluesError.value) return SETTINGS_INVALID;
   return runOutput(runner.status(request()), 'puzzle');
 });
 
@@ -177,12 +185,26 @@ export function init({ themeList, defaultWords, sample }: { themeList?: WordList
   if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, items: [wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words)] }, [sample]);
 }
 
-function readDraft(): { words: string; title: string; message?: string } | null {
+interface Draft {
+  words: string;
+  title: string;
+  message?: string;
+  clues?: string;
+}
+/** More than any clue box holds. */
+const DRAFT_CLUES_MAX = 100_000;
+
+function readDraft(): Draft | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    const draft = raw ? (JSON.parse(raw) as { words?: unknown; title?: unknown; message?: unknown }) : null;
+    const draft = raw ? (JSON.parse(raw) as { words?: unknown; title?: unknown; message?: unknown; clues?: unknown }) : null;
     return draft && typeof draft.words === 'string' && typeof draft.title === 'string'
-      ? { words: draft.words, title: draft.title, ...(typeof draft.message === 'string' && { message: draft.message.slice(0, WORD_SEARCH_LIMITS.messageMax) }) }
+      ? {
+          words: draft.words,
+          title: draft.title,
+          ...(typeof draft.message === 'string' && { message: draft.message.slice(0, WORD_SEARCH_LIMITS.messageMax) }),
+          ...(typeof draft.clues === 'string' && { clues: draft.clues.slice(0, DRAFT_CLUES_MAX) }),
+        }
       : null;
   } catch {
     return null;
@@ -194,9 +216,9 @@ function saveDraftMessage() {
   const draft = draftMessage ? readDraft() : null;
   if (!draft) return;
   try {
-    const { words: kept, title } = draft;
+    const { words: kept, title, clues: keptClues } = draft;
     const { message } = settings.value;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: kept, title, ...(message && { message }) }));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: kept, title, ...(message && { message }), ...(keptClues !== undefined && { clues: keptClues }) }));
   } catch {
     // As in saveDraft.
   }
@@ -205,8 +227,8 @@ function saveDraftMessage() {
 function saveDraft() {
   draftMessage = true;
   try {
-    const { title, message } = settings.value;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: wordsText.value, title, ...(message && { message }) }));
+    const { title, message, clues: typed } = settings.value;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: wordsText.value, title, ...(message && { message }), ...(typed !== undefined && { clues: typed }) }));
   } catch {
     // Storage blocked or full: the draft is a convenience only.
   }
@@ -231,6 +253,7 @@ function run() {
       wordsText.value = draft.words;
       if (!params.has('title')) parsed.title = draft.title;
       parsed.message = draft.message ?? '';
+      if (draft.clues !== undefined) parsed.clues = draft.clues;
       draftMessage = true;
     }
   }
@@ -287,7 +310,7 @@ function run() {
   });
   effect(() => {
     const result = runner.result.value;
-    if (result && touched) announcement.value = `Puzzle updated. ${wordSearchSummary(result)}`;
+    if (result && touched) announcement.value = `Puzzle updated. ${wordSearchSummary(result, { clues: clues.peek() })}`;
   });
   effect(() => {
     // Read both before looking at `touched`: a restored draft must still be followed.
@@ -312,6 +335,40 @@ export function update(patch: Partial<WordSearchMakerSettings>) {
   touched = true;
   settings.value = { ...settings.value, ...patch };
 }
+
+export const cluesSettled = signal(true);
+let cluesTimer: ReturnType<typeof setTimeout> | undefined;
+/** What was typed before clue mode was switched off, so switching it on again brings it back. */
+let keptClues = '';
+
+/** Clue mode on (one "word: " line for each word to start from) or off. */
+export function setClueMode(on: boolean) {
+  settleClues();
+  if (!on) {
+    keptClues = settings.value.clues ?? '';
+    const { clues: _, ...rest } = settings.value;
+    touched = true;
+    settings.value = rest;
+    return;
+  }
+  update({ clues: clueTemplate(words.value, keptClues.split(/\r?\n/)).join('\n') });
+}
+
+/** The visitor typed in the clue box: its errors wait for a pause, as the word list's do. */
+export function setClues(text: string) {
+  cluesSettled.value = false;
+  update({ clues: text });
+  clearTimeout(cluesTimer);
+  cluesTimer = setTimeout(settleClues, SETTLE_MS);
+}
+
+export function settleClues() {
+  clearTimeout(cluesTimer);
+  cluesSettled.value = true;
+}
+
+/** Whether clue mode is in use (your own words, switched on). */
+export const cluing = computed(() => cluesOn(settings.value));
 
 /** The visitor typed in the word list: the words are now their own. */
 export function setWordsText(text: string) {
@@ -435,6 +492,7 @@ export async function download() {
         answerStyle: MAKER_ANSWER_STYLE,
         pageSize: s.pageSize,
         includeAnswerPage: s.answerPage,
+        ...(clues.peek() && { clues: clues.peek() }),
         largePrint: s.largePrint,
         ...(s.title && { title: s.title }),
         ...(s.credit !== null && { credit: s.credit }),

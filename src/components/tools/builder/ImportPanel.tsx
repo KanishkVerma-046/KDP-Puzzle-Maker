@@ -110,6 +110,7 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
   const hasWords = current?.source === 'custom' && current.list.length > 0;
   const options: ImportOptions = { layout, target, mode, puzzles };
   const needsPuzzles = layout === 'themes' || target === 'new';
+  const oneList = layout !== 'themes';
 
   const result = useMemo(() => (settled.trim() ? planImport(spec, settled, options) : null), [spec, settled, layout, target, mode, puzzles]);
   const plan = result?.ok ? result : null;
@@ -154,7 +155,7 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
   return (
     <div role="group" aria-label="Import words" class="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 sm:p-5">
       <p class="max-w-reading text-body-md text-body">
-        Your text or file is read in this browser; nothing is uploaded. Put words on their own lines or separate them with commas, semicolons or tabs. To fill several sections at once, use two columns with the headings theme and word, one word a row.
+        Your text or file is read in this browser; nothing is uploaded. Put words on their own lines or separate them with commas, semicolons or tabs. To fill several sections at once, use two columns with the headings theme and word, one word a row. For clue mode, use columns headed word and clue, or theme, word and clue.
       </p>
       {file ? (
         <div class="flex flex-wrap items-center gap-3">
@@ -202,14 +203,21 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
           legend="What it holds"
           options={[
             { value: 'list', label: 'One word list' },
+            { value: 'clues', label: 'Words and clues' },
             { value: 'themes', label: 'Themes and words' },
           ]}
           value={layout}
           onChange={setLayout}
-          hint={layout === 'themes' ? 'First column the theme, then the word, unless a heading row says otherwise. Each theme becomes a new section.' : 'Every word goes into one section.'}
+          hint={
+            layout === 'themes'
+              ? 'First column the theme, then the word, unless a heading row says otherwise. Each theme becomes a new section. A column headed clue brings clues.'
+              : layout === 'clues'
+                ? 'First column the word, then its clue, unless a heading row says otherwise. Put quotes around a clue that has commas.'
+                : 'Every word goes into one section.'
+          }
           fullWidth
         />
-        {layout === 'list' && (
+        {oneList && (
           <Field id="builder-import-target" label="Put the words in">
             <Select
               name="importTarget"
@@ -219,7 +227,7 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
             />
           </Field>
         )}
-        {layout === 'list' && hasWords && (
+        {oneList && hasWords && (
           <SegmentedControl<'add' | 'replace'>
             name="builder-import-mode"
             legend="The words already there"
@@ -292,8 +300,19 @@ function Preview({ plan, showAll, onShowAll }: { plan: ImportPlan; showAll: bool
               <div key={group.name} class="py-1">
                 <p class="text-label-sm text-ink">
                   {group.name}: {count(group.words.length, 'word')}
+                  {group.clues ? ' with clues' : ''}
                 </p>
-                <p class="text-body-md break-words text-body">{group.words.join(', ')}</p>
+                {group.clues ? (
+                  <ul role="list" class="text-body-md break-words text-body">
+                    {group.words.map((word, i) => (
+                      <li key={word}>
+                        {word}: {group.clues![i]}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p class="text-body-md break-words text-body">{group.words.join(', ')}</p>
+                )}
               </div>
             ))}
           </div>

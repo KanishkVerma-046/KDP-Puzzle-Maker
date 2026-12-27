@@ -7,6 +7,7 @@ import type { BookExportProgress } from '@lib/book/export';
 import { bookFileName, bookThemeIds } from '@lib/book/export';
 import { planJobs } from '@lib/book/jobs';
 import { popTake, puzzleFingerprint, pushTake, replacedEntry } from '@lib/book/replace';
+import { clueTemplate } from '@lib/clues';
 import { applyImport, refitImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import type { PageStyle } from '@lib/book/page-style';
@@ -286,6 +287,29 @@ function setDividerLine(id: string, line: string): void {
   });
 }
 
+/** What a section's clue box held when clue mode was last switched off, to bring it back. */
+const keptClues = new Map<string, string[]>();
+
+/** Clue mode for a word search section with its own list: on (a "word: " line for each word) or off. */
+function setClueMode(id: string, on: boolean): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id || s.type !== 'wordsearch') return s;
+      const { clues, ...rest } = s;
+      if (!on) {
+        if (clues) keptClues.set(id, clues);
+        return rest;
+      }
+      const words = s.words.source === 'custom' ? s.words.list : [];
+      return { ...rest, clues: clueTemplate(words, keptClues.get(id) ?? []).map((line) => line.trim()) };
+    }),
+  });
+}
+
+/** A section's clue lines; clue mode stays on however few there are. */
+const setClues = (id: string, lines: string[]): void => updateSection(id, { clues: lines } as Partial<SectionSpec>);
+
 /** A word search section's hidden messages; none, the field leaves the section. */
 function setMessages(id: string, lines: string[]): void {
   setSpec({
@@ -377,6 +401,8 @@ export const state = {
   setPageStyle,
   setDividerLine,
   setMessages,
+  setClueMode,
+  setClues,
   fontBusy,
   fontError,
   /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */

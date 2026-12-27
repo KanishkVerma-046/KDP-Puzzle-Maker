@@ -104,7 +104,8 @@ export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: W
   const { spec } = layout;
   const items = withReplacements(spec, spec.seed, spec.sections.flatMap((section) => sectionItems(section, wordLists, spec.seed)));
   const sections = jobSections(spec);
-  const issues = wordSourceIssues(spec, wordLists);
+  // A clue missing or too long stops the PDF, not the puzzles: clues never reach the engine.
+  const issues = wordSourceIssues(spec, wordLists).filter((i) => !i.code.startsWith('clue'));
   return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };
 }
 

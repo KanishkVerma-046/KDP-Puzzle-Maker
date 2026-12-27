@@ -10,6 +10,7 @@ import {
   type Margins,
   type Size,
 } from '@lib/kdp';
+import { checkClues, missingClues } from '@lib/clues';
 import { characterProblem, QUOTE_MAX, shortQuote } from '@lib/printable-text';
 import {
   DEFAULT_ANSWER_STYLE,
@@ -20,11 +21,13 @@ import {
   layoutPageNumber,
   MAZE_STYLES,
   pageBody,
+  clueEntries,
   sheetGrid,
   SUDOKU_STYLES,
   thumbnailBoxes,
   WORD_SEARCH_STYLES,
   type Box,
+  type ClueList,
   type HeadingLayout,
   type PageNumberLayout,
   type SellerFontId,
@@ -46,9 +49,9 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
-import { bookSizePhrase, validateBookSpec, type BookSpec } from './spec';
+import { bookSizePhrase, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
 
 /*
  * layoutBook(spec): the book page by page, for T15 to draw and T16 to show. Page counts
@@ -113,6 +116,8 @@ export type BookIssueCode =
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'message-clash'
+  | 'clues-ignored'
+  | 'clue-unused'
   | 'blank-pages';
 
 export interface BookIssue {
@@ -199,6 +204,8 @@ export function puzzleCells(type: PuzzleKind, body: Box, perPage: number, largeP
 /** What a puzzle's fit check needs besides its slot: the words in its bank, the sudoku level, where a maze exits. */
 export interface PuzzleContent {
   words?: readonly string[];
+  /** Clue mode: the clues to fit; without it, those of `words`. */
+  clues?: ClueList;
   level?: SudokuDifficulty;
   exitSide?: MazeSide;
 }
@@ -214,12 +221,15 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
   const { largePrint } = spec;
   const compact = section.perPage > 1;
   switch (section.type) {
-    case 'wordsearch':
+    case 'wordsearch': {
+      const map = cluesOf(section);
+      const clues = content.clues ?? (map && content.words ? { entries: clueEntries(content.words, map) } : undefined);
       return fitWordSearch(
         slot.box,
-        { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [], message: messageOf(section, slot.index) },
+        { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [], message: messageOf(section, slot.index), ...(clues && { clues }) },
         { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle, compact },
       );
+    }
     case 'sudoku':
       return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, size: section.size ?? 9, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
     case 'maze':
@@ -244,8 +254,20 @@ export function solutionSlotOptions(spec: BookSpec, slot: BookSlot) {
     label: slot.label,
     largePrint: spec.largePrint,
     largePrintAnswers: spec.largePrintAnswers,
-    ...(section.type === 'wordsearch' && { answerStyle: section.answerStyle }),
+    ...(section.type === 'wordsearch' && { answerStyle: section.answerStyle, ...clueOption(section) }),
   };
+}
+
+const clueOption = (section: WordSearchSectionSpec) => {
+  const clues = cluesOf(section);
+  return clues ? { clues } : {};
+};
+
+/** Every clue a puzzle of this section could print, and how many it takes: the fit checks' worst case. */
+function worstClues(section: WordSearchSectionSpec): ClueList | null {
+  const map = cluesOf(section);
+  if (!map || section.words.source !== 'custom') return null;
+  return { entries: clueEntries(section.words.list, map), pick: section.wordsPerPuzzle };
 }
 
 /** The fit check of a solution thumbnail in its slot. */
@@ -253,8 +275,10 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
   const section = spec.sections[slot.section]!;
   const options = solutionSlotOptions(spec, slot);
   switch (section.type) {
-    case 'wordsearch':
-      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [], message: messageOf(section, slot.index) }, options);
+    case 'wordsearch': {
+      const clues = worstClues(section);
+      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [], message: messageOf(section, slot.index), ...(clues && { clues }) }, options);
+    }
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
     case 'maze':
@@ -269,7 +293,8 @@ export function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): Pu
     const pool = wordPool(section, slot.index, lists);
     if (!pool || pool.length < section.wordsPerPuzzle) return null;
     // Trimmed as the engine draws them: a stray tab or BOM is not part of the word.
-    return [{ words: pool.map((w) => w.trim()).sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle) }];
+    const clues = worstClues(section);
+    return [{ words: pool.map((w) => w.trim()).sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle), ...(clues && { clues }) }];
   }
   if (section.type === 'sudoku') {
     // 'easiest-first' reorders after generation, so any of the section's levels may land here.
@@ -347,7 +372,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists));
+  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -383,7 +408,7 @@ function fontNotes(spec: BookSpec, pages: readonly BookPage[], face: SellerFontI
     if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where, face);
     else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where, face);
     else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where, face);
-    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where, face);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include, clues: bookClueMode(spec.sections) }, where, face);
     else if (page.kind === 'divider') result = layoutDividerPage(dividerText(spec, page.section!), page.body, spec.largePrint, where, face);
     else if (page.kind === 'puzzles') {
       for (const s of page.slots) {
@@ -463,7 +488,7 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
     if (s.type !== 'wordsearch') return [];
     const name = sectionName(spec, section);
     const path = `sections[${section}]`;
-    return wordSourceProblems(s, lists).map((p): BookIssue => {
+    return wordSourceProblems(s, lists, spec.largePrint).map((p): BookIssue => {
       const base = { code: p.code, severity: 'error' as const, section };
       switch (p.code) {
         case 'word-list-missing':
@@ -487,6 +512,10 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
             path: `${path}.messages`,
             message: `${name}: hidden message ${p.line} has ${p.letters} letters, but every puzzle in this section can only promise ${p.room} (its cells less its longest words). Shorten it, use a larger grid or fewer words per puzzle.`,
           };
+        case 'clue-missing':
+          return { ...base, path: `${path}.clues`, message: `${name}: ${missingClues(p.words)}` };
+        case 'clue-invalid':
+          return { ...base, path: `${path}.clues`, message: `${name}: ${p.message}` };
         case 'word-too-long':
           return { ...base, path: `${path}.gridSize`, message: `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
       }
@@ -509,6 +538,21 @@ function messageClashNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
         message: `${sectionName(spec, section)}: ${named}${more} also ${words.length === 1 ? 'reads' : 'read'} inside hidden message ${line}, forwards or backwards. A puzzle using ${words.length === 1 ? 'it' : 'one'} has it twice, and solvers may find it in the message instead.`,
       };
     });
+  });
+}
+
+/** Clues that will not be printed: theme sections, and lines for words that are not listed. */
+function clueNotes(spec: BookSpec): BookIssue[] {
+  return spec.sections.flatMap((s, section): BookIssue[] => {
+    if (s.type !== 'wordsearch' || !s.clues) return [];
+    const name = sectionName(spec, section);
+    const base = { severity: 'note' as const, section, path: `sections[${section}].clues` };
+    if (s.words.source !== 'custom') return [{ ...base, code: 'clues-ignored', message: `${name}: the ready theme lists have no clues, so these puzzles print their word lists. Use your own list for clue mode.` }];
+    const { unused } = checkClues(s.words.list, s.clues, spec.largePrint);
+    if (unused.length === 0) return [];
+    const named = unused.slice(0, 3).map((w) => `“${w}”`).join(', ');
+    const more = unused.length > 3 ? ` and ${unused.length - 3} more` : '';
+    return [{ ...base, code: 'clue-unused', message: `${name}: the clues for ${named}${more} are not used: those words are not in the list.` }];
   });
 }
 
@@ -565,7 +609,7 @@ function frontMatterIssues(spec: BookSpec, pages: readonly BookPage[], year: num
     if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where);
     else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where);
     else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where);
-    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include, clues: bookClueMode(spec.sections) }, where);
     else if (page.kind === 'divider') result = layoutDividerPage(dividerText(spec, page.section!), page.body, spec.largePrint, where);
     if (!result || result.ok) return [];
     const section = page.kind === 'divider' ? page.section! : null;
@@ -602,10 +646,12 @@ function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists)
   return issues;
 }
 
-/** A section with hidden messages can also make room by shortening them. */
+/** A section with hidden messages or clues can also make room by shortening them. */
 function withMessageAdvice(issue: BookIssue, spec: BookSpec, { section }: BookSlot): BookIssue {
   const s = spec.sections[section]!;
-  return s.type === 'wordsearch' && s.messages ? { ...issue, message: `${issue.message} The hidden message takes room too: a shorter one helps.` } : issue;
+  if (s.type !== 'wordsearch') return issue;
+  const advice = [s.messages && 'The hidden message takes room too: a shorter one helps.', cluesOf(s) && !/clues/i.test(issue.message) && 'The clues take room too: shorter clues or fewer words per puzzle help.'].filter(Boolean);
+  return advice.length > 0 ? { ...issue, message: [issue.message, ...advice].join(' ') } : issue;
 }
 
 /** What to add to an issue that only the section title pages cause, by its code. */
@@ -646,6 +692,9 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   const smallest = section.type === 'maze' ? MAZE_LIMITS.minSize : MIN_GRID_SIZE;
   if (largest && Math.min(largest.cols, largest.rows) < smallest) {
     const what = section.type === 'maze' ? 'maze' : 'grid';
+    if (section.type === 'wordsearch' && cluesOf(section)) {
+      return { ...base, path: `${at}.clues`, message: `${name}: with these clues even the smallest grid, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Shorten the clues, use fewer words per puzzle or choose a larger trim size.` };
+    }
     return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size.` };
   }
   if (section.type === 'maze' && largest) {
@@ -668,12 +717,16 @@ function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: st
     // With hidden messages: every message, in the room below the "Solutions" heading section 1 has.
     const s = spec.sections[failed.section]!;
     const messages = s.type === 'wordsearch' ? (s.messages?.length ?? 0) : 0;
-    const area = messages > 0 && failed.section === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
+    const clued = s.type === 'wordsearch' && cluesOf(s) !== null;
+    const area = (messages > 0 || clued) && failed.section === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
     const box = thumbnailBoxes(area, n, { largePrint: spec.largePrint })[0]!;
     const indices = messages > 0 ? Array.from({ length: messages }, (_, i) => i) : [failed.index];
     if (indices.every((index) => fitSolutionSlot(spec, { ...failed, index, box }).ok)) fits.push(n);
   }
-  const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : spec.solutions.perPage === min ? `. ${error}` : `, nor do ${min}. ${error}`;
+  const s = spec.sections[failed.section]!;
+  // With clues and none that fit, the fit check's "fewer on each page" is no help: say what is.
+  const why = s.type === 'wordsearch' && cluesOf(s) ? 'Shorten the clues, use fewer words per puzzle or a smaller grid, or choose a larger trim size.' : error;
+  const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : spec.solutions.perPage === min ? `. ${why}` : `, nor do ${min}. ${why}`;
   return {
     code: 'solutions-dont-fit',
     severity: 'error',

@@ -5,11 +5,12 @@ import { nothingToPrint } from '@components/generator/output';
 import PrintPages from '@components/generator/PrintPages';
 import { Callout } from '@components/ui/Callout';
 import { Switch } from '@components/ui/Switch';
+import { clueEntries } from '@lib/pdf/fit';
 import type { WordSearchResult } from '@lib/puzzles';
 import { gridAsText, MAKER_ANSWER_STYLE, wordSearchSummary } from '@lib/tools/wordsearch';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import WordSearchSvg, { NO_TRANSLATE } from './WordSearchSvg';
-import { announcement, generationError, init, ready, runner, settings, start, output, moved } from './state';
+import { announcement, clues, generationError, init, ready, runner, settings, start, output, moved } from './state';
 
 export interface WordSearchPreviewProps {
   /** The page’s build-time puzzle for the default settings: rendered before (and without) JS. */
@@ -28,12 +29,13 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
   const showAnswers = useSignal(false);
   const result = runner.result.value ?? sample;
   const s = settings.value;
-  const common = { pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, credit: s.credit, answerStyle: MAKER_ANSWER_STYLE };
+  const map = clues.value;
+  const common = { pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, credit: s.credit, answerStyle: MAKER_ANSWER_STYLE, ...(map && { clues: map }) };
   const puzzle = wordSearchPage(result, { ...common, mode: 'puzzle' });
   const answer = wordSearchPage(result, { ...common, mode: 'answer' });
   const shown = showAnswers.value ? answer : puzzle;
   const error = generationError.value;
-  const summary = wordSearchSummary(result);
+  const summary = wordSearchSummary(result, { clues: map, answers: showAnswers.value });
 
   return (
     <div class="flex flex-col gap-4">
@@ -89,7 +91,17 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
               </li>
             ))}
           </ol>
-          <p class="text-body">Words: {result.placements.map((p) => p.display).join(', ')}.</p>
+          {map ? (
+            <ol class="list-decimal pl-6 text-body">
+              {clueEntries(result.placements.map((p) => p.display), map).map(({ word, clue }) => (
+                <li key={word} class="break-words">
+                  {word}: {clue}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="text-body">Words: {result.placements.map((p) => p.display).join(', ')}.</p>
+          )}
         </div>
       </details>
 

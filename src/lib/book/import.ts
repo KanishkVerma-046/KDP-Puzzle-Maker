@@ -1,3 +1,4 @@
+import { CLUE_MAX, clueLine, gridForm, splitClueLine } from '@lib/clues';
 import { characterProblem, shortQuote } from '@lib/printable-text';
 import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
@@ -21,13 +22,14 @@ export const IMPORT_LIMITS = {
 /** The longest a quoted field is searched for its closing quote. */
 const QUOTED_MAX = 1000;
 
-export type ImportLayout = 'list' | 'themes';
+/** 'clues': one list in two columns, word and clue (R17). */
+export type ImportLayout = 'list' | 'clues' | 'themes';
 
 export interface ImportOptions {
   layout: ImportLayout;
-  /** 'list' only: a word search section's id, or 'new'. */
+  /** 'list' and 'clues': a word search section's id, or 'new'. */
   target: string;
-  /** 'list' only: what happens to the words the section already has. */
+  /** 'list' and 'clues': what happens to the words the section already has. */
   mode: 'add' | 'replace';
   /** Puzzles in each new section. */
   puzzles: number;
@@ -46,7 +48,8 @@ export interface ImportPlan {
   ok: true;
   changes: ImportChange[];
   /** What gets imported, list by list: the words added, in order. */
-  groups: { name: string; words: string[] }[];
+  /** With clues, `clues[i]` is the clue of `words[i]`. */
+  groups: { name: string; words: string[]; clues?: string[] }[];
   words: number;
   skipped: SkippedRow[];
   blankRows: number[];
@@ -140,6 +143,7 @@ export function parseRows(text: string, delimiters: string, lines = true): strin
 const LINE_BREAK = /[\r\n]/;
 const THEME_HEADINGS = ['theme', 'themes', 'title', 'category', 'section', 'topic'];
 const WORD_HEADINGS = ['word', 'words'];
+const CLUE_HEADINGS = ['clue', 'clues'];
 
 /** A themed file's one delimiter, from its first line with any text: tab, else whichever of ; and , it has more of, quotes aside. */
 function themeDelimiter(text: string): string {
@@ -152,22 +156,24 @@ function themeDelimiter(text: string): string {
   return line.split(';').length > line.split(',').length ? ';' : ',';
 }
 
-/** The heading row's theme and word columns, or null when these cells aren't a heading. */
-function headingColumns(cells: readonly string[]): { theme: number; words: number[]; names: string[] } | null {
+/** The heading row's columns (-1: none), or null when these cells aren't a heading: words with themes, clues or both. */
+function headingColumns(cells: readonly string[]): { theme: number; words: number[]; clue: number; names: string[] } | null {
   const names = cells.map((c) => c.trim());
   const lower = names.map((n) => n.toLowerCase());
   const theme = lower.findIndex((n) => THEME_HEADINGS.includes(n));
   const words = lower.flatMap((n, i) => (WORD_HEADINGS.includes(n) ? [i] : []));
-  return theme >= 0 && words.length > 0 ? { theme, words, names } : null;
+  const clue = lower.findIndex((n) => CLUE_HEADINGS.includes(n));
+  return (theme >= 0 || clue >= 0) && words.length > 0 ? { theme, words, clue, names } : null;
 }
 
-/** 'themes' when a theme and word heading has rows under it; else one word list. */
+/** 'themes' or 'clues' when such a heading has rows under it; else one word list. */
 export function detectLayout(text: string): ImportLayout {
   const head = text.slice(0, IMPORT_LIMITS.bytes).trimStart();
   const end = head.search(/[\r\n]/);
   if (end < 0 || !/\S/.test(head.slice(end))) return 'list';
   const line = head.slice(0, end);
-  return headingColumns(parseRows(line, themeDelimiter(line))[0] ?? []) ? 'themes' : 'list';
+  const heading = headingColumns(parseRows(line, themeDelimiter(line))[0] ?? []);
+  return !heading ? 'list' : heading.theme >= 0 ? 'themes' : 'clues';
 }
 
 interface Cell {
@@ -230,12 +236,52 @@ function checkWords(cells: readonly Cell[], { size, largePrint, existing }: { si
   return { words, skipped };
 }
 
+/** Why this clue can't be used, or null. */
+function clueProblem(clue: string, largePrint: boolean): string | null {
+  if (!clue.trim()) return 'no clue for this word';
+  if (LINE_BREAK.test(clue.trim())) return 'its clue has a line break inside quotes';
+  if (clue.trim().length > CLUE_MAX) return `its clue is ${clue.trim().length} characters; the most is ${CLUE_MAX}`;
+  return characterProblem('It', clue.trim(), largePrint) ? 'its clue has a character the book’s fonts can’t print' : null;
+}
+
+const tidy = (clue: string) => clue.replace(/\s+/g, ' ').trim();
+
+/**
+ * A row of a file with a clue column: its word and clue, or the reason it is skipped.
+ * `extra` columns are the named ones that aren't imported.
+ */
+function clueRow(cells: readonly string[], at: number, columns: { theme: number; word: number; clue: number; names: readonly string[] }, largePrint: boolean): { word: Cell; clue: string; skipped: SkippedRow[] } | { skipped: SkippedRow[] } {
+  const word = cells[columns.word] ?? '';
+  const clue = cells[columns.clue] ?? '';
+  const shown = { row: at, text: word || cells.find(Boolean) || '' };
+  const width = Math.max(columns.names.length, columns.word + 1, columns.clue + 1, columns.theme + 1);
+  if (cells.slice(width).some(Boolean)) return { skipped: [skip(shown, 'more cells than columns: put quotes around a clue that has commas')] };
+  const skipped = cells.flatMap((text, column) =>
+    !text || [columns.theme, columns.word, columns.clue].includes(column) || !columns.names[column] ? [] : [skip({ row: at, text }, `in the “${shortQuote(columns.names[column]!)}” column, which isn’t imported`)],
+  );
+  if (!word) return { skipped: [...skipped, skip(shown, 'no word in this row')] };
+  const problem = clueProblem(clue, largePrint);
+  if (problem) return { skipped: [...skipped, skip(shown, problem)] };
+  return { word: { row: at, text: word }, clue: tidy(clue), skipped };
+}
+
+/** The clue lines a section already has, by the grid form of their word. */
+function clueLines(section: WordSearchSectionSpec | null): Map<string, string> {
+  const lines = new Map<string, string>();
+  for (const line of section?.clues ?? []) {
+    const parts = splitClueLine(line);
+    const form = parts && gridForm(parts.word);
+    if (parts?.clue && form) lines.set(form, parts.clue);
+  }
+  return lines;
+}
+
 const isWordSearch = (s: SectionSpec): s is WordSearchSectionSpec => s.type === 'wordsearch';
 
 /** A new custom section, set up like the book's first word search section. */
 function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number): WordSearchSectionSpec {
   // Replaced puzzles and the title page's line belong to the section, not to a copy of its settings.
-  const { replaced: _, dividerLine: __, messages: ___, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
+  const { replaced: _, dividerLine: __, messages: ___, clues: ____, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
   return { ...model, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
 }
 
@@ -253,8 +299,27 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
   const skipped: SkippedRow[] = [];
   const notes: string[] = [];
   const cells: Cell[] = [];
+  const withClues = options.layout === 'clues';
+  /** Row to clue, in a file with a clue column. */
+  const typed = new Map<Cell, string>();
+  const start = rows.findIndex((row) => row.some((c) => c.trim()));
+  const found = withClues && start >= 0 ? headingColumns(rows[start]!) : null;
+  const heading = found && found.clue >= 0 ? found : null;
+  if (heading) notes.push(`Row ${start + 1} was read as the column headings: “${shortQuote(heading.names.filter(Boolean).join(', '))}”.`);
   let first = true;
   rows.forEach((row, i) => {
+    if (withClues) {
+      const trimmed = row.map((c) => c.trim());
+      if (!trimmed.some(Boolean) || (heading && i === start)) return;
+      const columns = { theme: heading?.theme ?? -1, word: heading?.words[0] ?? 0, clue: heading?.clue ?? 1, names: heading?.names ?? [] };
+      const read = clueRow(trimmed, i + 1, columns, spec.largePrint);
+      skipped.push(...read.skipped);
+      if ('word' in read) {
+        cells.push(read.word);
+        typed.set(read.word, read.clue);
+      }
+      return;
+    }
     const filledCells = row.map((c) => c.trim()).filter(Boolean);
     if (filledCells.length === 0) return;
     if (first && filledCells.length === 1 && WORD_HEADINGS.includes(filledCells[0]!.toLowerCase())) {
@@ -271,22 +336,50 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
   const target = section ?? newSection(spec, spec.sections, defaultSection('wordsearch').title, options.puzzles);
   const current = section?.words.source === 'custom' ? section.words.list : [];
   const existing = options.mode === 'add' ? current : [];
-  const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing });
+  const kept = options.mode === 'add' ? clueLines(section) : new Map<string, string>();
+  // A clue for a word already listed without one is taken; the word isn't added twice.
+  const unclued = new Map(existing.flatMap((word) => (withClues && !kept.has(gridForm(word) ?? '') ? [[gridForm(word) ?? '', word] as const] : [])));
+  const forExisting: { word: string; clue: string }[] = [];
+  const fresh = cells.filter((cell) => {
+    const word = unclued.get(gridForm(cell.text) ?? '');
+    if (word === undefined) return true;
+    unclued.delete(gridForm(cell.text)!);
+    forExisting.push({ word, clue: typed.get(cell)! });
+    return false;
+  });
+  const checked = checkWords(fresh, { size: target.gridSize, largePrint: spec.largePrint, existing });
   for (const one of checked.skipped) skipped.push(one);
-  if (checked.words.length === 0) return { changes: [], groups: [], skipped, notes };
+  if (checked.words.length === 0 && forExisting.length === 0) return { changes: [], groups: [], skipped, notes };
+  // Accepted words come in row order, each the first of its row's text.
+  const unused = new Set(typed.keys());
+  const added = checked.words.map((word) => {
+    const cell = [...unused].find((c) => c.text === word);
+    if (cell) unused.delete(cell);
+    return { word, clue: cell ? typed.get(cell)! : '' };
+  });
 
   const list = [...existing, ...checked.words];
   const name = section ? `Section ${index + 1} (${section.title})` : 'The new section';
   if (section?.words.source === 'themes') notes.push(`${name} uses theme lists. Importing switches it to your own list.`);
   else if (current.length > 0 && options.mode === 'replace') notes.push(`This replaces the ${plural(current.length)} in ${name}.`);
   if (list.length < BOOK_LIMITS.words.min) notes.push(`A word search needs at least ${BOOK_LIMITS.words.min} words; this list will have ${list.length}.`);
-  const after = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
+  let after: WordSearchSectionSpec = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
+  if (withClues) {
+    for (const { word, clue } of [...forExisting, ...added]) kept.set(gridForm(word)!, clue);
+    after = { ...after, clues: list.flatMap((word) => (kept.has(gridForm(word) ?? '') ? [clueLine(word, kept.get(gridForm(word)!)!)] : [])) };
+    if (!section?.clues) notes.push(`${name} will print clues instead of its word list.`);
+    if (forExisting.length > 0) notes.push(`Adds clues for ${plural(forExisting.length)} already in the list.`);
+    const without = list.length - after.clues!.length;
+    if (without > 0) notes.push(`${plural(without)} in the list will still have no clue. The book can’t be made until every word has one.`);
+  } else if (section?.clues) {
+    notes.push(`${name} prints clues: add a clue for each new word before making the book.`);
+  }
   if (section && list.length < section.wordsPerPuzzle && list.length >= BOOK_LIMITS.words.min) {
     notes.push(`${name} takes ${section.wordsPerPuzzle} words a puzzle and will have ${list.length}: lower “Words per puzzle” after importing.`);
   }
   return {
     changes: [section ? { kind: 'update', before: section, after } : { kind: 'add', after }],
-    groups: [{ name, words: checked.words }],
+    groups: [{ name, words: [...forExisting, ...added].map((w) => w.word), ...(withClues && { clues: [...forExisting, ...added].map((w) => w.clue) }) }],
     skipped,
     notes,
   };
@@ -297,7 +390,10 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
   const notes: string[] = [];
   const themes = new Map<string, { title: string; cells: Cell[] }>();
   const start = rows.findIndex((row) => row.some((c) => c.trim()));
-  const heading = start >= 0 ? headingColumns(rows[start]!) : null;
+  const found = start >= 0 ? headingColumns(rows[start]!) : null;
+  const heading = found && found.theme >= 0 ? found : null;
+  const clueColumn = heading && heading.clue >= 0 ? heading.clue : null;
+  const typed = new Map<Cell, string>();
   if (heading) notes.push(`Row ${start + 1} was read as the column headings: “${shortQuote(heading.names.filter(Boolean).join(', '))}”.`);
 
   rows.forEach((row, i) => {
@@ -307,7 +403,13 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
     const themeColumn = heading?.theme ?? 0;
     const title = cells[themeColumn] ?? '';
     const words: Cell[] = [];
-    cells.forEach((text, column) => {
+    if (clueColumn !== null) {
+      const read = clueRow(cells, at, { theme: themeColumn, word: heading!.words[0]!, clue: clueColumn, names: heading!.names }, spec.largePrint);
+      skipped.push(...read.skipped);
+      if (!('word' in read)) return;
+      words.push(read.word);
+      typed.set(read.word, read.clue);
+    } else cells.forEach((text, column) => {
       if (column === themeColumn || !text) return;
       const name = heading?.names[column];
       if (name && !heading.words.includes(column)) skipped.push(skip({ row: at, text }, `in the “${shortQuote(name)}” column, which isn’t imported`));
@@ -349,10 +451,12 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
     } else if (sections.length >= BOOK_LIMITS.sections) {
       refuse(`a book holds ${BOOK_LIMITS.sections} sections, so there is no room for the theme “${shortQuote(title)}”`);
     } else {
-      const after = filled(target, checked.words, notes, `“${shortQuote(title)}”`);
+      let after = filled(target, checked.words, notes, `“${shortQuote(title)}”`);
+      const clues = clueColumn === null ? null : checked.words.map((word) => typed.get(cells.find((c) => c.text === word)!)!);
+      if (clues) after = { ...after, clues: checked.words.map((word, i) => clueLine(word, clues[i]!)) };
       sections.push(after);
       changes.push({ kind: 'add', after });
-      groups.push({ name: title, words: checked.words });
+      groups.push({ name: title, words: checked.words, ...(clues && { clues }) });
     }
   }
   return { changes, groups, skipped, notes };
@@ -371,7 +475,9 @@ function plan(spec: BookSpec, text: string, options: ImportOptions): ImportResul
   if (text.length > IMPORT_LIMITS.bytes) return { ok: false, message: TOO_LARGE };
   const clean = text.replace(/^\uFEFF/, '').normalize('NFC');
   const themed = options.layout === 'themes';
-  const rows = parseRows(clean, themed ? themeDelimiter(clean) : ',;\t', themed);
+  // Columns mean one delimiter; a plain list takes any of them.
+  const columns = options.layout !== 'list';
+  const rows = parseRows(clean, columns ? themeDelimiter(clean) : ',;\t', columns);
   if (rows.length > IMPORT_LIMITS.rows) {
     return { ok: false, message: `This has more than ${IMPORT_LIMITS.rows.toLocaleString('en-US')} rows, too many to import. Split it into smaller files.` };
   }
@@ -423,7 +529,13 @@ export function undoBlocked(current: BookSpec, before: BookSpec, applied: BookSp
       if (!same(is, made)) return true;
       added++;
       // A puzzle replaced since is later work too: taking the words back would remake it.
-    } else if (!same((is as WordSearchSectionSpec).words, (made as WordSearchSectionSpec).words) || !same(is.replaced, made.replaced)) return true;
+    } else if (
+      !same((is as WordSearchSectionSpec).words, (made as WordSearchSectionSpec).words) ||
+      // Clues typed since an import that brought some would be lost with them.
+      (!same((was as WordSearchSectionSpec).clues, (made as WordSearchSectionSpec).clues) && !same((is as WordSearchSectionSpec).clues, (made as WordSearchSectionSpec).clues)) ||
+      !same(is.replaced, made.replaced)
+    )
+      return true;
   }
   // A book keeps at least one section.
   return added > 0 && added === current.sections.length;
@@ -461,7 +573,11 @@ export function refitImport(before: BookSpec, applied: BookSpec, unfitted: BookS
 function revert<T extends object>(current: T, before: T, applied: T): T {
   const next = { ...current };
   for (const key of Object.keys(applied) as (keyof T)[]) {
-    if (!same(before[key], applied[key]) && same(current[key], applied[key])) next[key] = before[key];
+    if (!same(before[key], applied[key]) && same(current[key], applied[key])) {
+      // A key the import added goes altogether (clue mode is the key's presence).
+      if (before[key] === undefined) delete next[key];
+      else next[key] = before[key];
+    }
   }
   return next;
 }

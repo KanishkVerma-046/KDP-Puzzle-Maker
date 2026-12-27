@@ -1,6 +1,7 @@
+import { checkClues, gridForm, missingClues, type ClueMap } from '@lib/clues';
 import { withArticle } from '@lib/kdp';
 import { characterProblem, printedTitle, shortQuote } from '@lib/printable-text';
-import { creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
+import { clueEntries, creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
 import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
@@ -40,6 +41,11 @@ export interface WordSearchMakerSettings {
   seed: number;
   /** A hidden message the unused cells spell; '' for none. Typed text: never in the URL. */
   message: string;
+  /**
+   * Clue mode: "word: clue" lines. Present (even empty) means on, absent off; used only with
+   * your own words. Typed text: never in the URL.
+   */
+  clues?: string;
 }
 
 export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, messageMax: 100, maxSeed: MAX_SEED } as const;
@@ -129,6 +135,14 @@ export function wordSearchSearch(s: WordSearchMakerSettings): string {
   if (s.credit !== null) params.set('credit', s.credit ? 'on' : 'off');
   params.set('seed', String(s.seed));
   return `?${params}`;
+}
+
+/** Clue mode is on and in use: the theme lists have no clues. */
+export const cluesOn = (s: Pick<WordSearchMakerSettings, 'theme' | 'clues'>): boolean => s.theme === null && s.clues !== undefined;
+
+/** The clue of each word, or undefined outside clue mode. */
+export function makerClues(s: WordSearchMakerSettings, words: readonly string[]): ClueMap | undefined {
+  return cluesOn(s) ? checkClues(words, s.clues!.split(/\r?\n/), s.largePrint).map : undefined;
 }
 
 /** One word or phrase per line, trimmed; blank lines skipped. */
@@ -349,6 +363,8 @@ export function messageProblem(s: WordSearchMakerSettings, words: readonly strin
   if (characters) return characters;
   const cells = s.size * s.size;
   if (parsed.letters.length > cells) return `The hidden message has ${parsed.letters.length} letters, more than the ${cells} cells of a ${s.size} × ${s.size} grid. Shorten it.`;
+  // In clue mode the clue check fits the whole page, message included.
+  if (cluesOn(s)) return null;
   // The page: the grid size is never changed to make room for the message.
   const withCredit = s.credit ?? creditDefault(s.pageSize);
   for (const page of s.answerPage ? ([1, 2] as const) : ([1] as const)) {
@@ -358,6 +374,34 @@ export function messageProblem(s: WordSearchMakerSettings, words: readonly strin
     const without = fitWordSearch(box, spec, options);
     const withIt = fitWordSearch(box, { ...spec, message: text }, options);
     if (without.ok && !withIt.ok) return `With this message the puzzle doesn’t fit the page. Shorten the message, use a smaller grid or choose a larger page.`;
+  }
+  return null;
+}
+
+/**
+ * Why clue mode can't print yet, or null: words without a clue, a bad clue, or clues that
+ * don't fit the page. The grid size is never changed to make room for them.
+ */
+export function cluesProblem(s: WordSearchMakerSettings, words: readonly string[]): string | null {
+  if (!cluesOn(s) || words.length === 0) return null;
+  const { map, errors, missing } = checkClues(words, s.clues!.split(/\r?\n/), s.largePrint);
+  if (errors.length > 0) return errors.join(' ');
+  if (missing.length > 0) return missingClues(missing);
+  const clued = words.filter((word) => map[gridForm(word) ?? ''] !== undefined);
+  const message = s.message.trim();
+  const withCredit = s.credit ?? creditDefault(s.pageSize);
+  for (const page of s.answerPage ? ([1, 2] as const) : ([1] as const)) {
+    const { box } = printableLayout(s.pageSize, { page, credit: withCredit, largePrint: s.largePrint });
+    const fit = fitWordSearch(
+      box,
+      { rows: s.size, cols: s.size, words: clued, clues: { entries: clueEntries(clued, map) }, ...(message && { message }) },
+      { largePrint: s.largePrint, mode: page === 2 ? 'answer' : 'puzzle', ...(printedTitle(s.title, s.largePrint) && { title: s.title }) },
+    );
+    if (!fit.ok) {
+      const what = page === 2 ? 'the answer page' : 'the page';
+      const too = message ? ', shorten the hidden message' : '';
+      return `With these clues the puzzle doesn’t fit ${what}. Shorten the clues, remove some words${too}, use a smaller grid or choose a larger page.`;
+    }
   }
   return null;
 }
@@ -401,12 +445,17 @@ export function messageCount(message: string, result: Pick<WordSearchResult, 'gr
 }
 
 /** One line for screen readers: size and words. */
-export function wordSearchSummary(result: WordSearchResult): string {
+export function wordSearchSummary(result: WordSearchResult, { clues, answers = false }: { clues?: ClueMap | undefined; answers?: boolean } = {}): string {
   const rows = result.grid.length;
   const cols = result.grid[0]?.length ?? 0;
   const words = result.placements.map((p) => p.display);
   const hidden = result.settings?.message;
   const note = hidden ? ` With a hidden message of ${normalizeMessage(hidden).letters.length} letters.` : '';
+  if (clues) {
+    // What the page shows: the clues, with their words only on the answer page.
+    const listed = clueEntries(words, clues).map(({ word, clue }, i) => `${i + 1}. ${answers ? `${word}: ` : ''}${clue.replace(/[.;]+$/, '')}`);
+    return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'clue' : 'clues'}: ${listed.join('; ')}.${note}`;
+  }
   return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.${note}`;
 }
 

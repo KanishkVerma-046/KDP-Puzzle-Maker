@@ -443,7 +443,7 @@ function FrontPart() {
           <RadioGroup<PageStyle | 'none'>
             name={builderId('pageStyle')}
             legend="Page style"
-            hint="A black and grey border in the margin of every page except blank ones, with a matching mark under headings. Your puzzles, page count and settings stay the same."
+            hint="A black and grey border in the margin of every page except blank ones, with a matching mark under page headings. Your puzzles, page count and settings stay the same."
             options={PAGE_STYLE_OPTIONS}
             value={spec.pageStyle ?? 'none'}
             onChange={(style) => state.setPageStyle(style)}

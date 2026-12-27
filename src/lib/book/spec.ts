@@ -192,6 +192,8 @@ export interface SpecIssue {
   /** The field, e.g. 'sections[1].count'; '' for the whole spec. */
   path: string;
   message: string;
+  /** The value is in the spec as typed: nothing was replaced by a default. */
+  kept?: boolean;
 }
 
 const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
@@ -276,12 +278,22 @@ const isWhole = (value: unknown, min: number, max: number): value is number =>
 const THEME_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UINT32_MAX = 0xffff_ffff;
 
+const typedLines = (value: unknown): string[] =>
+  Array.isArray(value) ? value.flatMap((t) => (typeof t === 'string' && t.trim() ? [t.trim()] : [])) : [];
+const fits = (value: unknown, lines: number, length: number): boolean =>
+  Array.isArray(value) && value.length <= lines && value.every((t) => typeof t === 'string' && t.length <= length);
+
 /** Reads fields with defaults, collecting an issue for each bad value. */
 class Reader {
   readonly issues: SpecIssue[] = [];
 
   issue(path: string, message: string): void {
     this.issues.push({ path, message });
+  }
+
+  /** An issue with a value that stays in the spec as typed (`parseSpec` still loads it). */
+  keptIssue(path: string, message: string): void {
+    this.issues.push({ path, message, kept: true });
   }
 
   /** `raw[key]` when `ok` accepts it; the default when it's missing; else an issue and the default. */
@@ -494,21 +506,23 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       else r.issue(`${at}.words.list`, `${name}: a word list holds 1 to ${customWords} words of up to ${customWordLength} characters.`);
     } else r.issue(`${at}.words`, `${name}: the words come from theme lists or your own list.`);
   }
+  // Typed lines that are too long or too many are kept as typed and reported, so that
+  // saving the draft or the settings file can't lose them.
   let messages: string[] = [];
   if (raw.messages !== undefined) {
     const { puzzlesPerSection, messageLength } = BOOK_LIMITS;
-    const m = raw.messages;
-    if (Array.isArray(m) && m.length <= puzzlesPerSection && m.every((t) => typeof t === 'string' && t.length <= messageLength)) {
-      messages = (m as string[]).map((t) => t.trim()).filter(Boolean);
-    } else r.issue(`${at}.messages`, `${name}: hidden messages are up to ${puzzlesPerSection} lines of up to ${messageLength} characters.`);
+    messages = typedLines(raw.messages);
+    if (!fits(raw.messages, puzzlesPerSection, messageLength)) {
+      r.keptIssue(`${at}.messages`, `${name}: hidden messages are up to ${puzzlesPerSection} lines of up to ${messageLength} characters.`);
+    }
   }
   let clues: string[] | null = null;
   if (raw.clues !== undefined) {
-    const c = raw.clues;
-    // Generous: what is too long or malformed is named per line by the layout, with clue mode kept on.
-    const ok = Array.isArray(c) && c.length <= 2 * BOOK_LIMITS.customWords && c.every((t) => typeof t === 'string' && t.length <= BOOK_LIMITS.clueLineLength);
-    clues = ok ? (c as string[]).map((t) => t.trim()).filter(Boolean) : [];
-    if (!ok) r.issue(`${at}.clues`, `${name}: clues are up to ${2 * BOOK_LIMITS.customWords} lines of up to ${BOOK_LIMITS.clueLineLength} characters, each “word: clue”.`);
+    const { customWords, clueLineLength } = BOOK_LIMITS;
+    clues = typedLines(raw.clues);
+    if (!fits(raw.clues, 2 * customWords, clueLineLength)) {
+      r.keptIssue(`${at}.clues`, `${name}: clues are up to ${2 * customWords} lines of up to ${clueLineLength} characters, each “word: clue”.`);
+    }
   }
   const { min, max } = BOOK_LIMITS.words;
   return {
@@ -663,7 +677,8 @@ export function parseSpec(text: string): ParsedSpec {
   }
   if (!isObject(raw) || (raw.specVersion === undefined && raw.sections === undefined)) return notSettings('it has no book settings in it');
   const { spec, issues } = validateBookSpec(raw);
-  if (issues.length === 0) return { ok: true, spec };
+  // Over-long typed lines are all in the spec: load them, and the layout says what to shorten.
+  if (issues.every((i) => i.kept)) return { ok: true, spec };
   const version = issues.some((i) => i.path === 'specVersion');
   return { ok: false, message: version ? 'This file can’t be loaded:' : 'Some settings in this file can’t be used:', issues: issues.map((i) => i.message) };
 }

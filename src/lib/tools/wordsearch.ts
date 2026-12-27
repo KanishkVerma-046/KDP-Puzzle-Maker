@@ -453,7 +453,7 @@ export function wordSearchSummary(result: WordSearchResult, { clues, answers = f
   const note = hidden ? ` With a hidden message of ${normalizeMessage(hidden).letters.length} letters.` : '';
   if (clues) {
     // What the page shows: the clues, with their words only on the answer page.
-    const listed = clueEntries(words, clues).map(({ word, clue }, i) => `${i + 1}. ${answers ? `${word}: ` : ''}${clue.replace(/[.;]+$/, '')}`);
+    const listed = clueEntries(words, clues).map(({ word, clue }, i) => `${i + 1}. ${answers ? `${word}: ` : ''}${clue.replace(/[.;]+$/, '') || 'no clue yet'}`);
     return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'clue' : 'clues'}: ${listed.join('; ')}.${note}`;
   }
   return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.${note}`;

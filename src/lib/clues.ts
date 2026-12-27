@@ -88,13 +88,29 @@ export function missingClues(missing: readonly string[]): string {
   return `Add a clue for ${named}.`;
 }
 
-/** One line for each word, keeping the clues already there: what the clue box starts with. */
+/** A clue box line holding something the seller wrote: not blank, not a word still waiting for its clue. */
+export function hasTypedText(line: string, listed: ReadonlySet<string | null>): boolean {
+  const parts = splitClueLine(line);
+  if (parts) return parts.clue !== '';
+  const form = gridForm(line);
+  return line.trim() !== '' && (form === null || !listed.has(form));
+}
+
+/**
+ * What the clue box starts with: one line for each word, with its clue if one is there, then
+ * every other line that holds typed text (clues for other words, second clues, notes).
+ */
 export function clueTemplate(words: readonly string[], lines: readonly string[]): string[] {
-  const typed = new Map<string, string>();
-  for (const line of lines) {
-    const parts = splitClueLine(line);
-    const form = parts && gridForm(parts.word);
-    if (parts?.clue && form) typed.set(form, parts.clue);
-  }
-  return words.map((word) => clueLine(word, typed.get(gridForm(word) ?? '') ?? ''));
+  const listed = new Set(words.map(gridForm));
+  const used = new Set<number>();
+  const rows = words.map((word) => {
+    const form = gridForm(word);
+    const at = lines.findIndex((line, i) => {
+      const parts = splitClueLine(line);
+      return !used.has(i) && !!parts?.clue && form !== null && gridForm(parts.word) === form;
+    });
+    if (at >= 0) used.add(at);
+    return clueLine(word, at >= 0 ? splitClueLine(lines[at]!)!.clue : '');
+  });
+  return [...rows, ...lines.filter((line, i) => !used.has(i) && hasTypedText(line, listed))];
 }

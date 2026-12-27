@@ -1935,4 +1935,8 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   hidden messages; what doesn't fit is refused with a change to make. A book's check before the
   puzzles exist takes the tallest entries any puzzle could draw, so a book that passes exports.
 - Book solutions print word and clue under each grid, so they usually need fewer to a page.
+- Nothing typed is dropped quietly: an import keeps the other clue lines (and names any it
+  replaces or removes), the clue box keeps lines for unlisted words and notes, and clue or
+  hidden-message lines over the limits stay in the spec (`SpecIssue.kept`), so drafts and
+  settings files load them and the layout says what to shorten.
 

@@ -622,7 +622,9 @@ in the job items, so turning them on changes no puzzle. A word without a clue (`
 or a bad line (`clue-invalid`) stops the PDF, not the puzzle preview. `lib/pdf/clue-block.ts`
 sets them in place of the word bank (puzzle: clue; answer and solution thumbnail: word and
 clue); fit checks use the tallest entries of the whole list. Imports take a clue column
-(`word,clue`; `theme,word,clue` with a heading row).
+(`word,clue`; `theme,word,clue` with a heading row). Adding keeps every clue line already there;
+replacing names the ones it removes. Over-long clue or message lines are kept as typed
+(`SpecIssue.kept`): `parseSpec` loads them and the layout refuses the PDF.
 
 ## Importing words (`import.ts`, R10)
 

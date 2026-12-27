@@ -139,7 +139,8 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     “Clues instead of word lists” in `tool-guides/book-builder.mdx`; the switch, field, hints and
     notes in `WordSearchSettings.tsx`, `SectionCard.tsx` and `ImportPanel.tsx`; the messages in
     `lib/clues.ts`, `lib/tools/wordsearch.ts` (`cluesProblem`), `lib/pdf/wordsearch.ts`,
-    `lib/book/layout.ts` (`clue*`) and `lib/book/import.ts`; the clue paragraphs in
+    `lib/book/layout.ts` (`clue*`) and `lib/book/import.ts` (with the notes on replaced and removed
+    clue lines); the clue paragraphs in
     `content/book/how-to-play.json`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`

@@ -32,6 +32,8 @@ describe('checkClues', () => {
   });
 
   it('makes a template that keeps the clues already typed', () => {
-    expect(clueTemplate(words, ['tiger: Striped cat', 'Lion: king'])).toEqual(['Ice Cream: ', 'Tiger: Striped cat', 'Café: ']);
+    expect(clueTemplate(words, ['tiger: Striped cat', 'Lion: king'])).toEqual(['Ice Cream: ', 'Tiger: Striped cat', 'Café: ', 'Lion: king']);
+    // Nothing typed is lost: a second clue for a word and a note without a colon stay too.
+    expect(clueTemplate(['Tiger'], ['Tiger: one', 'Tiger: two', 'a note', 'Tiger:', ''])).toEqual(['Tiger: one', 'Tiger: two', 'a note']);
   });
 });

@@ -10,7 +10,7 @@ import type { WordSearchResult } from '@lib/puzzles';
 import { gridAsText, MAKER_ANSWER_STYLE, wordSearchSummary } from '@lib/tools/wordsearch';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
 import WordSearchSvg, { NO_TRANSLATE } from './WordSearchSvg';
-import { announcement, clues, generationError, init, ready, runner, settings, start, output, moved } from './state';
+import { announcement, clues, cluesError, generationError, init, ready, runner, settings, start, output, moved } from './state';
 
 export interface WordSearchPreviewProps {
   /** The page’s build-time puzzle for the default settings: rendered before (and without) JS. */
@@ -35,6 +35,8 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
   const answer = wordSearchPage(result, { ...common, mode: 'answer' });
   const shown = showAnswers.value ? answer : puzzle;
   const error = generationError.value;
+  // In clue mode the field’s message says what to change; the box repeats it, in the same words.
+  const misfit = (fitError: string) => (map && cluesError.value) || fitError;
   const summary = wordSearchSummary(result, { clues: map, answers: showAnswers.value });
 
   return (
@@ -76,7 +78,7 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
           />
         ) : (
           <Callout tone="warning" title="This puzzle doesn’t fit the page">
-            {shown.error}
+            {misfit(shown.error)}
           </Callout>
         )}
       </div>
@@ -113,7 +115,7 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
         {output.value.kind === 'ready' && puzzle.ok ? (
           [<WordSearchSvg key="puzzle" page={puzzle.page} />, s.answerPage && answer.ok && <WordSearchSvg key="answer" page={answer.page} />]
         ) : (
-          <p class="p-12">{nothingToPrint(output.value, puzzle.ok ? undefined : puzzle.error)}</p>
+          <p class="p-12">{nothingToPrint(output.value, puzzle.ok ? undefined : misfit(puzzle.error))}</p>
         )}
       </PrintPages>
     </div>

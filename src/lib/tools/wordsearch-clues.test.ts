@@ -44,6 +44,7 @@ describe('clue mode in the maker', () => {
     expect(page.page.texts.filter((t) => t.role === 'clue').map((t) => t.text).join(' ')).toContain('Hint 3');
     expect(wordSearchSummary(result, { clues: map })).toBe('Word search, 12 × 12 grid, 5 clues: 1. Hint 1; 2. Hint 2; 3. Hint 3; 4. Hint 4; 5. Hint 5.');
     expect(wordSearchSummary(result, { clues: map, answers: true })).toContain('1. Tiger: Hint 1');
+    expect(wordSearchSummary(result, { clues: { TIGER: 'x' } })).toContain('1. x; 2. no clue yet; 3. no clue yet');
     // A word added since the clues were typed prints as an empty number, not as a failure.
     const some = wordSearchPage(result, { pageSize: 'letter', largePrint: false, title: 'T', credit: false, mode: 'puzzle', clues: { TIGER: 'x' } });
     expect(some.ok).toBe(true);

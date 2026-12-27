@@ -1,4 +1,4 @@
-import { CLUE_MAX, clueLine, gridForm, splitClueLine } from '@lib/clues';
+import { CLUE_MAX, clueLine, gridForm, hasTypedText, splitClueLine } from '@lib/clues';
 import { characterProblem, shortQuote } from '@lib/printable-text';
 import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
@@ -293,6 +293,41 @@ function filled(section: WordSearchSectionSpec, words: string[], notes: string[]
   return { ...next, wordsPerPuzzle: words.length };
 }
 
+const lineCount = (n: number) => `${n} ${n === 1 ? 'line' : 'lines'}`;
+/** Lines named in a note. */
+const NAMED_LINES = 30;
+const quoted = (lines: readonly string[]) =>
+  `${lines.slice(0, NAMED_LINES).map((line) => `“${shortQuote(line)}”`).join(', ')}${lines.length > NAMED_LINES ? ` and ${lines.length - NAMED_LINES} more` : ''}`;
+
+/**
+ * The clue box after an import: every line already there stays where it is, but the lines of
+ * a word that gets an imported clue give way to it (`replaced` lists those that held one).
+ */
+function mergeClues(lines: readonly string[], given: ReadonlyMap<string, string>, list: readonly string[]) {
+  const out: string[] = [];
+  const replaced: string[] = [];
+  const placed = new Set<string>();
+  for (const line of lines) {
+    const parts = splitClueLine(line);
+    const form = gridForm(parts ? parts.word : line) ?? '';
+    const clue = given.get(form);
+    if (clue === undefined) {
+      out.push(line);
+      continue;
+    }
+    if (parts?.clue) replaced.push(line);
+    if (!placed.has(form)) out.push(clue);
+    placed.add(form);
+  }
+  for (const word of list) {
+    const form = gridForm(word) ?? '';
+    const clue = given.get(form);
+    if (clue !== undefined && !placed.has(form)) out.push(clue);
+    placed.add(form);
+  }
+  return { lines: out, replaced };
+}
+
 type Empty = Pick<ImportPlan, 'changes' | 'groups' | 'skipped' | 'notes'>;
 
 function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Empty {
@@ -348,7 +383,11 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
     return false;
   });
   const checked = checkWords(fresh, { size: target.gridSize, largePrint: spec.largePrint, existing });
-  for (const one of checked.skipped) skipped.push(one);
+  for (const one of checked.skipped) {
+    // Say which clue wins when the word already has one.
+    const clued = withClues && one.reason === 'already in the list' && kept.has(gridForm(one.text) ?? '');
+    skipped.push(clued ? { ...one, reason: 'already in the list; its clue there is kept' } : one);
+  }
   if (checked.words.length === 0 && forExisting.length === 0) return { changes: [], groups: [], skipped, notes };
   // Accepted words come in row order, each the first of its row's text.
   const unused = new Set(typed.keys());
@@ -365,14 +404,23 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
   if (list.length < BOOK_LIMITS.words.min) notes.push(`A word search needs at least ${BOOK_LIMITS.words.min} words; this list will have ${list.length}.`);
   let after: WordSearchSectionSpec = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
   if (withClues) {
-    for (const { word, clue } of [...forExisting, ...added]) kept.set(gridForm(word)!, clue);
-    after = { ...after, clues: list.flatMap((word) => (kept.has(gridForm(word) ?? '') ? [clueLine(word, kept.get(gridForm(word)!)!)] : [])) };
+    const given = new Map([...forExisting, ...added].map(({ word, clue }) => [gridForm(word)!, clueLine(word, clue)]));
+    const merged = mergeClues(options.mode === 'add' ? (section?.clues ?? []) : [], given, list);
+    after = { ...after, clues: merged.lines };
+    if (merged.replaced.length > 0) notes.push(`The imported clues replace ${lineCount(merged.replaced.length)} from the clue box: ${quoted(merged.replaced)}.`);
     if (!section?.clues) notes.push(`${name} will print clues instead of its word list.`);
     if (forExisting.length > 0) notes.push(`Adds clues for ${plural(forExisting.length)} already in the list.`);
-    const without = list.length - after.clues!.length;
+    const clued = new Set(merged.lines.map((line) => (splitClueLine(line)?.clue ? gridForm(splitClueLine(line)!.word) : null)));
+    const without = list.filter((word) => !clued.has(gridForm(word))).length;
     if (without > 0) notes.push(`${plural(without)} in the list will still have no clue. The book can’t be made until every word has one.`);
   } else if (section?.clues) {
     notes.push(`${name} prints clues: add a clue for each new word before making the book.`);
+  }
+  // Replacing the list starts the clues again: what goes is named, and Undo brings it back.
+  if (options.mode === 'replace' && section?.clues && withClues) {
+    const listed = new Set(current.map(gridForm));
+    const gone = section.clues.filter((line) => hasTypedText(line, listed) && !(after.clues ?? []).includes(line));
+    if (gone.length > 0) notes.push(`Replacing the list removes ${lineCount(gone.length)} from the clue box: ${quoted(gone)}.`);
   }
   if (section && list.length < section.wordsPerPuzzle && list.length >= BOOK_LIMITS.words.min) {
     notes.push(`${name} takes ${section.wordsPerPuzzle} words a puzzle and will have ${list.length}: lower “Words per puzzle” after importing.`);

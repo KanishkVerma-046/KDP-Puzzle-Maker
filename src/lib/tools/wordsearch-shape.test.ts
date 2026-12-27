@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { generateWordSearch } from '@lib/puzzles';
-import { shapeCells } from '@lib/puzzles/wordsearch/shapes';
+import { SHAPE_IDS, SHAPE_MIN_SIZE, shapeCells } from '@lib/puzzles/wordsearch/shapes';
+import { loadWordLists } from '@lib/wordlists/catalog';
+import { runJob } from '@lib/workers/run-job';
 import {
   checkWordList,
   describeEngineError,
   freeCells,
   gridAsText,
+  longestLine,
+  themeWords,
   messageProblem,
   parseWordSearchSearch,
   shapeProblem,
@@ -80,5 +84,29 @@ describe('grid shape in the maker', () => {
     expect(text.title).toMatch(/words don’t fit a 13 × 13 star grid/);
     expect(text.message).toBe('Try a larger grid, remove some words, choose the square shape, or press New puzzle for another layout.');
     expect(text.words.length).toBeGreaterThan(1);
+  });
+});
+
+describe('a theme puzzle in a shape', () => {
+  const themes = loadWordLists();
+  const cases = themes.flatMap((t) => SHAPE_IDS.map((shape) => [t.id, shape, t.words] as const));
+
+  // Through the worker's job runner, which gives a puzzle another seed when its filler can't be cleaned.
+  it.each(cases)('can always be made: %s, %s, at the smallest size and above', { timeout: 120_000 }, async (theme, shape, list) => {
+    for (const size of [SHAPE_MIN_SIZE[shape], 15]) {
+      for (let seed = 1; seed <= (theme === 'nostalgia' ? 20 : 3); seed++) {
+        const s: WordSearchMakerSettings = { ...WORD_SEARCH_DEFAULTS, theme, shape, size, seed };
+        const item = wordSearchJobItem(s, themeWords([...list], longestLine(s)));
+        const failed: string[] = [];
+        await runJob({ jobId: 'maker', bookSeed: seed, items: [item] }, (e) => void (e.type === 'item-error' && failed.push(e.message)), () => false);
+        expect(failed, `size ${size}, seed ${seed}`).toEqual([]);
+      }
+    }
+  });
+
+  it('keeps the square’s word counts as they were', () => {
+    const list = themes.find((t) => t.id === 'nostalgia')!.words;
+    const { options } = wordSearchJobItem({ ...WORD_SEARCH_DEFAULTS, theme: 'nostalgia' }, [...list]);
+    expect(Math.min(...options.fallbackWordCounts!)).toBeGreaterThanOrEqual(8);
   });
 });

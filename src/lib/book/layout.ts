@@ -50,7 +50,7 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, tightShape, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { bookSizePhrase, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
 
@@ -117,7 +117,8 @@ export type BookIssueCode =
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'message-clash'
-  | 'shape-tight'
+  | 'shape-words'
+  | 'shape-fewer'
   | 'clues-ignored'
   | 'clue-unused'
   | 'blank-pages';
@@ -374,7 +375,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec), ...shapeNotes(spec, wordLists));
+  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -548,18 +549,6 @@ function messageClashNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
         message: `${sectionName(spec, section)}: ${named}${more} also ${words.length === 1 ? 'reads' : 'read'} inside hidden message ${line}, forwards or backwards. A puzzle using ${words.length === 1 ? 'it' : 'one'} has it twice, and solvers may find it in the message instead.`,
       };
     });
-  });
-}
-
-/** A shape with many words for it: the book still exports if they find room, and the seller is told first. */
-function shapeNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
-  return spec.sections.flatMap((s, section): BookIssue[] => {
-    const tight = s.type === 'wordsearch' ? tightShape(s, lists) : null;
-    if (!tight || s.type !== 'wordsearch') return [];
-    const message =
-      `${sectionName(spec, section)}: a ${s.gridSize} × ${s.gridSize} ${s.shape} grid has ${tight.cells} squares, and ${s.wordsPerPuzzle} words take about ${tight.letters} letters. ` +
-      'Some puzzles may not find room, and the PDF then isn’t made. Use fewer words per puzzle, a larger grid or the square shape.';
-    return [{ code: 'shape-tight', severity: 'note', section, path: `sections[${section}].gridSize`, message }];
   });
 }
 

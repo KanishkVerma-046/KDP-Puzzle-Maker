@@ -1955,6 +1955,9 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   as if it didn't (both directions, both tiers). Listed words are not: a word split by a gap is
   not a find.
 - The frame is the shape's outline, on puzzles, answers and solution thumbnails.
-- Whether words find room depends on placement, so a book can't promise it. A `shape-tight` note
-  warns when a puzzle's average letters pass 0.6 of the shape's squares (where failures started
-  in trials with the theme lists); the engine names the words that don't fit.
+- Whether words find room depends on placement. A theme list in a shape therefore takes fewer
+  words, one at a time, until they fit (verify round: most presets failed to export otherwise).
+  Only shaped theme puzzles: squares and the seller's own words are never changed.
+- The builder makes the shaped puzzles after each change (the export's own items and seeds), so
+  own words that find no room are refused at their field before export. A rule from letter counts
+  would have refused lists that work and still missed some.

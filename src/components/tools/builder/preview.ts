@@ -223,6 +223,11 @@ export function createBookPreview({ layout, lists, createClient = () => createPu
     goTo,
     itemAt,
     findReplacement,
+    /** The puzzle of that place was tried and couldn’t be made. */
+    hasFailed: (slot: BookSlot) => {
+      const at = plan.value?.sections[slot.section];
+      return at !== undefined && failed.value.has(keys.value[at.first + slot.index]!);
+    },
     adopt,
     next: () => step(1),
     previous: () => step(-1),

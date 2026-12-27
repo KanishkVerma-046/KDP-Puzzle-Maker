@@ -166,30 +166,6 @@ export function messageRoom(section: WordSearchSectionSpec, lists: WordLists): n
   return most === null ? null : Math.max(0, cells - most);
 }
 
-/** The share of a shape's squares the words' letters can fill before puzzles often find no room. */
-const TIGHT_SHAPE = 0.6;
-
-/**
- * A shaped section whose words are many for it: its squares and the letters a puzzle's words
- * take on average. Null otherwise. Whether they fit is only known when a puzzle is made.
- */
-export function tightShape(section: WordSearchSectionSpec, lists: WordLists): { cells: number; letters: number } | null {
-  const shape = drawnShape(section);
-  if (!shape) return null;
-  const count = section.words.source === 'themes' ? section.words.themes.length : 1;
-  const pool = Array.from({ length: count }, (_, i) => wordPool(section, i, lists) ?? []).flat();
-  if (pool.length === 0) return null;
-  let total: number;
-  try {
-    total = pool.reduce((sum, word) => sum + normalizeWord(word).word.length, 0);
-  } catch {
-    return null;
-  }
-  const letters = Math.round((total / pool.length) * section.wordsPerPuzzle);
-  const cells = shapeCells(shape, section.gridSize);
-  return letters > TIGHT_SHAPE * cells ? { cells, letters } : null;
-}
-
 /**
  * The words of a section's lists that also read along one of its messages, so a puzzle may
  * hold them twice: by message line, in list order. Nothing without messages.

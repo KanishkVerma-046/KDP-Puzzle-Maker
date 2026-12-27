@@ -26,6 +26,7 @@ import {
   applyTheme,
   cancelTheme,
   check,
+  generationError,
   chooseTheme,
   cluesError,
   cluesSettled,
@@ -106,6 +107,9 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
   const lim = limit.value;
   const maxSize = lim ?? WORD_SEARCH_LIMITS.maxSize;
   const wordErrors = wordsSettled.value ? check.value.errors : [];
+  // Your own words that find no room in the shape: known once the puzzle is tried (R18).
+  const failure = s.shape && s.theme === null && wordsSettled.value ? generationError.value : null;
+  const noRoom = failure?.items?.length ? `${failure.title}: ${failure.items.join(', ')}. ${failure.message}` : null;
   const pending = pendingTheme.value;
   const share = themeShare.value;
   const note = gridLimitNote({ pageSize: s.pageSize, largePrint: s.largePrint, limit: lim });
@@ -167,7 +171,9 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
         label="Words"
         hint="One word or phrase per line, 3 letters or more. Spaces, hyphens and accents are fine."
         error={
-          wordErrors.length > 0 ? (
+          wordErrors.length === 0 ? (
+            (noRoom ?? undefined)
+          ) : (
             <>
               {wordErrors.map((e) => (
                 <span key={e.word + e.message} class="block break-words">
@@ -175,7 +181,7 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
                 </span>
               ))}
             </>
-          ) : undefined
+          )
         }
       >
         <Textarea

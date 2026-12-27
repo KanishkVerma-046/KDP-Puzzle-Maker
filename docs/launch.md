@@ -147,7 +147,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     names and hints in `WordSearchSettings.tsx` and `SectionCard.tsx`; the messages in
     `lib/tools/wordsearch.ts` (`shapeProblem`, `checkWordList`, `describeEngineError`),
     `lib/puzzles/wordsearch/generate.ts` and `lib/book/layout.ts` (`shape-too-small`,
-    `word-too-long`, `shape-tight`)
+    `word-too-long`), the `shape-words` and `shape-fewer` messages in `lib/book/shape-fit.ts`,
+    the Words per puzzle hint in `SectionCard.tsx`, “Checking the shapes…” in `BookBuilder.tsx`
+    and `ReviewPart.tsx`, and the “couldn’t be made” line in `ReplacePanel.tsx`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

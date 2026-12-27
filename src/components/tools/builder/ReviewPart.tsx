@@ -125,7 +125,8 @@ export function ReviewPart() {
 
         <div class="flex flex-col gap-3">
           <h3 class="text-body-lg font-semibold text-ink">Issues</h3>
-          {count === 0 && warnings.length === 0 && (
+          {state.checking.value && <p class="text-body-md text-body">Checking that the words fit each shape…</p>}
+          {count === 0 && warnings.length === 0 && !state.checking.value && (
             <p class="flex items-center gap-2 text-body-md text-success">
               <Icon name="success" size={18} />
               No issues. The book is ready to export.

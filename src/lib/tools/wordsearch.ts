@@ -335,6 +335,7 @@ const THEME_LIMIT_WORDS = 12;
  * where 12 words can't be placed, and don't move the size limit.
  */
 export const THEME_WORD_COUNTS = [24, 22, 20, 18, 16, 14, THEME_LIMIT_WORDS, 10, 8] as const;
+const SHAPE_WORD_COUNTS = [7, 6, 5, 4, 3, 2, 1] as const;
 
 /** The longest theme lists the default 15 × 15 grid takes whole have this many words. */
 const WHOLE_THEME_WORDS = 26;
@@ -370,7 +371,9 @@ export function wordSearchJobItem(s: WordSearchMakerSettings, words: string[]): 
   /** The page takes a word bank of these words beside a grid of this size. */
   const holds = (bank: readonly string[]) => (gridLimit({ ...s, words: bank }) ?? 0) >= s.size;
   const longest = longestFirst(words);
-  const counts = THEME_WORD_COUNTS.filter((n) => n < words.length && holds(longest.slice(0, n)));
+  // A shape can go lower: some theme words and seeds leave room for only a few (R18).
+  const offered: readonly number[] = s.shape ? [...THEME_WORD_COUNTS, ...SHAPE_WORD_COUNTS] : THEME_WORD_COUNTS;
+  const counts = offered.filter((n) => n < words.length && holds(longest.slice(0, n)));
   const [first, ...rest] = counts;
   if (first === undefined) return { kind: 'wordsearch', label: PUZZLE_LABEL, options };
   const fallback = holds(words) ? { fallbackWordCounts: counts } : { wordCount: first, fallbackWordCounts: rest };

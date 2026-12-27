@@ -77,13 +77,11 @@ describe('shaped grids in a book', () => {
     expect(messageRoom(section(), wordLists)).toBe(shapeCells('heart', 15) - taken);
   });
 
-  it('warn before export when the words are many for the shape', () => {
-    const notes = (spec: BookSpec) => laid(spec).issues.filter((i) => i.code === 'shape-tight');
-    expect(notes(book())).toEqual([]);
-    const [note] = notes(book({ shape: 'star', gridSize: 13, wordsPerPuzzle: 10 }));
-    expect(note).toMatchObject({ severity: 'note', path: 'sections[0].gridSize' });
-    expect(note!.message).toMatch(new RegExp(`13 × 13 star grid has ${shapeCells('star', 13)} squares.*10 words.*may not find room.*fewer words`));
-    expect(errors(book({ shape: 'star', gridSize: 13, wordsPerPuzzle: 10 }))).toEqual([]);
+  it('let only a shaped theme section take fewer words: never a square, nor the seller’s own words', () => {
+    const counts = (spec: BookSpec) => jobs(spec).items.map((i) => (i.kind === 'wordsearch' ? i.options.fallbackWordCounts : undefined));
+    expect(counts(book({ wordsPerPuzzle: 8, words: { source: 'themes', themes: ['animals'] } }))[0]).toEqual([7, 6, 5, 4, 3, 2, 1]);
+    expect(counts(book({ shape: undefined, words: { source: 'themes', themes: ['animals'] } })).every((c) => c === undefined)).toBe(true);
+    expect(counts(book({ words: { source: 'custom', list: [...words] } })).every((c) => c === undefined)).toBe(true);
   });
 
   it('are not shrunk by auto-fit below the size their shape needs', () => {

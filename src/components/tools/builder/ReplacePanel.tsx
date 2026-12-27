@@ -86,7 +86,11 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
       return;
     }
     if (!preview.itemAt(slot)) {
-      setMessage(`${slot.label} is still being made. Try again in a moment.`);
+      setMessage(
+        preview.hasFailed(slot)
+          ? `${slot.label} couldn’t be made with these settings, so there is no puzzle to replace. Change the section’s words per puzzle, grid size or grid shape.`
+          : `${slot.label} is still being made. Try again in a moment.`,
+      );
       return;
     }
     working.current = true;

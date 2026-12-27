@@ -55,13 +55,16 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
   switch (section.type) {
     case 'wordsearch': {
       const { directions, filler } = wordSearchPresets[section.difficulty];
+      // A shape with a theme list: a puzzle whose words find no room takes one fewer, and so on.
+      // Squares and the seller's own words are never changed.
+      const fewer = section.shape && section.words.source === 'themes' ? Array.from({ length: section.wordsPerPuzzle - 1 }, (_, i) => section.wordsPerPuzzle - 1 - i) : null;
       return Array.from({ length: section.count }, (_, i) => {
         const message = messageOf(section, i);
         return {
           kind: 'wordsearch',
           label: label(i),
           // The pool and how many to take: the engine chooses with the puzzle's own seed.
-          options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler, ...(message && { message }), ...(section.shape && { shape: section.shape }) },
+          options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler, ...(message && { message }), ...(section.shape && { shape: section.shape }), ...(fewer && { fallbackWordCounts: fewer }) },
         };
       });
     }

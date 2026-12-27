@@ -226,6 +226,7 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
         value={section.wordsPerPuzzle}
         min={BOOK_LIMITS.words.min}
         max={BOOK_LIMITS.words.max}
+        hint={section.shape && section.words.source === 'themes' ? 'In a shape, a puzzle takes fewer of the theme’s words when they don’t all fit.' : undefined}
         error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
         onCommit={(value) => set({ wordsPerPuzzle: value })}
       />

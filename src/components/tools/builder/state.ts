@@ -32,6 +32,7 @@ import {
 import type { WordListInfo } from '@lib/wordlists';
 import { registerSellerFont, SELLER_FONT_MAX_BYTES, SELLER_FONT_NAME_MAX, type SellerFontData } from '@lib/pdf/seller-font';
 import type { PuzzleKind } from '@lib/workers/protocol';
+import { createShapeCheck } from './shape-check';
 
 /*
  * State for the book builder island: one instance per page. The spec is the book; every
@@ -118,9 +119,15 @@ let controller: AbortController | null = null;
 
 const report = computed(() => (layout.value ? preflightBook(layout.value) : null));
 
+/** Shaped word searches, made ahead of the export (R18). */
+const shapeCheck = createShapeCheck({
+  lists,
+  onDone: () => layout.value && !pending.peek() && announcePages(preflightBook(layout.peek()!)),
+});
+
 /** Issues the page shows: none about lists that are still loading. */
 const issues = computed<BookIssue[]>(() => {
-  const all = layout.value?.issues ?? [];
+  const all = [...(layout.value?.issues ?? []), ...shapeCheck.issues.value];
   return loadingThemes.value.size === 0 ? all : all.filter((i) => i.code !== 'word-list-missing');
 });
 const blocking = computed(() => issues.value.filter((i) => i.severity === 'error'));
@@ -200,18 +207,19 @@ function run(fit: boolean): void {
     pending.value = false;
     if (said.length > 0) status.value = said.join(' ');
   });
-  announcePages(preflightBook(next));
+  // Announces the pages itself once the shaped puzzles are checked (at once when there are none).
+  shapeCheck.update(next);
 }
 
 function announcePages(current: ReturnType<typeof preflightBook>): void {
-  const text = bookAnnouncement(current);
   clearTimeout(announceTimer);
   const wait = ANNOUNCE_EVERY_MS - (Date.now() - lastAnnounced);
   const say = () => {
     // A field with no valid value blocks export: don't say the book is ready.
-    if (invalid.peek().size > 0) return;
+    if (invalid.peek().size > 0 || shapeCheck.checking.peek()) return;
+    const unfit = shapeCheck.issues.peek().filter((i) => i.severity === 'error');
     lastAnnounced = Date.now();
-    pageStatus.value = text;
+    pageStatus.value = bookAnnouncement({ ...current, issues: { ...current.issues, blocking: [...current.issues.blocking, ...unfit] } });
   };
   if (wait <= 0) say();
   else announceTimer = setTimeout(say, wait);
@@ -394,6 +402,7 @@ export const state = {
   blocking,
   warnings,
   pending,
+  checking: shapeCheck.checking,
   status,
   pageStatus,
   pendingFocus,
@@ -707,17 +716,32 @@ export const state = {
       return;
     }
     if (pending.value) run(true);
-    const first = blocking.value[0];
-    if (first) {
-      state.goToIssue(first);
-      return;
-    }
+    const stopped = () => {
+      const first = blocking.value[0];
+      if (first) state.goToIssue(first);
+      return first !== undefined;
+    };
+    if (stopped()) return;
     controller = new AbortController();
     batch(() => {
       exporting.value = true;
       progress.value = null;
       exportError.value = null;
     });
+    // The shaped puzzles are made first: words that find no room stop the export at their field.
+    if (shapeCheck.checking.peek()) {
+      const asked = spec.peek();
+      status.value = 'Checking that the words fit the shape…';
+      // Cancel ends the wait at once.
+      await Promise.race([shapeCheck.whenDone(), new Promise((resolve) => controller!.signal.addEventListener('abort', resolve, { once: true }))]);
+      const cancelled = controller.signal.aborted;
+      if (cancelled || spec.peek() !== asked || stopped()) {
+        controller = null;
+        exporting.value = false;
+        status.value = cancelled ? 'Export cancelled.' : '';
+        return;
+      }
+    }
     const current = spec.value;
     const font = fontOf(current);
     // Browser tests fix the date so two exports are byte-identical.

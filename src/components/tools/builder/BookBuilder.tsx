@@ -159,7 +159,9 @@ function SummaryBar() {
                 {report ? formatPages(report.pages.total) : ''}
                 {spine && <span class="hidden font-normal text-body sm:inline"> with a {spine} spine</span>}
               </p>
-              {count === 0 ? (
+              {count === 0 && state.checking.value ? (
+                <p class="text-body-sm text-body lg:text-body-md">Checking the shapes…</p>
+              ) : count === 0 ? (
                 <p class="flex items-center gap-1.5 text-body-sm text-success lg:text-body-md">
                   <Icon name="success" size={16} />
                   Ready to export

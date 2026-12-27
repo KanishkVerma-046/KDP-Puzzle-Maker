@@ -37,14 +37,13 @@ import AdSlot from '@components/AdSlot.astro';
 import KidsMazeTable from '@components/guides/KidsMazeTable.astro';
 import { bookBuilder, kdpCalculators, puzzleMakers } from '@config/nav';
 import { KDP_VALUES as kdp, formatLength } from '@lib/kdp';
-import { MAZE_MIN_CELL_IN, mazePresetFor } from '@lib/puzzles/maze/presets';
+import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { kidsMaze } from '@lib/tools/guide-books';
 import { presetSize } from '@lib/tools/maze';
 
 export const [, , mazeGenerator] = puzzleMakers;
 export const [, , , , royaltyCalculator] = kdpCalculators;
 export const size = (level) => { const s = presetSize('kids', level, null); return `${s.cols} × ${s.rows}`; };
-export const range = (level) => { const p = mazePresetFor('kids', level); return `${p.cols.min}–${p.cols.max} across, ${p.rows.min}–${p.rows.max} down`; };
 export const narrow = kidsMaze('6x9', 'hard');
 export const corners = kidsMaze('6x9', 'hard', 'corners');
 export const medium = kidsMaze('6x9', 'medium');
@@ -60,8 +59,7 @@ In the builder, a maze section set to **Kids** keeps every printed square at lea
 | Medium | {size('medium')} | Evenly mixed; bottom right |
 | Hard | {size('hard')} | Evenly mixed; farthest edge |
 
-Squares are counted across × down, and those are the sizes the builder starts from. The usual ranges
-are {range('easy')} for easy, {range('medium')} for medium and {range('hard')} for hard.
+Squares are counted across × down, and those are the sizes the builder starts from.
 A “farthest edge” Finish is the outer square that lies farthest from Start along the paths.
 
 Start is always at the top left. **Long winding paths** makes long corridors with few dead ends.
@@ -79,7 +77,8 @@ A level’s size does not fit every page. This is what the builder gives each le
 Read the smaller trims carefully. On 6 × 9 in, hard comes out at {narrow.size.cols} ×{' '}
 {narrow.size.rows}, which is fewer squares than medium at {medium.size.cols} × {medium.size.rows}.
 A Finish that may be on any side needs room for its label beside the maze. Setting Start and Finish
-to **Corners** gets back to {corners.size.cols} × {corners.size.rows}. 8 × 10 and 8.5 × 11 in keep
+to **Corners** (under Advanced) makes room for {corners.size.cols} × {corners.size.rows}; then move
+Across up to {corners.size.cols} yourself. 8 × 10 and 8.5 × 11 in keep
 the three levels in order. Widths and depths also change with the page count, because the inside
 margin grows in longer books.
 
@@ -111,8 +110,9 @@ pencil or crayon you expect to be used, then look at the other side of the page.
    8.5 × 11 in with 40 easy mazes two a page, 30 medium and 20 hard one a page, and solutions, 98
    pages in all. If you already have a draft, the builder asks before replacing it.
 2. Change the title, counts, sizes and trim as you like. After a change of trim, look at the size
-   sliders: the builder keeps two a page where it can by cutting squares, so on 6 × 9 in the easy
-   mazes drop to 5 across. Choose one a page to get the level’s size back.
+   sliders. The builder keeps two a page where it can by cutting squares, so on 6 × 9 in the easy
+   mazes drop to 5 across, and the hard ones drop to 9 × 14. The sizes do not come back by
+   themselves. For Easy, choose one a page, then pick Medium and then Easy again under Level.
 3. In the Review panel, press New puzzles beside Seed. Everyone who opens the preset starts from
    the same seed, and the same settings and seed make the same mazes, so a book left as it is
    repeats other people’s.

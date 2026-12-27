@@ -13,7 +13,7 @@ related:
   - /guides/puzzle-book-covers
   - /guides/kdp-royalties-for-puzzle-books
 faq:
-  - question: How many pages does a puzzle book need to have?
+  - question: What is the fewest pages KDP prints?
     answer: >-
       <p>KDP needs at least {minPages} pages for a black-ink paperback, or {standardColorMinPages}
       in standard colour ink. Above that, the number is your choice.</p>
@@ -101,12 +101,13 @@ paper: 8.5 × 11 in takes up to {limits['black-white'].max} on white paper and{'
 
 KDP allows no more than {kdp.maxBlankPagesInRow} blank pages in a row at the start or in the
 middle, and {kdp.maxBlankPagesAtEnd} at the end. The builder puts in a single blank only where a
-section needs a right-hand page or the total is odd. Its Notes setting draws lines on those pages;
+section needs a right-hand page or the total is odd. Its Notes pages setting draws lines on them;
 we still treat them as filler.
 
 Don’t pad a book to reach a number. KDP’s Content Guidelines bar content that is typically
-disappointing to customers, and its Expanded Distribution page lists repeated content among what
-those distributors refuse, with puzzle books also on the list. The builder’s ready word lists are
+disappointing to customers, and its Expanded Distribution page lists repeated content among
+what those distributors refuse, and names puzzle books, word search, sudoku and maze books there,
+so don’t count on that channel. The builder’s ready word lists are
 short, so a long word search book repeats themes: add your own words.
 
 ## Gutter steps \{#gutter}
@@ -118,7 +119,8 @@ The inside margin has to grow as the book gets thicker, and it grows in steps:
 Going from {first.maxPages} pages to {second.minPages} or more takes {second.gutter - first.gutter}{' '}
 in more from the inside of every page. A large grid or maze that only just fitted may then have to
 shrink, so settle the page count before you fine-tune sizes. The builder sets the gutter from the
-final count and tells you when something no longer fits.
+final count. A maze set at the largest size can then be cut to what fits; the builder says so, and it
+does not grow back by itself, so check your sliders again.
 
 ## What it does to printing cost \{#cost}
 
@@ -126,7 +128,8 @@ On Amazon.com, black-ink books under {kdp.blackPerPageFrom} pages cost a flat am
 {kdp.usBlackFlatCost} USD on a regular trim and {kdp.usBlackFlatLargeCost} USD on a large one
 (wider than {kdp.largeTrimMaxWidth} in or taller than {kdp.largeTrimMaxHeight} in). From{' '}
 {kdp.blackPerPageFrom} pages the price is {kdp.usBlackFixed} USD plus {kdp.usBlackPerPage} USD a
-page on a regular trim, or {kdp.usBlackLargePerPage} USD on a large one.
+page on a regular trim, or {kdp.usBlackLargePerPage} USD on a large one. (KDP’s help page puts
+exactly {kdp.blackPerPageFrom} pages in both bands; its calculator charges per page.)
 
 So under {kdp.blackPerPageFrom} pages, extra puzzles add nothing to the printing bill. Just above
 it, a change of layout can bring the book back down: the example at {base.pages} pages costs{' '}

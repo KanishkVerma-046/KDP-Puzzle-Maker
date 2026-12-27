@@ -18,6 +18,7 @@ import {
   describeEngineError,
   gridLimit,
   MAKER_ANSWER_STYLE,
+  messageProblem,
   pageSizeOptions,
   parseWordList,
   parseWordSearchSearch,
@@ -125,11 +126,12 @@ export const titleError = computed(() => {
   const s = settings.value;
   return titleProblem({ pageSize: s.pageSize, largePrint: s.largePrint, title: s.title, credit: s.credit });
 });
+export const messageError = computed(() => messageProblem(settings.value, bankWords.value));
 export const directionsError = computed(() => (settings.value.directions.length === 0 ? 'Choose at least one direction.' : null));
 /** Everything needed to make a puzzle is valid. */
 export const ready = computed(() => {
   const lim = limit.value;
-  return check.value.ok && lim !== null && settings.value.size <= lim && !titleError.value && !directionsError.value;
+  return check.value.ok && lim !== null && settings.value.size <= lim && !titleError.value && !directionsError.value && !messageError.value;
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
@@ -172,11 +174,13 @@ export function init({ themeList, defaultWords, sample }: { themeList?: WordList
   if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, items: [wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words)] }, [sample]);
 }
 
-function readDraft(): { words: string; title: string } | null {
+function readDraft(): { words: string; title: string; message?: string } | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    const draft = raw ? (JSON.parse(raw) as { words?: unknown; title?: unknown }) : null;
-    return draft && typeof draft.words === 'string' && typeof draft.title === 'string' ? { words: draft.words, title: draft.title } : null;
+    const draft = raw ? (JSON.parse(raw) as { words?: unknown; title?: unknown; message?: unknown }) : null;
+    return draft && typeof draft.words === 'string' && typeof draft.title === 'string'
+      ? { words: draft.words, title: draft.title, ...(typeof draft.message === 'string' && { message: draft.message.slice(0, WORD_SEARCH_LIMITS.messageMax) }) }
+      : null;
   } catch {
     return null;
   }
@@ -184,7 +188,8 @@ function readDraft(): { words: string; title: string } | null {
 
 function saveDraft() {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: wordsText.value, title: settings.value.title }));
+    const { title, message } = settings.value;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: wordsText.value, title, ...(message && { message }) }));
   } catch {
     // Storage blocked or full: the draft is a convenience only.
   }
@@ -208,6 +213,7 @@ function run() {
     if (draft) {
       wordsText.value = draft.words;
       if (!params.has('title')) parsed.title = draft.title;
+      parsed.message = draft.message ?? '';
     }
   }
   // A theme from the link (?theme=christmas, as the printable pages send) brings its words and,
@@ -296,6 +302,22 @@ export function setWordsText(text: string) {
   });
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => (wordsSettled.value = true), SETTLE_MS);
+}
+
+export const messageSettled = signal(true);
+let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** The visitor typed the hidden message: its errors wait for a pause, as the word list’s do. */
+export function setMessage(message: string) {
+  messageSettled.value = false;
+  update({ message });
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(settleMessage, SETTLE_MS);
+}
+
+export function settleMessage() {
+  clearTimeout(messageTimer);
+  messageSettled.value = true;
 }
 
 export function settleWords() {

@@ -10,6 +10,7 @@ import { TextInput } from '@components/ui/TextInput';
 import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
+import { messageRoom } from '@lib/book/sections';
 import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
@@ -139,6 +140,9 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
     if (next.length > 0) set({ words: { source: 'themes', themes: next } });
   };
 
+  const messagesId = sectionId(id, 'messages');
+  const room = messageRoom(section, state.lists.value);
+
   return (
     <>
       <SegmentedControl
@@ -232,6 +236,17 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
         onChange={(answerStyle) => set({ answerStyle })}
         fullWidth
       />
+      <div class="sm:col-span-2 lg:col-span-3">
+        <WordListField
+          id={messagesId}
+          label="Hidden messages (optional)"
+          rows={3}
+          words={section.messages ?? []}
+          hint={`Each puzzle’s unused cells spell one. One message per line, used in turn: one line gives every puzzle the same one.${room === null ? '' : ` Every puzzle here has room for ${room} letters.`}`}
+          error={state.fieldError(messagesId)}
+          onWords={(lines) => state.setMessages(id, lines)}
+        />
+      </div>
     </>
   );
 }

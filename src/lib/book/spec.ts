@@ -50,6 +50,8 @@ export const BOOK_LIMITS = {
   customWords: 500,
   /** Longest custom entry, in characters as typed ("Ice Cream"). */
   customWordLength: 40,
+  /** Longest hidden message, in characters as typed (the maker's limit too). */
+  messageLength: 100,
   /**
    * Puzzles in a 4 × 4 sudoku section (T20b): one for each different 4 × 4 grid, so no two
    * puzzles in a section share a solution.
@@ -104,6 +106,11 @@ export interface WordSearchSectionSpec extends SectionCommon {
   /** Sets the directions and filler (wordSearchPresets). */
   difficulty: WordSearchDifficulty;
   answerStyle: WordSearchAnswerStyle;
+  /**
+   * Hidden messages, used in turn (puzzle N takes message N mod the count, so one line gives
+   * every puzzle the same one). The unused cells spell it. Absent for none.
+   */
+  messages?: string[];
 }
 
 export interface SudokuSectionSpec extends SectionCommon {
@@ -480,6 +487,14 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       else r.issue(`${at}.words.list`, `${name}: a word list holds 1 to ${customWords} words of up to ${customWordLength} characters.`);
     } else r.issue(`${at}.words`, `${name}: the words come from theme lists or your own list.`);
   }
+  let messages: string[] = [];
+  if (raw.messages !== undefined) {
+    const { puzzlesPerSection, messageLength } = BOOK_LIMITS;
+    const m = raw.messages;
+    if (Array.isArray(m) && m.length <= puzzlesPerSection && m.every((t) => typeof t === 'string' && t.length <= messageLength)) {
+      messages = (m as string[]).map((t) => t.trim()).filter(Boolean);
+    } else r.issue(`${at}.messages`, `${name}: hidden messages are up to ${puzzlesPerSection} lines of up to ${messageLength} characters.`);
+  }
   const { min, max } = BOOK_LIMITS.words;
   return {
     type,
@@ -489,6 +504,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     gridSize: r.field(raw, 'gridSize', `${at}.gridSize`, dw.gridSize, (v): v is number => isWhole(v, MIN_GRID_SIZE, MAX_GRID_SIZE), `${name}: the grid size must be a whole number from ${MIN_GRID_SIZE} to ${MAX_GRID_SIZE}.`),
     difficulty: r.oneOf(raw, 'difficulty', `${at}.difficulty`, dw.difficulty, Object.keys(wordSearchPresets) as WordSearchDifficulty[], `${name}: choose easy, medium or hard.`),
     answerStyle: r.oneOf(raw, 'answerStyle', `${at}.answerStyle`, dw.answerStyle, WORD_SEARCH_ANSWER_STYLES, `${name}: the answer style must be “line” or “capsule”.`),
+    ...(messages.length > 0 && { messages }),
   };
 }
 

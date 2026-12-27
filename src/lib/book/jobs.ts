@@ -4,7 +4,7 @@ import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
 import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { withReplacements } from './replace';
-import { sudokuLevels, wordPool, type WordLists } from './sections';
+import { messageOf, sudokuLevels, wordPool, type WordLists } from './sections';
 import type { BookSpec, SectionSpec } from './spec';
 
 /*
@@ -55,12 +55,15 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
   switch (section.type) {
     case 'wordsearch': {
       const { directions, filler } = wordSearchPresets[section.difficulty];
-      return Array.from({ length: section.count }, (_, i) => ({
-        kind: 'wordsearch',
-        label: label(i),
-        // The pool and how many to take: the engine chooses with the puzzle's own seed.
-        options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler },
-      }));
+      return Array.from({ length: section.count }, (_, i) => {
+        const message = messageOf(section, i);
+        return {
+          kind: 'wordsearch',
+          label: label(i),
+          // The pool and how many to take: the engine chooses with the puzzle's own seed.
+          options: { words: wordPool(section, i, lists) ?? [], wordCount: section.wordsPerPuzzle, size: section.gridSize, directions, filler, ...(message && { message }) },
+        };
+      });
     }
     case 'sudoku': {
       // 9 × 9 items name only the level, as before T20b; small grids add their size, 4 × 4 a deck place.

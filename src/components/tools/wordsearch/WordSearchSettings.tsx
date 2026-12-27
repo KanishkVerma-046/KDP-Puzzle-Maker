@@ -18,7 +18,7 @@ import { withUnit } from '@lib/kdp';
 import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty } from '@lib/puzzles';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
-import { gridLimitNote, parseSeed, WORD_SEARCH_LIMITS } from '@lib/tools/wordsearch';
+import { gridLimitNote, messageCount, messageWarnings, parseSeed, WORD_SEARCH_LIMITS } from '@lib/tools/wordsearch';
 import type { WordListInfo } from '@lib/wordlists';
 import {
   applyTheme,
@@ -31,11 +31,16 @@ import {
   keepWords,
   loadingTheme,
   limit,
+  messageError,
+  messageSettled,
   newPuzzle,
   pageOptions,
   pendingTheme,
+  runner,
   seedInvalid,
   setLevel,
+  setMessage,
+  settleMessage,
   setWordsText,
   settings,
   settleWords,
@@ -175,6 +180,34 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
       </Field>
       {wordsSettled.value &&
         check.value.warnings.map((warning) => (
+          <Callout key={warning} tone="warning" title="Worth checking">
+            {warning}
+          </Callout>
+        ))}
+
+      <Field
+        id="wordsearch-message"
+        label="Hidden message (optional)"
+        hint={[
+          'Spelled by the letters no word uses, left to right, top to bottom.',
+          // No free count beside a failed run: the puzzle still shown is an older one.
+          s.message.trim() && messageCount(s.message, runner.failure.value ? null : runner.result.value),
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        error={messageSettled.value ? (messageError.value ?? undefined) : undefined}
+      >
+        <TextInput
+          name="message"
+          autoComplete="off"
+          value={s.message}
+          maxLength={WORD_SEARCH_LIMITS.messageMax}
+          onInput={(event) => setMessage(event.currentTarget.value)}
+          onBlur={settleMessage}
+        />
+      </Field>
+      {s.message.trim() &&
+        messageWarnings(s.message, words.value).map((warning) => (
           <Callout key={warning} tone="warning" title="Worth checking">
             {warning}
           </Callout>

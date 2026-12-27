@@ -51,6 +51,11 @@ export interface WordSearchOptions {
   blocklistVersion?: number;
   /** English letter frequency version (`LETTER_FREQUENCIES`). Default: the latest. */
   letterFrequencyVersion?: number;
+  /**
+   * A hidden message: the unused cells spell its letters in reading order, and any cells
+   * after it take filler. Spaces and punctuation take no cell. None when empty.
+   */
+  message?: string;
 }
 
 /** Everything needed to regenerate a puzzle: `generateWordSearch({ ...settings, seed })`. */
@@ -66,6 +71,8 @@ export interface WordSearchSettings {
   letterFrequencyVersion: number;
   /** Only present when a custom blocklist was given (normalized to uppercase). */
   blocklist?: { strict: string[]; gridOnly: string[] };
+  /** Only present with a hidden message (as typed, spaces tidied). */
+  message?: string;
 }
 
 export interface Placement {

@@ -114,19 +114,21 @@ export interface WordListFieldProps {
   hint?: ComponentChildren;
   error?: string | undefined;
   onWords: (words: string[]) => void;
+  label?: string;
+  rows?: number;
 }
 
 /** The seller's own word list: one per line; the text keeps its blank lines while typing. */
-export function WordListField({ id, words, hint, error, onWords }: WordListFieldProps) {
+export function WordListField({ id, words, hint, error, onWords, label = 'Your words', rows = 8 }: WordListFieldProps) {
   const [text, setText] = useState(words.join('\n'));
   useEffect(() => {
     if (wordLines(text).join('\n') !== words.join('\n')) setText(words.join('\n'));
   }, [words]);
   return (
-    <Field id={id} label="Your words" hint={hint} error={error}>
+    <Field id={id} label={label} hint={hint} error={error}>
       <Textarea
         name={id}
-        rows={8}
+        rows={rows}
         showCount
         spellcheck
         value={text}

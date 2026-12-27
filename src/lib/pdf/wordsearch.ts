@@ -5,6 +5,7 @@ import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, oneDecimal, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import type { Box, PathCommand, DrawSurface, Point } from './surface';
+import { messageBlock, type MessageLine, type MessageStyle } from './message-block';
 import { capsulePath } from './shapes';
 import { measureText } from './text';
 
@@ -39,6 +40,10 @@ export interface WordSearchStyle {
    * the width more).
    */
   answerLine: { ratio: number; minWidth: number; extend: number };
+  /** Text sizes of a hidden message's lines. */
+  message: MessageStyle;
+  /** Its sizes on a page of several puzzles, when smaller. */
+  compactMessage?: MessageStyle;
 }
 
 /** How answer pages mark each word: a capsule outline around it, or a line through it. */
@@ -60,6 +65,8 @@ const STANDARD: WordSearchStyle = {
   answerRadius: 0.36,
   answerRadiusDiagonal: 0.3,
   answerLine: { ratio: 0.15, minWidth: 1, extend: 0.2 },
+  message: { size: 11, blank: 14 },
+  compactMessage: { size: 9, blank: 11 },
 };
 
 const LARGE_PRINT: WordSearchStyle = {
@@ -75,6 +82,7 @@ const LARGE_PRINT: WordSearchStyle = {
   answerRadius: 0.36,
   answerRadiusDiagonal: 0.3,
   answerLine: { ratio: 0.15, minWidth: 1, extend: 0.2 },
+  message: { size: 16, blank: 18 },
 };
 
 export const WORD_SEARCH_STYLES = {
@@ -89,6 +97,7 @@ export const WORD_SEARCH_STYLES = {
     minLetterSize: 7,
     maxCell: 24,
     frameWidth: 0.75,
+    message: { size: 7, blank: 7 },
   },
   thumbnailLargePrint: {
     ...LARGE_PRINT,
@@ -96,6 +105,7 @@ export const WORD_SEARCH_STYLES = {
     maxCell: 40,
     frameWidth: 1,
     answerWidth: 1.25,
+    message: { size: 16, blank: 16 },
   },
   /** Large print with compact answers: letters may go down to 12 pt; the label stays at 16. */
   thumbnailLargePrintCompact: {
@@ -105,6 +115,7 @@ export const WORD_SEARCH_STYLES = {
     maxCell: 40,
     frameWidth: 1,
     answerWidth: 1.25,
+    message: { size: 16, blank: 16 },
   },
 } as const satisfies Record<string, WordSearchStyle>;
 
@@ -152,6 +163,8 @@ export interface WordSearchSpec {
   cols: number;
   /** Word bank entries (display forms), in any order. */
   words: readonly string[];
+  /** A hidden message, as typed: its blanks (or, on the answer page, the message) go under the word bank. */
+  message?: string;
 }
 
 export interface WordSearchLayout {
@@ -162,6 +175,8 @@ export interface WordSearchLayout {
   cell: number;
   letterSize: number;
   bank: { size: number; columns: string[][]; columnX: number[]; firstBaseline: number; lineHeight: number } | null;
+  /** The hidden message's lines for the puzzle and the answer page; only with a message. */
+  message?: { puzzle: MessageLine[]; answer: MessageLine[] };
 }
 
 /** The largest grid that fits at the minimum letter size (word bank at its minimum); null if nothing can. */
@@ -173,6 +188,7 @@ export const wordSearchSpec = (result: WordSearchResult): WordSearchSpec => ({
   rows: result.grid.length,
   cols: result.grid[0]!.length,
   words: result.placements.map((p) => p.display),
+  ...(result.settings?.message && { message: result.settings.message }),
 });
 
 /** Word bank text sizes to try, largest first, in half points. */
@@ -211,7 +227,7 @@ export function mostCells(length: number, min: number): number {
 function layout(
   style: WordSearchStyle,
   box: Box,
-  { rows, cols, words: unsorted }: WordSearchSpec,
+  { rows, cols, words: unsorted, message }: WordSearchSpec,
   {
     headingText,
     wordBank,
@@ -233,6 +249,8 @@ function layout(
   let gridHeight = 0;
   let cell = 0;
   let found: WordSearchLayout | null = null;
+  const hidden = messageBlock(message, { font: style.fonts.words, style: (compact && style.compactMessage) || style.message, width: box.width, answerOnly: thumbnail, compact });
+  const messageHeight = hidden?.height ?? 0;
 
   for (const size of words ? bankSizes(style.bank) : [0]) {
     let bank: ReturnType<typeof bankColumns> = null;
@@ -247,12 +265,12 @@ function layout(
       if (!bank) continue;
       bankHeight = size * 1.5 + (bank.rows - 1) * size * 1.45 + (wordsFont.ascent - wordsFont.descent) * size;
     }
-    gridHeight = top - box.y - frame - bankHeight;
+    gridHeight = top - box.y - frame - bankHeight - messageHeight;
     cell = Math.min(gridWidth / cols, gridHeight / rows, style.maxCell);
     if (found || cell < minCell) continue;
 
     const grid = { width: cols * cell, height: rows * cell, x: 0, y: 0 };
-    const block = grid.height + frame + bankHeight;
+    const block = grid.height + frame + bankHeight + messageHeight;
     // Pages centre the grid and bank in the room below the heading; thumbnails sit under their
     // label; compact puzzles move the heading down with them, centring all three in the box.
     const dy = compact ? (top - box.y - block) / 2 : 0;
@@ -271,7 +289,15 @@ function layout(
         lineHeight: size * 1.45,
       };
     }
-    found = { style, heading: lowerHeading(heading, dy), grid, cell, letterSize: cell * style.letterRatio, bank: bankLayout };
+    found = {
+      style,
+      heading: lowerHeading(heading, dy),
+      grid,
+      cell,
+      letterSize: cell * style.letterRatio,
+      bank: bankLayout,
+      ...(hidden && { message: hidden.place(grid.y - frame / 2 - bankHeight, box.x, box.width) }),
+    };
   }
 
   // The loop ends at the smallest bank size, which leaves the grid the most room.
@@ -284,12 +310,13 @@ function layout(
   if (found) return { ok: true, layout: found, largest };
 
   const print = largePrint ? ' in large print' : '';
+  const orShorter = hidden ? ' A shorter hidden message leaves the grid more room.' : '';
   const why = `This ${rows} × ${cols} grid doesn’t fit${print}: its letters would be ${withUnit(oneDecimal(cell * style.letterRatio), 'pt')}, under the ${withUnit(style.minLetterSize, 'pt')} minimum.`;
-  if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
+  if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.${orShorter}`), largest };
   const most = Math.min(maxRows, maxCols);
-  if (most < smallestGrid) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.`), largest };
-  if (rows === cols) return { ...doesntFit(`${why} Use a grid of ${most} × ${most} or smaller.`), largest };
-  return { ...doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.`), largest };
+  if (most < smallestGrid) return { ...doesntFit(`${why} This page is too small for a word search${print}; choose a larger trim size.${orShorter}`), largest };
+  if (rows === cols) return { ...doesntFit(`${why} Use a grid of ${most} × ${most} or smaller.${orShorter}`), largest };
+  return { ...doesntFit(`${why} Use at most ${maxRows} rows and ${maxCols} columns.${orShorter}`), largest };
 }
 
 /** The style with its letter and word bank floors (and its cell cap) raised to the options' values (never lowered). */
@@ -391,7 +418,7 @@ export function renderWordSearch(
   result: WordSearchResult,
   { mode, gridLines, answerStyle }: { mode: PuzzleMode; gridLines: boolean; answerStyle: WordSearchAnswerStyle },
 ): void {
-  const { style, heading, grid, cell, letterSize, bank } = fit;
+  const { style, heading, grid, cell, letterSize, bank, message } = fit;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
 
   // Marks first, so the letters sit on top of them.
@@ -434,6 +461,7 @@ export function renderWordSearch(
       });
     });
   }
+  for (const line of message?.[mode] ?? []) page.text(line.text, { x: line.x, y: line.baseline, font: line.font, size: line.size });
 }
 
 /**

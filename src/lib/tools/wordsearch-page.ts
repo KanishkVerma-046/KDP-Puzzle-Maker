@@ -34,7 +34,7 @@ export interface PageText {
   anchor: 'start' | 'middle';
   /** The PDF's fill: every word search text is black (found letters change weight, not colour). */
   shade: number;
-  role: 'heading' | 'letter' | 'word' | 'credit';
+  role: 'heading' | 'letter' | 'word' | 'message' | 'credit';
 }
 
 export type PageMark = { shape: 'path'; d: string; width: number } | { shape: 'line'; x1: number; y1: number; x2: number; y2: number; width: number };
@@ -87,7 +87,8 @@ export function wordSearchPage(
   const shownTitle = printedTitle(title, largePrint);
   const spec = wordSearchSpec(result);
   // A puzzle made before large print was switched on may hold a word its font can't draw.
-  const unfit = spec.words.map((word) => characterProblem(`“${shortQuote(word)}”`, word, largePrint)).find(Boolean);
+  const unfit = spec.words.map((word) => characterProblem(`“${shortQuote(word)}”`, word, largePrint)).find(Boolean)
+    ?? (spec.message ? characterProblem('The hidden message', spec.message, largePrint) : null);
   if (unfit) return { ok: false, error: unfit };
   const printable = printableLayout(pageSize, { page, credit: credit ?? creditDefault(pageSize), largePrint });
   const fit = fitWordSearch(printable.box, spec, {
@@ -125,6 +126,9 @@ export function wordSearchPage(
         texts.push({ text: word, x: round(bank.columnX[i]!), y: flip(bank.firstBaseline - k * bank.lineHeight), size: bank.size, font: fonts.words, anchor: 'start', shade: SHADES.black, role: 'word' });
       }),
     );
+  }
+  for (const line of layout.message?.[mode] ?? []) {
+    texts.push({ text: line.text, x: round(line.x), y: flip(line.baseline), size: line.size, font: line.font, anchor: 'start', shade: SHADES.black, role: 'message' });
   }
   if (printable.credit) {
     const cr = printable.credit;

@@ -26,7 +26,10 @@ export {
   WORD_SEARCH_OUTPUT_VERSION,
   WordSearchFillError,
   WordSearchFitError,
+  WordSearchMessageError,
 } from './generate';
+export { messageCells, normalizeMessage } from './message';
+export type { NormalizedMessage } from './message';
 export { normalizeWord, normalizeWords } from './normalize';
 export type { NormalizedWord } from './normalize';
 export { wordSearchPresets } from './presets';

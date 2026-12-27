@@ -6,6 +6,7 @@ import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } fr
 import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
@@ -37,9 +38,11 @@ export interface WordSearchMakerSettings {
   credit: boolean | null;
   /** The job's seed: the puzzle is seeded `deriveSeed(seed, PUZZLE_LABEL)`, like a book item. */
   seed: number;
+  /** A hidden message the unused cells spell; '' for none. Typed text: never in the URL. */
+  message: string;
 }
 
-export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, maxSeed: MAX_SEED } as const;
+export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, messageMax: 100, maxSeed: MAX_SEED } as const;
 
 /** How the maker's answer page marks words (preview and PDF alike): lines, the owner's pick. */
 export const MAKER_ANSWER_STYLE: WordSearchAnswerStyle = 'line';
@@ -65,6 +68,7 @@ export const WORD_SEARCH_DEFAULTS: WordSearchMakerSettings = {
   answerPage: true,
   credit: null,
   seed: 2026,
+  message: '',
 };
 
 /** Directions in canonical order, or null if any is unknown, repeated, or none given. */
@@ -105,6 +109,7 @@ export function parseWordSearchSearch(search: string, themeIds: readonly string[
     answerPage: onOff(params.get('answers')) ?? d.answerPage,
     credit: onOff(params.get('credit')),
     seed: parseSeed(params.get('seed') ?? '') ?? d.seed,
+    message: d.message,
   };
 }
 
@@ -200,6 +205,15 @@ export interface EngineErrorText {
 
 /** The engine's error in the page's words; for unplaced words, which ones and what to change. */
 export function describeEngineError(message: string, { size }: { size: number }): EngineErrorText {
+  const short = /^The hidden message has (\d+) letters, but .+ leaves only (\d+) cells free/.exec(message);
+  if (short) {
+    const [, needed, free] = short.map(Number) as [number, number, number];
+    return {
+      title: 'The hidden message doesn’t fit',
+      message: `It has ${needed} letters, but this ${size} × ${size} puzzle leaves at most ${free} cells free of words. Shorten it by ${needed - free} ${needed - free === 1 ? 'letter' : 'letters'}, use a larger grid or fewer words, or press New puzzle for another layout.`,
+      words: [],
+    };
+  }
   const missing = /These words did not fit: (.+?)\. Try/.exec(message)?.[1];
   if (missing) {
     const words = missing.split(', ');
@@ -303,7 +317,8 @@ export function themeGridLimit(page: Omit<PageSpec, 'words'>, words: readonly st
  * and the grid take them all, as before; else a seeded choice of `THEME_WORD_COUNTS` of them.
  */
 export function wordSearchJobItem(s: WordSearchMakerSettings, words: string[]): Extract<JobItem, { kind: 'wordsearch' }> {
-  const options = { words, size: s.size, directions: [...s.directions], filler: s.filler };
+  const message = s.message.trim();
+  const options = { words, size: s.size, directions: [...s.directions], filler: s.filler, ...(message && { message }) };
   if (s.theme === null) return { kind: 'wordsearch', label: PUZZLE_LABEL, options };
   /** The page takes a word bank of these words beside a grid of this size. */
   const holds = (bank: readonly string[]) => (gridLimit({ ...s, words: bank }) ?? 0) >= s.size;
@@ -315,12 +330,82 @@ export function wordSearchJobItem(s: WordSearchMakerSettings, words: string[]): 
   return { kind: 'wordsearch', label: PUZZLE_LABEL, options: { ...options, ...fallback } };
 }
 
+/**
+ * A problem with the hidden message by itself or on this page, or null. Whether the grid
+ * leaves it enough cells is only known once the words are placed (the engine says).
+ */
+export function messageProblem(s: WordSearchMakerSettings, words: readonly string[]): string | null {
+  const text = s.message.trim();
+  if (!text) return null;
+  let parsed;
+  try {
+    parsed = normalizeMessage(text);
+  } catch (error) {
+    return curly((error as Error).message);
+  }
+  if (BLOCKLIST_STRICT.some((b) => parsed.words.some((word) => word.includes(b)))) return 'The hidden message can’t be used: it has a word on the blocklist.';
+  const characters = characterProblem('The hidden message', text, s.largePrint);
+  if (characters) return characters;
+  const cells = s.size * s.size;
+  if (parsed.letters.length > cells) return `The hidden message has ${parsed.letters.length} letters, more than the ${cells} cells of a ${s.size} × ${s.size} grid. Shorten it.`;
+  // The page: the grid size is never changed to make room for the message.
+  const withCredit = s.credit ?? creditDefault(s.pageSize);
+  for (const page of s.answerPage ? ([1, 2] as const) : ([1] as const)) {
+    const { box } = printableLayout(s.pageSize, { page, credit: withCredit, largePrint: s.largePrint });
+    const spec = { rows: s.size, cols: s.size, words };
+    const options = { largePrint: s.largePrint, mode: page === 2 ? 'answer' : 'puzzle', wordBank: words.length > 0, ...(printedTitle(s.title, s.largePrint) && { title: s.title }) } as const;
+    const without = fitWordSearch(box, spec, options);
+    const withIt = fitWordSearch(box, { ...spec, message: text }, options);
+    if (without.ok && !withIt.ok) return `With this message the puzzle doesn’t fit the page. Shorten the message, use a smaller grid or choose a larger page.`;
+  }
+  return null;
+}
+
+/** Listed words that also read along the message: a solver may find them there. */
+export function messageWarnings(message: string, words: readonly string[]): string[] {
+  let letters: string;
+  try {
+    ({ letters } = normalizeMessage(message));
+  } catch {
+    return [];
+  }
+  return words.flatMap((word) => {
+    let grid: string;
+    try {
+      grid = normalizeWord(word).word;
+    } catch {
+      return [];
+    }
+    return letters.includes(grid) ? [`“${shortQuote(word)}” also reads inside the hidden message, so solvers may find it there instead.`] : [];
+  });
+}
+
+/** Cells no word uses in this puzzle: the most its hidden message can take. */
+export function freeCells({ grid, placements }: Pick<WordSearchResult, 'grid' | 'placements'>): number {
+  const used = new Set(placements.flatMap((p) => p.cells.map((c) => `${c.row},${c.col}`)));
+  return grid.length * (grid[0]?.length ?? 0) - used.size;
+}
+
+/** "12 letters. The puzzle shown leaves 90 cells free." under the message field; null without a message. */
+export function messageCount(message: string, result: Pick<WordSearchResult, 'grid' | 'placements'> | null): string | null {
+  let n: number;
+  try {
+    n = normalizeMessage(message).letters.length;
+  } catch {
+    return null;
+  }
+  const letters = `${n} ${n === 1 ? 'letter' : 'letters'}.`;
+  return result ? `${letters} The puzzle shown leaves ${freeCells(result)} cells free of words.` : letters;
+}
+
 /** One line for screen readers: size and words. */
 export function wordSearchSummary(result: WordSearchResult): string {
   const rows = result.grid.length;
   const cols = result.grid[0]?.length ?? 0;
   const words = result.placements.map((p) => p.display);
-  return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.`;
+  const hidden = result.settings?.message;
+  const note = hidden ? ` With a hidden message of ${normalizeMessage(hidden).letters.length} letters.` : '';
+  return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.${note}`;
 }
 
 /** The grid as text, one row per line, letters spaced. */

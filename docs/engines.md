@@ -63,6 +63,7 @@ generateWordSearch({
   size | rows + cols (8–25; the makers offer 10–25), directions, seed,
   allowOverlap? = true, filler? = 'frequency' | 'wordLetters', maxAttempts? = 50000,
   blocklist?: { strict?, gridOnly? },   // custom lists; replaces the built-in ones
+  message?,            // hidden message the unused cells spell (R16)
   blocklistVersion?, letterFrequencyVersion?,   // default: latest
 }) → {
   grid: string[][], placements: [{ word, display, start, direction, cells }],
@@ -98,6 +99,14 @@ Decisions:
   marks, then ß→SS, Æ→AE, Œ→OE, Ø→O, Ł→L); uppercase. The display form is kept
   ("Café"), the grid form is CAFE, and a warning tells the seller. Anything still not
   A–Z (digits, symbols, other scripts) throws. Min 3 letters; duplicates throw.
+- Hidden message (R16, `message.ts`): after placement the first unused cells in reading
+  order take the message's letters (spaces and punctuation take none, accents fold, digits and
+  symbols throw), later unused cells take filler. Without `message` nothing differs: same RNG
+  draws, same `settings`, so no version bump. A round that leaves too few unused cells is
+  retried; if all do, `WordSearchMessageError` says how many were free. A message word holding
+  a strict blocked word is refused; any other reading along consecutive message letters is the
+  seller's own text and allowed (a listed word there warns); every other hit is refilled or
+  replaced as usual. `messageCells(result)` gives the cells; `verifyWordSearch` checks them.
 - Two-tier blocklist (owner review pending). `strict`: a listed word containing one
   (forwards) throws; scanned in the grid. `gridOnly`: Scunthorpe-prone short words
   (ASS, COCK, RAPE, …), only scanned in the grid. Either tier is allowed in the grid only
@@ -506,6 +515,11 @@ const printable = await exportPrintable({ kind, result, pageSize, includeAnswerP
   its floor if that is higher); `JUMBO_PRINT` is 24 pt letters and an 18 pt bank, used with
   large print by printable sets marked `jumbo`. A grid that can't reach the floor doesn't fit,
   with the usual "Use a grid of N × N or smaller". The harness checks it with `minText`.
+- Hidden message (R16, `message-block.ts`): under the word bank, a line saying how to read it
+  and a blank per letter (answer page and thumbnails: the message). `WordSearchSpec.message`
+  comes from the result's settings; puzzle and answer pages reserve the same height, so the
+  grid doesn't move. Pages of several puzzles use a shorter line and smaller, tighter type
+  (large print keeps 16 pt). Without a message the layout is exactly as before.
 - Answer mode: `answerStyle` 'line' (default, `DEFAULT_ANSWER_STYLE`) or 'capsule', on
   pages, thumbnails (`answerStyle` in the word search thumbnail options) and printables. Capsule: an outline
   (1 pt, 1.5 large print, 60% grey) around each word from its first to its last cell

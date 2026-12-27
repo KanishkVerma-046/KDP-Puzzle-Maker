@@ -1902,3 +1902,16 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   than drawn outside KDP's margins or shrinking content.
 - Heading marks go under the heading, not beside it: side marks fitted only some headings, so
   pages of one book differed. A mark narrower than the text fits every heading.
+
+## R16: hidden message in word searches (27 December 2026)
+
+- Extra unused cells: the message takes the first ones in reading order, ordinary filler the
+  rest, and the puzzle page prints a blank per letter so the solver knows where it ends. Exact
+  fit was rejected: the free count depends on the words and seed, so almost no phrase would fit.
+- Book: a list of messages per section, used in turn (one line: every puzzle the same). Room is
+  checked against the worst case (cells less the longest words) before anything is made.
+- Grid, words and settings never change for a message: the maker's grid limit and the builder's
+  limits and auto-fit ignore it, and a message that doesn't fit is reported.
+- Blocklist: a message word with a strict blocked word is refused, as in the word list;
+  substrings of the seller's own message read in order are allowed; all else is filtered as before.
+- No outputVersion change: without a message the engine draws exactly what it drew.

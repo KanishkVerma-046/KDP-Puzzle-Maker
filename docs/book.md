@@ -120,7 +120,12 @@ Every section has `id`, `variant` (default 0; see "Section variants"), `type`, `
   takes theme N mod the count and is titled after it; or `{ source: 'custom', list }`),
   `wordsPerPuzzle` (5 to 40, default 15), `gridSize` (10 to 25, default 15), `difficulty`
   (sets directions and filler from `wordSearchPresets`; default medium), `answerStyle`
-  (`line` or `capsule`).
+  (`line` or `capsule`), and optionally `messages` (hidden messages, R16; absent for none; up to
+  500 lines of 100 characters, blank lines dropped). Puzzle N takes message N mod the count. Each
+  must fit `messageRoom` (grid cells less the longest `wordsPerPuzzle` words of any list of the
+  section), else a `message-too-long` issue at `sections[i].messages`; so no puzzle can fail for
+  it. The page takes the blanks under the word bank (the message on solution thumbnails); limits
+  and auto-fit ignore messages, so no setting is changed to make room: the fit issue says so.
 - Sudoku: `size` (9, 6 or 4; default 9, T20b), `difficulty`, one level or a mix of whole
   percentages adding up to 100 (`{ easy: 25, medium: 25, hard: 25, expert: 25 }`; 0% levels
   are dropped), and `order` (`as-generated` or `easiest-first`). 6 × 6 and 4 × 4 take easy

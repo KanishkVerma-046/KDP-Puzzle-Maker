@@ -1,5 +1,7 @@
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
+import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import type { SudokuSectionSpec, WordSearchSectionSpec } from './spec';
 
@@ -22,6 +24,9 @@ export function themeOf(section: WordSearchSectionSpec, index: number): string |
   const { words } = section;
   return words.source === 'themes' ? words.themes[index % words.themes.length]! : null;
 }
+
+/** The hidden message of word search `index`: the section's messages in turn; undefined without any. */
+export const messageOf = (section: WordSearchSectionSpec, index: number): string | undefined => section.messages?.[index % section.messages.length];
 
 /**
  * A theme list's words short enough for the section's grid: longer ones are left out (F-020).
@@ -101,7 +106,50 @@ export type WordSourceProblem =
   /** `fitting`: `words` counts only those short enough for the grid. */
   | { code: 'word-list-too-short'; theme: string | null; words: number; fitting?: true }
   | { code: 'word-list-invalid'; message: string }
-  | { code: 'word-too-long'; word: string; letters: number };
+  | { code: 'word-too-long'; word: string; letters: number }
+  | { code: 'message-invalid'; line: number; message: string }
+  /** `room`: the letters every puzzle of the section can take. */
+  | { code: 'message-too-long'; line: number; letters: number; room: number };
+
+/**
+ * The letters a section's hidden message may always have: the grid's cells less its longest
+ * possible words (words that cross only leave more). Null while no list is loaded or usable.
+ * Deliberately on the safe side, so no puzzle of a book can fail for its message.
+ */
+export function messageRoom(section: WordSearchSectionSpec, lists: WordLists): number | null {
+  const count = section.words.source === 'themes' ? section.words.themes.length : 1;
+  let most: number | null = null;
+  for (let i = 0; i < count; i++) {
+    const pool = wordPool(section, i, lists);
+    if (!pool || pool.length < section.wordsPerPuzzle) continue;
+    let lengths: number[];
+    try {
+      lengths = pool.map((word) => normalizeWord(word).word.length);
+    } catch {
+      return null;
+    }
+    const taken = lengths.sort((a, b) => b - a).slice(0, section.wordsPerPuzzle).reduce((a, b) => a + b, 0);
+    most = Math.max(most ?? 0, taken);
+  }
+  return most === null ? null : Math.max(0, section.gridSize * section.gridSize - most);
+}
+
+function messageProblems(section: WordSearchSectionSpec, lists: WordLists): WordSourceProblem[] {
+  if (!section.messages) return [];
+  const room = messageRoom(section, lists);
+  return section.messages.flatMap((text, i): WordSourceProblem[] => {
+    const line = i + 1;
+    let parsed;
+    try {
+      parsed = normalizeMessage(text);
+    } catch (error) {
+      return [{ code: 'message-invalid', line, message: (error as Error).message }];
+    }
+    if (BLOCKLIST_STRICT.some((b) => parsed.words.some((word) => word.includes(b)))) return [{ code: 'message-invalid', line, message: 'It has a word on the blocklist.' }];
+    const letters = parsed.letters.length;
+    return room !== null && letters > room ? [{ code: 'message-too-long', line, letters, room }] : [];
+  });
+}
 
 /**
  * What stops a word search section's lists making its puzzles: a theme list that isn't
@@ -135,5 +183,6 @@ export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLi
     const longest = words.map(normalizeWord).reduce((a, b) => (b.word.length > a.word.length ? b : a));
     if (longest.word.length > section.gridSize) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length });
   }
+  problems.push(...messageProblems(section, lists));
   return problems;
 }

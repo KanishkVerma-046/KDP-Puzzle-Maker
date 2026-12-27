@@ -9,6 +9,7 @@ import {
   type Direction,
 } from './directions';
 import { fillerWeights, LETTER_FREQUENCIES, LETTERS } from './filler';
+import { normalizeMessage, withinMessage, type NormalizedMessage } from './message';
 import { normalizeWords, type NormalizedWord } from './normalize';
 import { findInCells } from './scan';
 import type {
@@ -68,6 +69,11 @@ export class WordSearchFitError extends Error {
   override readonly name = 'WordSearchFitError';
 }
 
+/** The words are placed, but they leave fewer unused cells than the hidden message has letters. */
+export class WordSearchMessageError extends Error {
+  override readonly name = 'WordSearchMessageError';
+}
+
 /**
  * The attempts `fallbackWordCounts` allows: the options as given, then each count taken from
  * the words that fit a line of the grid (the whole of them when the count is not smaller).
@@ -125,6 +131,7 @@ function generate(options: WordSearchOptions): WordSearchResult {
     options.letterFrequencyVersion,
   );
   const custom = options.blocklist && resolveBlocklist(options.blocklist);
+  const message = options.message?.trim() ? normalizeMessage(options.message) : null;
   const { strict, gridOnly } = custom ?? builtIn.value;
   const settings: WordSearchSettings = {
     words: words.map((w) => w.display),
@@ -136,8 +143,10 @@ function generate(options: WordSearchOptions): WordSearchResult {
     blocklistVersion: builtIn.version,
     letterFrequencyVersion: frequency.version,
     ...(custom ? { blocklist: custom } : {}),
+    ...(message ? { message: message.display } : {}),
   };
   const { rows, cols, directions } = settings;
+  if (message) checkMessage(message, strict, words, warnings);
 
   for (const { word, display } of words) {
     const hit = strict.find((b) => word.includes(b));
@@ -167,6 +176,8 @@ function generate(options: WordSearchOptions): WordSearchResult {
 
   let unplaced: NormalizedWord[] | null = null;
   let repeated: string[] | null = null;
+  /** The most unused cells a round left, when that was fewer than the message needs. */
+  let free: number | null = null;
   for (let round = 0; round < PLACEMENT_ROUNDS; round++) {
     const placement = placeWords(
       order.map((i) => words[i].word),
@@ -178,7 +189,14 @@ function generate(options: WordSearchOptions): WordSearchResult {
       if (!unplaced || missing.length < unplaced.length) unplaced = missing;
       continue;
     }
-    const fill = fillGrid(placement, settings, targets, weights, rng.fork(`fill-${round}`));
+    if (message) {
+      const unused = placement.letters.filter((l) => l === '').length;
+      if (unused < message.letters.length) {
+        free = Math.max(free ?? 0, unused);
+        continue;
+      }
+    }
+    const fill = fillGrid(placement, settings, targets, weights, rng.fork(`fill-${round}`), message?.letters ?? '');
     if (!fill.ok) {
       repeated = fill.repeated;
       continue;
@@ -208,12 +226,26 @@ function generate(options: WordSearchOptions): WordSearchResult {
         `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.`,
     );
   }
+  if (message && free !== null) {
+    throw new WordSearchMessageError(
+      `The hidden message has ${message.letters.length} letters, but this ${rows}×${cols} grid leaves only ${free} cells free.`,
+    );
+  }
   const missing = unplaced ?? [];
   throw new WordSearchFitError(
     `Could not fit every word in a ${rows}×${cols} grid (placed ${words.length - missing.length} ` +
       `of ${words.length}). These words did not fit: ${missing.map((w) => w.display).join(', ')}. ` +
       'Try a larger grid or fewer words.',
   );
+}
+
+/** A blocked word in one of the message's words is refused, as in the word list; listed words inside it only warn. */
+function checkMessage(message: NormalizedMessage, strict: readonly string[], words: readonly NormalizedWord[], warnings: string[]): void {
+  const hit = strict.find((b) => message.words.some((word) => word.includes(b)));
+  if (hit) throw new Error(`The hidden message contains the blocked word "${hit}". Change the message.`);
+  for (const { word, display } of words) {
+    if (message.letters.includes(word)) warnings.push(`"${display}" also reads inside the hidden message, so solvers may find it there instead.`);
+  }
 }
 
 interface Target {
@@ -331,6 +363,9 @@ type FillResult = { ok: true; letters: string[] } | { ok: false; repeated: strin
  * a contained word or blocked word inside a longer listed word). Any other occurrence
  * gets its filler cells redrawn. One made only of placed letters cannot be fixed by
  * refilling, so the round fails and placement starts again.
+ *
+ * `message` takes the first unused cells in reading order before any filler is drawn;
+ * an occurrence that reads along the message itself is the seller's own text.
  */
 function fillGrid(
   placement: { placed: Placed[]; letters: string[] },
@@ -338,6 +373,7 @@ function fillGrid(
   targets: readonly Target[],
   weights: readonly number[],
   rng: Rng,
+  message: string,
 ): FillResult {
   const { rows, cols } = settings;
   const letters = placement.letters.slice();
@@ -349,6 +385,14 @@ function fillGrid(
     owners[cells[0]].some((id) => cells.every((cell) => cellSets[id].has(cell)));
   const draw = () => rng.weightedPick(LETTERS, weights);
 
+  const messageAt = new Map<number, number>();
+  for (let i = 0, k = 0; k < message.length && i < letters.length; i++) {
+    if (letters[i] !== '') continue;
+    letters[i] = message[k]!;
+    fixed[i] = true;
+    messageAt.set(i, k++);
+  }
+
   letters.forEach((l, i) => {
     if (l === '') letters[i] = draw();
   });
@@ -359,7 +403,7 @@ function fillGrid(
     const repeated: string[] = [];
     for (const target of targets) {
       for (const { cells } of findInCells(letters, rows, cols, target.word)) {
-        if (insidePlacement(cells)) continue;
+        if (insidePlacement(cells) || withinMessage(cells.map((cell) => messageAt.get(cell)))) continue;
         const free = cells.filter((cell) => !fixed[cell]);
         if (free.length === 0) repeated.push(target.name);
         free.forEach((cell) => redraw.add(cell));

@@ -286,6 +286,18 @@ function setDividerLine(id: string, line: string): void {
   });
 }
 
+/** A word search section's hidden messages; none, the field leaves the section. */
+function setMessages(id: string, lines: string[]): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id || s.type !== 'wordsearch') return s;
+      const { messages: _, ...rest } = s;
+      return lines.length > 0 ? { ...rest, messages: lines } : rest;
+    }),
+  });
+}
+
 /** A font choice or removal: laid out at once, changing no other setting. */
 function setTitleFont(name: string | null): void {
   if (pending.peek()) run(true);
@@ -364,6 +376,7 @@ export const state = {
   setDividerPages,
   setPageStyle,
   setDividerLine,
+  setMessages,
   fontBusy,
   fontError,
   /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */

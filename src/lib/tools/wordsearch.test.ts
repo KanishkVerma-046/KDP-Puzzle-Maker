@@ -3,6 +3,10 @@ import { deriveSeed, generateWordSearch, wordSearchPresets } from '@lib/puzzles'
 import {
   checkWordList,
   describeEngineError,
+  freeCells,
+  messageCount,
+  messageProblem,
+  messageWarnings,
   gridAsText,
   gridLimit,
   gridLimitNote,
@@ -58,6 +62,7 @@ describe('URL state', () => {
       answerPage: false,
       credit: true,
       seed: 4294967295,
+      message: '',
     };
     const search = wordSearchSearch(settings);
     expect(parse(search)).toEqual({ ...settings, title: WORD_SEARCH_DEFAULTS.title });
@@ -329,5 +334,46 @@ describe('themes with more words than fit (F-020)', () => {
 
   it('keeps only the theme words short enough for the grid', () => {
     expect(themeWords(['Turkey', 'Mashed Potatoes', 'Pie pie'], 10)).toEqual(['Turkey', 'Pie pie']);
+  });
+});
+
+describe('hidden message', () => {
+  const s = { ...WORD_SEARCH_DEFAULTS, theme: null };
+  const words = ['Tiger', 'Zebra', 'Camel'];
+
+  it('leaves the job and the address as they were without one, and never puts it in the address', () => {
+    expect('message' in wordSearchJobItem(s, words).options).toBe(false);
+    expect('message' in wordSearchJobItem({ ...s, message: '  ' }, words).options).toBe(false);
+    expect(wordSearchJobItem({ ...s, message: ' Well done ' }, words).options.message).toBe('Well done');
+    expect(wordSearchSearch({ ...s, message: 'Well done' })).toBe(wordSearchSearch(s));
+    expect(parse('?message=Hi').message).toBe('');
+  });
+
+  it('names what is wrong with the message, without changing the grid', () => {
+    expect(messageProblem(s, words)).toBeNull();
+    expect(messageProblem({ ...s, message: 'Well done!' }, words)).toBeNull();
+    expect(messageProblem({ ...s, message: 'Room 12' }, words)).toBe('The hidden message has “1”. Use letters, spaces and punctuation; digits and symbols can’t go in the grid.');
+    expect(messageProblem({ ...s, size: 10, message: 'a'.repeat(101) }, words)).toBe('The hidden message has 101 letters, more than the 100 cells of a 10 × 10 grid. Shorten it.');
+    const page = { pageSize: '5x8', largePrint: true, title: s.title, words, answerPage: true, credit: null };
+    const size = gridLimit(page)!;
+    expect(size).toBeLessThan(25);
+    expect(messageProblem({ ...s, size, largePrint: true, pageSize: '5x8' }, words)).toBeNull();
+    expect(messageProblem({ ...s, size, largePrint: true, pageSize: '5x8', message: 'word '.repeat(20) }, words)).toMatch(/doesn’t fit the page/);
+  });
+
+  it('says how many cells are free when it does not fit', () => {
+    expect(describeEngineError('The hidden message has 30 letters, but this 10×10 grid leaves only 18 cells free.', { size: 10 })).toEqual({
+      title: 'The hidden message doesn’t fit',
+      message: 'It has 30 letters, but this 10 × 10 puzzle leaves at most 18 cells free of words. Shorten it by 12 letters, use a larger grid or fewer words, or press New puzzle for another layout.',
+      words: [],
+    });
+  });
+
+  it('warns about words inside it and counts letters and free cells', () => {
+    expect(messageWarnings('Tiger time', words)).toEqual(['“Tiger” also reads inside the hidden message, so solvers may find it there instead.']);
+    const result = generateWordSearch({ words, size: 10, directions: ['E'], seed: 1 });
+    expect(freeCells(result)).toBe(100 - 15);
+    expect(messageCount('Well done!', result)).toBe('8 letters. The puzzle shown leaves 85 cells free of words.');
+    expect(wordSearchSummary(generateWordSearch({ words, size: 10, directions: ['E'], seed: 1, message: 'Well done' }))).toMatch(/With a hidden message of 8 letters\.$/);
   });
 });

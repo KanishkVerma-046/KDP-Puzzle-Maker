@@ -33,7 +33,7 @@ export const MIN_WORD_LENGTH = 3;
 export const reverse = (s: string): string => [...s].reverse().join('');
 
 /** Folds accented Latin letters to A–Z: NFD, drop combining marks, then ß→SS, Æ→AE etc. */
-function foldAccents(s: string): string {
+export function foldAccents(s: string): string {
   return s
     .normalize('NFD')
     .replace(COMBINING_MARKS, '')

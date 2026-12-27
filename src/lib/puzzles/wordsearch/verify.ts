@@ -1,5 +1,6 @@
 import { BLOCKLISTS, type Blocklist } from './blocklist';
 import { DIRECTION_VECTORS, isDirection } from './directions';
+import { messageCells, normalizeMessage, withinMessage } from './message';
 import { normalizeWords } from './normalize';
 import { findOccurrences, type Occurrence } from './scan';
 import type { WordSearchResult } from './types';
@@ -78,8 +79,21 @@ export function verifyWordSearch(
 
   // An occurrence is fine if it lies entirely inside one placement.
   const placedCells = placements.map((p) => new Set(p.cells.map((c) => `${c.row},${c.col}`)));
+  const messageAt = new Map<string, number>();
+  if (settings.message) {
+    try {
+      const { letters } = normalizeMessage(settings.message);
+      const cells = messageCells(result);
+      cells.forEach((c, i) => messageAt.set(`${c.row},${c.col}`, i));
+      const spelled = cells.map((c) => letterAt(c.row, c.col) ?? '?').join('');
+      if (spelled !== letters) problems.push(`The leftover letters do not spell the hidden message ${letters} (they read ${spelled}).`);
+    } catch (err) {
+      problems.push(`The hidden message is invalid: ${(err as Error).message}`);
+    }
+  }
   const insidePlacement = (o: Occurrence) =>
-    placedCells.some((set) => o.cells.every((c) => set.has(`${c.row},${c.col}`)));
+    placedCells.some((set) => o.cells.every((c) => set.has(`${c.row},${c.col}`))) ||
+    withinMessage(o.cells.map((c) => messageAt.get(`${c.row},${c.col}`)));
 
   for (const { word, display } of expected) {
     const extra = findOccurrences(grid, word).filter((o) => !insidePlacement(o));

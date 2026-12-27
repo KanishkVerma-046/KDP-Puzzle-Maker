@@ -46,7 +46,7 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { bookSizePhrase, validateBookSpec, type BookSpec } from './spec';
 
 /*
@@ -215,7 +215,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
     case 'wordsearch':
       return fitWordSearch(
         slot.box,
-        { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [] },
+        { rows: section.gridSize, cols: section.gridSize, words: content.words ?? [], message: messageOf(section, slot.index) },
         { mode: 'puzzle', largePrint, title: slot.title ? `${slot.label}: ${slot.title}` : slot.label, answerStyle: section.answerStyle, compact },
       );
     case 'sudoku':
@@ -252,7 +252,7 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
   const options = solutionSlotOptions(spec, slot);
   switch (section.type) {
     case 'wordsearch':
-      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [] }, options);
+      return fitAnswerThumbnail('wordsearch', slot.box, { rows: section.gridSize, cols: section.gridSize, words: [], message: messageOf(section, slot.index) }, options);
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
     case 'maze':
@@ -477,6 +477,14 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           const message = listed.reduce((text, word) => (word.length > QUOTE_MAX ? text.split(word).join(shortQuote(word)) : text), p.message);
           return { ...base, path: `${path}.words.list`, message: `${name}: ${message}` };
         }
+        case 'message-invalid':
+          return { ...base, path: `${path}.messages`, message: `${name}: hidden message ${p.line}: ${p.message.replace(/^The hidden message /, 'it ').replace(/"([^"]*)"/g, '“$1”')}` };
+        case 'message-too-long':
+          return {
+            ...base,
+            path: `${path}.messages`,
+            message: `${name}: hidden message ${p.line} has ${p.letters} letters, but every puzzle in this section can only promise ${p.room} (its cells less its longest words). Shorten it, use a larger grid or fewer words per puzzle.`,
+          };
         case 'word-too-long':
           return { ...base, path: `${path}.gridSize`, message: `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
       }
@@ -501,6 +509,10 @@ function characterIssues(spec: BookSpec): BookIssue[] {
       fields.set(`sections[${i}].dividerLine`, { name: `${sectionName(spec, i)}: the line on its title page`, text: (s.dividerLine ?? '').replace(/\s+/g, ' ') });
     });
   }
+  // Hidden messages are printed under their puzzles and solutions.
+  spec.sections.forEach((s, i) => {
+    if (s.type === 'wordsearch' && s.messages) fields.set(`sections[${i}].messages`, { name: `${sectionName(spec, i)}: a hidden message`, text: s.messages.join(' ') });
+  });
   // The seller's own words are printed in the word banks.
   const words = spec.sections.flatMap((s, i): BookIssue[] => {
     if (s.type !== 'wordsearch' || s.words.source !== 'custom') return [];
@@ -547,18 +559,24 @@ function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists)
         const fail = cases?.map((c) => fitPuzzleSlot(spec, s, c)).find((f) => !f.ok);
         if (fail && !fail.ok) {
           failedPuzzle.add(s.section);
-          issues.push(puzzleFitIssue(spec, s, page.body, where, fail.error, lists));
+          issues.push(withMessageAdvice(puzzleFitIssue(spec, s, page.body, where, fail.error, lists), spec, s));
         }
       } else if (page.kind === 'solutions' && !failedSolution.has(s.section)) {
         const fit = fitSolutionSlot(spec, s);
         if (!fit.ok) {
           failedSolution.add(s.section);
-          issues.push(solutionFitIssue(spec, s, page.body, where, fit.error));
+          issues.push(withMessageAdvice(solutionFitIssue(spec, s, page.body, where, fit.error), spec, s));
         }
       }
     }
   }
   return issues;
+}
+
+/** A section with hidden messages can also make room by shortening them. */
+function withMessageAdvice(issue: BookIssue, spec: BookSpec, { section }: BookSlot): BookIssue {
+  const s = spec.sections[section]!;
+  return s.type === 'wordsearch' && s.messages ? { ...issue, message: `${issue.message} The hidden message takes room too: a shorter one helps.` } : issue;
 }
 
 /** What to add to an issue that only the section title pages cause, by its code. */
@@ -618,8 +636,13 @@ function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: st
   const { min, max } = SOLUTIONS_PER_PAGE;
   const fits: number[] = [];
   for (let n = min; n <= max; n++) {
-    const box = thumbnailBoxes(body, n, { largePrint: spec.largePrint })[0]!;
-    if (fitSolutionSlot(spec, { ...failed, box }).ok) fits.push(n);
+    // With hidden messages: every message, in the room below the "Solutions" heading section 1 has.
+    const s = spec.sections[failed.section]!;
+    const messages = s.type === 'wordsearch' ? (s.messages?.length ?? 0) : 0;
+    const area = messages > 0 && failed.section === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
+    const box = thumbnailBoxes(area, n, { largePrint: spec.largePrint })[0]!;
+    const indices = messages > 0 ? Array.from({ length: messages }, (_, i) => i) : [failed.index];
+    if (indices.every((index) => fitSolutionSlot(spec, { ...failed, index, box }).ok)) fits.push(n);
   }
   const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : spec.solutions.perPage === min ? `. ${error}` : `, nor do ${min}. ${error}`;
   return {

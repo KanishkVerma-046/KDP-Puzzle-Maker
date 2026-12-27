@@ -129,6 +129,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `lib/pdf/read-font.ts`; the `font-missing` and `font-not-used` messages in `lib/book/layout.ts`;
     the status messages in `components/tools/builder/state.ts`. Have the licence reminder checked
     with the legal pages; `privacy.mdx` could say a chosen font file is never uploaded
+  - Hidden messages (R16): the “Add a hidden message” section of
+    `tool-guides/word-search-maker.mdx` and “Hidden messages in word searches” of
+    `tool-guides/book-builder.mdx`; the field labels and hints in `WordSearchSettings.tsx` and
+    `SectionCard.tsx`; the puzzle page line and answer label in `lib/pdf/message-block.ts`; the
+    messages in `lib/tools/wordsearch.ts`, `lib/puzzles/wordsearch/message.ts` and
+    `generate.ts`, and `lib/book/layout.ts` (`message-*`, `withMessageAdvice`)
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

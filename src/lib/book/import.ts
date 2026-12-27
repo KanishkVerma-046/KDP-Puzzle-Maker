@@ -235,7 +235,7 @@ const isWordSearch = (s: SectionSpec): s is WordSearchSectionSpec => s.type === 
 /** A new custom section, set up like the book's first word search section. */
 function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number): WordSearchSectionSpec {
   // Replaced puzzles and the title page's line belong to the section, not to a copy of its settings.
-  const { replaced: _, dividerLine: __, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
+  const { replaced: _, dividerLine: __, messages: ___, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
   return { ...model, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
 }
 

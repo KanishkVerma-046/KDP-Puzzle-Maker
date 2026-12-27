@@ -69,7 +69,7 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
         {shown.ok ? (
           <WordSearchSvg
             page={shown.page}
-            label={`${showAnswers.value ? 'Answer page. ' : ''}${summary}`}
+            label={`${showAnswers.value ? 'Answer page. ' : ''}${summary}${showAnswers.value && result.settings.message ? ` Hidden message: ${result.settings.message}` : ''}`}
             class="mx-auto max-w-[34rem] border border-border"
           />
         ) : (

@@ -94,7 +94,7 @@ describe('blocklist and clashes in a book', () => {
   it('refuses a message that spells a blocked word across its words', () => {
     const issues = layoutBook(book({ messages: ['Hello', 'As said'] }), { wordLists }).issues;
     expect(issues[0]).toMatchObject({ code: 'message-invalid', severity: 'error', path: 'sections[0].messages' });
-    expect(issues[0]!.message).toContain('hidden message 2: it can’t be used: the letters of “AS SAID”');
+    expect(issues[0]!.message).toContain('hidden message 2: it can’t be used: the letters “ASS” in “AS SAID”');
   });
 
   it.each([

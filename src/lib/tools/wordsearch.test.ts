@@ -381,7 +381,7 @@ describe('hidden message', () => {
 describe('hidden message: blocklist and clashes', () => {
   const s = { ...WORD_SEARCH_DEFAULTS, message: 'I wish it were so' };
   it('refuses a message that spells a blocked word across its words', () => {
-    expect(messageProblem(s, ['Tiger'])).toMatch(/“WISH IT” spell a word on the blocklist/);
+    expect(messageProblem(s, ['Tiger'])).toMatch(/“S\*\*T” in “WISH IT” spell a word on the blocklist when read forwards/);
     expect(messageProblem({ ...s, message: 'Class size' }, ['Tiger'])).toBeNull();
   });
   it('warns of a listed word read either way inside the message', () => {

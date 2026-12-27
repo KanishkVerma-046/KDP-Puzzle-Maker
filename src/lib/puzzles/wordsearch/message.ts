@@ -107,8 +107,20 @@ export function blockedMessageProblem(
       for (let at = letters.indexOf(reading); at !== -1; at = letters.indexOf(reading, at + 1)) {
         const from = wordAt[at]!;
         const to = wordAt[at + reading.length - 1]!;
-        if (from === to && !(reading === blocked && strict.includes(blocked))) continue;
-        return `The hidden message can’t be used: the letters of “${words.slice(from, to + 1).join(' ')}” spell a word on the blocklist (the grid has no spaces and is read in every direction). Change those words.`;
+        const isStrict = strict.includes(blocked);
+        if (from === to && !(reading === blocked && isStrict)) continue;
+        // The letters as they stand in the message; a strict word's middle is not printed back.
+        const found = isStrict ? `${reading[0]}${'*'.repeat(reading.length - 2)}${reading.at(-1)}` : reading;
+        const spanned = words.slice(from, to + 1);
+        // Words that are nothing but the strict word (spaced out, say) are counted, not quoted.
+        const where =
+          isStrict && spanned.join('') === reading
+            ? from === to
+              ? `in word ${from + 1}`
+              : `in words ${from + 1} to ${to + 1}`
+            : `in “${spanned.join(' ')}”`;
+        const direction = reading === blocked ? 'forwards' : 'backwards';
+        return `The hidden message can’t be used: the letters “${found}” ${where} spell a word on the blocklist when read ${direction} (the grid has no spaces). Change those letters.`;
       }
     }
   }

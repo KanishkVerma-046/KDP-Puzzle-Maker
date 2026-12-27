@@ -90,6 +90,8 @@ export const announcement = signal('');
 export { pdfStatus };
 
 let touched = false;
+/** The message on this page came from the draft or went into it; a theme link's never did. */
+let draftMessage = false;
 /** The URL has been read (see islands.ts). */
 const started = signal(false);
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -189,7 +191,7 @@ function readDraft(): { words: string; title: string; message?: string } | null 
 
 /** With a theme chosen the kept words stay as they are; a changed or cleared message doesn't come back with them. */
 function saveDraftMessage() {
-  const draft = readDraft();
+  const draft = draftMessage ? readDraft() : null;
   if (!draft) return;
   try {
     const { words: kept, title } = draft;
@@ -201,6 +203,7 @@ function saveDraftMessage() {
 }
 
 function saveDraft() {
+  draftMessage = true;
   try {
     const { title, message } = settings.value;
     localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: wordsText.value, title, ...(message && { message }) }));
@@ -228,6 +231,7 @@ function run() {
       wordsText.value = draft.words;
       if (!params.has('title')) parsed.title = draft.title;
       parsed.message = draft.message ?? '';
+      draftMessage = true;
     }
   }
   // A theme from the link (?theme=christmas, as the printable pages send) brings its words and,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateWordSearch, WordSearchFitError, WordSearchMessageError } from './generate';
-import { clashInMessage, messageCells, normalizeMessage } from './message';
+import { blockedMessageProblem, clashInMessage, messageCells, normalizeMessage } from './message';
 import { verifyWordSearch } from './verify';
 import type { WordSearchOptions } from './types';
 
@@ -88,6 +88,27 @@ describe('blocked words the message makes', () => {
 
   it('keeps a word that only holds one inside itself, as a listed word may', () => {
     for (const message of ['Class size', 'Grapes and glass']) expect(read(generateWordSearch({ ...base, message }))).toMatch(/^(CLASSSIZE|GRAPESANDGLASS)$/);
+  });
+});
+
+describe('what a refusal tells the seller', () => {
+  const lists = { strict: ['SLUR'], gridOnly: ['ASS', 'TIT'] };
+  const why = (message: string) => blockedMessageProblem(normalizeMessage(message), lists);
+
+  it('quotes the letters as they stand, the words they span and the direction', () => {
+    expect(why('As said')).toContain('the letters “ASS” in “AS SAID” spell a word on the blocklist when read forwards');
+    expect(why('Yes, Santa is real')).toContain('the letters “SSA” in “YES SANTA” spell a word on the blocklist when read backwards');
+    expect(why('Let it be')).toContain('“TIT” in “LET IT”');
+  });
+
+  it('does not print a strong word back', () => {
+    expect(why('nice slurp')).toContain('“S**R” in “SLURP”');
+    for (const message of ['s l u r', 'slur', 'sl ur']) {
+      expect(why(message)).toContain('“S**R”');
+      expect(why(message)!.replace(/[^A-Z]/g, '')).not.toContain('SLUR');
+    }
+    expect(why('s l u r')).toContain('in words 1 to 4');
+    expect(why('a slur')).toContain('in word 2');
   });
 });
 

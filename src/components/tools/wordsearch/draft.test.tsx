@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@config/storage';
 
 /** A fresh visit: new module state, the same storage. */
-async function visit() {
+async function visit(search = '') {
   vi.resetModules();
   const state = await import('./state');
-  history.replaceState(null, '', '/word-search-maker');
+  history.replaceState(null, '', `/word-search-maker${search}`);
   state.start('settings');
   state.start('actions');
   state.start('preview');
@@ -39,5 +39,17 @@ describe('the hidden message in the draft', () => {
     state.update({ theme: 'animals' });
     state.setMessage('');
     expect(stored()).toEqual({ words: 'apple\nbanana', title: '' });
+  });
+
+  it('is left alone by a visit to a theme link', async () => {
+    const saved = { words: 'apple\nbanana', title: '', message: 'KEEP ME' };
+    localStorage.setItem(STORAGE_KEYS.wordSearchDraft, JSON.stringify(saved));
+    const state = await visit('?theme=christmas');
+    state.update({ size: 14 });
+    expect(stored()).toEqual(saved);
+    state.setMessage('Another');
+    state.setMessage('');
+    expect(stored()).toEqual(saved);
+    expect((await visit()).settings.value.message).toBe('KEEP ME');
   });
 });

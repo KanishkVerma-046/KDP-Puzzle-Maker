@@ -11,7 +11,7 @@ export const MAZE_SHAPE_MIN: Readonly<Record<ShapeId, number>> = {
   heart: 11,
   circle: 8,
   star: 13,
-  diamond: 8,
+  diamond: 10,
   tree: 11,
   cross: 9,
 };

@@ -20,6 +20,7 @@ import { parseSeed } from '@lib/tools/generator';
 import {
   ALGORITHM_LABELS,
   AUDIENCE_LABELS,
+  endpointHint,
   ENDPOINT_LABELS,
   LEVEL_DESCRIPTIONS,
   levelLabel,
@@ -54,7 +55,6 @@ import {
 const LEVELS = MAZE_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: LEVEL_DESCRIPTIONS[value] }));
 const AUDIENCES = MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }));
 const ALGORITHMS = MAZE_ALGORITHMS.map((value) => ({ value, ...ALGORITHM_LABELS[value] }));
-const ENDPOINTS = MAZE_ENDPOINTS.map((value) => ({ value, ...ENDPOINT_LABELS[value] }));
 
 const AUDIENCE_HINT: Record<MazeAudience, string> = {
   kids: `Squares at least ${withUnit(MAZE_MIN_CELL_IN.kids, 'in')}, with large Start and Finish labels: room to draw the path in crayon.`,
@@ -129,8 +129,8 @@ function MazeSettings() {
           <Range
             name="cols"
             min={MAZE_LIMITS.minSize}
-            max={max(lim?.cols ?? s.cols)}
-            value={Math.min(s.cols, max(lim?.cols ?? s.cols))}
+            max={Math.max(max(lim?.cols ?? s.cols), s.cols)}
+            value={s.cols}
             unit="across"
             aria-describedby="maze-size-hint"
             onValueChange={(cols) => update({ cols })}
@@ -140,8 +140,8 @@ function MazeSettings() {
           <Range
             name="rows"
             min={MAZE_LIMITS.minSize}
-            max={max(lim?.rows ?? s.rows)}
-            value={Math.min(s.rows, max(lim?.rows ?? s.rows))}
+            max={Math.max(max(lim?.rows ?? s.rows), s.rows)}
+            value={s.rows}
             unit="down"
             aria-describedby="maze-size-hint"
             onValueChange={(rows) => update({ rows })}
@@ -163,7 +163,7 @@ function MazeSettings() {
           <RadioGroup<MazeEndpoints>
             name="maze-endpoints"
             legend="Start and Finish"
-            options={ENDPOINTS}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, s.shape) }))}
             value={s.endpoints}
             onChange={(endpoints) => update({ endpoints })}
           />

@@ -67,6 +67,22 @@ describe('shaped mazes in a book', () => {
     expect(errors({ ...spec, sections: [section({ audience: 'kids', perPage: 1 })] })).toEqual([]);
   });
 
+  it('only suggest changes that would make room for the shape', () => {
+    const message = (spec: BookSpec) => errors(spec).find((i) => i.code === 'maze-shape')!.message;
+    // 1 per page already: no “fewer mazes per page”.
+    const one = message(book({ audience: 'kids', size: { cols: 9, rows: 12 }, perPage: 1 }, { trim: '5x8' }));
+    expect(one).not.toContain('fewer mazes per page');
+    expect(one).toContain('a larger trim size');
+    expect(one).toContain('Adults');
+    // Already on Adults: not suggested.
+    const adults = message(book({ audience: 'adults', shape: 'star', size: { cols: 14, rows: 16 }, perPage: 4 }, { trim: '5x8', largePrint: true }));
+    expect(adults).not.toContain('Adults');
+    // The page holds the shape: the size is what to change.
+    const size = message(book({ audience: 'kids', size: { cols: 5, rows: 13 }, perPage: 1 }, { trim: '5.5x8.5', largePrint: true }));
+    expect(size).toContain('size within');
+    expect(size).not.toMatch(/trim|per page\.|Adults/);
+  });
+
   it('export every offered shape, on a small and a large trim, one and several per page', async () => {
     const sections = SHAPE_IDS.map((shape, i) => section({ id: `s${i + 1}`, shape, count: 4, perPage: i % 2 ? 2 : 1, audience: 'adults', size: { cols: 13, rows: 15 }, endpoints: i % 2 ? 'corners' : 'farthest', algorithm: i % 2 ? 'prim' : 'wilson' }));
     for (const [trim, largePrint] of [

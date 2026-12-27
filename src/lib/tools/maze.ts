@@ -8,7 +8,7 @@ import { MAZE_MIN_CELL_IN, mazePresetFor, mazePresets } from '@lib/puzzles/maze/
 import { MAZE_SHAPE_MIN, mazeShapeProblem } from '@lib/puzzles/maze/shape';
 import { isShapeId, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem } from '@lib/workers';
-import { isPageSize, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
+import { isPageSize, onOff, pageSizeLabel, pageSizeOptions, parseSeed, slugify } from './generator';
 
 /*
  * The maze maker (/maze-generator) as pure functions: settings and their URL form, the
@@ -71,6 +71,14 @@ export const ENDPOINT_LABELS: Record<MazeEndpoints, { label: string; hint: strin
   corners: { label: 'Corners', hint: 'Start at the top left, Finish at the bottom right.' },
   farthest: { label: 'Farthest', hint: 'Start at the top left, Finish at the edge square farthest along the paths.' },
 };
+
+/** Where Start and Finish are, under each choice; a shape's are on its own edge. */
+export function endpointHint(endpoints: MazeEndpoints, shape: ShapeId | undefined): string {
+  if (!shape) return ENDPOINT_LABELS[endpoints].hint;
+  return endpoints === 'corners'
+    ? 'Start at the top of the shape, Finish on its bottom row.'
+    : 'Start at the top of the shape, Finish at the square farthest along the paths where the shape reaches an edge of the maze.';
+}
 
 /** The middle of the audience's size range for a level, kept within `limit` and the smallest size. */
 export function presetSize(audience: MazeAudience, difficulty: MazeDifficulty, limit: MazeSize | null): MazeSize {
@@ -215,19 +223,62 @@ export function shapeSizeProblem(shape: ShapeId, { cols, rows }: MazeSize): stri
   return `A ${cols} × ${rows} maze is too stretched to show the ${shape} shape: neither side may be more than one and a half times the other. Change the size, or choose the rectangle.`;
 }
 
+/** Changes that would each, on their own, make room for the shape on the page. */
+export interface ShapeFixes {
+  fewerPerPage: boolean;
+  /** A larger page (maker) or trim size (book). */
+  largerPage: boolean;
+  adults: boolean;
+}
+
+/** “a, b or c”. */
+const either = (items: readonly string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items.at(-1)}` : items.join(''));
+
 /**
- * Why the chosen shape can't be drawn with these settings on this page (`limit`: the
- * largest maze each place on the page holds), or null. The size is never changed to suit a shape.
+ * Why `shape` can't be drawn in this size where the page holds at most `limit`, or null.
+ * It only suggests what can be done: another size where the page holds the shape, else
+ * the changes `fixes` says would make room (`page`: what a larger one is called).
  */
-export function shapeError({ shape, cols, rows, perPage }: Pick<MazeMakerSettings, 'shape' | 'cols' | 'rows' | 'perPage'>, limit: MazeSize | null): string | null {
-  if (!shape || limit === null) return null;
+export function shapeRefusal(
+  { shape, cols, rows, perPage }: { shape: ShapeId; cols: number; rows: number; perPage: number },
+  limit: MazeSize,
+  fixes: () => ShapeFixes,
+  page = 'page',
+): string | null {
   const min = MAZE_SHAPE_MIN[shape];
-  // What the sliders would leave: if the page's limit is what spoils the shape, say so.
+  const most = `This page holds at most ${limit.cols} × ${limit.rows} squares at ${perPage} per page`;
+  if (Math.min(limit.cols, limit.rows) < min) {
+    const { fewerPerPage, largerPage, adults } = fixes();
+    const changes = [fewerPerPage && 'fewer mazes per page', largerPage && `a larger ${page}`, adults && 'Adults', 'the rectangle'].filter((c): c is string => c !== false);
+    return `${most}, and the ${shape} shape needs at least ${min} × ${min}. Choose ${either(changes)}.`;
+  }
+  // What fits of this size: if the page's limit is what spoils the shape, say so.
   const within = clampSize({ cols, rows }, limit);
-  if (mazeShapeProblem(shape, within.cols, within.rows) && (within.cols < cols || within.rows < rows || Math.min(limit.cols, limit.rows) < min)) {
-    return `This page holds at most ${limit.cols} × ${limit.rows} squares at ${perPage} per page, and this size of the ${shape} shape doesn’t fit it (it needs at least ${min} × ${min}). Choose fewer mazes per page, a larger page, Adults or the rectangle.`;
+  if ((within.cols < cols || within.rows < rows) && mazeShapeProblem(shape, within.cols, within.rows)) {
+    return `${most}, and this size of the ${shape} shape doesn’t fit it. Choose a size within that, at least ${min} × ${min} and neither side more than one and a half times the other, or the rectangle.`;
   }
   return shapeSizeProblem(shape, { cols, rows });
+}
+
+/**
+ * Why the chosen shape can't be drawn with these settings (`limit`: the largest maze each
+ * place on the page holds), or null. The size is never changed to suit a shape.
+ */
+export function shapeError(s: MazeMakerSettings, limit: MazeSize | null): string | null {
+  const { shape } = s;
+  if (!shape || limit === null) return null;
+  const holds = (patch: Partial<MazeMakerSettings>) => {
+    const next = { ...s, ...patch };
+    const room = sizeLimit(next, next.perPage);
+    return room !== null && Math.min(room.cols, room.rows) >= MAZE_SHAPE_MIN[shape];
+  };
+  return shapeRefusal({ ...s, shape }, limit, () => ({
+    fewerPerPage: PER_PAGE_COUNTS.some((perPage) => perPage < s.perPage && holds({ perPage })),
+    largerPage: pageSizeOptions()
+      .flatMap((o) => ('options' in o ? o.options : [o]))
+      .some((o) => isPageSize(o.value) && holds({ pageSize: o.value })),
+    adults: s.audience === 'kids' && holds({ audience: 'adults' }),
+  }));
 }
 
 /** A problem with the title on this page (too long for the heading), or null. */

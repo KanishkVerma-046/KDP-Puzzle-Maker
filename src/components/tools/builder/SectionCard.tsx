@@ -20,7 +20,7 @@ import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
-import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
+import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, endpointHint, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
@@ -416,7 +416,7 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
           <RadioGroup
             name={sectionId(id, 'endpoints')}
             legend="Start and Finish"
-            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: ENDPOINT_LABELS[value].hint }))}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, section.shape) }))}
             value={section.endpoints}
             onChange={(endpoints) => set({ endpoints })}
           />

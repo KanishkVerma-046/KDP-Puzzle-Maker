@@ -1,6 +1,7 @@
 import {
   contentBox,
   getTrim,
+  PAPERBACK_TRIMS,
   GUTTER_BANDS,
   interiorPageSize,
   marginsFor,
@@ -38,7 +39,7 @@ import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
-import { MAZE_LIMITS, shapeError, shapeSizeProblem } from '@lib/tools/maze';
+import { MAZE_LIMITS, shapeRefusal, shapeSizeProblem, type ShapeFixes } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
@@ -53,7 +54,7 @@ import {
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
 import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
-import { bookSizePhrase, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
+import { bookSizePhrase, validateBookSpec, type BookSpec, type MazeSectionSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
 
 /*
  * layoutBook(spec): the book page by page, for T15 to draw and T16 to show. Page counts
@@ -332,15 +333,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
   const { largePrint } = spec;
 
   // 1. Pages: planBook decides every block and the final, even count.
-  const plan = planBook({
-    sections: spec.sections.map((s) => ({ type: s.type, count: s.count, perPage: s.perPage, solutionsPerPage: spec.solutions.perPage })),
-    frontMatter: spec.frontMatter,
-    startOnRight: spec.startOnRight,
-    solutions: spec.solutions.include,
-    dividers: spec.dividerPages ?? false,
-    trim,
-    paper: spec.paper,
-  });
+  const plan = planOf(spec, trim);
   for (const issue of plan.issues) issues.push({ code: issue.code, severity: 'error', message: issue.message });
   const pageCount = plan.totalPages;
 
@@ -487,14 +480,58 @@ export function slot(spec: BookSpec, section: number, index: number, box: Box, l
   return { section, index, label: puzzleLabel(spec, section, index), ...(title !== undefined && { title }), box };
 }
 
+/** The plan of the book's pages: every block and the final, even count. */
+const planOf = (spec: BookSpec, trim: ReturnType<typeof getTrim>) =>
+  planBook({
+    sections: spec.sections.map((s) => ({ type: s.type, count: s.count, perPage: s.perPage, solutionsPerPage: spec.solutions.perPage })),
+    frontMatter: spec.frontMatter,
+    startOnRight: spec.startOnRight,
+    solutions: spec.solutions.include,
+    dividers: spec.dividerPages ?? false,
+    trim,
+    paper: spec.paper,
+  });
+
+/** The largest maze a puzzle of section `s` of this book could be (`body`: its pages' room, the same on every page). */
+function mazeRoom(spec: BookSpec, s: number, body: Box): { cols: number; rows: number } | null {
+  const section = spec.sections[s]!;
+  const box = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
+  const fit = fitPuzzleSlot(spec, slot(spec, s, section.count - 1, box, {}));
+  return 'largest' in fit && fit.largest && 'cols' in fit.largest ? fit.largest : null;
+}
+
+/** `mazeRoom` for a book not yet laid out: what a changed setting would leave. */
+function mazeRoomIn(spec: BookSpec, s: number): { cols: number; rows: number } | null {
+  const pageCount = marginPageCount(planOf(spec, getTrim(spec.trim)).totalPages);
+  const content = contentBox({ trim: getTrim(spec.trim), pageCount, pageNumber: 1, bleed: spec.bleed, profile: spec.margins });
+  return mazeRoom(spec, s, spec.pageNumbers.show ? pageBody(content, spec.largePrint) : content);
+}
+
+/** Which single change would give section `s` room for its shape. */
+function shapeFixes(spec: BookSpec, s: number): ShapeFixes {
+  const section = spec.sections[s] as MazeSectionSpec;
+  const holds = (next: BookSpec) => {
+    const room = mazeRoomIn(next, s);
+    return room !== null && Math.min(room.cols, room.rows) >= MAZE_SHAPE_MIN[section.shape!];
+  };
+  const patched = (patch: Partial<MazeSectionSpec>): BookSpec => ({ ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
+  const area = (id: string) => getTrim(id).width * getTrim(id).height;
+  return {
+    fewerPerPage: PUZZLES_PER_PAGE.some((perPage) => perPage < section.perPage && holds(patched({ perPage }))),
+    largerPage: PAPERBACK_TRIMS.trims.some((t) => area(t.id) > area(spec.trim) && holds({ ...spec, trim: t.id })),
+    adults: section.audience === 'kids' && holds(patched({ audience: 'adults' })),
+  };
+}
+
 /** Maze sections whose size can't show the shape chosen; with the pages, one the page can't hold says so. */
 export function mazeShapeIssues(spec: BookSpec, pages: readonly BookPage[] = []): BookIssue[] {
   return spec.sections.flatMap((s, section): BookIssue[] => {
     if (s.type !== 'maze' || !s.shape) return [];
-    const first = pages.flatMap((p) => p.slots).find((slot) => slot.section === section);
-    const fit = first && fitPuzzleSlot(spec, first);
-    const largest = fit && 'largest' in fit && fit.largest && 'cols' in fit.largest ? fit.largest : null;
-    const problem = largest ? shapeError({ shape: s.shape, ...s.size, perPage: s.perPage }, largest) : shapeSizeProblem(s.shape, s.size);
+    // Every page's body has the same size (the sides only swap the margins).
+    const largest = pages[0] ? mazeRoom(spec, section, pages[0].body) : null;
+    const problem = largest
+      ? shapeRefusal({ shape: s.shape, ...s.size, perPage: s.perPage }, largest, () => shapeFixes(spec, section), 'trim size')
+      : shapeSizeProblem(s.shape, s.size);
     return problem ? [{ code: 'maze-shape', severity: 'error', section, path: `sections[${section}].size`, message: `${sectionName(spec, section)}: ${problem}` }] : [];
   });
 }

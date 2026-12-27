@@ -1,4 +1,5 @@
 import type { Seed } from '../rng';
+import type { ShapeId } from '../wordsearch/shapes';
 
 /**
  * 'backtracker': recursive backtracker (long winding corridors, few dead ends).
@@ -44,6 +45,8 @@ export interface MazeOptions {
   seed: Seed;
   /** Default 'corners'. */
   endpoints?: MazeEndpoints;
+  /** Only the squares inside this shape (shape.ts for the sizes that show it); absent, the whole rectangle. */
+  shape?: ShapeId | undefined;
 }
 
 /** Everything needed to regenerate a maze: `generateMaze({ ...settings, seed })`. */
@@ -52,12 +55,14 @@ export interface MazeSettings {
   rows: number;
   algorithm: MazeAlgorithm;
   endpoints: MazeEndpoints;
+  /** Absent for a rectangle, so rectangular results are as they were before shapes. */
+  shape?: ShapeId;
 }
 
 export interface MazeResult {
   cols: number;
   rows: number;
-  /** Row-major wall bitmask per cell (N = 1, E = 2, S = 4, W = 8; set = wall). */
+  /** Row-major wall bitmask per cell (N = 1, E = 2, S = 4, W = 8; set = wall). 0 outside a shape. */
   cells: number[];
   start: number;
   end: number;

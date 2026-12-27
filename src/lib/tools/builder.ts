@@ -1,3 +1,4 @@
+import { mazeShapeProblem } from '@lib/puzzles/maze/shape';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import type { BookIssue } from '@lib/book/layout';
 import type { BookLimits } from '@lib/book/limits';
@@ -205,8 +206,11 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
       changes.push(`${name}: grid set to ${limit.maxGrid} × ${limit.maxGrid}, the largest that fits.`);
     } else if (s.type === 'maze' && limit.maxMaze !== null && (s.size.cols > limit.maxMaze.cols || s.size.rows > limit.maxMaze.rows)) {
       const size = { cols: Math.min(s.size.cols, limit.maxMaze.cols), rows: Math.min(s.size.rows, limit.maxMaze.rows) };
-      s = { ...s, size };
-      changes.push(`${name}: maze size set to ${size.cols} × ${size.rows}, the largest that fits.`);
+      // A size the section's shape can't take is left as chosen: the layout says what to change.
+      if (!s.shape || !mazeShapeProblem(s.shape, size.cols, size.rows)) {
+        s = { ...s, size };
+        changes.push(`${name}: maze size set to ${size.cols} × ${size.rows}, the largest that fits.`);
+      }
     }
     if (s !== section) next = withSection(next, i, s);
   });

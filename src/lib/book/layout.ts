@@ -35,9 +35,10 @@ import {
 import { missingChars, sellerFont } from '@lib/pdf/seller-font';
 import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
-import { MAZE_LIMITS } from '@lib/tools/maze';
+import { MAZE_LIMITS, shapeError, shapeSizeProblem } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
@@ -119,6 +120,7 @@ export type BookIssueCode =
   | 'message-clash'
   | 'shape-words'
   | 'shape-fewer'
+  | 'maze-shape'
   | 'clues-ignored'
   | 'clue-unused'
   | 'blank-pages';
@@ -375,7 +377,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
+  issues.push(...wordSourceIssues(spec, wordLists), ...mazeShapeIssues(spec, pages), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -483,6 +485,18 @@ export function slot(spec: BookSpec, section: number, index: number, box: Box, l
   const theme = s.type === 'wordsearch' ? themeOf(s, index) : null;
   const title = theme === null ? undefined : (lists[theme]?.title ?? theme);
   return { section, index, label: puzzleLabel(spec, section, index), ...(title !== undefined && { title }), box };
+}
+
+/** Maze sections whose size can't show the shape chosen; with the pages, one the page can't hold says so. */
+export function mazeShapeIssues(spec: BookSpec, pages: readonly BookPage[] = []): BookIssue[] {
+  return spec.sections.flatMap((s, section): BookIssue[] => {
+    if (s.type !== 'maze' || !s.shape) return [];
+    const first = pages.flatMap((p) => p.slots).find((slot) => slot.section === section);
+    const fit = first && fitPuzzleSlot(spec, first);
+    const largest = fit && 'largest' in fit && fit.largest && 'cols' in fit.largest ? fit.largest : null;
+    const problem = largest ? shapeError({ shape: s.shape, ...s.size, perPage: s.perPage }, largest) : shapeSizeProblem(s.shape, s.size);
+    return problem ? [{ code: 'maze-shape', severity: 'error', section, path: `sections[${section}].size`, message: `${sectionName(spec, section)}: ${problem}` }] : [];
+  });
 }
 
 /** Problems with word search sections' word lists, as issues naming the section and the setting to change. */
@@ -700,14 +714,14 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
     const fit = fitPuzzleSlot(spec, failed, worstCases(spec, failed, lists)?.[0] ?? {});
     return 'largest' in fit ? fit.largest : null;
   })();
-  const shape = section.type === 'wordsearch' ? section.shape : undefined;
-  const smallest = section.type === 'maze' ? MAZE_LIMITS.minSize : shape ? SHAPE_MIN_SIZE[shape] : MIN_GRID_SIZE;
+  const shape = section.type === 'sudoku' ? undefined : section.shape;
+  const smallest = section.type === 'maze' ? (shape ? MAZE_SHAPE_MIN[shape] : MAZE_LIMITS.minSize) : shape ? SHAPE_MIN_SIZE[shape] : MIN_GRID_SIZE;
   if (largest && Math.min(largest.cols, largest.rows) < smallest) {
-    const what = section.type === 'maze' ? 'maze' : shape ? `${shape} grid` : 'grid';
+    const what = section.type === 'maze' ? (shape ? `${shape} maze` : 'maze') : shape ? `${shape} grid` : 'grid';
     if (section.type === 'wordsearch' && cluesOf(section)) {
       return { ...base, path: `${at}.clues`, message: `${name}: with these clues even the smallest grid, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Shorten the clues, use fewer words per puzzle or choose a larger trim size.` };
     }
-    return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size${shape ? ' or the square shape' : ''}.` };
+    return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size${shape ? ` or the ${section.type === 'maze' ? 'rectangle' : 'square shape'}` : ''}.` };
   }
   if (section.type === 'maze' && largest) {
     const { cols, rows } = section.size;

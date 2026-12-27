@@ -139,6 +139,8 @@ export interface MazeSectionSpec extends SectionCommon {
   size: { cols: number; rows: number };
   algorithm: MazeAlgorithm;
   endpoints: MazeEndpoints;
+  /** Only the squares inside this shape; absent, the whole rectangle. */
+  shape?: ShapeId;
 }
 
 export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec;
@@ -417,6 +419,14 @@ function sectionIds(r: Reader, raws: readonly unknown[]): string[] {
   });
 }
 
+/** A section's shape; absent, or refused with `message`, the plain grid. */
+function readShape(r: Reader, raw: Record<string, unknown>, at: string, message: string): ShapeId | undefined {
+  if (raw.shape === undefined) return undefined;
+  if (isShapeId(raw.shape)) return raw.shape;
+  r.issue(`${at}.shape`, message);
+  return undefined;
+}
+
 function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpec | null {
   const at = `sections[${i}]`;
   if (!isObject(raw)) {
@@ -474,6 +484,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     const audience = r.oneOf(raw, 'audience', `${at}.audience`, (d as MazeSectionSpec).audience, MAZE_AUDIENCES, `${name}: choose kids or adults.`);
     const difficulty = r.oneOf(raw, 'difficulty', `${at}.difficulty`, (d as MazeSectionSpec).difficulty, MAZE_LEVELS, `${name}: choose easy, medium or hard.`);
     const level = mazeLevel(audience, difficulty);
+    const shape = readShape(r, raw, at, `${name}: the maze shape must be ${SHAPE_IDS.join(', ')}, or left out for a rectangle.`);
     const { minSize } = MAZE_LIMITS;
     const size = r.field(
       raw,
@@ -491,6 +502,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       size: { cols: size.cols, rows: size.rows },
       algorithm: r.oneOf(raw, 'algorithm', `${at}.algorithm`, level.algorithm, MAZE_ALGORITHMS, `${name}: choose backtracker, wilson or prim paths.`),
       endpoints: r.oneOf(raw, 'endpoints', `${at}.endpoints`, level.endpoints, MAZE_ENDPOINTS, `${name}: Start and Finish must be “corners” or “farthest”.`),
+      ...(shape && { shape }),
     };
   }
 
@@ -527,11 +539,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       r.keptIssue(`${at}.clues`, `${name}: clues are up to ${2 * customWords} lines of up to ${clueLineLength} characters, each “word: clue”.`);
     }
   }
-  let shape: ShapeId | undefined;
-  if (raw.shape !== undefined) {
-    if (isShapeId(raw.shape)) shape = raw.shape;
-    else r.issue(`${at}.shape`, `${name}: the grid shape must be ${SHAPE_IDS.join(', ')}, or left out for a square.`);
-  }
+  const shape = readShape(r, raw, at, `${name}: the grid shape must be ${SHAPE_IDS.join(', ')}, or left out for a square.`);
   const { min, max } = BOOK_LIMITS.words;
   return {
     type,

@@ -3,7 +3,7 @@ import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
-import { wordSourceIssues, type BookIssue, type BookLayout } from './layout';
+import { mazeShapeIssues, wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { withReplacements } from './replace';
 import { messageOf, sudokuLevels, wordPool, type WordLists } from './sections';
 import type { BookSpec, SectionSpec } from './spec';
@@ -80,8 +80,8 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
       }));
     }
     case 'maze': {
-      const { size, algorithm, endpoints } = section;
-      return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints } }));
+      const { size, algorithm, endpoints, shape } = section;
+      return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints, ...(shape && { shape }) } }));
     }
   }
 }
@@ -109,7 +109,7 @@ export function planJobs(layout: BookLayout, { wordLists = {} }: { wordLists?: W
   const items = withReplacements(spec, spec.seed, spec.sections.flatMap((section) => sectionItems(section, wordLists, spec.seed)));
   const sections = jobSections(spec);
   // A clue missing or too long stops the PDF, not the puzzles: clues never reach the engine.
-  const issues = wordSourceIssues(spec, wordLists).filter((i) => !i.code.startsWith('clue'));
+  const issues = [...wordSourceIssues(spec, wordLists).filter((i) => !i.code.startsWith('clue')), ...mazeShapeIssues(spec)];
   return { ok: issues.length === 0, bookSeed: spec.seed, items, sections, issues };
 }
 

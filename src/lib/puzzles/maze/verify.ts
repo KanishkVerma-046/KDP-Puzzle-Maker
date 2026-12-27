@@ -1,6 +1,8 @@
 import { MAX_MAZE_SIZE, MIN_MAZE_SIZE } from './generate';
-import { ALL_WALLS, mazeGrid, OPPOSITE, outerSides, WALL, type MazeGrid } from './grid';
-import { bfs, farthestExit, measure } from './solve';
+import { isShapeId } from '../wordsearch/shapes';
+import { ALL_WALLS, maskedGrid, mazeGrid, OPPOSITE, outerSides, WALL, type MazeGrid } from './grid';
+import { mazeMask, mazeShapeProblem } from './shape';
+import { bfs, farthestExit, measure, shapedExit, shapedStart } from './solve';
 import type { MazeResult } from './types';
 
 export interface MazeVerification {
@@ -13,7 +15,9 @@ export interface MazeVerification {
  * closed except at the two openings (which are open, on the start and end cells); the
  * maze is a spanning tree (all cells connected, passages = cells − 1); start and end
  * follow the endpoints rule; the solution path runs from start to end through open
- * passages without revisiting a cell; the stored metrics match a fresh measurement.
+ * passages without revisiting a cell; the stored metrics match a fresh measurement. A
+ * shaped maze is checked on the shape's squares: no walls outside them, Start and Finish
+ * on the outline by the shape's rule.
  * Never throws; reports problems instead.
  */
 export function verifyMaze(maze: MazeResult): MazeVerification {
@@ -34,7 +38,12 @@ function check(maze: MazeResult, problems: string[]): void {
     }
   }
   if (problems.length > 0) return;
-  const grid = mazeGrid(cols, rows);
+  const shape = settings.shape;
+  if (shape !== undefined && (!isShapeId(shape) || mazeShapeProblem(shape, cols, rows))) {
+    problems.push(`A ${cols}×${rows} maze can’t be the shape "${String(shape)}".`);
+    return;
+  }
+  const grid = shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
   const isCell = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < grid.cellCount;
 
   if (!Array.isArray(cells) || cells.length !== grid.cellCount) {
@@ -50,14 +59,16 @@ function check(maze: MazeResult, problems: string[]): void {
   if (problems.length > 0) return;
 
   checkWalls(maze, grid, problems);
-  const { dist } = bfs(grid, cells, 0);
-  const unreached = dist.filter((d) => d === -1).length;
-  if (unreached > 0) problems.push(`The maze is not connected: ${unreached} cells cannot be reached from cell 0.`);
+  const first = shape ? shapedStart(grid).cell : 0;
+  const { dist } = bfs(grid, cells, first);
+  const unreached = dist.filter((d, i) => d === -1 && grid.mask?.[i] !== false).length;
+  if (unreached > 0) problems.push(`The maze is not connected: ${unreached} cells cannot be reached from cell ${first}.`);
 
   // Endpoints rule.
-  if (start !== 0) problems.push(`The start is cell ${start}; it must be cell 0 (top-left).`);
-  const expectedExit =
-    settings.endpoints === 'corners'
+  if (start !== first) problems.push(`The start is cell ${start}; it must be cell ${first} (${shape ? 'the top of the shape' : 'top-left'}).`);
+  const expectedExit = shape
+    ? shapedExit(grid, settings.endpoints, dist, first)
+    : settings.endpoints === 'corners'
       ? { cell: grid.cellCount - 1, side: 'S' as const }
       : farthestExit(grid, dist, 0);
   if (end !== expectedExit.cell) {
@@ -80,7 +91,13 @@ function check(maze: MazeResult, problems: string[]): void {
 function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void {
   const { cells, openings } = maze;
   let passageCount = 0;
+  let inside = 0;
   for (let i = 0; i < grid.cellCount; i++) {
+    if (grid.mask?.[i] === false) {
+      if (cells[i] !== 0) problems.push(`Cell ${i} is outside the shape but has walls.`);
+      continue;
+    }
+    inside++;
     for (const { cell: j, side } of grid.neighbours(i)) {
       if (j < i) continue;
       const here = (cells[i] & WALL[side]) !== 0;
@@ -100,10 +117,10 @@ function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void 
       if (!open && isOpening) problems.push(`Opening ${side} of cell ${i} is closed.`);
     }
   }
-  if (passageCount !== grid.cellCount - 1) {
+  if (passageCount !== inside - 1) {
     problems.push(
-      `The maze has ${passageCount} passages; a perfect maze of ${grid.cellCount} cells has ` +
-        `${grid.cellCount - 1} (more means a loop, fewer means a cut-off part).`,
+      `The maze has ${passageCount} passages; a perfect maze of ${inside} cells has ` +
+        `${inside - 1} (more means a loop, fewer means a cut-off part).`,
     );
   }
 }

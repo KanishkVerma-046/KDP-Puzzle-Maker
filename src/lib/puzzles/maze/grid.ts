@@ -24,6 +24,8 @@ export interface MazeGrid {
   readonly cols: number;
   readonly rows: number;
   readonly cellCount: number;
+  /** A shaped grid's cells, row-major (`false` outside the shape: no neighbours, no walls). Absent for a rectangle. */
+  readonly mask?: readonly boolean[];
   /** Adjacent cells in N, E, S, W order. Sides without a neighbour are outer walls. */
   neighbours(cell: number): readonly Link[];
 }
@@ -43,6 +45,21 @@ export function mazeGrid(cols: number, rows: number): MazeGrid {
     links.push(list);
   }
   return { cols, rows, cellCount, neighbours: (cell) => links[cell] };
+}
+
+/** `grid` cut down to the cells of `mask`: only they have neighbours. */
+export function maskedGrid(cols: number, rows: number, mask: readonly boolean[]): MazeGrid {
+  const full = mazeGrid(cols, rows);
+  const links = mask.map((inside, i) => (inside ? full.neighbours(i).filter((l) => mask[l.cell]) : []));
+  return { cols, rows, cellCount: full.cellCount, mask, neighbours: (cell) => links[cell]! };
+}
+
+/** The mask's cells alone, numbered in row-major order: what the carving algorithms walk. */
+export function compactGrid(grid: MazeGrid): { grid: MazeGrid; cells: number[] } {
+  const cells = Array.from({ length: grid.cellCount }, (_, i) => i).filter((i) => grid.mask?.[i] !== false);
+  const index = new Map(cells.map((cell, k) => [cell, k]));
+  const links = cells.map((cell) => grid.neighbours(cell).map((l) => ({ cell: index.get(l.cell)!, side: l.side })));
+  return { grid: { cols: grid.cols, rows: grid.rows, cellCount: cells.length, neighbours: (k) => links[k]! }, cells };
 }
 
 /** Sides of `cell` on the outer boundary (no neighbour), in N, E, S, W order. */

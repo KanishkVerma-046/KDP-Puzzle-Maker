@@ -93,16 +93,26 @@ const masks = new Map<string, boolean[][]>();
 
 /** The shape on a `size` × `size` grid: `true` for each cell that holds a letter, by row. */
 export function shapeMask(shape: ShapeId, size: number): readonly (readonly boolean[])[] {
-  const key = `${shape}:${size}`;
+  return stretchedMask(shape, size, size);
+}
+
+/** Arms a third of the side wide, with the same margin each side: whether `i` is in the arm. */
+function crossArm(side: number): (i: number) => boolean {
+  let arm = Math.round(side / 3);
+  if ((side - arm) % 2 !== 0) arm += arm > side / 3 ? -1 : 1;
+  const from = (side - arm) / 2;
+  return (i) => i >= from && i < from + arm;
+}
+
+/** The shape stretched to `cols` × `rows` cells (shaped mazes); square grids are `shapeMask`. */
+export function stretchedMask(shape: ShapeId, cols: number, rows: number): readonly (readonly boolean[])[] {
+  const key = `${shape}:${cols}x${rows}`;
   let mask = masks.get(key);
   if (mask) return mask;
   if (shape === 'cross') {
-    // Arms a third of the grid wide, with the same margin each side.
-    let arm = Math.round(size / 3);
-    if ((size - arm) % 2 !== 0) arm += arm > size / 3 ? -1 : 1;
-    const from = (size - arm) / 2;
-    const middle = (i: number) => i >= from && i < from + arm;
-    mask = Array.from({ length: size }, (_, r) => Array.from({ length: size }, (_, c) => middle(r) || middle(c)));
+    const across = crossArm(cols);
+    const down = crossArm(rows);
+    mask = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => down(r) || across(c)));
   } else {
     const inside = SHAPES[shape];
     // The share of each cell the shape covers, mirrored so both sides come out the same.
@@ -111,25 +121,20 @@ export function shapeMask(shape: ShapeId, size: number): readonly (readonly bool
       let hits = 0;
       for (let i = 0; i < SAMPLES; i++) {
         for (let j = 0; j < SAMPLES; j++) {
-          if (inside((c + (j + 0.5) / SAMPLES) / size, (r + (i + 0.5) / SAMPLES) / size)) hits++;
+          if (inside((c + (j + 0.5) / SAMPLES) / cols, (r + (i + 0.5) / SAMPLES) / rows)) hits++;
         }
       }
       return hits / SAMPLES ** 2;
     };
-    const share = Array.from({ length: size }, (_, r) => {
-      const row = Array.from({ length: size }, (_, c) => covered(r, c));
-      return row.map((_, c) => row[Math.min(c, size - 1 - c)]!);
+    const share = Array.from({ length: rows }, (_, r) => {
+      const row = Array.from({ length: cols }, (_, c) => covered(r, c));
+      return row.map((_, c) => row[Math.min(c, cols - 1 - c)]!);
     });
     const cells = share.map((row) => row.map((v) => v >= COVER[shape]));
     // A thin tip can cover no cell enough: keep its best cells, so the shape reaches all four edges.
-    const last = size - 1;
-    for (const edge of [
-      (i: number): [number, number] => [0, i],
-      (i: number): [number, number] => [last, i],
-      (i: number): [number, number] => [i, 0],
-      (i: number): [number, number] => [i, last],
-    ]) {
-      const places = Array.from({ length: size }, (_, i) => edge(i));
+    const across = (r: number) => Array.from({ length: cols }, (_, c): [number, number] => [r, c]);
+    const down = (c: number) => Array.from({ length: rows }, (_, r): [number, number] => [r, c]);
+    for (const places of [across(0), across(rows - 1), down(0), down(cols - 1)]) {
       if (places.some(([r, c]) => cells[r]![c])) continue;
       const best = Math.max(...places.map(([r, c]) => share[r]![c]!));
       for (const [r, c] of places) if (share[r]![c] === best) cells[r]![c] = true;

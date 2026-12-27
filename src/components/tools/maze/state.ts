@@ -11,6 +11,8 @@ import { syncUrl } from '@components/generator/url-sync';
 import type { SheetCount } from '@lib/pdf/fit';
 import type { MazeAudience, MazeDifficulty, MazeResult } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { mazeShapeProblem } from '@lib/puzzles/maze/shape';
+import { isShapeId } from '@lib/puzzles/wordsearch/shapes';
 import { pageSizeOptions } from '@lib/tools/generator';
 import {
   applyAudience,
@@ -24,6 +26,7 @@ import {
   mazeSummary,
   parseMazeSearch,
   pdfFileName,
+  shapeError as shapeProblem,
   perPageAllowed,
   perPageNote,
   sizeLimit,
@@ -62,6 +65,8 @@ export const perPageHint = computed(() => perPageNote(spec.value, allowedPerPage
 /** The largest maze for the current count, or null when none fits. */
 export const limit = computed(() => sizeLimit(spec.value, settings.value.perPage));
 export const sizeHint = computed(() => (limit.value ? sizeNote({ ...spec.value, perPage: settings.value.perPage }, limit.value) : null));
+/** Why the chosen shape can't be drawn with these settings, or null. */
+export const shapeError = computed(() => shapeProblem(settings.value, limit.value));
 export const titleError = computed(() => titleProblem(spec.value));
 /** The smallest printed square for the audience, in inches. */
 export const minCellSizeIn = computed(() => MAZE_MIN_CELL_IN[settings.value.audience]);
@@ -81,7 +86,7 @@ export const pageOptions = computed(() => {
 export const ready = computed(() => {
   const s = settings.value;
   const lim = limit.value;
-  return !titleError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
+  return !titleError.value && !shapeError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
@@ -124,7 +129,10 @@ function run() {
   effect(() => {
     const lim = limit.value;
     const s = settings.value;
-    if (lim && (s.cols > lim.cols || s.rows > lim.rows)) settings.value = { ...s, ...clampSize(s, lim) };
+    if (!lim || (s.cols <= lim.cols && s.rows <= lim.rows)) return;
+    // A size the shape can't take is left as chosen: the shape field says what to change.
+    const size = clampSize(s, lim);
+    if (!s.shape || !mazeShapeProblem(s.shape, size.cols, size.rows)) settings.value = { ...s, ...size };
   });
   // Log each failed run once, with its seed (the message above is recomputed on every render).
   effect(() => {
@@ -163,6 +171,12 @@ export function setLevel(difficulty: MazeDifficulty) {
 export function setAudience(audience: MazeAudience) {
   touched = true;
   settings.value = applyAudience(settings.value, audience);
+}
+/** A maze shape, or '' for the rectangle: absent from the settings, as before shapes. */
+export function setShape(shape: string) {
+  touched = true;
+  const { shape: _, ...rest } = settings.value;
+  settings.value = isShapeId(shape) ? { ...rest, shape } : rest;
 }
 export const setPerPage = (perPage: SheetCount) => update({ perPage });
 export const newMazes = () => update({ seed: randomSeed() });

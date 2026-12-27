@@ -5,6 +5,8 @@ import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, MazeOp
 // Leaf modules, not the @lib/puzzles barrel: the engine stays out of the page bundle.
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
 import { MAZE_MIN_CELL_IN, mazePresetFor, mazePresets } from '@lib/puzzles/maze/presets';
+import { MAZE_SHAPE_MIN, mazeShapeProblem } from '@lib/puzzles/maze/shape';
+import { isShapeId, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem } from '@lib/workers';
 import { isPageSize, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
 
@@ -24,6 +26,8 @@ export interface MazeMakerSettings {
   rows: number;
   algorithm: MazeAlgorithm;
   endpoints: MazeEndpoints;
+  /** Only the squares inside this shape; absent, the whole rectangle. */
+  shape?: ShapeId;
   /** Mazes on the page: 1, 2, 4 or 6 (limited by the page size and audience). */
   perPage: SheetCount;
   pageSize: PrintablePageSize;
@@ -113,6 +117,7 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
   const per = params.get('per') ?? '';
   const title = params.get('title');
   const page = params.get('page') ?? '';
+  const shape = params.get('shape');
   return {
     title: title === null ? d.title : title.slice(0, MAZE_LIMITS.titleMax),
     audience,
@@ -120,6 +125,7 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
     ...parsedSize,
     algorithm: pick(params.get('algo'), MAZE_ALGORITHMS) ?? preset.algorithm,
     endpoints: pick(params.get('ends'), MAZE_ENDPOINTS) ?? preset.endpoints,
+    ...(isShapeId(shape) && { shape }),
     perPage: /^\d$/.test(per) && (PER_PAGE_COUNTS as readonly number[]).includes(Number(per)) ? (Number(per) as SheetCount) : d.perPage,
     pageSize: isPageSize(page) ? page : d.pageSize,
     answerPage: onOff(params.get('answers')) ?? d.answerPage,
@@ -139,6 +145,7 @@ export function mazeSearch(s: MazeMakerSettings): string {
   if (s.cols !== size.cols || s.rows !== size.rows) params.set('size', `${s.cols}x${s.rows}`);
   if (s.algorithm !== preset.algorithm) params.set('algo', s.algorithm);
   if (s.endpoints !== preset.endpoints) params.set('ends', s.endpoints);
+  if (s.shape) params.set('shape', s.shape);
   if (s.perPage !== d.perPage) params.set('per', String(s.perPage));
   if (s.pageSize !== d.pageSize) params.set('page', s.pageSize);
   if (!s.answerPage) params.set('answers', 'off');
@@ -200,6 +207,29 @@ export function sizeNote(spec: PageSpec & Pick<MazeMakerSettings, 'perPage'>, li
   return `Up to ${limit.cols} × ${limit.rows} squares on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} squares at least ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
 }
 
+/** What a size needs before `shape` can be drawn in it, or null when it can. */
+export function shapeSizeProblem(shape: ShapeId, { cols, rows }: MazeSize): string | null {
+  const problem = mazeShapeProblem(shape, cols, rows);
+  if (!problem) return null;
+  if (problem === 'small') return `The ${shape} shape needs at least ${MAZE_SHAPE_MIN[shape]} × ${MAZE_SHAPE_MIN[shape]} squares. Choose a larger size, or the rectangle.`;
+  return `A ${cols} × ${rows} maze is too stretched to show the ${shape} shape: neither side may be more than one and a half times the other. Change the size, or choose the rectangle.`;
+}
+
+/**
+ * Why the chosen shape can't be drawn with these settings on this page (`limit`: the
+ * largest maze each place on the page holds), or null. The size is never changed to suit a shape.
+ */
+export function shapeError({ shape, cols, rows, perPage }: Pick<MazeMakerSettings, 'shape' | 'cols' | 'rows' | 'perPage'>, limit: MazeSize | null): string | null {
+  if (!shape || limit === null) return null;
+  const min = MAZE_SHAPE_MIN[shape];
+  // What the sliders would leave: if the page's limit is what spoils the shape, say so.
+  const within = clampSize({ cols, rows }, limit);
+  if (mazeShapeProblem(shape, within.cols, within.rows) && (within.cols < cols || within.rows < rows || Math.min(limit.cols, limit.rows) < min)) {
+    return `This page holds at most ${limit.cols} × ${limit.rows} squares at ${perPage} per page, and this size of the ${shape} shape doesn’t fit it (it needs at least ${min} × ${min}). Choose fewer mazes per page, a larger page, Adults or the rectangle.`;
+  }
+  return shapeSizeProblem(shape, { cols, rows });
+}
+
 /** A problem with the title on this page (too long for the heading), or null. */
 export function titleProblem(spec: PageSpec): string | null {
   if (!spec.title) return null;
@@ -228,8 +258,8 @@ export function applyAudience(s: MazeMakerSettings, audience: MazeAudience): Maz
 export const puzzleLabel = (index: number): string => `puzzle-${index + 1}`;
 
 /** The worker job's items: one per maze, labelled 'puzzle-1' … so each seeds itself from the job seed. */
-export function mazeJobItems(s: Pick<MazeMakerSettings, 'cols' | 'rows' | 'algorithm' | 'endpoints' | 'perPage'>): Extract<JobItem, { kind: 'maze' }>[] {
-  const options = { cols: s.cols, rows: s.rows, algorithm: s.algorithm, endpoints: s.endpoints };
+export function mazeJobItems(s: Pick<MazeMakerSettings, 'cols' | 'rows' | 'algorithm' | 'endpoints' | 'perPage' | 'shape'>): Extract<JobItem, { kind: 'maze' }>[] {
+  const options = { cols: s.cols, rows: s.rows, algorithm: s.algorithm, endpoints: s.endpoints, ...(s.shape && { shape: s.shape }) };
   return Array.from({ length: s.perPage }, (_, i) => ({ kind: 'maze' as const, label: puzzleLabel(i), options: { ...options } }));
 }
 
@@ -255,9 +285,10 @@ export function openingPlace({ cols, rows }: Pick<MazeResult, 'cols' | 'rows'>, 
 const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 
 /** A maze's size, solution, turns and dead ends, in plain words. */
-export function mazeFacts({ cols, rows, metrics }: Pick<MazeResult, 'cols' | 'rows' | 'metrics'>): string {
+export function mazeFacts({ cols, rows, metrics, settings }: Pick<MazeResult, 'cols' | 'rows' | 'metrics'> & { settings?: MazeResult['settings'] }): string {
+  const shape = settings?.shape ? ` in a ${settings.shape} shape` : '';
   const ends = metrics.deadEnds === 0 ? 'No dead ends' : `${metrics.deadEnds} dead ${metrics.deadEnds === 1 ? 'end' : 'ends'}`;
-  return `${cols} × ${rows} squares. The solution passes through ${metrics.solutionLength} squares and turns ${times(metrics.turns)}. ${ends}.`;
+  return `${cols} × ${rows} squares${shape}. The solution passes through ${metrics.solutionLength} squares and turns ${times(metrics.turns)}. ${ends}.`;
 }
 
 const ends = (m: MazeResult) => `Start ${openingPlace(m, m.openings[0])}, Finish ${openingPlace(m, m.openings[1])}`;
@@ -266,7 +297,8 @@ const ends = (m: MazeResult) => `Start ${openingPlace(m, m.openings[0])}, Finish
 export function mazeSummary(results: readonly MazeResult[], difficulty: MazeDifficulty): string {
   const level = levelLabel(difficulty);
   const first = results[0]!;
-  if (results.length === 1) return `${level} maze, ${first.cols} by ${first.rows} squares. ${ends(first)}. The solution passes through ${first.metrics.solutionLength} squares.`;
+  const shaped = first.settings?.shape ? `${first.settings.shape}-shaped ` : '';
+  if (results.length === 1) return `${level} ${shaped}maze, ${first.cols} by ${first.rows} squares. ${ends(first)}. The solution passes through ${first.metrics.solutionLength} squares.`;
   const each = results.map((m, i) => `Puzzle ${i + 1}: ${ends(m)}; solution ${m.metrics.solutionLength} squares.`);
-  return `${results.length} ${level.toLowerCase()} mazes, ${first.cols} by ${first.rows} squares each. ${each.join(' ')}`;
+  return `${results.length} ${level.toLowerCase()} ${shaped}mazes, ${first.cols} by ${first.rows} squares each. ${each.join(' ')}`;
 }

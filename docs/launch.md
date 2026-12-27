@@ -150,6 +150,11 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `word-too-long`), the `shape-words` and `shape-fewer` messages in `lib/book/shape-fit.ts`,
     the Words per puzzle hint in `SectionCard.tsx`, “Checking the shapes…” in `BookBuilder.tsx`
     and `ReviewPart.tsx`, and the “couldn’t be made” line in `ReplacePanel.tsx`
+  - Shaped mazes (R19): “Make a shaped maze” in `tool-guides/maze-generator.mdx` and “Shaped
+    mazes” in `tool-guides/book-builder.mdx`; the “Maze shape” field and its hints in
+    `MazeSettings.tsx` and `SectionCard.tsx`; `shapeSizeProblem`, `shapeError` and the shape
+    words in `mazeFacts`/`mazeSummary` (`lib/tools/maze.ts`), and the “Change the section’s
+    maze size or shape” line in `ReplacePanel.tsx`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

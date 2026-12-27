@@ -59,6 +59,7 @@ import AlgorithmTable from '@components/tools/maze/AlgorithmTable.astro';
 import LevelTable from '@components/tools/maze/LevelTable.astro';
 import { MAZE_STYLES, SHEET_COUNTS } from '@lib/pdf/fit';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles';
+import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { MAZE_DEFAULTS, perPageAllowed, sizeLimit } from '@lib/tools/maze';
 
 export const counts = `${SHEET_COUNTS.slice(0, -1).join(', ')} or ${SHEET_COUNTS.at(-1)}`;
@@ -135,6 +136,24 @@ small choices. Its solutions are short and fairly direct.
 
 Under the preview, each maze lists its size, how many squares the solution passes through,
 how often it turns and how many dead ends it has.
+
+## Make a shaped maze \{#shapes}
+
+Choose a **Maze shape** and the walls follow the outline of a heart, circle, star, diamond,
+tree or cross. The maze keeps the squares across and down that you set: the shape is
+stretched to fill them, and its squares print the same size as a rectangle’s. Equal numbers
+across and down give an even shape; neither may be more than one and a half times the other.
+
+Small mazes can’t show a shape, so each one needs at least this many squares each way: heart
+{MAZE_SHAPE_MIN.heart}, circle {MAZE_SHAPE_MIN.circle}, star {MAZE_SHAPE_MIN.star},
+diamond {MAZE_SHAPE_MIN.diamond}, tree {MAZE_SHAPE_MIN.tree} and cross {MAZE_SHAPE_MIN.cross}.
+The kids’ easy size is smaller than most of these, so make the maze larger when you choose
+a shape. The tool says what is needed and never changes your size to suit a shape.
+
+Start is at the top of the shape. With **Corners**, Finish is on its bottom row, toward the
+right. With **Farthest**, it is the square farthest along the paths among those where the
+shape reaches the top, bottom or sides of the maze. A shaped maze has exactly one solution
+too, and the answer page draws it.
 
 ## Exactly one solution \{#one-solution}
 

@@ -15,6 +15,7 @@ import { messageRoom } from '@lib/book/sections';
 import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
@@ -351,6 +352,9 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
     const preset = mazePresetFor(audience, difficulty);
     set({ audience, difficulty, size: presetSize(audience, difficulty, max), algorithm: preset.algorithm, endpoints: preset.endpoints });
   };
+  const shapeHint = section.shape
+    ? `Needs at least ${MAZE_SHAPE_MIN[section.shape]} × ${MAZE_SHAPE_MIN[section.shape]} squares, neither side more than one and a half times the other. Start and Finish are on its edge.`
+    : 'A shape makes the walls follow its outline.';
   const sizeHint = max === null ? `No maze fits ${where} at ${section.perPage} a page.` : `Up to ${max.cols} × ${max.rows} squares fits ${where} at ${section.perPage} a page.`;
   return (
     <>
@@ -372,6 +376,14 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         hint={LEVEL_DESCRIPTIONS[section.difficulty]}
         fullWidth
       />
+      <Field id={sectionId(id, 'shape')} label="Maze shape" hint={shapeHint} error={state.fieldError(sectionId(id, 'shape'))}>
+        <Select
+          name={sectionId(id, 'shape')}
+          value={section.shape ?? ''}
+          options={[{ value: '', label: 'Rectangle' }, ...SHAPE_IDS.map((value) => ({ value, label: SHAPE_NAMES[value] }))]}
+          onChange={(event) => state.setShape(id, event.currentTarget.value)}
+        />
+      </Field>
       <fieldset id={sectionId(id, 'size')} class="min-w-0 sm:col-span-2 lg:col-span-1" aria-describedby={`${sectionId(id, 'size')}-hint`}>
         <legend class="mb-1.5">
           <FieldLabel as="span">Size</FieldLabel>

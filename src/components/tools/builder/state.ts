@@ -331,12 +331,12 @@ function setMessages(id: string, lines: string[]): void {
   });
 }
 
-/** A word search section's grid shape; '' is the square, and leaves the section without the field. */
+/** A word search's or maze's shape; '' is the plain grid, and leaves the section without the field. */
 function setShape(id: string, shape: string): void {
   setSpec({
     ...spec.value,
     sections: spec.value.sections.map((s) => {
-      if (s.id !== id || s.type !== 'wordsearch') return s;
+      if (s.id !== id || s.type === 'sudoku') return s;
       const { shape: _, ...rest } = s;
       return isShapeId(shape) ? { ...rest, shape } : rest;
     }),

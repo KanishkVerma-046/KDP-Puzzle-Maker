@@ -14,6 +14,8 @@ import { withUnit } from '@lib/kdp';
 import { creditDefault } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
+import { SHAPE_IDS, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { parseSeed } from '@lib/tools/generator';
 import {
   ALGORITHM_LABELS,
@@ -38,6 +40,8 @@ import {
   seedInvalid,
   setLevel,
   setPerPage,
+  setShape,
+  shapeError,
   settings,
   sizeHint,
   start,
@@ -96,6 +100,24 @@ function MazeSettings() {
         value={s.difficulty}
         onChange={setLevel}
       />
+
+      <Field
+        id="maze-shape"
+        label="Maze shape"
+        hint={
+          s.shape
+            ? `The shape fills the squares across and down, so it needs at least ${MAZE_SHAPE_MIN[s.shape]} × ${MAZE_SHAPE_MIN[s.shape]}. Make them equal for an even ${s.shape}. Start and Finish are on its edge.`
+            : 'A shape makes the walls follow its outline.'
+        }
+        error={shapeError.value ?? undefined}
+      >
+        <Select
+          name="shape"
+          value={s.shape ?? ''}
+          options={[{ value: '', label: 'Rectangle' }, ...SHAPE_IDS.map((value) => ({ value, label: SHAPE_NAMES[value] }))]}
+          onChange={(event) => setShape(event.currentTarget.value)}
+        />
+      </Field>
 
       <fieldset class="flex flex-col gap-3" disabled={lim === null}>
         <legend class="mb-1">

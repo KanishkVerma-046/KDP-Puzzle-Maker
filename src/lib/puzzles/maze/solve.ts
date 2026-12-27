@@ -1,5 +1,5 @@
 import { outerSides, passages, type MazeGrid } from './grid';
-import type { MazeMetrics, MazeOpening, Side } from './types';
+import type { MazeEndpoints, MazeMetrics, MazeOpening, Side } from './types';
 
 export interface Distances {
   /** Steps from the source cell; −1 if unreachable. */
@@ -51,6 +51,34 @@ export function farthestExit(grid: MazeGrid, dist: Int32Array, start: number): M
   const side = EXIT_PREFERENCE.find((s) => outer.includes(s));
   if (side === undefined) throw new Error('unreachable: a boundary cell has an outer side');
   return { cell: best, side };
+}
+
+/** Whether `side` of `cell` faces the edge of the cols × rows area (where a Start or Finish marker has room). */
+export function onEdge({ cols, rows }: Pick<MazeGrid, 'cols' | 'rows'>, cell: number, side: Side): boolean {
+  if (side === 'N') return cell < cols;
+  if (side === 'S') return cell >= cols * (rows - 1);
+  return side === 'W' ? cell % cols === 0 : cell % cols === cols - 1;
+}
+
+/**
+ * A shaped maze's Start and Finish, both on the outline where it meets the edge of the area.
+ * Start: the first such square of the top row, opening upwards. Finish: the last square of
+ * the bottom row, opening downwards ('corners'), or the edge square with the longest path
+ * from the Start ('farthest', ties and sides as for a rectangle).
+ */
+export function shapedStart(grid: MazeGrid): MazeOpening {
+  return { cell: grid.mask!.indexOf(true), side: 'N' };
+}
+
+export function shapedExit(grid: MazeGrid, endpoints: MazeEndpoints, dist: Int32Array, start: number): MazeOpening {
+  if (endpoints === 'corners') return { cell: grid.mask!.lastIndexOf(true), side: 'S' };
+  let exit: MazeOpening | null = null;
+  grid.mask!.forEach((inside, cell) => {
+    if (!inside || cell === start || (exit && dist[cell]! < dist[exit.cell]!)) return;
+    const side = EXIT_PREFERENCE.find((s) => onEdge(grid, cell, s));
+    if (side) exit = { cell, side };
+  });
+  return exit!;
 }
 
 /** Score weight per junction on the solution path. */

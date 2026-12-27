@@ -264,6 +264,12 @@ generateMaze({
 }
 ```
 
+- `shape` (R19, `maze/shape.ts`): only the squares of `mazeMask(shape, cols, rows)` (the word
+  search geometry stretched to the grid, joined through cell sides) are carved; cells outside
+  hold 0, so `toWallSegments` draws the outline. Sizes under `MAZE_SHAPE_MIN` or with one side
+  over 1.5 times the other are refused. Start (top row) and Finish are on the outline where it
+  meets the edge of the grid, so the markers keep their places. `settings.shape` is absent for
+  a rectangle, which draws the same RNG numbers as before (no outputVersion change).
 - `verifyMaze(maze)` → `{ ok, problems }`: walls agree between neighbours; outer boundary
   closed except at the two openings; spanning tree (all cells reachable from cell 0,
   passages = cells − 1); start/end/openings follow the endpoints rule; solution starts

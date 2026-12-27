@@ -1,8 +1,10 @@
 import { createRng } from '../rng';
+import { isShapeId, SHAPE_IDS, type ShapeId } from '../wordsearch/shapes';
 import { CARVERS } from './algorithms';
-import { mazeGrid, WALL } from './grid';
+import { compactGrid, maskedGrid, mazeGrid, WALL, type MazeGrid } from './grid';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from './limits';
-import { bfs, farthestExit, measure, pathTo } from './solve';
+import { mazeMask, mazeShapeProblem } from './shape';
+import { bfs, farthestExit, measure, pathTo, shapedExit, shapedStart } from './solve';
 import type {
   MazeAlgorithm,
   MazeEndpoints,
@@ -28,6 +30,9 @@ export { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from '.
  * entrance is the top wall of the top-left cell; the exit is the bottom wall of the
  * bottom-right cell ('corners') or the outer wall of the boundary cell farthest from
  * the entrance ('farthest'). The solution is found by breadth-first search.
+ *
+ * With a `shape`, the same algorithms carve only the squares inside it, and Start and
+ * Finish are on its outline (solve.ts). A rectangle draws the same numbers as before.
  */
 export function generateMaze(options: MazeOptions): MazeResult {
   const settings: MazeSettings = {
@@ -37,14 +42,20 @@ export function generateMaze(options: MazeOptions): MazeResult {
     endpoints: resolveEndpoints(options.endpoints),
   };
   const { cols, rows, algorithm, endpoints } = settings;
-  const grid = mazeGrid(cols, rows);
-  const cells = CARVERS[algorithm](grid, createRng(options.seed).fork('carve'));
+  const shape = resolveShape(options.shape, cols, rows);
+  if (shape) settings.shape = shape;
+  const grid = shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  const rng = createRng(options.seed).fork('carve');
+  const cells = shape ? carveShape(grid, algorithm, rng) : CARVERS[algorithm](grid, rng);
 
-  const start = 0;
+  const entrance: MazeOpening = shape ? shapedStart(grid) : { cell: 0, side: 'N' };
+  const start = entrance.cell;
   const { dist, parent } = bfs(grid, cells, start);
-  const entrance: MazeOpening = { cell: start, side: 'N' };
-  const exit: MazeOpening =
-    endpoints === 'corners' ? { cell: grid.cellCount - 1, side: 'S' } : farthestExit(grid, dist, start);
+  const exit: MazeOpening = shape
+    ? shapedExit(grid, endpoints, dist, start)
+    : endpoints === 'corners'
+      ? { cell: grid.cellCount - 1, side: 'S' }
+      : farthestExit(grid, dist, start);
   for (const { cell, side } of [entrance, exit]) cells[cell] &= ~WALL[side];
 
   const solutionPath = pathTo(parent, exit.cell);
@@ -61,6 +72,22 @@ export function generateMaze(options: MazeOptions): MazeResult {
     settings,
     outputVersion: MAZE_OUTPUT_VERSION,
   };
+}
+
+/** The algorithm run on the shape's squares alone, put back in row-major order (no walls outside). */
+function carveShape(grid: MazeGrid, algorithm: MazeAlgorithm, rng: ReturnType<typeof createRng>): number[] {
+  const compact = compactGrid(grid);
+  const cells = new Array<number>(grid.cellCount).fill(0);
+  CARVERS[algorithm](compact.grid, rng).forEach((walls, k) => (cells[compact.cells[k]!] = walls));
+  return cells;
+}
+
+function resolveShape(shape: ShapeId | undefined, cols: number, rows: number): ShapeId | undefined {
+  if (shape === undefined) return undefined;
+  if (!isShapeId(shape)) throw new Error(`Unknown maze shape "${String(shape)}". Use ${SHAPE_IDS.join(', ')}.`);
+  const problem = mazeShapeProblem(shape, cols, rows);
+  if (problem) throw new Error(`A ${shape} maze can’t be ${cols} × ${rows}: ${problem === 'small' ? 'too few squares to show the shape' : 'too stretched to show the shape'}.`);
+  return shape;
 }
 
 function resolveSize(name: 'cols' | 'rows', value: number): number {

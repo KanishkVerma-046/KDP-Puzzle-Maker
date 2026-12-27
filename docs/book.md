@@ -672,3 +672,11 @@ BookSpec beyond ordinary custom lists, so the spec version and output don't chan
 - **Undo** (`undoImport(current, before, applied)`) reverses only the keys the import (and
   its auto-fit) changed; auto-fit runs after it keep that record current (`refitImport`). It is withdrawn for good (`undoBlocked`) once an added section is
   edited or removed, or an imported list is edited, so later work is never discarded.
+
+## Shaped mazes (R19)
+
+A maze section may hold `shape` (the six word search ids); absent is the rectangle, and the
+builder removes the field. It goes into each job item. A shaped maze has the rectangle's cell
+size, so layouts, fit checks, limits and thumbnails are unchanged. A size the shape can't take
+(`mazeShapeProblem`) is a `maze-shape` error at the size field, in `layoutBook` and
+`planJobs`, so nothing exports; auto-fit never shrinks a maze into such a size.

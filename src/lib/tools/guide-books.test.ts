@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { bookPreset } from '@lib/book/presets';
+import { layoutBook } from '@lib/book/layout';
 import { royalty } from '@lib/kdp';
 import { loadWordLists } from '@lib/wordlists/catalog';
-import { guideBook, pageFit, priceForRoyalty } from './guide-books';
+import { guideBook, kidsMaze, pageChoices, pageFit, priceForRoyalty, smallTypeSpinePages, spineRoom } from './guide-books';
 import { EXAMPLE_BOOKS, exampleBook } from './word-search-book';
 
 const lists = Object.fromEntries(loadWordLists().map((list) => [list.id, list]));
@@ -43,5 +45,37 @@ describe('guide books', () => {
         expect(large.sudokuPerPage.length).toBeLessThanOrEqual(standard.sudokuPerPage.length);
       }
     }
+  });
+});
+
+describe('cover, page count and maze guide numbers', () => {
+  it('finds the first even page count with room for 7 pt type on the spine', () => {
+    expect([smallTypeSpinePages('black-white'), smallTypeSpinePages('black-cream')]).toEqual([100, 90]);
+    expect(spineRoom(98, 'black-white')).toBeLessThan(7 / 72);
+  });
+
+  it('counts the planned book’s pages and what each change does', () => {
+    const rows = Object.fromEntries(pageChoices(lists).map((r) => [r.label, r.pages]));
+    expect(rows['As above']).toBe(112);
+    expect(rows['9 solutions a page']).toBeLessThan(110);
+    expect(rows['1 solution a page']).toBeGreaterThan(rows['As above']!);
+    expect(rows['A title page before each section']).toBeGreaterThan(rows['As above']!);
+  });
+
+  it('gives the kids’ mazes the builder fits on each trim', () => {
+    expect(kidsMaze('8.5x11', 'hard')).toMatchObject({ size: { cols: 14, rows: 18 }, shrunk: false, twoPerPage: false });
+    expect(kidsMaze('8.5x11', 'easy').twoPerPage).toBe(true);
+    for (const trim of ['5x8', '6x9', '8x10', '8.5x11'] as const) {
+      for (const level of ['easy', 'medium', 'hard'] as const) expect(kidsMaze(trim, level).cell).toBeGreaterThanOrEqual(0.4);
+    }
+    const squares = (trim: '6x9', level: 'medium' | 'hard') => kidsMaze(trim, level).size.cols * kidsMaze(trim, level).size.rows;
+    expect(squares('6x9', 'hard')).toBeLessThan(squares('6x9', 'medium'));
+    expect(kidsMaze('6x9', 'hard', 'corners').size).toEqual({ cols: 12, rows: 14 });
+  });
+
+  it('matches the kids’ maze preset the guide describes', () => {
+    const { spec } = bookPreset('kids-mazes')!;
+    expect(spec.sections.map((s) => [s.count, s.perPage])).toEqual([[40, 2], [30, 1], [20, 1]]);
+    expect(layoutBook(spec).pageCount).toBe(98);
   });
 });

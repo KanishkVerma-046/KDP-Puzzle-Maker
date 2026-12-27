@@ -1,0 +1,138 @@
+---
+title: How to make a maze book for kids on KDP
+metaTitle: How to Make a Maze Book for Kids
+description: How to make a maze book for kids with KDP. See the grid sizes behind easy, medium and hard, what fits each trim size, puzzles per page, answers and pages.
+intro: To make a maze book for kids you choose a page size, set how many squares each maze has and put the answers at the back. This guide gives the sizes our builder uses and what fits each trim.
+published: 2026-12-27
+updated: 2026-12-27
+reviewed: false
+related:
+  - /book-builder
+  - /maze-generator
+  - /printable-mazes
+  - /guides/puzzle-book-page-count
+  - /guides/puzzle-book-covers
+faq:
+  - question: What do easy, medium and hard mean in these mazes?
+    answer: >-
+      <p>They are our own settings: a number of squares, a way of carving the paths and a place for
+      the Finish. They are not ages or a test of anyone. Print one of each and watch someone try
+      it.</p>
+  - question: Does every maze have one way through?
+    answer: >-
+      <p>Yes. Each maze is made with no loops and no cut-off parts, so exactly one path joins Start
+      and Finish.</p>
+  - question: Can I fit two mazes on a page?
+    answer: >-
+      <p>Small ones. At the levels’ own sizes, two a page works for easy mazes on 8 × 10 and
+      8.5 × 11 in. Elsewhere the builder has to cut the number of squares, and it offers two only
+      when some size fits.</p>
+  - question: Do I have to set a reading age on KDP?
+    answer: >-
+      <p>No, it is optional. KDP’s metadata guidelines say that without a suitable reading age a
+      children’s book may not be eligible for the children’s categories you choose.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import KidsMazeTable from '@components/guides/KidsMazeTable.astro';
+import { bookBuilder, kdpCalculators, puzzleMakers } from '@config/nav';
+import { KDP_VALUES as kdp, formatLength } from '@lib/kdp';
+import { MAZE_MIN_CELL_IN, mazePresetFor } from '@lib/puzzles/maze/presets';
+import { kidsMaze } from '@lib/tools/guide-books';
+import { presetSize } from '@lib/tools/maze';
+
+export const [, , mazeGenerator] = puzzleMakers;
+export const [, , , , royaltyCalculator] = kdpCalculators;
+export const size = (level) => { const s = presetSize('kids', level, null); return `${s.cols} × ${s.rows}`; };
+export const range = (level) => { const p = mazePresetFor('kids', level); return `${p.cols.min}–${p.cols.max} across, ${p.rows.min}–${p.rows.max} down`; };
+export const narrow = kidsMaze('6x9', 'hard');
+export const corners = kidsMaze('6x9', 'hard', 'corners');
+export const medium = kidsMaze('6x9', 'medium');
+
+## What the three levels are \{#levels}
+
+In the builder, a maze section set to **Kids** keeps every printed square at least{' '}
+{formatLength(MAZE_MIN_CELL_IN.kids)} wide. The level then picks the rest:
+
+| Level | Squares | Paths, then Finish |
+|---|---|---|
+| Easy | {size('easy')} | Long winding; bottom right |
+| Medium | {size('medium')} | Evenly mixed; bottom right |
+| Hard | {size('hard')} | Evenly mixed; farthest edge |
+
+Squares are counted across × down, and those are the sizes the builder starts from. The usual ranges
+are {range('easy')} for easy, {range('medium')} for medium and {range('hard')} for hard.
+A “farthest edge” Finish is the outer square that lies farthest from Start along the paths.
+
+Start is always at the top left. **Long winding paths** makes long corridors with few dead ends.
+**Evenly mixed** gives long and short branches alike. You can change the paths, the Finish and the
+two size sliders in any section. To see a single page before building a book, use the{' '}
+<a href={mazeGenerator.href}>maze generator</a>, or print one of our{' '}
+<a href="/printable-mazes">ready-made mazes</a>.
+
+## Trim size decides the squares \{#trim}
+
+A level’s size does not fit every page. This is what the builder gives each level, one maze a page:
+
+<KidsMazeTable />
+
+Read the smaller trims carefully. On 6 × 9 in, hard comes out at {narrow.size.cols} ×{' '}
+{narrow.size.rows}, which is fewer squares than medium at {medium.size.cols} × {medium.size.rows}.
+A Finish that may be on any side needs room for its label beside the maze. Setting Start and Finish
+to **Corners** gets back to {corners.size.cols} × {corners.size.rows}. 8 × 10 and 8.5 × 11 in keep
+the three levels in order. Widths and depths also change with the page count, because the inside
+margin grows in longer books.
+
+<AdSlot type="in-article" />
+
+## Puzzles per page \{#per-page}
+
+The builder offers one, two or four mazes a page. One a page gives the biggest squares. The table
+shows where two still fit at the level’s size; to get two or four elsewhere you would have to make
+the mazes smaller, with fewer squares. Switching on large print changes the Start and Finish
+labels, which can leave the maze a little less room, so check the sizes again.
+
+## Answers \{#answers}
+
+Switch on Solutions at the back. Each maze is repeated small with its path drawn in grey, under
+the same puzzle number, from one to nine a page. An answer only has to be followed by eye, so four
+or six a page is a reasonable place to start; check your choice in print.
+
+## Paper and ink \{#paper}
+
+Black ink is enough: walls and labels print black and the solution line grey. White and cream
+paper give the same page count, but cream makes a wider spine, so size the cover for the one you
+pick. KDP prints both sides of each sheet. Order a proof and draw through a few mazes with the
+pencil or crayon you expect to be used, then look at the other side of the page.
+
+## Build the book \{#build}
+
+1. Open the <a href={`${bookBuilder.href}?preset=kids-mazes`}>kids’ maze book preset</a>. It is
+   8.5 × 11 in with 40 easy mazes two a page, 30 medium and 20 hard one a page, and solutions, 98
+   pages in all. If you already have a draft, the builder asks before replacing it.
+2. Change the title, counts, sizes and trim as you like. After a change of trim, look at the size
+   sliders: the builder keeps two a page where it can by cutting squares, so on 6 × 9 in the easy
+   mazes drop to 5 across. Choose one a page to get the level’s size back.
+3. In the Review panel, press New puzzles beside Seed. Everyone who opens the preset starts from
+   the same seed, and the same settings and seed make the same mazes, so a book left as it is
+   repeats other people’s.
+4. Read Page by page. New puzzle replaces a single maze you don’t like.
+5. Export the PDF and download the settings file.
+
+At 98 pages it is under {kdp.blackPerPageFrom}, so on Amazon.com it prints at the flat large-trim
+price of {kdp.usBlackFlatLargeCost} USD. Check a price with the{' '}
+<a href={royaltyCalculator.href}>royalty calculator</a>.
+
+## Cover and listing \{#listing}
+
+Make the cover last, from the final page count: see{' '}
+<a href="/guides/puzzle-book-covers">puzzle book covers</a>. The mazes are made by an algorithm
+from a seed number. Any art or text you add is for you to judge under KDP’s rules on
+AI-generated content. For the upload and review steps, follow the{' '}
+<a href="/guides/how-to-make-a-puzzle-book">guide to the whole process</a>.
+
+KDP statements here were read on December 27, 2026:{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201097560">metadata guidelines</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a> and{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201834260">formatting issues</a> (both sides of
+a page).

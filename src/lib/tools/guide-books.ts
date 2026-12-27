@@ -1,14 +1,17 @@
-import { layoutBook } from '@lib/book/layout';
+import { fitPuzzleSlot, layoutBook } from '@lib/book/layout';
 import { bookLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from '@lib/book/spec';
 import type { WordLists } from '@lib/book/sections';
-import { getMarketplace, minListPrice, printingCost, royalty, royaltyRate } from '@lib/kdp';
+import { COVER, getMarketplace, getTrim, minListPrice, printingCost, royalty, royaltyRate, spineWidth, type InkPaperId } from '@lib/kdp';
+import { mazePresetFor, type MazeDifficulty } from '@lib/puzzles/maze/presets';
+import type { MazeEndpoints } from '@lib/puzzles/maze/types';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { presetSize, type MazeSize } from '@lib/tools/maze';
 import { EXAMPLE_PRICE, EXAMPLE_PUZZLES, EXAMPLE_THEMES } from './word-search-book';
 
 /*
- * Worked numbers for the royalty, sudoku book and large print guides, computed at build
+ * Worked numbers for the royalty, sudoku book, large print, cover, page count and maze book guides, computed at build
  * time from the book builder's own layout and fit checks and from the KDP rules. Pure; the
  * guides' tables draw them. Every book is black ink, priced for Amazon.com.
  */
@@ -141,4 +144,105 @@ export function priceForRoyalty(target: number, cost: number): number {
   };
   const low = from(lowRate, 1);
   return low < highRateFrom ? low : from(highRate, cents);
+}
+
+/** Room for spine lettering: the spine less KDP’s clearance at both folds, in inches. */
+export const spineRoom = (pages: number, paper: InkPaperId): number => spineWidth(pages, paper) - 2 * COVER.spineTextClearance;
+
+/**
+ * The first even page count whose spine room is at least the full height of type at KDP’s
+ * smallest cover size. Our arithmetic, not a KDP rule.
+ */
+export function smallTypeSpinePages(paper: InkPaperId): number {
+  let pages = COVER.spineTextMinPages + 1;
+  while (spineRoom(pages, paper) < COVER.minFontSizePt / 72) pages += 2;
+  return pages;
+}
+
+/** The page count guide’s book: 40 word searches, 40 sudoku two a page and 20 easy kids’ mazes, 8.5 × 11 in. */
+export function plannedBook(): BookSpec {
+  return {
+    ...defaultBookSpec(),
+    sections: [
+      { ...defaultSection('wordsearch', 's1'), count: 40 },
+      { ...defaultSection('sudoku', 's2'), count: 40, perPage: 2 },
+      { ...defaultSection('maze', 's3'), count: 20 },
+    ],
+  };
+}
+
+export interface PageChoice {
+  label: string;
+  pages: number;
+  blanks: number;
+  cost: number;
+}
+
+const withPerPage = (spec: BookSpec, type: SectionSpec['type'], perPage: PuzzlesPerPage): BookSpec => ({
+  ...spec,
+  sections: spec.sections.map((s) => (s.type === type ? { ...s, perPage } : s)),
+});
+
+/** The planned book and one change at a time, each laid out as the builder would. */
+export function pageChoices(lists: WordLists): PageChoice[] {
+  const base = plannedBook();
+  const solutions = (perPage: number): BookSpec => ({ ...base, solutions: { include: true, perPage } });
+  const variants: [string, BookSpec][] = [
+    ['As above', base],
+    ['A title page before each section', { ...base, dividerPages: true }],
+    ['Title pages, sections on either side', { ...base, dividerPages: true, startOnRight: false }],
+    ['1 solution a page', solutions(1)],
+    ['9 solutions a page', solutions(9)],
+    ['Sudoku 4 a page', withPerPage(base, 'sudoku', 4)],
+    ['Mazes 2 a page', withPerPage(base, 'maze', 2)],
+    ['No front matter', { ...base, frontMatter: { title: false, copyright: false, belongsTo: false, howToPlay: false } }],
+  ];
+  return variants.map(([label, spec]) => {
+    const layout = layoutBook(spec, { wordLists: lists });
+    const error = layout.issues.find((issue) => issue.severity === 'error');
+    if (error) throw new Error(`Page choice “${label}” doesn’t lay out: ${error.message}`);
+    const costed = printingCost('us', spec.paper, spec.trim, layout.pageCount);
+    if (!costed.ok) throw new Error(`No printing cost: ${costed.reason}`);
+    return { label, pages: layout.pageCount, blanks: layout.plan.blankPages, cost: costed.cost };
+  });
+}
+
+export interface KidsMaze {
+  trim: ExampleTrim;
+  difficulty: MazeDifficulty;
+  /** The level’s size, or the largest the page takes when that is smaller. */
+  size: MazeSize;
+  /** True when the page is too small for the level’s own size. */
+  shrunk: boolean;
+  /** Side of one printed square, in inches. */
+  cell: number;
+  /** Whether that size also fits two a page. */
+  twoPerPage: boolean;
+}
+
+/** A 60-maze kids’ section at one level, one a page, as the builder fits it. `ends` overrides the level’s Finish. */
+export function kidsMaze(trim: ExampleTrim, difficulty: MazeDifficulty, ends?: MazeEndpoints): KidsMaze {
+  const preset = mazePresetFor('kids', difficulty);
+  const { algorithm } = preset;
+  const endpoints = ends ?? preset.endpoints;
+  const usual = presetSize('kids', difficulty, null);
+  const spec = (size: MazeSize, perPage: PuzzlesPerPage): BookSpec => ({
+    ...defaultBookSpec(),
+    trim: getTrim(trim).id,
+    sections: [{ ...defaultSection('maze', 's1'), count: 60, perPage, difficulty, algorithm, endpoints, size }],
+  });
+  const max = bookLimits(layoutBook(spec(usual, 1))).sections[0]!.maxMaze;
+  if (!max) throw new Error(`No kids’ maze fits ${trim}.`);
+  const size = presetSize('kids', difficulty, max);
+  const layout = layoutBook(spec(size, 1));
+  const fit = fitPuzzleSlot(layout.spec, layout.pages.find((p) => p.kind === 'puzzles')!.slots[0]!, {});
+  if (!fit.ok || !('cell' in fit.layout)) throw new Error(`Guide maze doesn’t fit: ${trim} ${difficulty}`);
+  return {
+    trim,
+    difficulty,
+    size,
+    shrunk: size.cols !== usual.cols || size.rows !== usual.rows,
+    cell: fit.layout.cell / 72,
+    twoPerPage: layoutBook(spec(size, 2)).issues.every((issue) => issue.severity !== 'error'),
+  };
 }

@@ -111,6 +111,10 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Replacing one puzzle (R11): the “Changing one puzzle” section of
     `tool-guides/book-builder.mdx`; the heading, hint, button labels and status messages in
     `components/tools/builder/ReplacePanel.tsx`; the settings-file message in `lib/book/spec.ts`
+  - Three more guides (R15): `src/content/guides/guides/` `puzzle-book-covers.mdx`,
+    `puzzle-book-page-count.mdx` and `how-to-make-a-maze-book-for-kids.mdx` (guide, FAQ); the
+    captions of `components/guides/` `SpineRoomTable`, `PageChoicesTable` and `KidsMazeTable`;
+    their nav descriptions. Re-read the KDP help pages the guides cite
   - Section title pages (R12): the paragraph on them in `tool-guides/book-builder.mdx` (under
     “Mixing puzzle types in one book”); the switch and field labels and hints in
     `components/tools/builder/` `BookBuilder.tsx` and `SectionCard.tsx`; the two messages in

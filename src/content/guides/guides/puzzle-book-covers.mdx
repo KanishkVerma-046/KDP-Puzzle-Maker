@@ -1,0 +1,131 @@
+---
+title: 'Puzzle book covers on KDP: size, spine and barcode'
+metaTitle: Puzzle Book Covers for KDP
+description: How to make puzzle book covers for KDP. What goes on the front, spine and back, when spine text fits, the barcode area, bleed and the checks before upload.
+intro: Puzzle book covers have to fit the finished interior, so they come last. Here is the order to work in, what goes on each panel, how much room a thin spine leaves and what to check before you upload.
+published: 2026-12-27
+updated: 2026-12-27
+reviewed: false
+related:
+  - /kdp-cover-calculator
+  - /kdp-spine-calculator
+  - /book-builder
+  - /guides/puzzle-book-page-count
+  - /guides/how-to-make-a-puzzle-book
+faq:
+  - question: Does the book builder make the cover?
+    answer: >-
+      <p>No. It makes the interior PDF. Its review panel gives the cover size for your book and a
+      template to design over in another app.</p>
+  - question: Can a puzzle book under {spineTextMinPages} pages have spine text?
+    answer: >-
+      <p>No. Leave the spine without lettering and let the background colour run across it. The
+      title then goes on the front cover.</p>
+  - question: Do I need to add a barcode?
+    answer: >-
+      <p>No. If your cover has none, KDP adds one on the back. Keep that area empty.</p>
+  - question: Do I have to declare a cover picture made with AI?
+    answer: >-
+      <p>Yes. KDP’s Content Guidelines say AI-generated images include cover artwork, and ask you to
+      tell KDP about AI-generated content when you publish. They do not ask for the same about
+      AI-assisted work.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import SpineRoomTable from '@components/guides/SpineRoomTable.astro';
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import { COVER, formatLength, KDP_VALUES as kdp, SOURCES } from '@lib/kdp';
+import { smallTypeSpinePages } from '@lib/tools/guide-books';
+
+export const [spineCalculator, coverCalculator, , pagePlanner] = kdpCalculators;
+
+## Finish the inside first \{#order}
+
+The spine gets wider with every sheet, so the cover’s width depends on the final page count and
+the paper. Add ten puzzles after the cover is drawn and the front panel is no longer where you put
+it. Work in this order:
+
+1. Finish the interior and note its page count, trim size and paper. The{' '}
+   <a href="/guides/puzzle-book-page-count">page count guide</a> covers what goes into it.
+2. Enter the three in the <a href={coverCalculator.href}>KDP cover calculator</a>. It gives the
+   full size of the one flat file that holds the back, the spine and the front.
+3. Download its template, design underneath it, then remove the template. The calculator’s page
+   has the <a href={`${coverCalculator.href}#setting-up-a-custom-size-in-canva`}>steps for Canva</a>{' '}
+   and for other apps.
+4. Export one PDF, upload it and look at it in KDP’s previewer.
+
+In the <a href={bookBuilder.href}>KDP puzzle book maker</a>, the review panel links to the
+calculator with your book’s figures filled in.
+
+## The front cover \{#front}
+
+Shrink your design on screen until it is thumbnail sized and check that the title and the kind of
+puzzle can still be read.
+
+- **Match the book’s details.** KDP’s metadata guidelines say the title, subtitle, author name and
+  series on the cover should match what you type in title setup, and a print book’s title has to
+  be on the front or the spine.
+- **State only what is inside.** If the cover says 100 puzzles, count them. If it says large print,
+  read <a href="/guides/large-print-puzzle-books">what that means for the answer pages</a> first.
+- **Check your rights** to every picture and font. KDP makes you responsible for them.
+
+## The spine \{#spine}
+
+KDP’s cover help page asks for at least {kdp.spineTextMinPages} pages before a spine may carry
+text, and its submission guidelines say “more than {kdp.spineTextMinPages}”. Page counts are even,
+so {kdp.coverCreatorSpineTextMinPages} pages satisfies both. Lettering must stay{' '}
+{kdp.spineTextClearance} in clear of each edge of the spine, which leaves very little on a thin
+puzzle book:
+
+<SpineRoomTable />
+
+KDP’s smallest cover type is {kdp.coverMinFontSizePt} pt. By our own arithmetic, a space as tall
+as that full point size first appears at {smallTypeSpinePages('black-white')} pages on white paper
+and {smallTypeSpinePages('black-cream')} on cream. Capital letters are shorter than the point size, so
+this errs on the safe side; it is not a KDP rule. Below those counts, a plain spine is the safer
+choice. The{' '}
+<a href={spineCalculator.href}>spine width calculator</a> gives the figure for your own book.
+
+<AdSlot type="in-article" />
+
+## The back cover and barcode \{#back}
+
+The back is a good place for a short description of the puzzles and, if you like, a sample grid.
+Leave the lower right corner empty. If you upload a cover without a barcode, KDP adds one in a{' '}
+{kdp.barcodeWidth} × {kdp.barcodeHeight} in white box there, and its{' '}
+<a href={SOURCES.barcodes}>Barcodes page</a> says covers with images or text in the barcode
+location will be rejected. That applies to a sample puzzle too.
+
+If you place your own barcode, keep it at least {kdp.barcodeInset} in from the spine and the trim
+edge, and follow the other rules on that page. Our template shows the box in the corner as a
+guide, because KDP does not publish the exact position of its own.
+
+## Bleed, safe areas and borders \{#bleed}
+
+Run background colour and pictures right out to the edge of the file, {kdp.coverBleed} in past
+where the page is cut. Keep lettering at least {kdp.coverTextSafeInset} in inside the cut lines,
+and remember the folds can move by {kdp.coverFoldVariance} in either way.
+
+A thin frame near the edge shows any slip in the cut as an uneven border. KDP advises against
+borders; if you want one, its cover page asks that it reach at least{' '}
+{formatLength(COVER.minBorderInset)} inside the trim line.
+
+## Before you upload \{#checks}
+
+1. The file is one PDF with all three panels, at the full size from the calculator.
+2. The template layer and any crop marks are gone.
+3. Pictures are at least {kdp.coverMinImageDpi} DPI, fonts are embedded and layers flattened.
+   KDP asks for CMYK colour.
+4. The file is under {kdp.coverMaxFileMb} MB; KDP recommends {kdp.coverRecommendedFileMb} MB or less.
+5. Pick the glossy or matte finish in KDP, then order a proof. Fold lines, spine lettering and
+   dark colours are easier to judge in your hand than on a screen.
+
+## Where these rules come from \{#sources}
+
+Read on December 27, 2026: KDP’s <a href={SOURCES.cover}>paperback cover page</a>,{' '}
+<a href={SOURCES.submission}>submission guidelines</a>,{' '}
+<a href={SOURCES.barcodes}>Barcodes</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201834180">print options</a> (cover finish),{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G201097560">metadata guidelines</a> and{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a>. The numbers
+also come from the rules data behind the calculators. Check KDP’s pages again before you submit.

@@ -50,6 +50,9 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/guides/how-to-make-a-sudoku-book': { kind: 'single', source: sudokuPage, paper: true },
   '/guides/kdp-royalties-for-puzzle-books': { kind: 'single', source: coverDiagram, paper: false },
   '/guides/large-print-puzzle-books': { kind: 'single', source: { file: '/printables/large-print-word-search-jumbo.svg' }, paper: true },
+  '/guides/puzzle-book-covers': { kind: 'single', source: coverDiagram, paper: false },
+  '/guides/puzzle-book-page-count': { kind: 'single', source: spreadDiagram, paper: false },
+  '/guides/how-to-make-a-maze-book-for-kids': { kind: 'single', source: mazePage, paper: true },
   // Printable pages: their first set's preview, the puzzle page as it prints (T19).
   '/valentines-word-search': { kind: 'single', source: { file: '/printables/valentines-word-search-kids.svg' }, paper: true },
   '/st-patricks-word-search': { kind: 'single', source: { file: '/printables/st-patricks-word-search-kids.svg' }, paper: true },

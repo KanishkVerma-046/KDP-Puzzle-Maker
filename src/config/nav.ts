@@ -197,6 +197,24 @@ export const guidePages: NavLink[] = [
     status: 'live',
     description: 'What large print means here, what fits each trim, compact answers, jumbo and cost.',
   },
+  {
+    label: 'Puzzle book covers',
+    href: '/guides/puzzle-book-covers',
+    status: 'live',
+    description: 'Front, spine and barcode, how much room a thin spine leaves, and what to check before upload.',
+  },
+  {
+    label: 'Planning the page count',
+    href: '/guides/puzzle-book-page-count',
+    status: 'live',
+    description: 'Puzzles, answers and blank pages, KDP’s limits, gutter steps and printing cost.',
+  },
+  {
+    label: 'Making a maze book for kids',
+    href: '/guides/how-to-make-a-maze-book-for-kids',
+    status: 'live',
+    description: 'Grid sizes by level, what fits each trim, puzzles per page, answers and paper.',
+  },
 ];
 
 /** The guides index (T9d): every guide in the guides collection. */

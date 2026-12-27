@@ -1,0 +1,148 @@
+---
+title: Planning a puzzle book page count for KDP
+metaTitle: Puzzle Book Page Count Planning
+description: Plan a puzzle book page count. Add up puzzles, answers, front matter and blank pages, then see the KDP limits, gutter steps and printing cost that follow.
+intro: A puzzle book page count is more than the number of puzzles. Answers, front pages, title pages and blanks all add to it, and the total sets your margin, spine and printing cost.
+published: 2026-12-27
+updated: 2026-12-27
+reviewed: false
+related:
+  - /book-builder
+  - /kdp-calculators#page-count-planner
+  - /kdp-royalty-calculator
+  - /guides/puzzle-book-covers
+  - /guides/kdp-royalties-for-puzzle-books
+faq:
+  - question: How many pages does a puzzle book need to have?
+    answer: >-
+      <p>KDP needs at least {minPages} pages for a black-ink paperback, or {standardColorMinPages}
+      in standard colour ink. Above that, the number is your choice.</p>
+  - question: Do blank pages count?
+    answer: >-
+      <p>Yes, they are pages of the book, so they count towards the spine width and the
+      per-page printing cost. KDP allows {maxBlankPagesInRow} in a row at the start or in the middle
+      and {maxBlankPagesAtEnd} at the end.</p>
+  - question: What if my PDF has an odd number of pages?
+    answer: >-
+      <p>KDP rounds it up to the next even number. The book builder adds that last page itself, so
+      the count it shows is the printed one.</p>
+---
+
+import AdSlot from '@components/AdSlot.astro';
+import GutterTable from '@components/guides/GutterTable.astro';
+import PageChoicesTable from '@components/guides/PageChoicesTable.astro';
+import { bookBuilder, kdpCalculators } from '@config/nav';
+import { BOOK_LIMITS } from '@lib/book/spec';
+import { SOLUTIONS_PER_PAGE } from '@lib/book/plan';
+import { getTrim, GUTTER_BANDS, KDP_VALUES as kdp, SOURCES, ROYALTY_SOURCES } from '@lib/kdp';
+import { pageChoices } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+export const [, coverCalculator, , pagePlanner, royaltyCalculator] = kdpCalculators;
+export const usd = (amount) => formatMoney('us', amount);
+export const rows = Object.fromEntries(pageChoices(Object.fromEntries(loadWordLists().map((l) => [l.id, l]))).map((r) => [r.label, r]));
+export const base = rows['As above'];
+export const nine = rows['9 solutions a page'];
+export const one = rows['1 solution a page'];
+export const titles = rows['A title page before each section'];
+export const [first, second] = GUTTER_BANDS.bands;
+export const limits = getTrim('8.5x11').pageLimits;
+
+## Add up the parts \{#sum}
+
+A page is one side of a sheet. Take this book on 8.5 × 11 in: 40 word searches, one a page; 40
+sudoku, two a page; 20 mazes, one a page; four solutions a page at the back.
+
+| Part | Pages |
+|---|---|
+| Title, copyright and “This book belongs to” | 3 |
+| How-to-play pages, one for each puzzle type | 3 |
+| Word searches | 40 |
+| Sudoku, 40 puzzles at two a page | 20 |
+| Mazes | 20 |
+| Solutions: 10, 10 and 5 pages | 25 |
+| Blank page to make the total even | 1 |
+| **Total** | **{base.pages}** |
+
+Each section’s solutions start on a new page, so a part-filled page counts in full: 20 maze
+solutions at four a page need five pages, and 21 would need six.
+
+## What each choice does \{#choices}
+
+The table changes one thing at a time in that book (the third row changes two). The builder lays
+each version out, so the page counts are the ones its PDF would have.
+
+<PageChoicesTable />
+
+- **Solutions per page** is the biggest lever here. At one a page the book is {one.pages} pages; at{' '}
+  {SOLUTIONS_PER_PAGE.max}, {nine.pages}. Smaller answer grids are harder to check, so read them
+  in a proof.
+- **Section title pages** add more than one page each when sections must start on the right: here{' '}
+  {titles.pages - base.pages} pages for three titles.
+- **Puzzles per page** shortens the puzzle part only, and the builder offers only what still fits
+  at a readable size.
+
+<AdSlot type="in-article" />
+
+In the <a href={bookBuilder.href}>KDP puzzle book maker</a> these are the front matter switches,
+Solutions per page, Start sections on a right-hand page, Title page before each section and each
+section’s Puzzles per page. A book takes up to {BOOK_LIMITS.sections} sections of up to{' '}
+{BOOK_LIMITS.puzzlesPerSection} puzzles. For a quick sum without building, use the{' '}
+<a href={pagePlanner.href}>page count planner</a>; it has no setting for section title pages, so
+add those yourself.
+
+## KDP’s limits, blank pages included \{#limits}
+
+A black-ink paperback needs at least {kdp.minPages} pages. The maximum depends on the trim and
+paper: 8.5 × 11 in takes up to {limits['black-white'].max} on white paper and{' '}
+{limits['black-cream'].max} on cream. The{' '}
+<a href="/kdp-trim-sizes">trim size guide</a> lists the rest.
+
+KDP allows no more than {kdp.maxBlankPagesInRow} blank pages in a row at the start or in the
+middle, and {kdp.maxBlankPagesAtEnd} at the end. The builder puts in a single blank only where a
+section needs a right-hand page or the total is odd. Its Notes setting draws lines on those pages;
+we still treat them as filler.
+
+Don’t pad a book to reach a number. KDP’s Content Guidelines bar content that is typically
+disappointing to customers, and its Expanded Distribution page lists repeated content among what
+those distributors refuse, with puzzle books also on the list. The builder’s ready word lists are
+short, so a long word search book repeats themes: add your own words.
+
+## Gutter steps \{#gutter}
+
+The inside margin has to grow as the book gets thicker, and it grows in steps:
+
+<GutterTable />
+
+Going from {first.maxPages} pages to {second.minPages} or more takes {second.gutter - first.gutter}{' '}
+in more from the inside of every page. A large grid or maze that only just fitted may then have to
+shrink, so settle the page count before you fine-tune sizes. The builder sets the gutter from the
+final count and tells you when something no longer fits.
+
+## What it does to printing cost \{#cost}
+
+On Amazon.com, black-ink books under {kdp.blackPerPageFrom} pages cost a flat amount to print:{' '}
+{kdp.usBlackFlatCost} USD on a regular trim and {kdp.usBlackFlatLargeCost} USD on a large one
+(wider than {kdp.largeTrimMaxWidth} in or taller than {kdp.largeTrimMaxHeight} in). From{' '}
+{kdp.blackPerPageFrom} pages the price is {kdp.usBlackFixed} USD plus {kdp.usBlackPerPage} USD a
+page on a regular trim, or {kdp.usBlackLargePerPage} USD on a large one.
+
+So under {kdp.blackPerPageFrom} pages, extra puzzles add nothing to the printing bill. Just above
+it, a change of layout can bring the book back down: the example at {base.pages} pages costs{' '}
+{usd(base.cost)} to print, and at nine solutions a page, {nine.pages} pages, it costs{' '}
+{usd(nine.cost)}. That saving is small, so don’t shrink answers for it alone. The{' '}
+<a href={royaltyCalculator.href}>royalty and printing cost calculator</a> covers other
+marketplaces and inks.
+
+Once the count is final, size the <a href={coverCalculator.href}>cover</a> from it.
+
+## Sources \{#sources}
+
+KDP’s <a href={SOURCES.submission}>submission guidelines</a>,{' '}
+<a href={SOURCES.margins}>trim, bleed and margins page</a> and{' '}
+<a href={SOURCES.blankPages}>formatting issues page</a>,{' '}
+<a href={ROYALTY_SOURCES.printingCost}>printing cost page</a>,{' '}
+<a href="https://kdp.amazon.com/en_US/help/topic/G200672390">Content Guidelines</a> and{' '}
+<a href={ROYALTY_SOURCES.expandedDistribution}>Expanded Distribution page</a>. Text pages read on
+December 27, 2026; printing costs as checked on {kdp.royaltyVerifiedOn}.

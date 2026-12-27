@@ -1,0 +1,35 @@
+---
+import { pageChoices } from '@lib/tools/guide-books';
+import { formatMoney } from '@lib/tools/royalty';
+import { loadWordLists } from '@lib/wordlists/catalog';
+
+/** One change at a time to the guide’s planned book, laid out by the book builder at build time. */
+const rows = pageChoices(Object.fromEntries(loadWordLists().map((list) => [list.id, list])));
+const bare = (amount: number) => formatMoney('us', amount).replace(/\s*[A-Z]{3}$/, '');
+---
+
+<div class="table-scroll" role="region" aria-label="What each choice does to the page count" tabindex="0">
+  <table>
+    <caption>8.5 × 11 in, black ink on white paper. Printing is per copy on Amazon.com, USD.</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="!px-2 !whitespace-normal">Book</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Blank</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Printing</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row" class="!px-2 !whitespace-normal">{row.label}</th>
+            <td class="!px-2">{row.pages}</td>
+            <td class="!px-2">{row.blanks}</td>
+            <td class="!px-2">{bare(row.cost)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,43 @@
+---
+import { getTrim, formatLength } from '@lib/kdp';
+import { kidsMaze } from '@lib/tools/guide-books';
+import { levelLabel, MAZE_LEVELS } from '@lib/tools/maze';
+
+/** Kids’ mazes one to a page on four trims, as the book builder fits them at build time. */
+const rows = (['5x8', '6x9', '8x10', '8.5x11'] as const).flatMap((trim) => MAZE_LEVELS.map((level) => kidsMaze(trim, level)));
+---
+
+<div class="table-scroll" role="region" aria-label="Kids’ maze sizes by trim size" tabindex="0">
+  <table>
+    <caption>
+      One kids’ maze a page in a 60-maze section. * marks a size the page cut down from the level’s own. “Two” says whether that
+      size also fits two a page.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="!px-2 !whitespace-normal">Trim and level</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Squares</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Square side</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Two</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row" class="!px-2 !whitespace-normal">
+              {getTrim(row.trim).label}
+              <span class="block">{levelLabel(row.difficulty)}</span>
+            </th>
+            <td class="!px-2">
+              {row.size.cols} × {row.size.rows}
+              {row.shrunk && ' *'}
+            </td>
+            <td class="!px-2">{formatLength(row.cell, { decimals: 2 })}</td>
+            <td class="!px-2">{row.twoPerPage ? 'Yes' : 'No'}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,42 @@
+---
+import { formatLength } from '@lib/kdp';
+import { spineRoom } from '@lib/tools/guide-books';
+
+/** Room for spine lettering by page count, in inches and as the point size that height equals. */
+const PAGES = [80, 100, 120, 150, 200, 300];
+const cell = (pages: number, paper: 'black-white' | 'black-cream') => {
+  const room = spineRoom(pages, paper);
+  return { inches: formatLength(room, { decimals: 3 }), points: Math.floor(room * 72) };
+};
+---
+
+<div class="table-scroll" role="region" aria-label="Room for spine lettering by page count" tabindex="0">
+  <table>
+    <caption>Spine width less KDP’s clearance at both folds, black ink. Points are rounded down.</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="!px-2 !whitespace-normal">Pages</th>
+        <th scope="col" class="!px-2 !whitespace-normal">White paper</th>
+        <th scope="col" class="!px-2 !whitespace-normal">Cream paper</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        PAGES.map((pages) => (
+          <tr>
+            <th scope="row" class="!px-2 !whitespace-normal">{pages}</th>
+            {(['black-white', 'black-cream'] as const).map((paper) => {
+              const room = cell(pages, paper);
+              return (
+                <td class="!px-2">
+                  {room.inches}
+                  <span class="block text-mute">about {room.points} pt</span>
+                </td>
+              );
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

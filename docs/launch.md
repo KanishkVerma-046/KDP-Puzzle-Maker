@@ -119,6 +119,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
   - Page borders (R13): the “Page borders” section of `tool-guides/book-builder.mdx`; the
     “Page style” control’s labels and hints in `components/tools/builder/BookBuilder.tsx`;
     the two messages in `lib/book/layout.ts` (minimum margins) and `spec.ts` (unknown style)
+  - Your own font (R14): the “Your own font for titles” section of `tool-guides/book-builder.mdx`;
+    the control’s label, hint, button labels and “Choose your font again” callout (`TitleFont` in
+    `components/tools/builder/BookBuilder.tsx`, and the large print hint); the refusal messages in
+    `lib/pdf/read-font.ts`; the `font-missing` and `font-not-used` messages in `lib/book/layout.ts`;
+    the status messages in `components/tools/builder/state.ts`. Have the licence reminder checked
+    with the legal pages; `privacy.mdx` could say a chosen font file is never uploaded
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

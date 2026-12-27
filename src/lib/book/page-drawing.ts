@@ -5,6 +5,7 @@ import { ANSWER_SHADE } from '@lib/pdf/guards';
 import { centredBaseline, PdfFitError } from '@lib/pdf/layout';
 import { renderMaze, type MazeLayout } from '@lib/pdf/maze';
 import { pageSizePt } from '@lib/pdf/page-size';
+import { sellerHeading } from '@lib/pdf/seller-font';
 import { renderSudoku, type SudokuLayout } from '@lib/pdf/sudoku';
 import type { DrawSurface } from '@lib/pdf/surface';
 import { measureText } from '@lib/pdf/text';
@@ -63,18 +64,21 @@ function contentOf(item: PuzzleItem): PuzzleContent {
 }
 
 /** A puzzle in its slot, drawn from the slot's own fit check (the layout's). */
-function drawPuzzle(page: DrawSurface, spec: BookSpec, slot: BookSlot, item: PuzzleItem, mark: Mark): void {
+function drawPuzzle(page: DrawSurface, { spec, face }: BookLayout, slot: BookSlot, item: PuzzleItem, mark: Mark): void {
   const fit = fitPuzzleSlot(spec, slot, contentOf(item));
   if (!fit.ok) throw new PdfFitError(`${slot.label} doesn’t fit its place on the page: ${fit.error}`);
   const { heading } = fit.layout as { heading: MarkedHeading | null };
   if (heading) mark(heading);
+  // The mark keeps the built-in heading's place; a seller font's heading is set within it.
+  const own = face && heading ? sellerHeading(face, heading, slot.box, spec.largePrint) : null;
+  const layout = own ? { ...fit.layout, heading: own } : fit.layout;
   switch (item.kind) {
     case 'wordsearch':
-      return renderWordSearch(page, fit.layout as WordSearchLayout, item.result, { mode: 'puzzle', gridLines: false, answerStyle: DEFAULT_ANSWER_STYLE });
+      return renderWordSearch(page, layout as WordSearchLayout, item.result, { mode: 'puzzle', gridLines: false, answerStyle: DEFAULT_ANSWER_STYLE });
     case 'sudoku':
-      return renderSudoku(page, fit.layout as SudokuLayout, item.result, 'puzzle');
+      return renderSudoku(page, layout as SudokuLayout, item.result, 'puzzle');
     case 'maze':
-      return renderMaze(page, fit.layout as MazeLayout, item.result, 'puzzle');
+      return renderMaze(page, layout as MazeLayout, item.result, 'puzzle');
   }
 }
 
@@ -146,7 +150,7 @@ function withPuzzle(slot: BookSlot, item: PuzzleItem, draw: (item: PuzzleItem) =
  * PDF never has one: renderBook checks every puzzle first).
  */
 export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage, { year, puzzle }: DrawBookPageOptions): DrawnBookPage {
-  const { spec } = layout;
+  const { spec, face } = layout;
   const where = `in ${bookSizePhrase(spec)}`;
   const missing: BookSlot[] = [];
   // Minimum margins leave no room for a style: the layout says so and nothing is drawn.
@@ -163,32 +167,35 @@ export function drawBookPage(page: DrawSurface, layout: BookLayout, p: BookPage,
   };
   switch (p.kind) {
     case 'title':
-      front(must(layoutTitlePage(spec, p.body, where)));
+      front(must(layoutTitlePage(spec, p.body, where, face)));
       break;
     case 'copyright':
-      front(must(layoutCopyrightPage(spec, p.body, year, where)));
+      front(must(layoutCopyrightPage(spec, p.body, year, where, face)));
       break;
     case 'belongs-to':
-      front(must(layoutBelongsToPage(p.body, spec.largePrint, where)));
+      front(must(layoutBelongsToPage(p.body, spec.largePrint, where, face)));
       break;
     case 'how-to-play': {
       const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
-      front(must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where)));
+      front(must(layoutHowToPlayPage(p.type!, p.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where, face)));
       break;
     }
     case 'divider':
-      front(must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where)));
+      front(must(layoutDividerPage(dividerText(spec, p.section!), p.body, spec.largePrint, where, face)));
       break;
     case 'puzzles':
-      slots((slot, item) => drawPuzzle(page, spec, slot, item, mark));
+      slots((slot, item) => drawPuzzle(page, layout, slot, item, mark));
       break;
     case 'solutions':
       if (p.heading) mark(p.heading);
-      if (p.heading) page.text(p.heading.text, { x: p.heading.x, y: p.heading.baseline, font: p.heading.font, size: p.heading.size });
+      if (p.heading) {
+        const h = (face && sellerHeading(face, p.heading, p.body, spec.largePrint)) || p.heading;
+        page.text(h.text, { x: h.x, y: h.baseline, font: h.font, size: h.size });
+      }
       slots((slot, item) => drawSolution(page, spec, slot, item));
       break;
     case 'blank':
-      if (spec.blankPageStyle === 'notes') front(layoutNotesPage(p.body, spec.largePrint));
+      if (spec.blankPageStyle === 'notes') front(layoutNotesPage(p.body, spec.largePrint, face));
       break;
   }
   const n = p.pageNumber;

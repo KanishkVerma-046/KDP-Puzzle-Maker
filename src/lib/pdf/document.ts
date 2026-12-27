@@ -1,9 +1,10 @@
 import { PDFDocument } from 'pdf-lib';
 import { site } from '@config/site';
 import { fontkit } from './fontkit';
-import { fontMetrics, PDF_FONT_FEATURES, PDF_FONTS, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
+import { fontMetrics, PDF_FONT_FEATURES, PDF_FONTS, type BuiltInFontId, type FontBytes, type PdfFont, type PdfFontId } from './fonts';
 import { PdfPage } from './page';
 import { pageSizePt, type PageSize } from './page-size';
+import { isSellerFont, SELLER_FONT_FEATURES, sellerFont } from './seller-font';
 
 export { pageSizePt, type PageSize } from './page-size';
 
@@ -46,7 +47,7 @@ export async function createDocument({
   pdf.setModificationDate(creationDate);
 
   const embedded = new Map<PdfFontId, PdfFont>();
-  for (const id of Object.keys(PDF_FONTS) as PdfFontId[]) {
+  for (const id of Object.keys(PDF_FONTS) as BuiltInFontId[]) {
     const source = fonts[id];
     if (!source) continue;
     const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
@@ -56,6 +57,16 @@ export async function createDocument({
       customName: `${tag}+${fontkit.create(bytes).postscriptName}`,
       features: PDF_FONT_FEATURES,
     });
+    embedded.set(id, { ...fontMetrics(id), pdfFont });
+  }
+  // Seller fonts (R14), after the built-ins, so a book without one is byte-identical.
+  for (const id of Object.keys(fonts).filter(isSellerFont)) {
+    const source = fonts[id]!;
+    const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
+    const name = (fontkit.create(bytes).postscriptName ?? '').replace(/[^A-Za-z0-9-]/g, '') || 'SellerFont';
+    // Six capitals from the file's hash: the subset tag.
+    const tag = [...id.slice(-6)].map((c) => String.fromCharCode(65 + parseInt(c, 16))).join('');
+    const pdfFont = await pdf.embedFont(bytes, { subset: !sellerFont(id).wholeOnly, customName: `${tag}+${name}`, features: SELLER_FONT_FEATURES });
     embedded.set(id, { ...fontMetrics(id), pdfFont });
   }
 

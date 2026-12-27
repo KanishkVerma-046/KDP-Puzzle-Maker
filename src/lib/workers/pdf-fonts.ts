@@ -2,14 +2,14 @@
  * Where the PDF fonts are served: Vite copies each TTF to dist/_astro with a hashed name.
  * Fetched only when a PDF is being made (fetchFonts), never on page load.
  */
-import type { FontBytes, PdfFontId } from '@lib/pdf';
+import type { BuiltInFontId, FontBytes, PdfFontId } from '@lib/pdf';
 import atkinsonBold from '../../assets/fonts-pdf/atkinson-hyperlegible/AtkinsonHyperlegible-Bold.ttf?url';
 import atkinsonRegular from '../../assets/fonts-pdf/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf?url';
 import geistMedium from '../../assets/fonts-pdf/geist/Geist-Medium.ttf?url';
 import geistRegular from '../../assets/fonts-pdf/geist/Geist-Regular.ttf?url';
 import geistSemibold from '../../assets/fonts-pdf/geist/Geist-SemiBold.ttf?url';
 
-export const PDF_FONT_URLS: Record<PdfFontId, string> = {
+export const PDF_FONT_URLS: Record<BuiltInFontId, string> = {
   'geist-regular': geistRegular,
   'geist-medium': geistMedium,
   'geist-semibold': geistSemibold,
@@ -25,8 +25,9 @@ export async function fetchFonts(ids: readonly PdfFontId[]): Promise<FontBytes> 
     ids.map(async (id) => {
       let bytes = cache.get(id);
       if (!bytes) {
-        bytes = fetch(PDF_FONT_URLS[id]).then((r) => {
-          if (!r.ok) throw new Error(`${PDF_FONT_URLS[id]} answered ${r.status}`);
+        const url = PDF_FONT_URLS[id as BuiltInFontId];
+        bytes = fetch(url).then((r) => {
+          if (!r.ok) throw new Error(`${url} answered ${r.status}`);
           return r.arrayBuffer();
         });
         bytes.catch(() => cache.delete(id));

@@ -18,6 +18,7 @@ import type { WordLists } from '@lib/book/sections';
 import { BOOK_LIMITS, copyrightParagraphs, DEFAULT_COPYRIGHT_TEXT } from '@lib/book/spec';
 import { formatCoverInches, formatPages, INK_PAPERS, withUnit, type InkPaperId } from '@lib/kdp';
 import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { SELLER_FONT_MAX_BYTES } from '@lib/pdf/seller-font';
 import { builderId, PART_IDS, trimOptions } from '@lib/tools/builder';
 import type { WordListInfo } from '@lib/wordlists';
 import type { PuzzleKind } from '@lib/workers/protocol';
@@ -177,7 +178,7 @@ function SummaryBar() {
             Cancel
           </Button>
         ) : (
-          <Button leadingIcon="download" onClick={() => void state.exportPdf()} disabled={count > 0} class="shrink-0">
+          <Button leadingIcon="download" onClick={() => void state.exportPdf()} disabled={count > 0 || state.fontBusy.value} class="shrink-0">
             Export PDF
           </Button>
         )}
@@ -224,7 +225,7 @@ function BookPart() {
           <Switch
             id={builderId('largePrint')}
             label="Large print"
-            hint={`Our large-print standard: every letter and word at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible.`}
+            hint={`Our large-print standard: every letter and word at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible${spec.titleFont ? ' (titles and headings in your own font)' : ''}.`}
             checked={spec.largePrint}
             onChange={(e) => state.update({ largePrint: e.currentTarget.checked })}
           />
@@ -244,7 +245,78 @@ function BookPart() {
           )}
         </div>
       </div>
+      <TitleFont />
     </Part>
+  );
+}
+
+/** The seller's own font for titles and headings (R14). The file stays in this browser's memory. */
+function TitleFont() {
+  const spec = state.spec.value;
+  const id = builderId('titleFont');
+  const busy = state.fontBusy.value;
+  const font = state.bookFont();
+  const missing = spec.titleFont && !font ? spec.titleFont : null;
+  const error = state.fontError.value;
+  const off = busy || state.exporting.value;
+  const input = useRef<HTMLInputElement>(null);
+  const notes = state.issues.value.filter((i) => i.code === 'font-not-used');
+  return (
+    <div class="mt-6 flex max-w-reading flex-col gap-3 border-t border-border pt-5">
+      <div class="flex flex-col gap-1.5">
+        <p id={`${id}-label`} class="text-label-sm text-ink">
+          Your own font for titles and headings
+        </p>
+        <p id={`${id}-hint`} class="text-body-sm text-mute">
+          Optional: one TTF or OTF file, up to {withUnit(SELLER_FONT_MAX_BYTES / 1024 / 1024, 'MB')}. It sets{' '}
+          {spec.largePrint ? 'titles and headings (in large print the other text stays in Atkinson Hyperlegible)' : 'titles, headings and front matter text'}; puzzles, word lists, answers and page numbers keep the book’s own fonts. The file stays on your device and nothing is uploaded. Use only a font whose licence lets you embed it in a printed book you sell. It isn’t saved with your book or settings file: after a reload, or on another computer, choose it again.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <Button id={id} variant="secondary" size="sm" leadingIcon="upload" disabled={off} aria-describedby={`${id}-hint`} onClick={() => input.current?.click()}>
+          Choose a font file (.ttf or .otf)
+        </Button>
+        <input
+          ref={input}
+          type="file"
+          accept=".ttf,.otf,.ttc,.woff,.woff2"
+          class="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          data-font-file
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            // Cleared, so choosing the same file again is a change too.
+            event.currentTarget.value = '';
+            if (file) void state.chooseFont(file);
+          }}
+        />
+        {spec.titleFont && (
+          <Button variant="tertiary" size="sm" disabled={off} onClick={state.removeFont}>
+            Remove font
+          </Button>
+        )}
+      </div>
+      {error && <Callout tone="error" title={error} live />}
+      {busy && <p class="text-body-sm text-body">Reading the font…</p>}
+      {missing && (
+        <Callout tone="warning" title="Choose your font again">
+          <p>
+            This book uses “{missing}” for titles and headings. The font file isn’t saved with the book, so choose it again above, or remove it to use the book’s own font. Export waits until you do.
+          </p>
+        </Callout>
+      )}
+      {notes.map((note) => (
+        <p key={note.message} class="text-body-sm text-body">
+          {note.message}
+        </p>
+      ))}
+      {font && (
+        <p class="text-body-md text-ink">
+          Using {font.name} ({font.fileName}).
+        </p>
+      )}
+    </div>
   );
 }
 

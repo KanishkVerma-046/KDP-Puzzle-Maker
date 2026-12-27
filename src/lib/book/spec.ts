@@ -1,4 +1,5 @@
 import { getTrim, INK_PAPERS, withArticle, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
+import { SELLER_FONT_NAME_MAX } from '@lib/pdf/seller-font';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
@@ -154,6 +155,11 @@ export interface BookSpec {
   dividerPages?: boolean;
   /** A border and heading marks on every page (page-style.ts). Absent for none. */
   pageStyle?: PageStyle;
+  /**
+   * The file name of the seller's own font for titles, headings and front matter (R14).
+   * Absent for none. The file itself is never saved: it is chosen again on each visit.
+   */
+  titleFont?: string;
   /** Copyright, belongs-to and how-to-play pages show their page numbers (the title page never does). */
   frontMatterNumbers: boolean;
   /** "Puzzles created with …" on the copyright page; puzzle pages in a book never carry a credit. */
@@ -526,6 +532,15 @@ function migrate(r: Reader, raw: Json): Json | null {
 }
 
 /** Reads any JSON value as a BookSpec: defaults for missing fields, an issue (and the default) for each bad one. */
+/** The seller's font's file name: absent for none. */
+function readTitleFont(r: Reader, raw: Json): { titleFont?: string } {
+  const value = raw.titleFont;
+  if (value === undefined || value === '') return {};
+  if (typeof value === 'string' && value.length <= SELLER_FONT_NAME_MAX) return { titleFont: value };
+  r.issue('titleFont', `The font’s file name must be text of at most ${SELLER_FONT_NAME_MAX} characters.`);
+  return {};
+}
+
 export function validateBookSpec(input: unknown): { spec: BookSpec; issues: SpecIssue[] } {
   const r = new Reader();
   const d = defaultBookSpec();
@@ -569,6 +584,7 @@ export function validateBookSpec(input: unknown): { spec: BookSpec; issues: Spec
     },
     startOnRight: r.bool(raw, 'startOnRight', 'startOnRight', d.startOnRight),
     ...(r.bool(raw, 'dividerPages', 'dividerPages', false) && { dividerPages: true }),
+    ...readTitleFont(r, raw),
     ...readPageStyle(r, raw),
     frontMatterNumbers: r.bool(raw, 'frontMatterNumbers', 'frontMatterNumbers', d.frontMatterNumbers),
     copyrightCredit: r.bool(raw, 'copyrightCredit', 'copyrightCredit', d.copyrightCredit),

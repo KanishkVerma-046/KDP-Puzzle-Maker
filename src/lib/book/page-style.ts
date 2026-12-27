@@ -1,6 +1,7 @@
 import { fontMetrics, type PdfFontId } from '@lib/pdf/fonts';
 import { SHADES } from '@lib/pdf/guards';
 import type { Box, DrawSurface, PathCommand, Point } from '@lib/pdf/surface';
+import { inkLeft } from '@lib/pdf/seller-font';
 import { measureText } from '@lib/pdf/text';
 
 /*
@@ -95,13 +96,18 @@ export interface MarkedHeading {
 const MARK_WIDTH: Record<PageStyle, number> = { line: 2, double: 2, corners: 0.34, rounded: 0.28 };
 /** The mark's middle, below the heading's baseline, as a multiple of the size: under the descenders. */
 const MARK_DROP = 0.55;
+/** The most a mark reaches above its middle, as a multiple of the size. */
+const MARK_HALF = 0.17;
 
 /** The mark centred under a heading. */
 export function drawHeadingMark(page: DrawSurface, style: PageStyle, heading: MarkedHeading): void {
   const { size } = heading;
   const width = MARK_WIDTH[style] * size;
-  const from = heading.x + (measureText(fontMetrics(heading.font), heading.text, size) - width) / 2;
-  const y = heading.baseline - MARK_DROP * size;
+  const font = fontMetrics(heading.font);
+  const from = heading.x - inkLeft(font, heading.text, size) + (measureText(font, heading.text, size) - width) / 2;
+  // A seller font's descenders may hang lower than the built-ins': the mark goes under them.
+  const under = font.ink ? -font.ink(heading.text).bottom * size + MARK_HALF * size + 1.5 : 0;
+  const y = heading.baseline - Math.max(MARK_DROP * size, under);
   const rule = (dy: number) => page.line({ x: from, y: y + dy }, { x: from + width, y: y + dy }, { width: 0.75 });
   switch (style) {
     case 'line':

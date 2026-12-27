@@ -3,7 +3,7 @@
 export { addPage, addPageOfSize, createDocument, pageSizePt } from './document';
 export type { DocumentOptions, PageSize, PdfDocument } from './document';
 export { fontMetrics, PDF_CHARSET, PDF_FONT_FEATURES, PDF_FONTS } from './fonts';
-export type { FontBytes, FontMetrics, PdfFont, PdfFontId } from './fonts';
+export type { BuiltInFontId, FontBytes, FontMetrics, PdfFont, PdfFontId, SellerFontId } from './fonts';
 export {
   ANSWER_SHADE,
   assertFontSize,

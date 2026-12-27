@@ -105,7 +105,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
   Each renderer's fit check (`fitWordSearch`, `fitSudoku`, `fitMaze`, `fitAnswerThumbnail`; no fonts needed) is the layout
   it draws. Tests: `__tests__/harness.ts`. PDF TTFs load only when making a PDF; the small Atkinson preview woff2 loads
   only when large print is switched on (`generator/preview-font.ts`). fontkit via `fontkit.ts`.
-- Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black. Large print: Atkinson only,
+- Grey marks: every answer mark is `ANSWER_SHADE` (60%, role `answer`); puzzle content black. Large print: Atkinson only (bar a seller's title font),
   all text ≥ 16 pt but the credit line and `largePrintAnswers: 'compact'` grids (≥ 12 pt); jumbo (`JUMBO_PRINT`, sets'
   `jumbo`, 8 × 8 grids allowed, `maxLetters`): letters 36–40, bank ≥ 18. Harness-enforced. 16 pt is our standard: copy says “our large-print standard”, not KDP’s.
 - Copy makes no health or medical claims (“keeps the mind sharp”, “prevents dementia”): puzzles are an enjoyable activity.
@@ -167,7 +167,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
   and in the review. Summary bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
   `?preset=<id>` (`lib/book/presets.ts`, known ids only) opens a preset, asking inline first over a different draft.
 - Review's "Page by page" (T24, docs/book.md "Preview"): `drawBookPage` lists as SVG, loaded near view (`PreviewSlot`);
-  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12, never change a setting): docs/book.md.
+  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12) and the seller's title font (`titleFont`, R14, never changes a layout or puzzle): docs/book.md.
 
 ## Guides (GuideLayout, from T9c)
 

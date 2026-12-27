@@ -3,6 +3,8 @@ import { previewFontFamily } from '@components/generator/preview-font';
 import { cx } from '@components/ui/cx';
 import type { BookSlot } from '@lib/book/layout';
 import { ANSWER_SHADE, SHADES } from '@lib/pdf/guards';
+import { isSellerFont, sellerFont } from '@lib/pdf/seller-font';
+import type { BuiltInFontId, SellerFontId } from '@lib/pdf/fit';
 import type { SvgPage, SvgShape } from '@lib/pdf/svg-writer';
 import type { GuideRect, MarginGuides } from '@lib/tools/book-preview';
 import { FONT_WEIGHTS } from '@lib/tools/page-fonts';
@@ -36,14 +38,32 @@ function ink(table: Record<number, string>, shade: number): string {
   return found;
 }
 
+/** Text in the seller's font as its own outlines: exactly the glyphs and advances the PDF draws. */
+function SellerText({ font, shape }: { font: SellerFontId; shape: Extract<SvgShape, { kind: 'text' }> }) {
+  const { glyphs, unitsPerEm } = sellerFont(font);
+  const scale = shape.size / unitsPerEm;
+  let pen = 0;
+  return (
+    <g transform={`translate(${shape.x} ${shape.y}) scale(${scale} ${-scale})`} class={ink(FILLS, shape.shade)} data-text={shape.text}>
+      {[...shape.text].map((ch, i) => {
+        const { advance, d } = glyphs[ch]!;
+        const x = pen;
+        pen += advance;
+        return d && <path key={i} d={d} transform={`translate(${x} 0)`} />;
+      })}
+    </g>
+  );
+}
+
 function Shape({ shape }: { shape: SvgShape }) {
   if (shape.kind === 'text') {
+    if (isSellerFont(shape.font)) return <SellerText font={shape.font} shape={shape} />;
     return (
       <text
         x={shape.x}
         y={shape.y}
         font-size={shape.size}
-        font-weight={FONT_WEIGHTS[shape.font]}
+        font-weight={FONT_WEIGHTS[shape.font as BuiltInFontId]}
         font-family={previewFontFamily(shape.font)}
         class={ink(FILLS, shape.shade)}
         {...(shape.turned && { transform: `rotate(90 ${shape.x} ${shape.y})` })}

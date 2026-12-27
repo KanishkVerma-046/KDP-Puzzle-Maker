@@ -30,4 +30,7 @@ export async function downloadPrintable(printable: PrintableRequest, fileName: s
 }
 
 /** Makes a whole book's interior PDF in the PDF worker (the book builder). Rejects with PdfExportError, or AbortError. */
+/** Reads a seller's font in the PDF worker (R14). Rejects with PdfExportError. */
+export const readBookFont = (font: { fileName: string; bytes: ArrayBuffer }) => pdfClient().readFont(font);
+
 export const exportBookPdf = (spec: unknown, options: BookExportOptions): Promise<BookExport> => pdfClient().exportBook(spec, options);

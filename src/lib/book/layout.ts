@@ -27,7 +27,9 @@ import {
   type Box,
   type HeadingLayout,
   type PageNumberLayout,
+  type SellerFontId,
 } from '@lib/pdf/fit';
+import { missingChars, sellerFont } from '@lib/pdf/seller-font';
 import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
@@ -105,6 +107,8 @@ export type BookIssueCode =
   | 'unsupported-character'
   | 'empty-title'
   | 'page-style-no-room'
+  | 'font-missing'
+  | 'font-not-used'
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'blank-pages';
@@ -131,6 +135,8 @@ export interface BookLayout {
   pageSize: Size;
   pages: BookPage[];
   issues: BookIssue[];
+  /** The seller's font, when the spec names one and it has been read (R14). Absent otherwise. */
+  face?: SellerFontId;
 }
 
 export interface LayoutContext {
@@ -138,6 +144,8 @@ export interface LayoutContext {
   wordLists?: WordLists;
   /** The copyright page's {year}, for its fit check; default this year. The PDF uses its creation date's. */
   year?: number;
+  /** The seller's font as read (registerSellerFont). Used only when the spec names its file. */
+  face?: SellerFontId;
 }
 
 const SECTION_NAMES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
@@ -285,7 +293,7 @@ export function marginPageCount(pageCount: number): number {
 const PLAN_CODES = new Set<string>(['page-count-too-low', 'page-count-too-high', 'ink-paper-unavailable']);
 
 /** Lays the book out page by page, with every problem as an issue. */
-export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().getUTCFullYear() }: LayoutContext = {}): BookLayout {
+export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().getUTCFullYear(), face: read }: LayoutContext = {}): BookLayout {
   const { spec, issues: specIssues } = validateBookSpec(input);
   const issues: BookIssue[] = specIssues.map((i) => ({ code: 'spec', severity: 'error', message: i.message, ...(i.path && { path: i.path }) }));
   const trim = getTrim(spec.trim);
@@ -347,8 +355,48 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     const n = plan.blankPages;
     issues.push({ code: 'blank-pages', severity: 'note', message: `This book has ${n} blank ${n === 1 ? 'page' : 'pages'}. ${BLANK_PAGES_NOTE}` });
   }
-  const layout = { spec, plan, pageCount, margins, pageSize, pages, issues };
-  return spec.dividerPages && issues.some((i) => BLAMED[i.code]) ? { ...layout, issues: blameDividers(spec, issues, { wordLists, year }) } : layout;
+  // The seller's font changes how titles and headings are drawn, never where anything goes.
+  const face = spec.titleFont && read && sellerFont(read).fileName === spec.titleFont ? read : undefined;
+  if (spec.titleFont && !face) {
+    issues.push({
+      code: 'font-missing',
+      severity: 'error',
+      path: 'titleFont',
+      message: `This book uses your font “${spec.titleFont}” for titles and headings, and the font file isn’t saved with the book. Choose the file again, or remove it.`,
+    });
+  } else if (face && characters.length === 0) {
+    issues.push(...fontNotes(spec, pages, face, year));
+  }
+  const layout = { spec, plan, pageCount, margins, pageSize, pages, issues, ...(face && { face }) };
+  return spec.dividerPages && issues.some((i) => BLAMED[i.code]) ? { ...layout, issues: blameDividers(spec, issues, { wordLists, year, ...(face && { face }) }) } : layout;
+}
+
+/** What the seller's font couldn't set, as one note. */
+function fontNotes(spec: BookSpec, pages: readonly BookPage[], face: SellerFontId, year: number): BookIssue[] {
+  const where = `in ${bookSizePhrase(spec)}`;
+  const answerStyle = spec.sections.find((s) => s.type === 'wordsearch')?.answerStyle ?? DEFAULT_ANSWER_STYLE;
+  const kept = new Set<string>();
+  for (const page of pages) {
+    let result: PageDrawingResult | null = null;
+    if (page.kind === 'title') result = layoutTitlePage(spec, page.body, where, face);
+    else if (page.kind === 'copyright') result = layoutCopyrightPage(spec, page.body, year, where, face);
+    else if (page.kind === 'belongs-to') result = layoutBelongsToPage(page.body, spec.largePrint, where, face);
+    else if (page.kind === 'how-to-play') result = layoutHowToPlayPage(page.type!, page.body, { largePrint: spec.largePrint, answerStyle, sudokuSizes: bookSudokuSizes(spec), solutions: spec.solutions.include }, where, face);
+    else if (page.kind === 'divider') result = layoutDividerPage(dividerText(spec, page.section!), page.body, spec.largePrint, where, face);
+    else if (page.kind === 'puzzles') {
+      for (const s of page.slots) {
+        const heading = s.title ? `${s.label}: ${s.title}` : s.label;
+        if (missingChars(face, heading).length > 0) kept.add(heading);
+      }
+    }
+    if (result?.ok) for (const text of result.kept ?? []) kept.add(text);
+  }
+  if (kept.size === 0) return [];
+  const missing = missingChars(face, [...kept].join(''));
+  const named = [...kept].slice(0, 3).map((text) => `“${shortQuote(text)}”`);
+  const more = kept.size > 3 ? ` and ${kept.size - 3} more` : '';
+  const why = missing.length > 0 ? `it has no ${missing.slice(0, 12).map((c) => `“${c}”`).join(', ')}` : 'it doesn’t fit there';
+  return [{ code: 'font-not-used', severity: 'note', path: 'titleFont', message: `Your font isn’t used for ${named.join(', ')}${more}: ${why}. That text stays in the book’s own font.` }];
 }
 
 /** Title page text that speaks of solutions in a book without them. The words are the seller's: a note, never a change. */

@@ -11,6 +11,7 @@ import {
   lineTo,
   moveTo,
   popGraphicsState,
+  PDFHexString,
   pushGraphicsState,
   rgb,
   setDashPattern,
@@ -30,6 +31,8 @@ import {
 import type { PdfFontId } from './fonts';
 import type { PdfDocument } from './document';
 import { assertFontSize, assertLineWidth, assertShade, PdfGuardError, SHADES, type Shade } from './guards';
+import { inkLeft, isSellerFont } from './seller-font';
+import { measureText } from './text';
 import { DrawSurface, type Box, type ElementRole, type PathCommand, type PathOptions, type PathStyle, type PdfColor, type Point, type TextOptions } from './surface';
 
 export type { Box, ElementRole, LineCap, PathCommand, PathOptions, PathStyle, PdfColor, Point, Stroke, TextOptions } from './surface';
@@ -213,9 +216,12 @@ export class PdfPage extends DrawSurface {
     }
     const zero = degrees(0);
     const alpha = color?.opacity !== undefined && color.opacity < 1;
+    // A seller font is encoded one character at a time, so no contextual shaping can swap in
+    // glyphs whose widths the layout never measured.
+    const encoded = isSellerFont(id) ? PDFHexString.of([...text].map((ch) => font.pdfFont.encodeText(ch).asString()).join('')) : font.pdfFont.encodeText(text);
     this.page.pushOperators(
       ...(alpha ? [pushGraphicsState(), setGraphicsState(this.#alpha(color.opacity!, 1))] : []),
-      ...drawText(font.pdfFont.encodeText(text), {
+      ...drawText(encoded, {
         x,
         y,
         size,
@@ -229,13 +235,15 @@ export class PdfPage extends DrawSurface {
       ...(alpha ? [popGraphicsState()] : []),
     );
     if (this.doc.record) {
-      const width = font.pdfFont.widthOfTextAtSize(text, size);
-      const from = font.descent * size;
-      const thickness = (font.ascent - font.descent) * size;
+      const seller = isSellerFont(id);
+      const width = seller ? measureText(font, text, size) : font.pdfFont.widthOfTextAtSize(text, size);
+      const from = (seller ? font.ink!(text).bottom : font.descent) * size;
+      const thickness = (seller ? font.ink!(text).top : font.ascent) * size - from;
+      const start = x - inkLeft(font, text, size);
       this.elements.push({
         kind: 'text',
         // Turned clockwise, the text runs down from y and its tops face +x.
-        bbox: turn === 'clockwise' ? { x: x + from, y: y - width, width: thickness, height: width } : { x, y: y + from, width, height: thickness },
+        bbox: turn === 'clockwise' ? { x: x + from, y: y - width, width: thickness, height: width } : { x: start, y: y + from, width, height: thickness },
         text,
         font: id,
         size,

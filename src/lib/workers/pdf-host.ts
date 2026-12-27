@@ -8,6 +8,7 @@ import { coverTemplate } from '@lib/cover/template';
 import { getTrim } from '@lib/kdp';
 import { creditDefault, exportPrintable, PdfFitError, PdfGuardError, printableFonts, type FontBytes, type PdfFontId } from '@lib/pdf';
 import { COVER_TEMPLATE_FONTS, coverTemplatePdf } from '@lib/pdf/cover-template';
+import { readSellerFont, SellerFontError } from '@lib/pdf/read-font';
 import { BookExportError, exportBookBytes, type BookExportJob } from './book-export';
 import { PDF_PROTOCOL_VERSION, type CoverTemplateRequest, type PdfErrorCode, type PdfEvent, type PrintableRequest } from './pdf-protocol';
 import { yieldToEventLoop } from './yield';
@@ -73,6 +74,16 @@ export function createPdfHost(post: (event: PdfEvent, transfer?: Transferable[])
     }
   }
 
+  async function font(id: string, { fileName, bytes }: { fileName: string; bytes: ArrayBuffer }) {
+    try {
+      const data = await readSellerFont(new Uint8Array(bytes), fileName);
+      post({ type: 'font-read', protocolVersion: PDF_PROTOCOL_VERSION, id, font: data });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      fail(id, error instanceof SellerFontError ? 'fonts' : 'internal', message);
+    }
+  }
+
   async function book(id: string, job: BookExportJob) {
     try {
       const { bytes, fileName, report } = await exportBookBytes(job, {
@@ -103,6 +114,7 @@ export function createPdfHost(post: (event: PdfEvent, transfer?: Transferable[])
       if (m.type === 'export' && isObject(m.printable)) return printable(id, m.printable as PrintableRequest);
       if (m.type === 'export-book' && isObject(m.book) && isObject((m.book as BookExportJob).wordLists)) return book(id, m.book as BookExportJob);
       if (m.type === 'export-cover-template' && isObject(m.template)) return coverTemplateFile(id, m.template as CoverTemplateRequest);
+      if (m.type === 'read-font' && isObject(m.font)) return font(id, m.font as { fileName: string; bytes: ArrayBuffer });
       if (m.type === 'cancel') {
         cancelled.add(id);
         return;

@@ -1,6 +1,6 @@
 import { batch, computed, signal } from '@preact/signals';
 import { isAbort, toolError, type ToolError } from '@components/generator/errors';
-import { exportBookPdf, prefetchPdf, saveFile } from '@components/generator/pdf-download';
+import { exportBookPdf, prefetchPdf, readBookFont, saveFile } from '@components/generator/pdf-download';
 import { randomSeed } from '@components/generator/random-seed';
 import { STORAGE_KEYS } from '@config/storage';
 import type { BookExportProgress } from '@lib/book/export';
@@ -28,6 +28,7 @@ import {
   settingsFileName,
 } from '@lib/tools/builder';
 import type { WordListInfo } from '@lib/wordlists';
+import { registerSellerFont, SELLER_FONT_MAX_BYTES, SELLER_FONT_NAME_MAX, type SellerFontData } from '@lib/pdf/seller-font';
 import type { PuzzleKind } from '@lib/workers/protocol';
 
 /*
@@ -97,6 +98,17 @@ function setInvalid(id: string, message: string | null): void {
   invalid.value = next;
 }
 
+/** Fonts chosen this visit, by file name: in memory only, never stored (R14). */
+const fonts = new Map<string, { data: SellerFontData; bytes: ArrayBuffer }>();
+const fontBusy = signal(false);
+const fontError = signal<string | null>(null);
+/** The read font of the book's `titleFont`, if it has been chosen this visit. */
+const fontOf = (current: BookSpec) => (current.titleFont ? fonts.get(current.titleFont) : undefined);
+const layoutContext = (current: BookSpec) => {
+  const font = fontOf(current);
+  return { wordLists: lists.value, ...(font && { face: font.data.id }) };
+};
+
 const exporting = signal(false);
 const progress = signal<BookExportProgress | null>(null);
 const exportError = signal<ToolError | null>(null);
@@ -127,7 +139,7 @@ let started = false;
 
 /** Lays the book out now, with the lists loaded so far. */
 function relayout(spec: BookSpec): BookLayout {
-  const next = layoutBook(spec, { wordLists: lists.value });
+  const next = layoutBook(spec, layoutContext(spec));
   batch(() => {
     layout.value = next;
     limits.value = bookLimits(next, { wordLists: lists.value });
@@ -136,7 +148,7 @@ function relayout(spec: BookSpec): BookLayout {
 }
 
 function limitsWithoutDividers(current: BookSpec): BookLimits {
-  const context = { wordLists: lists.value };
+  const context = layoutContext(current);
   return bookLimits(layoutBook({ ...current, dividerPages: undefined }, context), context);
 }
 
@@ -274,6 +286,14 @@ function setDividerLine(id: string, line: string): void {
   });
 }
 
+/** A font choice or removal: laid out at once, changing no other setting. */
+function setTitleFont(name: string | null): void {
+  if (pending.peek()) run(true);
+  const { titleFont: _, ...rest } = spec.peek();
+  setSpec(name === null ? rest : { ...rest, titleFont: name });
+  run(false);
+}
+
 /** Changes one section's replaced puzzles, if the book still makes the puzzle they are for; lays out at once. */
 function changePuzzle(id: string, puzzle: number, of: string, change: (section: SectionSpec) => SectionSpec | null): boolean {
   if (pending.peek()) run(true);
@@ -344,6 +364,44 @@ export const state = {
   setDividerPages,
   setPageStyle,
   setDividerLine,
+  fontBusy,
+  fontError,
+  /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */
+  bookFont: (): SellerFontData | null => (layout.value?.face ? (fontOf(spec.value)?.data ?? null) : null),
+
+  /** The seller's own font for titles and headings. Never leaves the device. */
+  async chooseFont(file: File): Promise<void> {
+    if (fontBusy.value || exporting.value) return;
+    fontError.value = null;
+    if (file.size > SELLER_FONT_MAX_BYTES) {
+      fontError.value = `“${file.name}” is too large: font files up to ${SELLER_FONT_MAX_BYTES / 1024 / 1024} MB can be used.`;
+      return;
+    }
+    fontBusy.value = true;
+    status.value = `Reading ${file.name}…`;
+    try {
+      const bytes = await file.arrayBuffer();
+      const fileName = file.name.slice(-SELLER_FONT_NAME_MAX);
+      // The reader takes a copy: the bytes stay here for the export.
+      const data = await readBookFont({ fileName, bytes });
+      registerSellerFont(data);
+      fonts.set(fileName, { data, bytes });
+      setTitleFont(fileName);
+      status.value = `Your font “${data.name}” now sets the titles and headings.`;
+    } catch (error) {
+      fontError.value = `“${file.name}” can’t be used. ${error instanceof Error ? error.message : String(error)}`;
+      status.value = '';
+    } finally {
+      fontBusy.value = false;
+    }
+  },
+
+  removeFont(): void {
+    fontError.value = null;
+    setTitleFont(null);
+    status.value = 'Font removed. Titles and headings are in the book’s own font again.';
+    pendingFocus.value = 'builder-title-font';
+  },
   fieldError,
   invalid,
   version,
@@ -589,7 +647,7 @@ export const state = {
   },
 
   async exportPdf(): Promise<void> {
-    if (exporting.value) return;
+    if (exporting.value || fontBusy.value) return;
     const unfinished = invalid.value.keys().next().value;
     if (unfinished !== undefined) {
       pendingFocus.value = unfinished;
@@ -608,6 +666,7 @@ export const state = {
       exportError.value = null;
     });
     const current = spec.value;
+    const font = fontOf(current);
     // Browser tests fix the date so two exports are byte-identical.
     const creationDate = (globalThis as { __KPM_PDF_DATE__?: string }).__KPM_PDF_DATE__;
     try {
@@ -615,6 +674,7 @@ export const state = {
         signal: controller.signal,
         onProgress: (p) => (progress.value = p),
         ...(creationDate && { creationDate }),
+        ...(font && { font: { fileName: current.titleFont!, bytes: font.bytes } }),
       });
       saveFile(blob, fileName);
       status.value = `Your PDF is downloading: ${fileName}.`;

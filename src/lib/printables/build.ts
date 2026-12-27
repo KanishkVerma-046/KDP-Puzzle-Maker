@@ -6,7 +6,7 @@ import { site } from '@config/site';
 import { lightTokens } from '@lib/og/card';
 import { BLANK_SUDOKU, JUMBO_PRINT, sudokuPackSheets, type FontBytes } from '@lib/pdf';
 import { fontkit } from '@lib/pdf/fontkit';
-import { PDF_FONT_FEATURES, PDF_FONTS, type PdfFontId } from '@lib/pdf/fonts';
+import { PDF_FONT_FEATURES, PDF_FONTS, type BuiltInFontId, type PdfFontId } from '@lib/pdf/fonts';
 import { mazePage } from '@lib/tools/maze-page';
 import { sudokuPage } from '@lib/tools/sudoku-page';
 import { wordSearchPage } from '@lib/tools/wordsearch-page';
@@ -26,7 +26,7 @@ import { difficultyLabel, type PrintablePageSizeId, type PrintableSet } from './
 
 // The build runs from the project root (astro.config.mjs does the same for the fonts).
 const root = process.cwd();
-const fontPath = (id: PdfFontId) => join(root, 'src/assets/fonts-pdf', PDF_FONTS[id].file);
+const fontPath = (id: PdfFontId) => join(root, 'src/assets/fonts-pdf', PDF_FONTS[id as BuiltInFontId].file);
 
 const fontBytes = new Map<PdfFontId, Uint8Array>();
 function loadFont(id: PdfFontId): Uint8Array {

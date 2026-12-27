@@ -17,10 +17,12 @@ import {
   type MazeLayout,
   type PdfFontId,
   type Point,
+  type SellerFontId,
   type Shade,
   type WordSearchAnswerStyle,
   type WordSearchLayout,
 } from '@lib/pdf/fit';
+import { ascentOf, descentOf, inkLeft, missingChars, sellerHeading } from '@lib/pdf/seller-font';
 import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import type { PuzzleKind } from '@lib/workers/protocol';
@@ -145,6 +147,8 @@ export interface PageDrawing {
   figure: ExampleFigure | null;
   /** The page's heading, or a wrapped title's last line (a member of `texts`), for a page style's mark. */
   heading?: PlacedText;
+  /** With a seller font: texts it couldn't set, which stay in the book's own font. */
+  kept?: string[];
 }
 
 /** Why a page can't be laid out: the spec field to change and a plain-English message. */
@@ -169,28 +173,52 @@ interface Block {
   font: PdfFontId;
   size: number;
   lineHeight: number;
+  /** Above the first baseline and below the last (negative), as multiples of the size. */
+  ascent: number;
+  descent: number;
 }
+
+/** A block in one font. A seller font's lines never touch: its line height grows to its ink. */
+function block(lines: string[], font: PdfFontId, size: number, leading: number): Block {
+  const m = fontMetrics(font);
+  const all = lines.join('');
+  const ascent = ascentOf(m, all);
+  const descent = descentOf(m, all);
+  return { lines, font, size, ascent, descent, lineHeight: m.ink ? Math.max(size * leading, (ascent - descent) * size * 1.05) : size * leading };
+}
+
+/** Whether the seller font has every character of `text`. */
+const covers = (face: SellerFontId, text: string): boolean => missingChars(face, text).length === 0;
 
 /** Wraps `text` at the largest size from the style's down to its minimum (0.5 pt steps) that keeps to its lines. */
 function shrinkToFit(text: string, style: ShrinkingStyle, width: number): Block | null {
   const font = fontMetrics(style.font);
   for (let size = style.size; size >= style.minSize - 1e-9; size -= 0.5) {
     const wrap = wrapText(font, text, { size, width });
-    if (wrap.ok && wrap.lines.length <= style.maxLines) return { lines: wrap.lines, font: style.font, size, lineHeight: size * style.leading };
+    if (wrap.ok && wrap.lines.length <= style.maxLines) return block(wrap.lines, style.font, size, style.leading);
   }
   return null;
 }
 
 /** Ascent of the first line to descent of the last. */
-function blockHeight({ lines, font, size, lineHeight }: Block): number {
-  const m = fontMetrics(font);
-  return (m.ascent - m.descent) * size + (lines.length - 1) * lineHeight;
+function blockHeight({ lines, size, lineHeight, ascent, descent }: Block): number {
+  return (ascent - descent) * size + (lines.length - 1) * lineHeight;
 }
 
 /** A block's lines centred across `box`, the first on `baseline`. */
-function centredLines({ lines, font, size, lineHeight }: Block, box: Box, baseline: number): PlacedText[] {
+function centredLines({ lines, font, size, lineHeight }: Pick<Block, 'lines' | 'font' | 'size' | 'lineHeight'>, box: Box, baseline: number): PlacedText[] {
   const m = fontMetrics(font);
-  return lines.map((text, i) => ({ text, font, size, x: box.x + (box.width - measureText(m, text, size)) / 2, baseline: baseline - i * lineHeight }));
+  return lines.map((text, i) => ({ text, font, size, x: box.x + (box.width - measureText(m, text, size)) / 2 + inkLeft(m, text, size), baseline: baseline - i * lineHeight }));
+}
+
+/** A block of `text` in the seller font when it can set it, else in the style's; `kept` gets what it couldn't. */
+function fitBlock(text: string, style: ShrinkingStyle, width: number, face: SellerFontId | undefined, kept: string[]): Block | null {
+  if (face) {
+    const own = covers(face, text) ? shrinkToFit(text, { ...style, font: face }, width) : null;
+    if (own) return own;
+    kept.push(text);
+  }
+  return shrinkToFit(text, style, width);
 }
 
 const headingText = (h: HeadingLayout): PlacedText => ({ text: h.text, font: h.font, size: h.size, x: h.x, baseline: h.baseline });
@@ -203,7 +231,8 @@ const AUTHOR_BOTTOM = 0.08;
  * Title page: title, subtitle and author centred, the title block a fifth of the way down
  * and the author near the foot. Long text wraps and shrinks to the style's minimum.
  */
-export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'author' | 'largePrint'>, box: Box, where: string): PageDrawingResult {
+export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'author' | 'largePrint'>, box: Box, where: string, face?: SellerFontId): PageDrawingResult {
+  const kept: string[] = [];
   const st = styleFor(spec.largePrint);
   const texts: PlacedText[] = [];
   const parts = [
@@ -213,7 +242,7 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
   const blocks: Record<string, Block> = {};
   for (const { path, name, text, style } of [...parts, { path: 'author', name: 'author', text: spec.author.trim(), style: st.author }]) {
     if (!text) continue;
-    const block = shrinkToFit(text, style, box.width);
+    const block = fitBlock(text, style, box.width, face, kept);
     if (!block) {
       return problem(path, `The ${name} doesn’t fit on the title page ${where}, even at ${withUnit(style.minSize, 'pt')} on ${style.maxLines} lines. Shorten it.`);
     }
@@ -228,7 +257,7 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
     if (!block) continue;
     if (previous) top -= 0.6 * previous.size;
     const m = fontMetrics(block.font);
-    texts.push(...centredLines(block, box, top - m.ascent * block.size));
+    texts.push(...centredLines(block, box, top - (m.ink ? block.ascent : m.ascent) * block.size));
     if (path === 'title') heading = texts.at(-1);
     top -= blockHeight(block);
     previous = block;
@@ -237,16 +266,20 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
   let floor = box.y;
   const author = blocks.author;
   if (author) {
-    const m = fontMetrics(author.font);
-    const lastBaseline = box.y + box.height * AUTHOR_BOTTOM - m.descent * author.size;
+    const lastBaseline = box.y + box.height * AUTHOR_BOTTOM - author.descent * author.size;
     const firstBaseline = lastBaseline + (author.lines.length - 1) * author.lineHeight;
     texts.push(...centredLines(author, box, firstBaseline));
-    floor = firstBaseline + m.ascent * author.size + st.author.size;
+    floor = firstBaseline + author.ascent * author.size + st.author.size;
   }
   if (top < floor) {
+    // Too tall in the seller font: the whole page keeps the book's own.
+    if (face) {
+      const site = layoutTitlePage(spec, box, where);
+      return site.ok ? { ...site, kept: [spec.title.trim()] } : site;
+    }
     return problem('title', `The title, subtitle and author don’t fit together on the title page ${where}. Shorten the title or subtitle.`);
   }
-  return { ok: true, texts, rules: [], figure: null, ...(heading && { heading }) };
+  return { ok: true, texts, rules: [], figure: null, ...(heading && { heading }), ...(kept.length > 0 && { kept }) };
 }
 
 /** Where a section title page's text sits: its middle this far up the box. */
@@ -256,7 +289,8 @@ const DIVIDER_CENTRE = 0.58;
  * A section's title page: its name, and the seller's line under it, centred a little above
  * the middle, at the title page's title and subtitle sizes. Paths name the section's field.
  */
-export function layoutDividerPage({ title, line }: { title: string; line: string }, box: Box, largePrint: boolean, where: string): PageDrawingResult {
+export function layoutDividerPage({ title, line }: { title: string; line: string }, box: Box, largePrint: boolean, where: string, face?: SellerFontId): PageDrawingResult {
+  const kept: string[] = [];
   const st = styleFor(largePrint);
   const parts = [
     { path: 'title', name: 'section name', text: title, style: st.title },
@@ -267,7 +301,7 @@ export function layoutDividerPage({ title, line }: { title: string; line: string
     // One paragraph: a settings file may carry a line break or a run of spaces.
     const clean = text.replace(/\s+/g, ' ').trim();
     if (!clean) continue;
-    const block = shrinkToFit(clean, style, box.width);
+    const block = fitBlock(clean, style, box.width, face, kept);
     if (!block) {
       return problem(path, `The ${name} doesn’t fit on its title page ${where}, even at ${withUnit(style.minSize, 'pt')} on ${style.maxLines} lines. Shorten it.`);
     }
@@ -275,17 +309,21 @@ export function layoutDividerPage({ title, line }: { title: string; line: string
   }
   const gap = (i: number) => (i === 0 ? 0 : 0.6 * blocks[i - 1]!.size);
   const height = blocks.reduce((h, b, i) => h + gap(i) + blockHeight(b), 0);
+  if (height > box.height && face) {
+    const site = layoutDividerPage({ title, line }, box, largePrint, where);
+    return site.ok ? { ...site, kept: [title] } : site;
+  }
   if (height > box.height) return problem('title', `The section name and its line don’t fit together on its title page ${where}. Shorten one of them.`);
   let top = box.y + Math.min(box.height, box.height * DIVIDER_CENTRE + height / 2);
   top = Math.max(top, box.y + height);
   const texts: PlacedText[] = [];
   blocks.forEach((block, i) => {
     top -= gap(i);
-    texts.push(...centredLines(block, box, top - fontMetrics(block.font).ascent * block.size));
+    texts.push(...centredLines(block, box, top - block.ascent * block.size));
     top -= blockHeight(block);
   });
   // The first block is the section's name (never empty: its type's name stands in).
-  return { ok: true, texts, rules: [], figure: null, heading: texts[blocks[0]!.lines.length - 1]! };
+  return { ok: true, texts, rules: [], figure: null, heading: texts[blocks[0]!.lines.length - 1]!, ...(kept.length > 0 && { kept }) };
 }
 
 /**
@@ -297,13 +335,32 @@ export function layoutCopyrightPage(
   box: Box,
   year: number,
   where: string,
+  face?: SellerFontId,
 ): PageDrawingResult {
   const { font, size, leading } = styleFor(spec.largePrint).small;
-  const m = fontMetrics(font);
-  const lineHeight = size * leading;
-  const paragraphGap = 0.5 * lineHeight;
   const paragraphs: { text: string; role?: 'credit' }[] = copyrightParagraphs(spec, year).map((text) => ({ text }));
   if (spec.copyrightCredit) paragraphs.push({ text: copyrightCreditText(), role: 'credit' });
+  const set = (id: PdfFontId, at: number) => copyrightAt(paragraphs, box, where, id, at, leading);
+  const site = set(font, size);
+  // Large print keeps its body text in Atkinson.
+  if (!face || spec.largePrint || !site.ok || site.texts.length === 0) return site;
+  if (paragraphs.every((p) => covers(face, p.text))) {
+    for (let at = size; at >= COPYRIGHT_MIN_SIZE; at -= 0.5) {
+      const own = set(face, at);
+      if (own.ok) return own;
+    }
+  }
+  return { ...site, kept: [paragraphs[0]!.text] };
+}
+
+/** The smallest a seller font sets the copyright page before it stays in the book's own. */
+const COPYRIGHT_MIN_SIZE = 8;
+
+function copyrightAt(paragraphs: readonly { text: string; role?: 'credit' }[], box: Box, where: string, font: PdfFontId, size: number, leading: number): PageDrawingResult {
+  const m = fontMetrics(font);
+  const all = paragraphs.map((p) => p.text).join('');
+  const { lineHeight, ascent, descent } = block([all], font, size, leading);
+  const paragraphGap = 0.5 * lineHeight;
 
   const wrapped: { lines: string[]; role?: 'credit' }[] = [];
   for (const { text, role } of paragraphs) {
@@ -313,23 +370,23 @@ export function layoutCopyrightPage(
   }
   const lineCount = wrapped.reduce((n, p) => n + p.lines.length, 0);
   if (lineCount === 0) return { ok: true, texts: [], rules: [], figure: null };
-  const height = (m.ascent - m.descent) * size + (lineCount - 1) * lineHeight + (wrapped.length - 1) * paragraphGap;
+  const height = (ascent - descent) * size + (lineCount - 1) * lineHeight + (wrapped.length - 1) * paragraphGap;
   if (height > box.height) return problem('copyrightText', `The copyright text is too long for its page ${where}. Shorten it.`);
 
-  let baseline = box.y + height - m.ascent * size;
+  let baseline = box.y + height - ascent * size;
   const texts: PlacedText[] = [];
   wrapped.forEach(({ lines, role }, p) => {
     if (p > 0) baseline -= paragraphGap;
     lines.forEach((text, i) => {
       if (p > 0 || i > 0) baseline -= lineHeight;
-      texts.push({ text, font, size, x: box.x, baseline, ...(role && { role }) });
+      texts.push({ text, font, size, x: box.x + inkLeft(m, text, size), baseline, ...(role && { role }) });
     });
   });
   return { ok: true, texts, rules: [], figure: null };
 }
 
 /** "This book belongs to", centred a little above the middle, with a writing line under it. */
-export function layoutBelongsToPage(box: Box, largePrint: boolean, where: string): PageDrawingResult {
+export function layoutBelongsToPage(box: Box, largePrint: boolean, where: string, face?: SellerFontId): PageDrawingResult {
   const st = styleFor(largePrint);
   const text = PAGE_HEADINGS.belongsTo;
   const fit = fitTextInBox(fontMetrics(st.heading.font), text, { width: box.width, size: st.heading.size, minSize: st.heading.minSize });
@@ -338,10 +395,12 @@ export function layoutBelongsToPage(box: Box, largePrint: boolean, where: string
   const width = measureText(fontMetrics(st.heading.font), text, fit.size);
   const lineY = baseline - 2.5 * fit.size;
   const heading: PlacedText = { text, font: st.heading.font, size: fit.size, x: box.x + (box.width - width) / 2, baseline };
+  const own = face ? sellerHeading(face, heading, box, largePrint) : null;
   return {
     ok: true,
-    texts: [heading],
+    texts: [own ?? heading],
     heading,
+    ...(face && !own && { kept: [text] }),
     rules: [{ from: { x: box.x + box.width * 0.12, y: lineY }, to: { x: box.x + box.width * 0.88, y: lineY }, width: st.rule, shade: SHADES.black }],
     figure: null,
   };
@@ -399,6 +458,16 @@ export function sudokuBoxDigits(layout: SudokuBoxLayout): { digit: number; answe
   }));
 }
 
+interface HowToPlayOptions {
+  largePrint: boolean;
+  answerStyle: WordSearchAnswerStyle;
+  sudokuSizes?: readonly SudokuGridSize[];
+  solutions?: boolean;
+}
+
+/** The smallest a seller font sets the how-to-play text before it stays in the book's own (points). */
+const BODY_MIN_SIZE = 9;
+
 /**
  * A how-to-play page: heading, the copy's paragraphs (flush left in a centred column no
  * wider than the style's measure), then the worked example and its caption when there's
@@ -407,13 +476,9 @@ export function sudokuBoxDigits(layout: SudokuBoxLayout): { digit: number; answe
 export function layoutHowToPlayPage(
   type: PuzzleKind,
   box: Box,
-  {
-    largePrint,
-    answerStyle,
-    sudokuSizes = [9],
-    solutions = true,
-  }: { largePrint: boolean; answerStyle: WordSearchAnswerStyle; sudokuSizes?: readonly SudokuGridSize[]; solutions?: boolean },
+  { largePrint, answerStyle, sudokuSizes = [9], solutions = true }: HowToPlayOptions,
   where: string,
+  face?: SellerFontId,
 ): PageDrawingResult {
   const st = styleFor(largePrint);
   const copy = howToPlayCopy(type, sudokuSizes, solutions);
@@ -422,49 +487,75 @@ export function layoutHowToPlayPage(
   const fail = problem('frontMatter.howToPlay', `The how-to-play page for ${typeName(type)} doesn’t fit ${where}. Turn off how-to-play pages or choose a larger trim size.`);
   const head = layoutHeading(copy.heading, box, st.heading);
   if (!head.ok || !head.heading) return fail;
-  const texts: PlacedText[] = [headingText(head.heading)];
 
-  const { font, size, leading, measure } = st.body;
-  const m = fontMetrics(font);
-  const lineHeight = size * leading;
+  const { leading, measure } = st.body;
   const width = Math.min(box.width, measure);
   const column = { x: box.x + (box.width - width) / 2, width };
-  // One line up from the first baseline (head.top less the ascent): each line steps down first.
-  let baseline = head.top - m.ascent * size + lineHeight;
-  for (const [p, paragraph] of copy.paragraphs.entries()) {
-    if (p > 0) baseline -= 0.6 * lineHeight;
-    const wrap = wrapText(m, paragraph, { size, width });
-    if (!wrap.ok) return fail;
-    for (const text of wrap.lines) {
-      baseline -= lineHeight;
-      texts.push({ text, font, size, x: column.x, baseline });
-    }
-  }
-  const textBottom = baseline + m.descent * size;
-  if (textBottom < box.y) return fail;
 
-  const caption = wrapText(m, copy.caption, { size, width });
-  const captionLines = caption.ok ? caption.lines : [];
-  const captionHeight = (m.ascent - m.descent) * size + (captionLines.length - 1) * lineHeight;
-  const side = Math.min(box.width, st.figure.max, textBottom - box.y - 2 * lineHeight - captionHeight);
-  let figure: ExampleFigure | null = null;
-  if (captionLines.length > 0 && side >= st.figure.min) {
-    const top = textBottom - lineHeight;
-    const square = { x: box.x + (box.width - side) / 2, y: top - side, width: side, height: side };
-    const trial = exampleFigure(type, square, largePrint, answerStyle, sudokuSize);
-    if (trial) {
-      // Layouts move with their box: lay it out again so what it draws starts at the top of the square.
-      const bounds = figureBounds(trial);
-      figure = exampleFigure(type, { ...square, y: square.y + top - (bounds.y + bounds.height) }, largePrint, answerStyle, sudokuSize);
-      const bottom = bounds.y + top - (bounds.y + bounds.height);
-      texts.push(...centredLines({ lines: captionLines, font, size, lineHeight }, box, bottom - lineHeight - m.ascent * size));
+  const body = (font: PdfFontId, size: number): { texts: PlacedText[]; figure: ExampleFigure | null } | null => {
+    const m = fontMetrics(font);
+    const texts: PlacedText[] = [];
+    const { lineHeight, ascent, descent } = block([copy.paragraphs.join('') + copy.caption], font, size, leading);
+    // One line up from the first baseline (head.top less the ascent): each line steps down first.
+    let baseline = head.top - ascent * size + lineHeight;
+    for (const [p, paragraph] of copy.paragraphs.entries()) {
+      if (p > 0) baseline -= 0.6 * lineHeight;
+      const wrap = wrapText(m, paragraph, { size, width });
+      if (!wrap.ok) return null;
+      for (const text of wrap.lines) {
+        baseline -= lineHeight;
+        texts.push({ text, font, size, x: column.x + inkLeft(m, text, size), baseline });
+      }
     }
+    const textBottom = baseline + descent * size;
+    if (textBottom < box.y) return null;
+
+    const caption = wrapText(m, copy.caption, { size, width });
+    const captionLines = caption.ok ? caption.lines : [];
+    const captionHeight = (ascent - descent) * size + (captionLines.length - 1) * lineHeight;
+    const side = Math.min(box.width, st.figure.max, textBottom - box.y - 2 * lineHeight - captionHeight);
+    let figure: ExampleFigure | null = null;
+    if (captionLines.length > 0 && side >= st.figure.min) {
+      const top = textBottom - lineHeight;
+      const square = { x: box.x + (box.width - side) / 2, y: top - side, width: side, height: side };
+      const trial = exampleFigure(type, square, largePrint, answerStyle, sudokuSize);
+      if (trial) {
+        // Layouts move with their box: lay it out again so what it draws starts at the top of the square.
+        const bounds = figureBounds(trial);
+        figure = exampleFigure(type, { ...square, y: square.y + top - (bounds.y + bounds.height) }, largePrint, answerStyle, sudokuSize);
+        const bottom = bounds.y + top - (bounds.y + bounds.height);
+        texts.push(...centredLines({ lines: captionLines, font, size, lineHeight }, box, bottom - lineHeight - ascent * size));
+      }
+    }
+    return { texts, figure };
+  };
+
+  const site = body(st.body.font, st.body.size);
+  if (!site) return fail;
+  const heading = headingText(head.heading);
+  if (!face) return { ok: true, texts: [heading, ...site.texts], rules: [], figure: site.figure, heading };
+
+  const kept: string[] = [];
+  const title = sellerHeading(face, head.heading, box, largePrint);
+  if (!title) kept.push(head.heading.text);
+  let own: ReturnType<typeof body> = null;
+  // Large print keeps its body text in Atkinson.
+  if (!largePrint) {
+    if ([...copy.paragraphs, copy.caption].every((text) => covers(face, text))) {
+      for (let size = st.body.size; !own && size >= BODY_MIN_SIZE; size -= 0.5) {
+        const trial = body(face, size);
+        // Never at the price of the worked example.
+        if (trial && (trial.figure || !site.figure)) own = trial;
+      }
+    }
+    if (!own) kept.push(copy.paragraphs[0]!);
   }
-  return { ok: true, texts, rules: [], figure, heading: texts[0]! };
+  const chosen = own ?? site;
+  return { ok: true, texts: [title ? headingText(title) : heading, ...chosen.texts], rules: [], figure: chosen.figure, heading, ...(kept.length > 0 && { kept }) };
 }
 
 /** A notes page: the "Notes" heading and writing lines down to the foot of the box. */
-export function layoutNotesPage(box: Box, largePrint: boolean): PageDrawing {
+export function layoutNotesPage(box: Box, largePrint: boolean, face?: SellerFontId): PageDrawing {
   const st = styleFor(largePrint);
   const head = layoutHeading(PAGE_HEADINGS.notes, box, st.heading);
   const texts = head.ok && head.heading ? [headingText(head.heading)] : [];
@@ -475,7 +566,8 @@ export function layoutNotesPage(box: Box, largePrint: boolean): PageDrawing {
   for (let y = top - gap; y - width / 2 >= box.y; y -= gap) {
     rules.push({ from: { x: box.x + width / 2, y }, to: { x: box.x + box.width - width / 2, y }, width, shade });
   }
-  return { texts, rules, figure: null, ...(texts[0] && { heading: texts[0] }) };
+  const own = face && head.ok && head.heading ? sellerHeading(face, head.heading, box, largePrint) : null;
+  return { texts: own ? [headingText(own)] : texts, rules, figure: null, ...(texts[0] && { heading: texts[0] }) };
 }
 
 /** The solutions heading at the top of `box` (the first solutions page's body), and the room left below it. */

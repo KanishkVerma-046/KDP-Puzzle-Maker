@@ -10,6 +10,7 @@ import type { BookIssue } from '@lib/book/layout';
 import type { PreflightReport } from '@lib/book/preflight';
 import type { BookPuzzleRef } from '@lib/book/render';
 import type { BookWordList, WordLists } from '@lib/book/sections';
+import type { SellerFontData } from '@lib/pdf/seller-font';
 import type { PdfHost } from './pdf-host';
 import { PDF_PROTOCOL_VERSION, type CoverTemplateRequest, type PdfErrorCode, type PdfEvent, type PdfRequest, type PrintableRequest } from './pdf-protocol';
 
@@ -53,7 +54,12 @@ export interface BookExportOptions {
   signal?: AbortSignal;
   /** ISO creation date (and copyright year), for byte-identical files; default now. */
   creationDate?: string;
+  /** The seller's font file, for a spec that names one (R14). */
+  font?: { fileName: string; bytes: ArrayBuffer };
 }
+
+/** How long reading a font may take before the PDF maker is restarted. */
+export const READ_FONT_TIMEOUT_MS = 45_000;
 
 export interface PdfClient {
   readonly status: PdfStatus;
@@ -70,6 +76,11 @@ export interface PdfClient {
    * signal's reason when aborted.
    */
   exportBook(spec: unknown, options?: BookExportOptions): Promise<BookExport>;
+  /**
+   * Reads a seller's font file (R14) in the worker. Rejects with PdfExportError (`fonts`: the
+   * font can't be used, the message says why), also when it takes longer than READ_FONT_TIMEOUT_MS.
+   */
+  readFont(font: { fileName: string; bytes: ArrayBuffer }): Promise<SellerFontData>;
   /** A paperback cover template PDF (T23); rejects with PdfExportError, or the signal's reason when aborted. */
   exportCoverTemplate(template: CoverTemplateRequest, options?: { signal?: AbortSignal }): Promise<Uint8Array>;
   dispose(): void;
@@ -99,7 +110,7 @@ async function defaultWordList(id: string): Promise<BookWordList | null> {
   return WORD_LIST_IDS.includes(id) ? loadWordList(id) : null;
 }
 
-type Finished = Extract<PdfEvent, { type: 'done' | 'book-done' }>;
+type Finished = Extract<PdfEvent, { type: 'done' | 'book-done' | 'font-read' }>;
 
 interface Pending {
   resolve: (event: Finished) => void;
@@ -137,7 +148,7 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
     if (!job) return;
     if (e.type === 'progress') return job.onProgress?.(e.progress!);
     pending.delete(id);
-    if (e.type === 'done' || e.type === 'book-done') job.resolve(e as Finished);
+    if (e.type === 'done' || e.type === 'book-done' || e.type === 'font-read') job.resolve(e as Finished);
     else if (e.type === 'error') job.reject(new PdfExportError(e.code!, e.message!, { ...(e.issues && { issues: e.issues }), ...(e.puzzle && { puzzle: e.puzzle }) }));
   };
 
@@ -152,7 +163,7 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
   }
 
   /** Sends an export to the worker or the main-thread host; resolves with its done event. */
-  function send(request: Extract<PdfRequest, { type: 'export' | 'export-book' | 'export-cover-template' }>, signal?: AbortSignal, onProgress?: Pending['onProgress']): Promise<Finished> {
+  function send(request: Extract<PdfRequest, { type: 'export' | 'export-book' | 'export-cover-template' | 'read-font' }>, signal?: AbortSignal, onProgress?: Pending['onProgress']): Promise<Finished> {
     const { id } = request;
     return new Promise<Finished>((resolve, reject) => {
       const onAbort = () => {
@@ -239,9 +250,19 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       signal?.throwIfAborted();
       start();
       const event = await send({ type: 'export', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, printable }, signal);
-      return new Uint8Array(event.bytes);
+      return new Uint8Array((event as Extract<Finished, { type: 'done' }>).bytes);
     },
-    async exportBook(spec, { onProgress, signal, creationDate } = {}) {
+    async readFont(font) {
+      start();
+      const timer = setTimeout(() => crash('This font took too long to read. Try another TTF or OTF file.', 'fonts'), READ_FONT_TIMEOUT_MS);
+      try {
+        const event = await send({ type: 'read-font', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, font });
+        return (event as Extract<Finished, { type: 'font-read' }>).font;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    async exportBook(spec, { onProgress, signal, creationDate, font } = {}) {
       signal?.throwIfAborted();
       start();
       // Only the theme lists the book uses, loaded here: the worker fetches nothing but fonts.
@@ -258,7 +279,7 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       // A missing list stays out: the layout reports it as a blocking issue.
       const wordLists: WordLists = Object.fromEntries(lists.filter((entry): entry is readonly [string, BookWordList] => entry[1] !== null));
       start();
-      const book = { spec, wordLists, ...(creationDate && { creationDate }) };
+      const book = { spec, wordLists, ...(creationDate && { creationDate }), ...(font && { font }) };
       const event = await send({ type: 'export-book', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, book }, signal, onProgress);
       const { bytes, fileName, report } = event as Extract<Finished, { type: 'book-done' }>;
       return { blob: new Blob([bytes], { type: 'application/pdf' }), fileName, report };
@@ -267,7 +288,7 @@ export function createPdfClient(options: PdfClientOptions = {}): PdfClient {
       signal?.throwIfAborted();
       start();
       const event = await send({ type: 'export-cover-template', protocolVersion: PDF_PROTOCOL_VERSION, id: `pdf-${++next}`, template }, signal);
-      return new Uint8Array(event.bytes);
+      return new Uint8Array((event as Extract<Finished, { type: 'done' }>).bytes);
     },
     dispose() {
       crash('The PDF client was disposed.');

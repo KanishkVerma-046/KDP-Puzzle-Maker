@@ -3,14 +3,14 @@ import { dirname, join } from 'node:path';
 import * as fontkit from '@pdf-lib/fontkit';
 import { describe, expect, it } from 'vitest';
 import { getTrim } from '@lib/kdp';
-import { addPage, createDocument, fontMetrics, measureText, PDF_CHARSET, PDF_FONT_FEATURES, type PdfFontId } from '@lib/pdf';
+import { addPage, createDocument, fontMetrics, measureText, PDF_CHARSET, PDF_FONT_FEATURES, type BuiltInFontId } from '@lib/pdf';
 import { PDF_FONTS } from './fonts';
 import { unwrapFontkit } from './fontkit';
 import { METRIC_CHARS } from './font-metrics';
 import { WORD_POOL } from './__tests__/wordsearch-fixtures';
 import { glyphShape, inspectPdf, loadFontBytes } from './__tests__/harness';
 
-const FONT_IDS = Object.keys(PDF_FONTS) as PdfFontId[];
+const FONT_IDS = Object.keys(PDF_FONTS) as BuiltInFontId[];
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 
 describe('PDF fonts', () => {

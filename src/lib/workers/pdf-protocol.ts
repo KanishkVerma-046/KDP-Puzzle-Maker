@@ -10,9 +10,10 @@ import type { PreflightReport } from '@lib/book/preflight';
 import type { BookPuzzleRef } from '@lib/book/render';
 import type { InkPaperId } from '@lib/kdp';
 import type { PrintableInput, PrintableOptions } from '@lib/pdf';
+import type { SellerFontData } from '@lib/pdf/seller-font';
 import type { BookExportJob } from './book-export';
 
-export const PDF_PROTOCOL_VERSION = 3;
+export const PDF_PROTOCOL_VERSION = 4;
 
 /** A single-page printable: exportPrintable's input without the font bytes (the worker fetches them). */
 export type PrintableRequest = PrintableOptions & PrintableInput;
@@ -35,6 +36,8 @@ export type PdfRequest =
   | { type: 'export-book'; protocolVersion: number; id: string; book: BookExportJob }
   /** A cover template PDF (one page, colour: a design guide, not an interior). */
   | { type: 'export-cover-template'; protocolVersion: number; id: string; template: CoverTemplateRequest }
+  /** Reads a seller's font file (R14): answered by `font-read`, or an error with code `fonts`. */
+  | { type: 'read-font'; protocolVersion: number; id: string; font: { fileName: string; bytes: ArrayBuffer } }
   /** Stops a book export between puzzles or pages. */
   | { type: 'cancel'; protocolVersion: number; id: string };
 
@@ -42,7 +45,7 @@ export type PdfRequest =
  * Why an export failed:
  * - `doesnt-fit`: a puzzle doesn't fit its page (the message says what to change).
  * - `guard`: a drawing broke a KDP guard (a renderer bug).
- * - `fonts`: the font files couldn't be fetched (offline?).
+ * - `fonts`: the font files couldn't be fetched (offline?), or a seller's font can't be used.
  * - `blocked`: the book has blocking issues (`issues`).
  * - `engine`: a book's puzzle couldn't be made (`puzzle`).
  * - `filler`: a book's word search kept hiding a word kept out of puzzles (`puzzle`).
@@ -56,6 +59,7 @@ export type PdfErrorCode = 'doesnt-fit' | 'guard' | 'fonts' | 'blocked' | 'engin
 export type PdfEvent =
   | { type: 'ready'; protocolVersion: number }
   | { type: 'done'; protocolVersion: number; id: string; bytes: ArrayBuffer }
+  | { type: 'font-read'; protocolVersion: number; id: string; font: SellerFontData }
   | { type: 'progress'; protocolVersion: number; id: string; progress: BookExportProgress }
   | { type: 'book-done'; protocolVersion: number; id: string; bytes: ArrayBuffer; fileName: string; report: PreflightReport }
   | {

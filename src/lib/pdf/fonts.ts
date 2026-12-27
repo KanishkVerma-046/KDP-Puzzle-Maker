@@ -17,7 +17,10 @@ export const PDF_FONTS = {
   'atkinson-bold': { file: 'atkinson-hyperlegible/AtkinsonHyperlegible-Bold.ttf', tag: 'ATKINB' },
 } as const satisfies Record<string, { file: string; tag: string }>;
 
-export type PdfFontId = keyof typeof PDF_FONTS;
+export type BuiltInFontId = keyof typeof PDF_FONTS;
+/** A seller's own font (R14), named by a hash of its file; see seller-font.ts. */
+export type SellerFontId = `seller-${string}`;
+export type PdfFontId = BuiltInFontId | SellerFontId;
 
 /** Font files by id; pass only the fonts the document uses (each one passed is embedded). */
 export type FontBytes = Partial<Record<PdfFontId, Uint8Array | ArrayBuffer>>;
@@ -58,16 +61,24 @@ export interface FontMetrics {
   /** Sum of the characters' advance widths in font units (throws on an unknown character). */
   units(text: string): number;
   readonly unitsPerEm: number;
+  /** Seller fonts only: the line's ink, as multiples of the size (`left`: how far it starts before its origin). */
+  ink?(text: string): { left: number; top: number; bottom: number };
 }
 
 const metricsCache = new Map<PdfFontId, FontMetrics>();
 const charIndex = new Map([...METRIC_CHARS].map((ch, i) => [ch, i]));
 
+/** Adds a read seller font, so layout can measure with it (registerSellerFont). */
+export function registerFontMetrics(metrics: FontMetrics): void {
+  metricsCache.set(metrics.id, metrics);
+}
+
 /** Metrics of a PDF font, no font file needed. */
 export function fontMetrics(id: PdfFontId): FontMetrics {
   let metrics = metricsCache.get(id);
   if (metrics) return metrics;
-  const data: FontMetricsData = FONT_METRICS_DATA[id];
+  if (!(id in FONT_METRICS_DATA)) throw new Error(`The font ${id} hasn’t been read.`);
+  const data: FontMetricsData = FONT_METRICS_DATA[id as BuiltInFontId];
   const em = data.unitsPerEm;
   const width = (ch: string) => {
     const i = charIndex.get(ch);

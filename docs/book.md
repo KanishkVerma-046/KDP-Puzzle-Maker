@@ -231,6 +231,23 @@ limits and seeds never read it, so no puzzle or setting can change.
   never mixes marked and unmarked pages. Nothing moves to make room.
 - `corners` is heavy corners on a fine frame: loose brackets looked like bars beside wide headings.
 
+### Seller font (R14)
+
+`titleFont` (optional spec field, the file's name; absent is the book as before, byte for
+byte) sets titles, headings and front matter text in the seller's TTF or OTF. Never puzzle
+content, answers, thumbnail labels, page numbers or large-print body text.
+
+- The file is never stored (draft, settings, server): the builder keeps it in memory for the
+  visit. A spec that names a file not chosen gets the `font-missing` error on `titleFont`.
+- The PDF worker reads it (`lib/pdf/read-font.ts`: refuses TTC, WOFF, variable, colour,
+  restricted-licence `fsType`, over 5 MB; makes a trial PDF) and returns plain metrics and
+  glyph outlines (`SellerFontData`; no fontkit on the page). `no subsetting` fonts embed whole.
+- **It never changes a layout**, so no page, issue, limit or puzzle moves: headings are set
+  inside the built-in heading's line (`sellerHeading`); wrapped front matter must fit the
+  page's room. Text it can't set (missing character, too wide or tall) stays built-in, with the
+  `font-not-used` note.
+- Drawn one glyph per character (no shaping or kerning); the preview draws the same outlines.
+
 ## Layout (`layoutBook`)
 
 `layoutBook(spec, { wordLists })` returns `{ spec, plan, pageCount, margins, pageSize,

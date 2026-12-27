@@ -88,7 +88,7 @@ export interface RenderBookOptions {
 export async function createBookDocument(layout: BookLayout, { fonts, creationDate = new Date(), record = false }: RenderBookOptions): Promise<PdfDocument> {
   const { spec } = layout;
   const needed: FontBytes = {};
-  for (const id of bookFonts(spec)) {
+  for (const id of [...bookFonts(spec), ...(layout.face ? [layout.face] : [])]) {
     const bytes = fonts[id];
     if (!bytes) throw new Error(`Font “${id}” is needed for this book but wasn’t passed.`);
     needed[id] = bytes;

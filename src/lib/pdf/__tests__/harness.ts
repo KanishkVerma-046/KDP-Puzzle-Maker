@@ -20,6 +20,7 @@ import {
   SHADES,
   type Box,
   type DrawnElement,
+  type BuiltInFontId,
   type PdfFontId,
 } from '@lib/pdf';
 import { PDF_FONTS } from '@lib/pdf/fonts';
@@ -40,7 +41,7 @@ export function loadFontBytes(
   ids: readonly PdfFontId[] = Object.keys(PDF_FONTS) as PdfFontId[],
 ): Partial<Record<PdfFontId, Uint8Array>> {
   const bytes: Partial<Record<PdfFontId, Uint8Array>> = {};
-  for (const id of ids) bytes[id] = new Uint8Array(readFileSync(join(FONT_DIR, PDF_FONTS[id].file)));
+  for (const id of ids) bytes[id] = new Uint8Array(readFileSync(join(FONT_DIR, PDF_FONTS[id as BuiltInFontId].file)));
   return bytes;
 }
 
@@ -113,7 +114,8 @@ export async function inspectPdf(bytes: Uint8Array): Promise<InspectedPdf> {
     const descendants = object.lookup(PDFName.of('DescendantFonts'), PDFArray);
     const cidFont = lookupDict(descendants.get(0));
     const descriptor = lookupDict(cidFont?.get(PDFName.of('FontDescriptor')));
-    const fontFileRef = descriptor?.get(PDFName.of('FontFile2'));
+    // FontFile2: TrueType outlines; FontFile3: CFF (a seller's OTF).
+    const fontFileRef = descriptor?.get(PDFName.of('FontFile2')) ?? descriptor?.get(PDFName.of('FontFile3'));
     const fontFile = fontFileRef ? context.lookup(fontFileRef, PDFStream) : undefined;
     const toUnicodeRef = object.get(PDFName.of('ToUnicode'));
     const toUnicode = toUnicodeRef ? context.lookup(toUnicodeRef, PDFStream) : undefined;

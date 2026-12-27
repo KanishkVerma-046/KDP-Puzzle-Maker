@@ -11,6 +11,7 @@ import { preflightBook, type PreflightReport } from '@lib/book/preflight';
 import { bookFonts, puzzleOfError, renderBook, resultsByLabel, type BookPuzzleRef } from '@lib/book/render';
 import type { WordLists } from '@lib/book/sections';
 import { PdfFitError, PdfGuardError, type FontBytes, type PdfFontId } from '@lib/pdf';
+import { readSellerFont } from '@lib/pdf/read-font';
 import type { PuzzleItem } from './protocol';
 import { runJob } from './run-job';
 
@@ -20,6 +21,8 @@ export interface BookExportJob {
   wordLists: WordLists;
   /** ISO date for the PDF's creation date and the copyright {year}; default now. Fix it for identical bytes. */
   creationDate?: string;
+  /** The seller's font file (R14), for a spec that names one. */
+  font?: { fileName: string; bytes: ArrayBuffer };
 }
 
 export interface BookExportResult {
@@ -74,7 +77,13 @@ export async function exportBookBytes(
   { loadFonts, onProgress, isCancelled = () => false, pause, now = () => performance.now(), progressIntervalMs = 50 }: BookExportOptions,
 ): Promise<BookExportResult> {
   const creationDate = job.creationDate ? new Date(job.creationDate) : new Date();
-  const layout = layoutBook(job.spec as never, { wordLists: job.wordLists, year: creationDate.getUTCFullYear() });
+  const own = job.font && new Uint8Array(job.font.bytes);
+  const face = own
+    ? await readSellerFont(own, job.font!.fileName).catch((error: unknown) => {
+        throw new BookExportError('fonts', text(error));
+      })
+    : null;
+  const layout = layoutBook(job.spec as never, { wordLists: job.wordLists, year: creationDate.getUTCFullYear(), ...(face && { face: face.id }) });
   const report = preflightBook(layout);
   if (!report.ok) {
     const issues = report.issues.blocking;
@@ -136,7 +145,7 @@ export async function exportBookBytes(
   let bytes: Uint8Array;
   try {
     bytes = await renderBook(layout, resultsByLabel(items), {
-      fonts: await fonts,
+      fonts: { ...(await fonts), ...(layout.face && { [layout.face]: own }) },
       creationDate,
       onPage: async (done, total) => {
         progress('pages', done, total);

@@ -1,4 +1,5 @@
 import { PAPER_SVG, paperFill } from '@components/generator/paper';
+import type { BuiltInFontId } from '@lib/pdf/fit';
 import { previewFontFamily } from '@components/generator/preview-font';
 import { FONT_WEIGHTS, type WordSearchPage } from '@lib/tools/wordsearch-page';
 import { cx } from '@components/ui/cx';
@@ -45,7 +46,7 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
             x={t.x}
             y={t.y}
             font-size={t.size}
-            font-weight={FONT_WEIGHTS[t.font]}
+            font-weight={FONT_WEIGHTS[t.font as BuiltInFontId]}
             font-family={previewFontFamily(t.font)}
             text-anchor={t.anchor}
             class={paperFill(t.shade)}

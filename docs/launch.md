@@ -155,6 +155,10 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `MazeSettings.tsx` and `SectionCard.tsx`; `shapeSizeProblem`, `shapeError` and the shape
     words in `mazeFacts`/`mazeSummary` (`lib/tools/maze.ts`), and the “Change the section’s
     maze size or shape” line in `ReplacePanel.tsx`
+  - Hexagon mazes (R20): “Make a hexagon maze” in `tool-guides/maze-generator.mdx` and “Hexagon
+    mazes” in `tool-guides/book-builder.mdx`; the “Cell shape” field (maker and book) and its
+    hints (`cellStyleHint`), `hexRefusal`, `HEX_SHAPE_REFUSAL` and the hexagon words
+    (`lib/tools/maze.ts`); the hexagon fit message in `lib/pdf/maze.ts`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

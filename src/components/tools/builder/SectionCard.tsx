@@ -20,7 +20,7 @@ import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
-import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, endpointHint, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
+import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
@@ -355,7 +355,8 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
   const shapeHint = section.shape
     ? `Needs at least ${MAZE_SHAPE_MIN[section.shape]} × ${MAZE_SHAPE_MIN[section.shape]} squares, neither side more than one and a half times the other. Start and Finish are on its edge.`
     : 'A shape makes the walls follow its outline.';
-  const sizeHint = max === null ? `No maze fits ${where} at ${section.perPage} a page.` : `Up to ${max.cols} × ${max.rows} squares fits ${where} at ${section.perPage} a page.`;
+  const cells = cellsWord(section.cellStyle);
+  const sizeHint = max === null ? `No maze fits ${where} at ${section.perPage} a page.` : `Up to ${max.cols} × ${max.rows} ${cells} fits ${where} at ${section.perPage} a page.`;
   return (
     <>
       <SegmentedControl<MazeAudience>
@@ -364,7 +365,7 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         options={MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }))}
         value={section.audience}
         onChange={(audience) => level(audience, section.difficulty)}
-        hint="Kids’ mazes keep their squares larger."
+        hint={`Kids’ mazes keep their ${section.cellStyle ? 'cells' : 'squares'} larger.`}
         fullWidth
       />
       <SegmentedControl<MazeDifficulty>
@@ -373,9 +374,12 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         options={MAZE_LEVELS.map((value) => ({ value, label: LEVELS3.find((l) => l.value === value)!.label }))}
         value={section.difficulty}
         onChange={(difficulty) => level(section.audience, difficulty)}
-        hint={LEVEL_DESCRIPTIONS[section.difficulty]}
+        hint={levelDescription(section.difficulty, section.cellStyle)}
         fullWidth
       />
+      <Field id={sectionId(id, 'cellStyle')} label="Cell shape" hint={cellStyleHint(section.cellStyle, section.audience)} error={state.fieldError(sectionId(id, 'cellStyle'))}>
+        <Select name={sectionId(id, 'cellStyle')} value={section.cellStyle ?? ''} options={[...CELL_STYLE_OPTIONS]} onChange={(event) => state.setCellStyle(id, event.currentTarget.value)} />
+      </Field>
       <Field id={sectionId(id, 'shape')} label="Maze shape" hint={shapeHint} error={state.fieldError(sectionId(id, 'shape'))}>
         <Select
           name={sectionId(id, 'shape')}
@@ -391,10 +395,10 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         <FieldHint id={`${sectionId(id, 'size')}-hint`}>{sizeHint}</FieldHint>
         <div class="mt-3 grid gap-4">
           <Field id={sectionId(id, 'cols')} label="Across" disabled={max === null}>
-            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(max?.cols ?? min, section.size.cols)} value={section.size.cols} unit="squares" onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
+            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(max?.cols ?? min, section.size.cols)} value={section.size.cols} unit={cells} onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
           </Field>
           <Field id={sectionId(id, 'rows')} label="Down" disabled={max === null}>
-            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(max?.rows ?? min, section.size.rows)} value={section.size.rows} unit="squares" onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
+            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(max?.rows ?? min, section.size.rows)} value={section.size.rows} unit={cells} onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
           </Field>
         </div>
         {state.fieldError(sectionId(id, 'size')) && (
@@ -416,7 +420,7 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
           <RadioGroup
             name={sectionId(id, 'endpoints')}
             legend="Start and Finish"
-            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, section.shape) }))}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, section.shape, section.cellStyle) }))}
             value={section.endpoints}
             onChange={(endpoints) => set({ endpoints })}
           />

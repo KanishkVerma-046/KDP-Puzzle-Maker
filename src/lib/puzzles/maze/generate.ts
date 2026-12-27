@@ -1,10 +1,10 @@
 import { createRng } from '../rng';
 import { isShapeId, SHAPE_IDS, type ShapeId } from '../wordsearch/shapes';
 import { CARVERS } from './algorithms';
-import { compactGrid, maskedGrid, mazeGrid, WALL, type MazeGrid } from './grid';
+import { compactGrid, hexGrid, maskedGrid, mazeGrid, SIDE_BITS, type MazeGrid } from './grid';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from './limits';
 import { mazeMask, mazeShapeProblem } from './shape';
-import { bfs, farthestExit, measure, pathTo, shapedExit, shapedStart } from './solve';
+import { bfs, farthestExit, HEX_START, hexExit, measure, pathTo, shapedExit, shapedStart } from './solve';
 import type {
   MazeAlgorithm,
   MazeEndpoints,
@@ -33,6 +33,9 @@ export { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from '.
  *
  * With a `shape`, the same algorithms carve only the squares inside it, and Start and
  * Finish are on its outline (solve.ts). A rectangle draws the same numbers as before.
+ *
+ * With `cellStyle: 'hex'` the cells are a field of hexagons, carved by the same algorithms;
+ * Start is the top left side of the first cell and Finish follows the same two rules.
  */
 export function generateMaze(options: MazeOptions): MazeResult {
   const settings: MazeSettings = {
@@ -44,19 +47,25 @@ export function generateMaze(options: MazeOptions): MazeResult {
   const { cols, rows, algorithm, endpoints } = settings;
   const shape = resolveShape(options.shape, cols, rows);
   if (shape) settings.shape = shape;
-  const grid = shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  const hex = resolveCellStyle(options.cellStyle, shape);
+  if (hex) settings.cellStyle = 'hex';
+  const grid = hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  // The square and shaped rules below are only reached with a square grid.
+  const squares = grid as MazeGrid;
   const rng = createRng(options.seed).fork('carve');
-  const cells = shape ? carveShape(grid, algorithm, rng) : CARVERS[algorithm](grid, rng);
+  const cells = shape ? carveShape(squares, algorithm, rng) : CARVERS[algorithm](grid, rng);
 
-  const entrance: MazeOpening = shape ? shapedStart(grid) : { cell: 0, side: 'N' };
+  const entrance: MazeOpening = hex ? { ...HEX_START } : shape ? shapedStart(squares) : { cell: 0, side: 'N' };
   const start = entrance.cell;
   const { dist, parent } = bfs(grid, cells, start);
-  const exit: MazeOpening = shape
-    ? shapedExit(grid, endpoints, dist, start)
+  const exit: MazeOpening = hex
+    ? hexExit(grid, endpoints, dist, start)
+    : shape
+    ? shapedExit(squares, endpoints, dist, start)
     : endpoints === 'corners'
       ? { cell: grid.cellCount - 1, side: 'S' }
-      : farthestExit(grid, dist, start);
-  for (const { cell, side } of [entrance, exit]) cells[cell] &= ~WALL[side];
+      : farthestExit(squares, dist, start);
+  for (const { cell, side, face } of [entrance, exit]) cells[cell] &= ~SIDE_BITS[face ?? side];
 
   const solutionPath = pathTo(parent, exit.cell);
   return {
@@ -88,6 +97,13 @@ function resolveShape(shape: ShapeId | undefined, cols: number, rows: number): S
   const problem = mazeShapeProblem(shape, cols, rows);
   if (problem) throw new Error(`A ${shape} maze can’t be ${cols} × ${rows}: ${problem === 'small' ? 'too few squares to show the shape' : 'too stretched to show the shape'}.`);
   return shape;
+}
+
+function resolveCellStyle(style: 'hex' | undefined, shape: ShapeId | undefined): boolean {
+  if (style === undefined) return false;
+  if (style !== 'hex') throw new Error(`Unknown maze cell style "${String(style)}". Use "hex", or leave it out for squares.`);
+  if (shape) throw new Error('Hexagon cells can’t be used with a maze shape.');
+  return true;
 }
 
 function resolveSize(name: 'cols' | 'rows', value: number): number {

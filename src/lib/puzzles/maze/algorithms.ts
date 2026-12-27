@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { ALL_WALLS, carve, type MazeGrid } from './grid';
-import type { MazeAlgorithm } from './types';
+import type { AnySide, MazeAlgorithm } from './types';
 
 /**
  * Each algorithm carves a perfect maze (a spanning tree: every cell reachable, no
@@ -8,15 +8,15 @@ import type { MazeAlgorithm } from './types';
  * bitmasks. Neighbours are always taken in the grid's order before the RNG picks, so
  * the result depends only on the RNG.
  */
-type Carver = (grid: MazeGrid, rng: Rng) => number[];
+type Carver = (grid: MazeGrid<AnySide>, rng: Rng) => number[];
 
 /**
  * Recursive backtracker, with an explicit stack (no recursion, so 100×100 cannot
  * overflow): walk to a random unvisited neighbour, carving as you go; at a dead end,
  * back up until a cell has an unvisited neighbour. Long winding corridors.
  */
-function backtracker(grid: MazeGrid, rng: Rng): number[] {
-  const cells = new Array<number>(grid.cellCount).fill(ALL_WALLS);
+function backtracker(grid: MazeGrid<AnySide>, rng: Rng): number[] {
+  const cells = new Array<number>(grid.cellCount).fill(grid.allWalls ?? ALL_WALLS);
   const visited = new Uint8Array(grid.cellCount);
   const first = rng.int(0, grid.cellCount - 1);
   visited[first] = 1;
@@ -41,8 +41,8 @@ function backtracker(grid: MazeGrid, rng: Rng): number[] {
  * random until the walk hits the maze, remembering only the last exit from each cell
  * (which erases loops), then carve that path. Every perfect maze is equally likely.
  */
-function wilson(grid: MazeGrid, rng: Rng): number[] {
-  const cells = new Array<number>(grid.cellCount).fill(ALL_WALLS);
+function wilson(grid: MazeGrid<AnySide>, rng: Rng): number[] {
+  const cells = new Array<number>(grid.cellCount).fill(grid.allWalls ?? ALL_WALLS);
   const inMaze = new Uint8Array(grid.cellCount);
   const order = rng.shuffle(Array.from({ length: grid.cellCount }, (_, i) => i));
   inMaze[order[0]] = 1;
@@ -70,11 +70,11 @@ function wilson(grid: MazeGrid, rng: Rng): number[] {
  * cell (outside the maze, next to it) and joins it to a random neighbour inside.
  * Many short dead ends.
  */
-function prim(grid: MazeGrid, rng: Rng): number[] {
+function prim(grid: MazeGrid<AnySide>, rng: Rng): number[] {
   const OUT = 0;
   const FRONTIER = 1;
   const IN = 2;
-  const cells = new Array<number>(grid.cellCount).fill(ALL_WALLS);
+  const cells = new Array<number>(grid.cellCount).fill(grid.allWalls ?? ALL_WALLS);
   const state = new Uint8Array(grid.cellCount);
   const frontier: number[] = [];
   const join = (cell: number) => {

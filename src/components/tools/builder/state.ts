@@ -331,6 +331,18 @@ function setMessages(id: string, lines: string[]): void {
   });
 }
 
+/** A maze section's cells; '' is squares, and leaves the section without the field. */
+function setCellStyle(id: string, style: string): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id || s.type !== 'maze') return s;
+      const { cellStyle: _, ...rest } = s;
+      return style === 'hex' ? { ...rest, cellStyle: 'hex' } : rest;
+    }),
+  });
+}
+
 /** A word search's or maze's shape; '' is the plain grid, and leaves the section without the field. */
 function setShape(id: string, shape: string): void {
   setSpec({
@@ -426,6 +438,7 @@ export const state = {
   setClueMode,
   setClues,
   setShape,
+  setCellStyle,
   fontBusy,
   fontError,
   /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */

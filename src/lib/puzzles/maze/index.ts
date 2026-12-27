@@ -15,6 +15,7 @@ export { toWallSegments } from './segments';
 export type { WallSegment } from './segments';
 export type {
   MazeAlgorithm,
+  MazeCellStyle,
   MazeEndpoints,
   MazeMetrics,
   MazeOpening,

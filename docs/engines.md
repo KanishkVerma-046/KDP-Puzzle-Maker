@@ -270,6 +270,13 @@ generateMaze({
   over 1.5 times the other are refused. Start (top row) and Finish are on the outline where it
   meets the edge of the grid, so the markers keep their places. `settings.shape` is absent for
   a rectangle, which draws the same RNG numbers as before (no outputVersion change).
+- `cellStyle: 'hex'` (R20): a rectangular field of pointy-topped hexagons (`hexGrid`: odd rows
+  half a cell right; sides NE, E, SE, SW, W, NW; wall bits NE = 16, E = 2, SE = 32, SW = 64,
+  W = 8, NW = 128), carved by the same algorithms. Openings keep `side` as the way they face
+  and add `face`, the hexagon side. Start is cell 0 (`face: 'NW'`); Finish is the last cell
+  (`'SE'`) or the farthest `hexOnEdge` cell. `toHexWallSegments` gives one line per standing
+  side, in cell widths. Not with `shape`. `settings.cellStyle` is absent for squares, which draw
+  the same RNG numbers as before (no outputVersion change).
 - `verifyMaze(maze)` → `{ ok, problems }`: walls agree between neighbours; outer boundary
   closed except at the two openings; spanning tree (all cells reachable from cell 0,
   passages = cells − 1); start/end/openings follow the endpoints rule; solution starts

@@ -1,9 +1,9 @@
 import { MAX_MAZE_SIZE, MIN_MAZE_SIZE } from './generate';
 import { isShapeId } from '../wordsearch/shapes';
-import { ALL_WALLS, maskedGrid, mazeGrid, OPPOSITE, outerSides, WALL, type MazeGrid } from './grid';
+import { ALL_WALLS, hexGrid, maskedGrid, mazeGrid, ACROSS, outerSides, SIDE_BITS, type MazeGrid } from './grid';
 import { mazeMask, mazeShapeProblem } from './shape';
-import { bfs, farthestExit, measure, shapedExit, shapedStart } from './solve';
-import type { MazeResult } from './types';
+import { bfs, farthestExit, HEX_START, hexExit, measure, shapedExit, shapedStart } from './solve';
+import type { AnySide, MazeResult } from './types';
 
 export interface MazeVerification {
   ok: boolean;
@@ -17,7 +17,8 @@ export interface MazeVerification {
  * follow the endpoints rule; the solution path runs from start to end through open
  * passages without revisiting a cell; the stored metrics match a fresh measurement. A
  * shaped maze is checked on the shape's squares: no walls outside them, Start and Finish
- * on the outline by the shape's rule.
+ * on the outline by the shape's rule. A hex maze is checked on the hexagon field, with
+ * its openings on the field's edge by the hex rule.
  * Never throws; reports problems instead.
  */
 export function verifyMaze(maze: MazeResult): MazeVerification {
@@ -43,7 +44,16 @@ function check(maze: MazeResult, problems: string[]): void {
     problems.push(`A ${cols}×${rows} maze can’t be the shape "${String(shape)}".`);
     return;
   }
-  const grid = shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  const style: unknown = settings.cellStyle;
+  if (style !== undefined && (style !== 'hex' || shape !== undefined)) {
+    problems.push(`A maze of ${String(style)} cells${shape ? ` in a ${shape} shape` : ''} can’t be made.`);
+    return;
+  }
+  const hex = style === 'hex';
+  const grid = hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  // The square and shaped rules below are only reached with a square grid.
+  const squares = grid as MazeGrid;
+  const all = grid.allWalls ?? ALL_WALLS;
   const isCell = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < grid.cellCount;
 
   if (!Array.isArray(cells) || cells.length !== grid.cellCount) {
@@ -51,30 +61,32 @@ function check(maze: MazeResult, problems: string[]): void {
     return;
   }
   cells.forEach((w, i) => {
-    if (!Number.isInteger(w) || w < 0 || w > ALL_WALLS) {
-      problems.push(`Walls of cell ${i} must be a bitmask from 0 to ${ALL_WALLS}, got ${w}.`);
+    if (!Number.isInteger(w) || w < 0 || w > all || (w & ~all) !== 0) {
+      problems.push(`Walls of cell ${i} must be a bitmask of the sides in 0 to ${all}, got ${w}.`);
     }
   });
   if (!isCell(start) || !isCell(end)) problems.push(`Start ${start} or end ${end} is not a cell.`);
   if (problems.length > 0) return;
 
   checkWalls(maze, grid, problems);
-  const first = shape ? shapedStart(grid).cell : 0;
+  const first = shape ? shapedStart(squares).cell : 0;
   const { dist } = bfs(grid, cells, first);
   const unreached = dist.filter((d, i) => d === -1 && grid.mask?.[i] !== false).length;
   if (unreached > 0) problems.push(`The maze is not connected: ${unreached} cells cannot be reached from cell ${first}.`);
 
   // Endpoints rule.
   if (start !== first) problems.push(`The start is cell ${start}; it must be cell ${first} (${shape ? 'the top of the shape' : 'top-left'}).`);
-  const expectedExit = shape
-    ? shapedExit(grid, settings.endpoints, dist, first)
+  const expectedExit = hex
+    ? hexExit(grid, settings.endpoints, dist, first)
+    : shape
+    ? shapedExit(squares, settings.endpoints, dist, first)
     : settings.endpoints === 'corners'
       ? { cell: grid.cellCount - 1, side: 'S' as const }
-      : farthestExit(grid, dist, 0);
+      : farthestExit(squares, dist, 0);
   if (end !== expectedExit.cell) {
     problems.push(`The end is cell ${end}; the '${settings.endpoints}' rule gives cell ${expectedExit.cell}.`);
   }
-  const expectedOpenings = [{ cell: start, side: 'N' }, expectedExit];
+  const expectedOpenings = [hex ? { ...HEX_START } : { cell: start, side: 'N' }, expectedExit];
   if (JSON.stringify(openings) !== JSON.stringify(expectedOpenings)) {
     problems.push(`The openings are ${JSON.stringify(openings)}; expected ${JSON.stringify(expectedOpenings)}.`);
   }
@@ -88,7 +100,7 @@ function check(maze: MazeResult, problems: string[]): void {
 }
 
 /** Wall agreement, outer boundary, openings, and the passage count of a spanning tree. */
-function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void {
+function checkWalls(maze: MazeResult, grid: MazeGrid<AnySide>, problems: string[]): void {
   const { cells, openings } = maze;
   let passageCount = 0;
   let inside = 0;
@@ -100,8 +112,8 @@ function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void 
     inside++;
     for (const { cell: j, side } of grid.neighbours(i)) {
       if (j < i) continue;
-      const here = (cells[i] & WALL[side]) !== 0;
-      const there = (cells[j] & WALL[OPPOSITE[side]]) !== 0;
+      const here = (cells[i] & SIDE_BITS[side]) !== 0;
+      const there = (cells[j] & SIDE_BITS[ACROSS[side]]) !== 0;
       if (here !== there) {
         problems.push(
           `Wall between cell ${i} and cell ${j} disagrees: ${here ? 'closed' : 'open'} on the ` +
@@ -111,8 +123,8 @@ function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void 
       if (!here && !there) passageCount++;
     }
     for (const side of outerSides(grid, i)) {
-      const isOpening = openings.some((o) => o.cell === i && o.side === side);
-      const open = (cells[i] & WALL[side]) === 0;
+      const isOpening = openings.some((o) => o.cell === i && (o.face ?? o.side) === side);
+      const open = (cells[i] & SIDE_BITS[side]) === 0;
       if (open && !isOpening) problems.push(`Outer wall ${side} of cell ${i} is open but is not an opening.`);
       if (!open && isOpening) problems.push(`Opening ${side} of cell ${i} is closed.`);
     }
@@ -126,7 +138,7 @@ function checkWalls(maze: MazeResult, grid: MazeGrid, problems: string[]): void 
 }
 
 /** The solution path's ends, steps and uniqueness of cells. True if it is well formed. */
-function checkPath(maze: MazeResult, grid: MazeGrid, problems: string[]): boolean {
+function checkPath(maze: MazeResult, grid: MazeGrid<AnySide>, problems: string[]): boolean {
   const { cells, start, end, solutionPath: path } = maze;
   const before = problems.length;
   if (!Array.isArray(path) || path.length === 0) {
@@ -148,7 +160,7 @@ function checkPath(maze: MazeResult, grid: MazeGrid, problems: string[]): boolea
     const link = grid.neighbours(path[k - 1]).find((l) => l.cell === cell);
     if (!link) {
       problems.push(`Solution step ${k}: cell ${path[k - 1]} and cell ${cell} are not adjacent.`);
-    } else if (cells[path[k - 1]] & WALL[link.side]) {
+    } else if (cells[path[k - 1]] & SIDE_BITS[link.side]) {
       problems.push(`Solution step ${k}: a wall separates cell ${path[k - 1]} and cell ${cell}.`);
     }
   });

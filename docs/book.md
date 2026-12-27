@@ -680,3 +680,13 @@ builder removes the field. It goes into each job item. A shaped maze has the rec
 size, so layouts, fit checks, limits and thumbnails are unchanged. A size the shape can't take
 (`mazeShapeProblem`) is a `maze-shape` error at the size field, in `layoutBook` and
 `planJobs`, so nothing exports; auto-fit never shrinks a maze into such a size.
+
+## Hexagon mazes (R20)
+
+A maze section may hold `cellStyle: 'hex'`; absent is squares, and the builder removes the
+field. It goes into each job item and fit check. A hexagon's opening (a side, its width over
+√3) is at least the audience's smallest square, so fewer cells fit. Hexagons with a shape are a
+`maze-cells` error at the cell field (layout and `planJobs`). A size or count the page can't
+hold is a `puzzles-dont-fit` error at the size field that suggests only changes that work;
+auto-fit never changes a hexagon section's size or puzzles per page.
+

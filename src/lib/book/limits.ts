@@ -138,7 +138,12 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
   });
 
   const solutionsPerPage = ALL_SOLUTIONS.filter((n) =>
-    spec.sections.every((_, s) => fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok),
+    spec.sections.every((section, s) => {
+      // A hexagon maze the page can't hold is refused at its size; it mustn't move the solutions.
+      const max = sections[s]!.maxMaze;
+      if (section.type === 'maze' && section.cellStyle && (!max || section.size.cols > max.cols || section.size.rows > max.rows || !sections[s]!.perPage.includes(section.perPage))) return true;
+      return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
+    }),
   );
   return { unknown: false, sections, solutionsPerPage };
 }

@@ -17,6 +17,7 @@ import { pageSizeOptions } from '@lib/tools/generator';
 import {
   applyAudience,
   applyLevel,
+  cellError as cellProblem,
   clampPerPage,
   clampSize,
   levelLabel,
@@ -56,8 +57,8 @@ let touched = false;
 const started = signal(false);
 
 const spec = computed(() => {
-  const { pageSize, audience, title, difficulty, endpoints, answerPage, credit } = settings.value;
-  return { pageSize, audience, title, difficulty, endpoints, answerPage, credit };
+  const { pageSize, audience, title, difficulty, endpoints, answerPage, credit, cellStyle } = settings.value;
+  return { pageSize, audience, title, difficulty, endpoints, answerPage, credit, ...(cellStyle && { cellStyle }) };
 });
 /** The mazes-per-page counts both pages can hold. */
 export const allowedPerPage = computed(() => perPageAllowed(spec.value));
@@ -67,6 +68,8 @@ export const limit = computed(() => sizeLimit(spec.value, settings.value.perPage
 export const sizeHint = computed(() => (limit.value ? sizeNote({ ...spec.value, perPage: settings.value.perPage }, limit.value) : null));
 /** Why the chosen shape can't be drawn with these settings, or null. */
 export const shapeError = computed(() => shapeProblem(settings.value, limit.value));
+/** Why hexagon cells can't be used with these settings, or null. */
+export const cellError = computed(() => cellProblem(settings.value, limit.value));
 export const titleError = computed(() => titleProblem(spec.value));
 /** The smallest printed square for the audience, in inches. */
 export const minCellSizeIn = computed(() => MAZE_MIN_CELL_IN[settings.value.audience]);
@@ -86,7 +89,7 @@ export const pageOptions = computed(() => {
 export const ready = computed(() => {
   const s = settings.value;
   const lim = limit.value;
-  return !titleError.value && !shapeError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
+  return !titleError.value && !shapeError.value && !cellError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
@@ -123,13 +126,15 @@ function run() {
   // Keep the count, then the size, within what the page can hold.
   effect(() => {
     const allowed = allowedPerPage.value;
-    const perPage = settings.value.perPage;
+    const { perPage, cellStyle } = settings.value;
+    // Hexagons never change the count or the size by themselves: cellError says what to change.
+    if (cellStyle) return;
     if (allowed.length > 0 && !allowed.includes(perPage)) settings.value = { ...settings.value, perPage: clampPerPage(perPage, allowed) };
   });
   effect(() => {
     const lim = limit.value;
     const s = settings.value;
-    if (!lim || (s.cols <= lim.cols && s.rows <= lim.rows)) return;
+    if (!lim || s.cellStyle || (s.cols <= lim.cols && s.rows <= lim.rows)) return;
     // A size the shape can't take is left as chosen: the shape field says what to change.
     const size = clampSize(s, lim);
     if (!s.shape || !mazeShapeProblem(s.shape, size.cols, size.rows)) settings.value = { ...s, ...size };
@@ -177,6 +182,12 @@ export function setShape(shape: string) {
   touched = true;
   const { shape: _, ...rest } = settings.value;
   settings.value = isShapeId(shape) ? { ...rest, shape } : rest;
+}
+/** Square cells ('') leave the field out of the settings, as before hexagons. */
+export function setCellStyle(style: string) {
+  touched = true;
+  const { cellStyle: _, ...rest } = settings.value;
+  settings.value = style === 'hex' ? { ...rest, cellStyle: 'hex' } : rest;
 }
 export const setPerPage = (perPage: SheetCount) => update({ perPage });
 export const newMazes = () => update({ seed: randomSeed() });

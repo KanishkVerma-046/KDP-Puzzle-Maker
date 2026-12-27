@@ -47,7 +47,7 @@ export function MazeSvg({ page, label, class: className }: MazeSvgProps) {
               stroke-linejoin="round"
             />
           )}
-          <path d={wallPath(maze.walls)} fill="none" class="stroke-paper-ink" stroke-width={maze.wallWidth} stroke-linecap="square" />
+          <path d={wallPath(maze.walls)} fill="none" class="stroke-paper-ink" stroke-width={maze.wallWidth} stroke-linecap={maze.wallCap ?? 'square'} />
           {maze.arrows.map((a, k) => (
             <g key={k}>
               <line x1={a.shaft.x1} y1={a.shaft.y1} x2={a.shaft.x2} y2={a.shaft.y2} class="stroke-paper-ink" stroke-width={a.shaft.width} stroke-linecap="butt" />

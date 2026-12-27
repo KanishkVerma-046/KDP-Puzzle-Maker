@@ -155,6 +155,23 @@ right. With **Farthest**, it is the square farthest along the paths among those 
 shape reaches the top, bottom or sides of the maze. A shaped maze has exactly one solution
 too, and the answer page draws it.
 
+## Make a hexagon maze \{#hexagons}
+
+Set **Cell shape** to Hexagon and the maze is built from six-sided cells in offset rows,
+filling a rectangle like the square mazes do. A cell can open onto up to six neighbours, so
+the paths bend at angles a square maze can’t make. All three ways of carving, both Finish
+choices and every level work with hexagons.
+
+The openings between hexagons are at least as wide as the smallest square for the audience
+you chose: {MAZE_MIN_CELL_IN.kids} in for kids and {MAZE_MIN_CELL_IN.adults} in for adults.
+Each cell is therefore larger than a square, and fewer fit on a page. The tool never changes
+your size or the mazes per page to suit hexagons: if they don’t fit, it says what would.
+Hexagons can’t be combined with a maze shape.
+
+Start is on the top left cell. With **Corners**, Finish is on the bottom right cell; with
+**Farthest**, it is the cell on the outer edge farthest along the paths. A hexagon maze has
+exactly one solution, and the answer page draws it.
+
 ## Exactly one solution \{#one-solution}
 
 Every maze here is a perfect maze: each square can be reached, there are no loops, and

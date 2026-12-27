@@ -80,8 +80,8 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
       }));
     }
     case 'maze': {
-      const { size, algorithm, endpoints, shape } = section;
-      return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints, ...(shape && { shape }) } }));
+      const { size, algorithm, endpoints, shape, cellStyle } = section;
+      return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints, ...(shape && { shape }), ...(cellStyle && { cellStyle }) } }));
     }
   }
 }

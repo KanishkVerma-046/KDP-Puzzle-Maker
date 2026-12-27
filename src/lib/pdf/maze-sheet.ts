@@ -105,11 +105,11 @@ export function drawMazeSheet(
 ): MazeSheetFit {
   const count = results.length;
   if (!isSheetCount(count)) throw new Error(`A maze sheet holds ${SHEET_COUNTS.join(', ')} mazes, not ${count}.`);
-  const { cols, rows, endpoints } = mazeSpec(results[0]!);
-  if (results.some((m) => m.cols !== cols || m.rows !== rows || m.settings.endpoints !== endpoints)) {
+  const { cols, rows, endpoints, cellStyle } = mazeSpec(results[0]!);
+  if (results.some((m) => m.cols !== cols || m.rows !== rows || m.settings.endpoints !== endpoints || m.settings.cellStyle !== cellStyle)) {
     throw new Error('The mazes on a sheet must share one size and endpoints.');
   }
-  const fit = fitMazeSheet(box, { ...options, count, spec: { cols, rows, endpoints }, exitSides: results.map((m) => m.openings[1].side) });
+  const fit = fitMazeSheet(box, { ...options, count, spec: { cols, rows, endpoints, ...(cellStyle && { cellStyle }) }, exitSides: results.map((m) => m.openings[1].side) });
   if (!fit.ok) return fit;
   const { heading, puzzles } = fit.layout;
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });

@@ -22,7 +22,10 @@ import {
   AUDIENCE_LABELS,
   endpointHint,
   ENDPOINT_LABELS,
-  LEVEL_DESCRIPTIONS,
+  CELL_STYLE_OPTIONS,
+  cellStyleHint,
+  cellsWord,
+  levelDescription,
   levelLabel,
   MAZE_ALGORITHMS,
   MAZE_AUDIENCES,
@@ -33,6 +36,8 @@ import {
 } from '@lib/tools/maze';
 import {
   allowedPerPage,
+  cellError,
+  setCellStyle,
   limit,
   newMazes,
   pageOptions,
@@ -52,7 +57,6 @@ import {
   moved,
 } from './state';
 
-const LEVELS = MAZE_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: LEVEL_DESCRIPTIONS[value] }));
 const AUDIENCES = MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }));
 const ALGORITHMS = MAZE_ALGORITHMS.map((value) => ({ value, ...ALGORITHM_LABELS[value] }));
 
@@ -88,7 +92,7 @@ function MazeSettings() {
         options={AUDIENCES}
         value={s.audience}
         onChange={setAudience}
-        hint={AUDIENCE_HINT[s.audience]}
+        hint={s.cellStyle ? AUDIENCE_HINT[s.audience].replace('Squares', 'Openings') : AUDIENCE_HINT[s.audience]}
         fullWidth
       />
 
@@ -96,10 +100,14 @@ function MazeSettings() {
         name="maze-level"
         legend="Difficulty"
         hint="Sets the size, the kind of paths and where the Finish is."
-        options={LEVELS}
+        options={MAZE_LEVELS.map((value) => ({ value, label: levelLabel(value), hint: levelDescription(value, s.cellStyle) }))}
         value={s.difficulty}
         onChange={setLevel}
       />
+
+      <Field id="maze-cells" label="Cell shape" hint={cellStyleHint(s.cellStyle, s.audience)} error={cellError.value ?? undefined}>
+        <Select name="cells" value={s.cellStyle ?? ''} options={[...CELL_STYLE_OPTIONS]} onChange={(event) => setCellStyle(event.currentTarget.value)} />
+      </Field>
 
       <Field
         id="maze-shape"
@@ -122,7 +130,7 @@ function MazeSettings() {
       <fieldset class="flex flex-col gap-3" disabled={lim === null}>
         <legend class="mb-1">
           <FieldLabel as="span" disabled={lim === null}>
-            Size in squares
+            Size in {cellsWord(s.cellStyle)}
           </FieldLabel>
         </legend>
         <Field id="maze-cols" label="Across">
@@ -163,7 +171,7 @@ function MazeSettings() {
           <RadioGroup<MazeEndpoints>
             name="maze-endpoints"
             legend="Start and Finish"
-            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, s.shape) }))}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, s.shape, s.cellStyle) }))}
             value={s.endpoints}
             onChange={(endpoints) => update({ endpoints })}
           />

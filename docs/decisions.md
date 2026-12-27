@@ -1963,3 +1963,18 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - The builder makes the shaped puzzles after each change (the export's own items and seeds), so
   own words that find no room are refused at their field before export. A rule from letter counts
   would have refused lists that work and still missed some.
+
+## R20: hexagon mazes (27 December 2026)
+
+- A rectangular field of pointy-topped hexagons, not one large hexagon: it fills a portrait
+  page, keeps the across and down sliders, and wastes no corners.
+- Minimum passage: the opening between two hexagons (one side) is at least the audience's
+  smallest square, so a cell is at least √3 times as wide. Kids' hexagon mazes therefore top
+  out near 10 x 12 on Letter, one per page.
+- Not combined with maze shapes: the masks are checked for square cells only. Refused at the
+  field, in the engine, the maker and the book.
+- Size and mazes per page are never changed for hexagons (maker effects and auto-fit skip
+  them); refusals name only changes tried against the fit check.
+- Walls are round-capped (they meet at 120°). Printable sets have no hexagons. The book's
+  how-to-play example stays a square maze. No outputVersion or spec version change.
+

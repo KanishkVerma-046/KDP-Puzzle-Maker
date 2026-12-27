@@ -39,7 +39,7 @@ import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
-import { MAZE_LIMITS, shapeRefusal, shapeSizeProblem, type ShapeFixes } from '@lib/tools/maze';
+import { HEX_SHAPE_REFUSAL, hexRefusal, MAZE_LIMITS, shapeRefusal, shapeSizeProblem, type ShapeFixes } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
@@ -122,6 +122,7 @@ export type BookIssueCode =
   | 'shape-words'
   | 'shape-fewer'
   | 'maze-shape'
+  | 'maze-cells'
   | 'clues-ignored'
   | 'clue-unused'
   | 'blank-pages';
@@ -242,6 +243,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
       return fitMaze(slot.box, {
         ...section.size,
         endpoints: section.endpoints,
+        ...(section.cellStyle && { cellStyle: section.cellStyle }),
         ...(content.exitSide && { exitSide: content.exitSide }),
         mode: 'puzzle',
         minCellSizeIn: MAZE_MIN_CELL_IN[section.audience],
@@ -288,7 +290,7 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
     case 'maze':
-      return fitAnswerThumbnail('maze', slot.box, { ...section.size, endpoints: section.endpoints }, options);
+      return fitAnswerThumbnail('maze', slot.box, { ...section.size, endpoints: section.endpoints, ...(section.cellStyle && { cellStyle: section.cellStyle }) }, options);
   }
 }
 
@@ -507,6 +509,39 @@ function mazeRoomIn(spec: BookSpec, s: number): { cols: number; rows: number } |
   return mazeRoom(spec, s, spec.pageNumbers.show ? pageBody(content, spec.largePrint) : content);
 }
 
+/** The refusal of a hexagon maze the page can't hold, at the size field, with only changes that work. */
+function hexFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
+  const s = failed.section;
+  const section = spec.sections[s] as MazeSectionSpec;
+  const room = mazeRoom(spec, s, body);
+  const limit = room && Math.min(room.cols, room.rows) >= MAZE_LIMITS.minSize ? room : null;
+  const { cols, rows } = section.size;
+  const holds = (next: BookSpec) => {
+    const found = mazeRoomIn(next, s);
+    if (!found || Math.min(found.cols, found.rows) < MAZE_LIMITS.minSize) return false;
+    return limit === null || (cols <= found.cols && rows <= found.rows);
+  };
+  const patched = (patch: Partial<MazeSectionSpec>): BookSpec => ({ ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
+  const refusal = hexRefusal(
+    { cols, rows, perPage: section.perPage, audience: section.audience },
+    limit,
+    () => {
+      // Square cells would shrink a size they can't hold, so they must hold this one.
+      const squares = mazeRoomIn(patched({ cellStyle: undefined }), s);
+      return {
+        fewerPerPage: PUZZLES_PER_PAGE.some((perPage) => perPage < section.perPage && holds(patched({ perPage }))),
+        largerPage: PAPERBACK_TRIMS.trims.some((t) => trimArea(t.id) > trimArea(spec.trim) && holds({ ...spec, trim: t.id })),
+        adults: section.audience === 'kids' && holds(patched({ audience: 'adults' })),
+        squares: squares !== null && cols <= squares.cols && rows <= squares.rows,
+      };
+    },
+    'trim size',
+  )!;
+  return { code: 'puzzles-dont-fit', severity: 'error', section: s, path: `sections[${s}].size`, message: `${sectionName(spec, s)}: ${refusal}` };
+}
+
+const trimArea = (id: string) => getTrim(id).width * getTrim(id).height;
+
 /** Which single change would give section `s` room for its shape. */
 function shapeFixes(spec: BookSpec, s: number): ShapeFixes {
   const section = spec.sections[s] as MazeSectionSpec;
@@ -515,18 +550,21 @@ function shapeFixes(spec: BookSpec, s: number): ShapeFixes {
     return room !== null && Math.min(room.cols, room.rows) >= MAZE_SHAPE_MIN[section.shape!];
   };
   const patched = (patch: Partial<MazeSectionSpec>): BookSpec => ({ ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
-  const area = (id: string) => getTrim(id).width * getTrim(id).height;
   return {
     fewerPerPage: PUZZLES_PER_PAGE.some((perPage) => perPage < section.perPage && holds(patched({ perPage }))),
-    largerPage: PAPERBACK_TRIMS.trims.some((t) => area(t.id) > area(spec.trim) && holds({ ...spec, trim: t.id })),
+    largerPage: PAPERBACK_TRIMS.trims.some((t) => trimArea(t.id) > trimArea(spec.trim) && holds({ ...spec, trim: t.id })),
     adults: section.audience === 'kids' && holds(patched({ audience: 'adults' })),
   };
 }
 
-/** Maze sections whose size can't show the shape chosen; with the pages, one the page can't hold says so. */
+/**
+ * Maze sections with a shape that can't be drawn: hexagon cells with any, and sizes that
+ * can't show it; with the pages, one the page can't hold says so.
+ */
 export function mazeShapeIssues(spec: BookSpec, pages: readonly BookPage[] = []): BookIssue[] {
   return spec.sections.flatMap((s, section): BookIssue[] => {
     if (s.type !== 'maze' || !s.shape) return [];
+    if (s.cellStyle) return [{ code: 'maze-cells', severity: 'error', section, path: `sections[${section}].cellStyle`, message: `${sectionName(spec, section)}: ${HEX_SHAPE_REFUSAL}` }];
     // Every page's body has the same size (the sides only swap the margins).
     const largest = pages[0] ? mazeRoom(spec, section, pages[0].body) : null;
     const problem = largest
@@ -738,6 +776,7 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   const name = sectionName(spec, failed.section);
   const base = { code: 'puzzles-dont-fit' as const, severity: 'error' as const, section: failed.section };
   const at = `sections[${failed.section}]`;
+  if (section.type === 'maze' && section.cellStyle) return hexFitIssue(spec, failed, body);
   // Another count that fits: the same puzzle in that count's first cell.
   const fits = PUZZLES_PER_PAGE.filter((n) => {
     const box = puzzleCells(section.type, body, n, spec.largePrint)[0]!;

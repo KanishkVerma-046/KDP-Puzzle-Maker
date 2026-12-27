@@ -1,5 +1,5 @@
-import { outerSides, passages, type MazeGrid } from './grid';
-import type { MazeEndpoints, MazeMetrics, MazeOpening, Side } from './types';
+import { hexOnEdge, outerSides, passages, type MazeGrid } from './grid';
+import type { AnySide, HexSide, MazeEndpoints, MazeMetrics, MazeOpening, Side } from './types';
 
 export interface Distances {
   /** Steps from the source cell; −1 if unreachable. */
@@ -9,7 +9,7 @@ export interface Distances {
 }
 
 /** Breadth-first search over open passages from `from`. */
-export function bfs(grid: MazeGrid, cells: readonly number[], from: number): Distances {
+export function bfs(grid: MazeGrid<AnySide>, cells: readonly number[], from: number): Distances {
   const dist = new Int32Array(grid.cellCount).fill(-1);
   const parent = new Int32Array(grid.cellCount).fill(-1);
   dist[from] = 0;
@@ -81,11 +81,33 @@ export function shapedExit(grid: MazeGrid, endpoints: MazeEndpoints, dist: Int32
   return exit!;
 }
 
+/** A hex maze's Start: the top left side of the top left cell. */
+export const HEX_START: Readonly<MazeOpening> = Object.freeze({ cell: 0, side: 'N', face: 'NW' });
+
+/** Outer side preferred for a hex maze's exit: downward, then sideways, then up. */
+const HEX_EXIT_PREFERENCE: readonly HexSide[] = ['SE', 'SW', 'E', 'W', 'NE', 'NW'];
+const FACING: Readonly<Record<HexSide, Side>> = { NE: 'N', NW: 'N', SE: 'S', SW: 'S', E: 'E', W: 'W' };
+
+/**
+ * A hex maze's Finish: the bottom right side of the bottom right cell ('corners'), or the
+ * edge cell (hexOnEdge) with the longest path from the Start, ties to the highest index.
+ */
+export function hexExit(grid: MazeGrid<AnySide>, endpoints: MazeEndpoints, dist: Int32Array, start: number): MazeOpening {
+  if (endpoints === 'corners') return { cell: grid.cellCount - 1, side: 'S', face: 'SE' };
+  let exit: MazeOpening | null = null;
+  for (let cell = 0; cell < grid.cellCount; cell++) {
+    if (cell === start || (exit && dist[cell]! < dist[exit.cell]!)) continue;
+    const face = HEX_EXIT_PREFERENCE.find((s) => hexOnEdge(grid, cell, s));
+    if (face) exit = { cell, side: FACING[face], face };
+  }
+  return exit!;
+}
+
 /** Score weight per junction on the solution path. */
 const JUNCTION_WEIGHT = 3;
 
 export function measure(
-  grid: MazeGrid,
+  grid: MazeGrid<AnySide>,
   cells: readonly number[],
   path: readonly number[],
   start: number,

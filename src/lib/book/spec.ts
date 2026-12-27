@@ -141,6 +141,8 @@ export interface MazeSectionSpec extends SectionCommon {
   endpoints: MazeEndpoints;
   /** Only the squares inside this shape; absent, the whole rectangle. */
   shape?: ShapeId;
+  /** Hexagonal cells; absent, squares. */
+  cellStyle?: 'hex';
 }
 
 export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec;
@@ -485,6 +487,8 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     const difficulty = r.oneOf(raw, 'difficulty', `${at}.difficulty`, (d as MazeSectionSpec).difficulty, MAZE_LEVELS, `${name}: choose easy, medium or hard.`);
     const level = mazeLevel(audience, difficulty);
     const shape = readShape(r, raw, at, `${name}: the maze shape must be ${SHAPE_IDS.join(', ')}, or left out for a rectangle.`);
+    const cellStyle = raw.cellStyle === 'hex' ? raw.cellStyle : undefined;
+    if (raw.cellStyle !== undefined && !cellStyle) r.issue(`${at}.cellStyle`, `${name}: the cell shape must be “hex”, or left out for squares.`);
     const { minSize } = MAZE_LIMITS;
     const size = r.field(
       raw,
@@ -503,6 +507,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       algorithm: r.oneOf(raw, 'algorithm', `${at}.algorithm`, level.algorithm, MAZE_ALGORITHMS, `${name}: choose backtracker, wilson or prim paths.`),
       endpoints: r.oneOf(raw, 'endpoints', `${at}.endpoints`, level.endpoints, MAZE_ENDPOINTS, `${name}: Start and Finish must be “corners” or “farthest”.`),
       ...(shape && { shape }),
+      ...(cellStyle && { cellStyle }),
     };
   }
 

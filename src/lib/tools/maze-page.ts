@@ -44,6 +44,8 @@ export interface MazePageMaze {
   /** Wall segments, square-capped, all one width. */
   walls: MazeLine[];
   wallWidth: number;
+  /** A hex maze's walls are round-capped. */
+  wallCap?: 'round';
   /** The solution through the openings and cell centres, in the answer grey; null on the puzzle page. */
   path: { points: Point[]; width: number } | null;
   /** Start and Finish arrows: a butt-capped shaft and a filled head (tip first). */
@@ -84,7 +86,7 @@ export function mazePage(
   const fit = fitMazeSheet(printable.box, {
     count,
     mode,
-    spec: { cols, rows, endpoints: settings.endpoints },
+    spec: { cols, rows, endpoints: settings.endpoints, ...(settings.cellStyle && { cellStyle: settings.cellStyle }) },
     exitSides: results.map((m) => m.openings[1].side),
     minCellSizeIn,
     difficultyLabel,
@@ -108,6 +110,7 @@ export function mazePage(
     page.mazes.push({
       walls: drawing.walls.map((w) => line(w.from, w.to)),
       wallWidth: drawing.wallWidth,
+      ...(drawing.wallCap === 'round' && { wallCap: 'round' as const }),
       path: drawing.path && { points: drawing.path.points.map(pt), width: drawing.path.width },
       arrows: drawing.markers.map((m) => ({ shaft: { ...line(m.shaft.from, m.shaft.to), width: m.shaft.width }, head: [pt(m.head[0]), pt(m.head[1]), pt(m.head[2])] })),
     });

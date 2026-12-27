@@ -28,6 +28,8 @@ export interface MazeMakerSettings {
   endpoints: MazeEndpoints;
   /** Only the squares inside this shape; absent, the whole rectangle. */
   shape?: ShapeId;
+  /** Hexagonal cells; absent, squares. */
+  cellStyle?: 'hex';
   /** Mazes on the page: 1, 2, 4 or 6 (limited by the page size and audience). */
   perPage: SheetCount;
   pageSize: PrintablePageSize;
@@ -56,6 +58,24 @@ export const LEVEL_DESCRIPTIONS: Record<MazeDifficulty, string> = {
   hard: 'Large and dense. The Finish is as far from the Start as the paths go.',
 };
 
+/** What a maze of this cell style is counted in. */
+export const cellsWord = (cellStyle: 'hex' | undefined): string => (cellStyle ? 'hexagons' : 'squares');
+
+export const CELL_STYLE_OPTIONS = [
+  { value: '', label: 'Square' },
+  { value: 'hex', label: 'Hexagon' },
+] as const;
+
+/** Under the cell choice: what hexagons change, with the audience's smallest opening. */
+export const cellStyleHint = (cellStyle: 'hex' | undefined, audience: MazeAudience): string =>
+  cellStyle
+    ? `Six-sided cells in offset rows. The openings between them are at least ${withUnit(MAZE_MIN_CELL_IN[audience], 'in')}, so fewer cells fit than with squares.`
+    : 'Hexagon cells give each step up to six ways to go.';
+
+/** A level's line, in the cell's own word. */
+export const levelDescription = (difficulty: MazeDifficulty, cellStyle: 'hex' | undefined): string =>
+  cellStyle ? LEVEL_DESCRIPTIONS[difficulty].replace('squares', 'cells') : LEVEL_DESCRIPTIONS[difficulty];
+
 export const AUDIENCE_LABELS: Record<MazeAudience, { label: string; possessive: string }> = {
   kids: { label: 'Kids', possessive: 'kids’' },
   adults: { label: 'Adults', possessive: 'adults’' },
@@ -73,8 +93,8 @@ export const ENDPOINT_LABELS: Record<MazeEndpoints, { label: string; hint: strin
 };
 
 /** Where Start and Finish are, under each choice; a shape's are on its own edge. */
-export function endpointHint(endpoints: MazeEndpoints, shape: ShapeId | undefined): string {
-  if (!shape) return ENDPOINT_LABELS[endpoints].hint;
+export function endpointHint(endpoints: MazeEndpoints, shape: ShapeId | undefined, cellStyle?: 'hex'): string {
+  if (!shape) return cellStyle ? ENDPOINT_LABELS[endpoints].hint.replace('edge square', 'edge hexagon') : ENDPOINT_LABELS[endpoints].hint;
   return endpoints === 'corners'
     ? 'Start at the top of the shape, Finish on its bottom row.'
     : 'Start at the top of the shape, Finish at the square farthest along the paths where the shape reaches an edge of the maze.';
@@ -126,6 +146,7 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
   const title = params.get('title');
   const page = params.get('page') ?? '';
   const shape = params.get('shape');
+  const cells = params.get('cells');
   return {
     title: title === null ? d.title : title.slice(0, MAZE_LIMITS.titleMax),
     audience,
@@ -134,6 +155,7 @@ export function parseMazeSearch(search: string): MazeMakerSettings {
     algorithm: pick(params.get('algo'), MAZE_ALGORITHMS) ?? preset.algorithm,
     endpoints: pick(params.get('ends'), MAZE_ENDPOINTS) ?? preset.endpoints,
     ...(isShapeId(shape) && { shape }),
+    ...(cells === 'hex' && { cellStyle: 'hex' as const }),
     perPage: /^\d$/.test(per) && (PER_PAGE_COUNTS as readonly number[]).includes(Number(per)) ? (Number(per) as SheetCount) : d.perPage,
     pageSize: isPageSize(page) ? page : d.pageSize,
     answerPage: onOff(params.get('answers')) ?? d.answerPage,
@@ -154,6 +176,7 @@ export function mazeSearch(s: MazeMakerSettings): string {
   if (s.algorithm !== preset.algorithm) params.set('algo', s.algorithm);
   if (s.endpoints !== preset.endpoints) params.set('ends', s.endpoints);
   if (s.shape) params.set('shape', s.shape);
+  if (s.cellStyle) params.set('cells', s.cellStyle);
   if (s.perPage !== d.perPage) params.set('per', String(s.perPage));
   if (s.pageSize !== d.pageSize) params.set('page', s.pageSize);
   if (!s.answerPage) params.set('answers', 'off');
@@ -162,7 +185,7 @@ export function mazeSearch(s: MazeMakerSettings): string {
   return `?${params}`;
 }
 
-type PageSpec = Pick<MazeMakerSettings, 'pageSize' | 'audience' | 'title' | 'difficulty' | 'endpoints' | 'answerPage' | 'credit'>;
+type PageSpec = Pick<MazeMakerSettings, 'pageSize' | 'audience' | 'title' | 'difficulty' | 'endpoints' | 'answerPage' | 'credit' | 'cellStyle'>;
 
 const pages = (spec: PageSpec) => (spec.answerPage ? (['puzzle', 'answer'] as const) : (['puzzle'] as const));
 
@@ -175,7 +198,7 @@ function sheetFits(spec: PageSpec, count: SheetCount, size: MazeSize) {
     return fitMazeSheet(box, {
       count,
       mode,
-      spec: { ...size, endpoints: spec.endpoints },
+      spec: { ...size, endpoints: spec.endpoints, ...(spec.cellStyle && { cellStyle: spec.cellStyle }) },
       minCellSizeIn: MAZE_MIN_CELL_IN[spec.audience],
       difficultyLabel: levelLabel(spec.difficulty),
       ...(title && { title }),
@@ -201,7 +224,7 @@ export function perPageNote(spec: PageSpec, allowed: readonly SheetCount[]): str
   const most = allowed.at(-1);
   if (allowed.length === PER_PAGE_COUNTS.length || most === undefined) return null;
   const who = AUDIENCE_LABELS[spec.audience];
-  return `${who.label}’ mazes on ${pageSizeLabel(spec.pageSize)} fit up to ${most} per page; more would make the squares smaller than ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
+  return `${who.label}’ mazes on ${pageSizeLabel(spec.pageSize)} fit up to ${most} per page; more would make the ${spec.cellStyle ? 'openings between hexagons' : 'squares'} smaller than ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
 }
 
 /** The count to use: the one asked for, or the largest allowed below it. */
@@ -212,7 +235,7 @@ export function clampPerPage(perPage: SheetCount, allowed: readonly SheetCount[]
 
 /** The limit under the size controls, with its reason. */
 export function sizeNote(spec: PageSpec & Pick<MazeMakerSettings, 'perPage'>, limit: MazeSize): string {
-  return `Up to ${limit.cols} × ${limit.rows} squares on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} squares at least ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
+  return `Up to ${limit.cols} × ${limit.rows} ${cellsWord(spec.cellStyle)} on ${pageSizeLabel(spec.pageSize)}, ${spec.perPage} per page, with ${AUDIENCE_LABELS[spec.audience].possessive} ${spec.cellStyle ? 'openings' : 'squares'} at least ${withUnit(MAZE_MIN_CELL_IN[spec.audience], 'in')}.`;
 }
 
 /** What a size needs before `shape` can be drawn in it, or null when it can. */
@@ -260,13 +283,66 @@ export function shapeRefusal(
   return shapeSizeProblem(shape, { cols, rows });
 }
 
+/** Why hexagons and a shape can't both be chosen. */
+export const HEX_SHAPE_REFUSAL = 'Hexagon cells can’t be used with a maze shape. Choose the Rectangle shape, or square cells.';
+
+/** Changes that would each, on their own, make room for a hexagon maze of the size chosen. */
+export interface HexFixes extends ShapeFixes {
+  squares: boolean;
+}
+
+/**
+ * Why a hexagon maze of this size can't go where the page holds at most `limit` (null: not
+ * even the smallest), or null. Only changes that work are suggested; `page` is what a
+ * larger one is called.
+ */
+export function hexRefusal(
+  { cols, rows, perPage, audience }: { cols: number; rows: number; perPage: number; audience: MazeAudience },
+  limit: MazeSize | null,
+  fixes: () => HexFixes,
+  page = 'page',
+): string | null {
+  if (limit && cols <= limit.cols && rows <= limit.rows) return null;
+  const { fewerPerPage, largerPage, adults, squares } = fixes();
+  const changes = [limit !== null && 'a size within that', fewerPerPage && 'fewer mazes per page', largerPage && `a larger ${page}`, adults && 'Adults', squares && 'square cells'].filter((c): c is string => c !== false);
+  const opening = `with openings at least ${withUnit(MAZE_MIN_CELL_IN[audience], 'in')}`;
+  const why = limit
+    ? `This page holds at most ${limit.cols} × ${limit.rows} hexagons at ${perPage} per page, ${opening}.`
+    : `Not even the smallest hexagon maze fits this page at ${perPage} per page, ${opening}.`;
+  return `${why} Choose ${either(changes.length > 0 ? changes : ['fewer mazes per page'])}.`;
+}
+
+/** Why hexagon cells can't be used with these settings, or null. Neither size nor count is changed for them. */
+export function cellError(s: MazeMakerSettings, limit: MazeSize | null): string | null {
+  if (!s.cellStyle) return null;
+  if (s.shape) return HEX_SHAPE_REFUSAL;
+  const holds = (next: MazeMakerSettings) => {
+    const room = sizeLimit(next, next.perPage);
+    // With no room at all now, any maze is a step on; else the size chosen has to fit.
+    return room !== null && (limit === null || (s.cols <= room.cols && s.rows <= room.rows));
+  };
+  return hexRefusal(s, limit, () => {
+    const { cellStyle: _, ...square } = s;
+    return {
+      fewerPerPage: PER_PAGE_COUNTS.some((perPage) => perPage < s.perPage && holds({ ...s, perPage })),
+      largerPage: pageSizeOptions()
+        .flatMap((o) => ('options' in o ? o.options : [o]))
+        .some((o) => isPageSize(o.value) && holds({ ...s, pageSize: o.value })),
+      adults: s.audience === 'kids' && holds({ ...s, audience: 'adults' }),
+      // Square cells would shrink a size they can't hold, so they must hold this one.
+      squares: (sizeLimit(square, s.perPage)?.cols ?? 0) >= s.cols && (sizeLimit(square, s.perPage)?.rows ?? 0) >= s.rows,
+    };
+  });
+}
+
 /**
  * Why the chosen shape can't be drawn with these settings (`limit`: the largest maze each
  * place on the page holds), or null. The size is never changed to suit a shape.
  */
 export function shapeError(s: MazeMakerSettings, limit: MazeSize | null): string | null {
   const { shape } = s;
-  if (!shape || limit === null) return null;
+  // With hexagons, cellError says what to change.
+  if (!shape || s.cellStyle || limit === null) return null;
   const holds = (patch: Partial<MazeMakerSettings>) => {
     const next = { ...s, ...patch };
     const room = sizeLimit(next, next.perPage);
@@ -309,8 +385,8 @@ export function applyAudience(s: MazeMakerSettings, audience: MazeAudience): Maz
 export const puzzleLabel = (index: number): string => `puzzle-${index + 1}`;
 
 /** The worker job's items: one per maze, labelled 'puzzle-1' … so each seeds itself from the job seed. */
-export function mazeJobItems(s: Pick<MazeMakerSettings, 'cols' | 'rows' | 'algorithm' | 'endpoints' | 'perPage' | 'shape'>): Extract<JobItem, { kind: 'maze' }>[] {
-  const options = { cols: s.cols, rows: s.rows, algorithm: s.algorithm, endpoints: s.endpoints, ...(s.shape && { shape: s.shape }) };
+export function mazeJobItems(s: Pick<MazeMakerSettings, 'cols' | 'rows' | 'algorithm' | 'endpoints' | 'perPage' | 'shape' | 'cellStyle'>): Extract<JobItem, { kind: 'maze' }>[] {
+  const options = { cols: s.cols, rows: s.rows, algorithm: s.algorithm, endpoints: s.endpoints, ...(s.shape && { shape: s.shape }), ...(s.cellStyle && { cellStyle: s.cellStyle }) };
   return Array.from({ length: s.perPage }, (_, i) => ({ kind: 'maze' as const, label: puzzleLabel(i), options: { ...options } }));
 }
 
@@ -339,7 +415,8 @@ const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 export function mazeFacts({ cols, rows, metrics, settings }: Pick<MazeResult, 'cols' | 'rows' | 'metrics'> & { settings?: MazeResult['settings'] }): string {
   const shape = settings?.shape ? ` in a ${settings.shape} shape` : '';
   const ends = metrics.deadEnds === 0 ? 'No dead ends' : `${metrics.deadEnds} dead ${metrics.deadEnds === 1 ? 'end' : 'ends'}`;
-  return `${cols} × ${rows} squares${shape}. The solution passes through ${metrics.solutionLength} squares and turns ${times(metrics.turns)}. ${ends}.`;
+  const cells = cellsWord(settings?.cellStyle);
+  return `${cols} × ${rows} ${cells}${shape}. The solution passes through ${metrics.solutionLength} ${cells} and turns ${times(metrics.turns)}. ${ends}.`;
 }
 
 const ends = (m: MazeResult) => `Start ${openingPlace(m, m.openings[0])}, Finish ${openingPlace(m, m.openings[1])}`;
@@ -349,7 +426,9 @@ export function mazeSummary(results: readonly MazeResult[], difficulty: MazeDiff
   const level = levelLabel(difficulty);
   const first = results[0]!;
   const shaped = first.settings?.shape ? `${first.settings.shape}-shaped ` : '';
-  if (results.length === 1) return `${level} ${shaped}maze, ${first.cols} by ${first.rows} squares. ${ends(first)}. The solution passes through ${first.metrics.solutionLength} squares.`;
-  const each = results.map((m, i) => `Puzzle ${i + 1}: ${ends(m)}; solution ${m.metrics.solutionLength} squares.`);
-  return `${results.length} ${level.toLowerCase()} ${shaped}mazes, ${first.cols} by ${first.rows} squares each. ${each.join(' ')}`;
+  const cells = cellsWord(first.settings?.cellStyle);
+  const hex = first.settings?.cellStyle ? 'hexagon ' : '';
+  if (results.length === 1) return `${level} ${shaped}${hex}maze, ${first.cols} by ${first.rows} ${cells}. ${ends(first)}. The solution passes through ${first.metrics.solutionLength} ${cells}.`;
+  const each = results.map((m, i) => `Puzzle ${i + 1}: ${ends(m)}; solution ${m.metrics.solutionLength} ${cells}.`);
+  return `${results.length} ${level.toLowerCase()} ${shaped}${hex}mazes, ${first.cols} by ${first.rows} ${cells} each. ${each.join(' ')}`;
 }

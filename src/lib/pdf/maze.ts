@@ -1,6 +1,7 @@
 import { inToPt, ptToIn, withUnit } from '@lib/kdp';
 import type { MazeEndpoints, MazeResult, MazeSide as Side } from '@lib/puzzles';
-import { toWallSegments } from '@lib/puzzles/maze/segments';
+import type { HexSide, MazeOpening } from '@lib/puzzles/maze/types';
+import { hexCentre, hexFieldSize, toHexWallSegments, toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
@@ -85,6 +86,23 @@ export const MAZE_STYLES = {
   },
 } as const satisfies Record<string, MazeStyle>;
 
+const OUTWARD: Record<Side, Point> = { N: { x: 0, y: 1 }, S: { x: 0, y: -1 }, E: { x: 1, y: 0 }, W: { x: -1, y: 0 } };
+
+/** Midpoint of each hexagon side from the centre, in cell widths, y down. */
+const HEX_MIDPOINTS: Record<HexSide, Point> = {
+  E: { x: 0.5, y: 0 }, W: { x: -0.5, y: 0 },
+  NE: { x: 0.25, y: -Math.sqrt(3) / 4 }, NW: { x: -0.25, y: -Math.sqrt(3) / 4 },
+  SE: { x: 0.25, y: Math.sqrt(3) / 4 }, SW: { x: -0.25, y: Math.sqrt(3) / 4 },
+};
+
+/** The most hexagons along one way whose field (`size`, in widths) fits at the smallest width. */
+function hexMost(length: number, smallest: number, size: (n: number) => number): number {
+  // Rows are closer than a width apart (√3/2), so start above the plain count.
+  let n = Math.floor((length / smallest) * 1.25) + 2;
+  while (n > 0 && length / size(n) < smallest) n--;
+  return n;
+}
+
 /** What a maze page needs to be laid out; known before the maze exists, except the exit side. */
 export interface MazeSpec {
   cols: number;
@@ -92,6 +110,12 @@ export interface MazeSpec {
   endpoints: MazeEndpoints;
   /** The exit's side once the maze exists; places the maze. Without it there's no position. */
   exitSide?: Side;
+  /**
+   * Hexagonal cells. `cell` is then a hexagon's width, flat to flat; the minimum applies to
+   * the openings between cells, which are a side long (that width over √3), so a hex maze's
+   * narrowest passage is never under the audience's smallest square.
+   */
+  cellStyle?: 'hex';
 }
 
 export interface MazeDrawOptions {
@@ -139,6 +163,7 @@ export const mazeSpec = (maze: MazeResult): MazeSpec => ({
   rows: maze.rows,
   endpoints: maze.settings.endpoints,
   exitSide: maze.openings[1].side,
+  ...(maze.settings?.cellStyle && { cellStyle: maze.settings.cellStyle }),
 });
 
 const LABELS = { start: 'Start', finish: 'Finish' } as const;
@@ -176,7 +201,7 @@ const edgeOf = (style: MazeStyle) => Math.max(style.wall.max, style.path.max) / 
 function layout(
   style: MazeStyle,
   box: Box,
-  { cols, rows, endpoints, exitSide }: MazeSpec,
+  { cols, rows, endpoints, exitSide, cellStyle }: MazeSpec,
   headingText: string | null,
   minCell: number,
   { thumbnail = false, compact = false }: { thumbnail?: boolean; compact?: boolean } = {},
@@ -191,13 +216,19 @@ function layout(
   const side = endpoints === 'farthest' ? band.horizontal : 0;
   const width = box.width - 2 * edge - side;
   const height = top - box.y - 2 * edge - 2 * band.vertical;
-  const maxCols = mostCells(width, minCell);
-  const maxRows = mostCells(height, minCell);
+  const hex = cellStyle === 'hex';
+  // The smallest cell width: a hexagon's opening is a side, its width over √3.
+  const smallest = hex ? minCell * Math.sqrt(3) : minCell;
+  const maxCols = hex ? Math.max(0, hexMost(width, smallest, (n) => hexFieldSize(n, 2).width)) : mostCells(width, minCell);
+  const maxRows = hex ? Math.max(0, hexMost(height, smallest, (n) => hexFieldSize(2, n).height)) : mostCells(height, minCell);
   const largest = maxCols >= 2 && maxRows >= 2 ? { cols: maxCols, rows: maxRows } : null;
-  const cell = Math.min(width / cols, height / rows, style.maxCell);
+  const units = hex ? hexFieldSize(cols, rows) : { width: cols, height: rows };
+  const cell = Math.min(width / units.width, height / units.height, style.maxCell);
 
-  if (!(cell >= minCell)) {
-    const why = `This ${cols} × ${rows} maze doesn’t fit: its cells would be ${withUnit(Math.floor(ptToIn(Math.max(0, cell)) * 100) / 100, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`;
+  if (!(cell >= smallest)) {
+    const shown = Math.floor(ptToIn(Math.max(0, hex ? cell / Math.sqrt(3) : cell)) * 100) / 100;
+    const what = hex ? `This ${cols} × ${rows} hexagon maze doesn’t fit: its openings` : `This ${cols} × ${rows} maze doesn’t fit: its cells`;
+    const why = `${what} would be ${withUnit(shown, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`;
     if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
     if (!largest) return { ...doesntFit(`${why} This page is too small for it; choose ${compact ? 'fewer mazes per page or ' : ''}a larger page size.`), largest };
     if (compact) return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or fewer mazes per page.`), largest };
@@ -206,16 +237,17 @@ function layout(
 
   // Compact mazes move label and maze down together: the label and the reserved block
   // (both marker bands, whatever the exit) are centred in the box.
-  const dy = compact ? (height - rows * cell) / 2 : 0;
+  const dy = compact ? (height - units.height * cell) / 2 : 0;
   let maze: Box | null = null;
   let block: Box | null = null;
   if (exitSide) {
-    const w = cols * cell;
-    const h = rows * cell;
+    const w = units.width * cell;
+    const h = units.height * cell;
     // The bands this maze actually uses: the entrance's above, the exit's on its side.
-    const left = exitSide === 'W' ? band.horizontal : 0;
-    const right = exitSide === 'E' ? band.horizontal : 0;
-    const below = exitSide === 'S' ? band.vertical : 0;
+    const out = OUTWARD[exitSide];
+    const left = out.x < 0 ? band.horizontal : 0;
+    const right = out.x > 0 ? band.horizontal : 0;
+    const below = out.y < 0 ? band.vertical : 0;
     const blockWidth = left + edge + w + edge + right;
     const blockHeight = band.vertical + edge + h + edge + below;
     const x = box.x + (box.width - blockWidth) / 2 + left + edge;
@@ -249,7 +281,6 @@ export function fitMazeThumbnail(box: Box, spec: MazeSpec, { label, largePrint =
   return layout(style, box, spec, label, inToPt(style.minCellIn), { thumbnail: true });
 }
 
-const OUTWARD: Record<Side, Point> = { N: { x: 0, y: 1 }, S: { x: 0, y: -1 }, E: { x: 1, y: 0 }, W: { x: -1, y: 0 } };
 
 export interface MazeMarker {
   /** The arrow's shaft, from its tail to the base of its head, and its width. */
@@ -271,6 +302,8 @@ export interface MazeDrawing {
   path: { points: Point[]; width: number } | null;
   walls: { from: Point; to: Point }[];
   wallWidth: number;
+  /** Square caps close a square maze's corners; hexagons' walls meet at 120°, so theirs are round. */
+  wallCap: 'square' | 'round';
   /** Empty for thumbnails. */
   markers: MazeMarker[];
 }
@@ -282,10 +315,16 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
   if (!m) throw new Error('This maze layout has no position yet: lay it out with the exit side.');
 
   const at = (x: number, y: number): Point => ({ x: m.x + x * cell, y: m.y + m.height - y * cell });
-  const centre = (i: number) => at((i % maze.cols) + 0.5, Math.floor(i / maze.cols) + 0.5);
+  const hex = maze.settings?.cellStyle === 'hex';
+  const centre = (i: number) => {
+    if (!hex) return at((i % maze.cols) + 0.5, Math.floor(i / maze.cols) + 0.5);
+    const c = hexCentre(i, maze.cols);
+    return at(c.x, c.y);
+  };
   /** Midpoint of a cell's side, on the wall line. */
-  const opening = (i: number, side: Side): Point => {
+  const opening = ({ cell: i, side, face }: MazeOpening): Point => {
     const c = centre(i);
+    if (face) return { x: c.x + HEX_MIDPOINTS[face].x * cell, y: c.y - HEX_MIDPOINTS[face].y * cell };
     const d = OUTWARD[side];
     return { x: c.x + (d.x * cell) / 2, y: c.y + (d.y * cell) / 2 };
   };
@@ -293,7 +332,7 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
   let path: MazeDrawing['path'] = null;
   if (mode === 'answer') {
     const [entrance, exit] = maze.openings;
-    const points = [opening(entrance.cell, entrance.side), ...maze.solutionPath.map(centre), opening(exit.cell, exit.side)];
+    const points = [opening(entrance), ...maze.solutionPath.map(centre), opening(exit)];
     // Keep only the turns: collinear points add nothing.
     const turns = points.filter((p, k) => {
       const a = points[k - 1];
@@ -303,7 +342,7 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
     path = { points: turns, width: pathWidth };
   }
 
-  const walls = toWallSegments(maze).map((s) => ({ from: at(s.x1, s.y1), to: at(s.x2, s.y2) }));
+  const walls = (hex ? toHexWallSegments(maze) : toWallSegments(maze)).map((s) => ({ from: at(s.x1, s.y1), to: at(s.x2, s.y2) }));
 
   const markers: MazeMarker[] = [];
   const { labelSize, arrow } = fit.markers;
@@ -312,8 +351,9 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
     const font = fontMetrics(style.fonts.label);
     const { length, headLength, headWidth, shaft, clear, gap } = arrow;
     const labels: Box[] = [];
-    maze.openings.forEach(({ cell: i, side }, k) => {
-      const p = opening(i, side);
+    maze.openings.forEach((hole, k) => {
+      const { side } = hole;
+      const p = opening(hole);
       const d = OUTWARD[side];
       const near = { x: p.x + d.x * (edge + clear), y: p.y + d.y * (edge + clear) };
       const far = { x: near.x + d.x * length, y: near.y + d.y * length };
@@ -349,15 +389,15 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
       });
     });
   }
-  return { heading, path, walls, wallWidth: wall, markers };
+  return { heading, path, walls, wallWidth: wall, wallCap: hex ? 'round' : 'square', markers };
 }
 
 /** Draws a laid-out maze (from fitMaze, fitMazeThumbnail or a sheet, with its exit side known). */
 export function renderMaze(page: DrawSurface, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
-  const { heading, path, walls, wallWidth, markers } = mazeDrawing(fit, maze, mode);
+  const { heading, path, walls, wallWidth, wallCap, markers } = mazeDrawing(fit, maze, mode);
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
   if (path) page.polyline(path.points, { width: path.width, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
-  for (const s of walls) page.line(s.from, s.to, { width: wallWidth }, { cap: 'square' });
+  for (const s of walls) page.line(s.from, s.to, { width: wallWidth }, { cap: wallCap });
   for (const { shaft, head, label } of markers) {
     page.line(shaft.from, shaft.to, { width: shaft.width });
     const [tip, a, b] = head;

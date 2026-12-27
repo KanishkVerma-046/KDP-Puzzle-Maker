@@ -1,9 +1,9 @@
-import { WALL } from './grid';
+import { HEX_SIDES, hexGrid, SIDE_BITS, WALL } from './grid';
 import type { MazeResult } from './types';
 
 /**
  * A straight wall in cell units: x grows right (0…cols), y grows down (0…rows). Either
- * horizontal (y1 = y2, x1 < x2) or vertical (x1 = x2, y1 < y2).
+ * horizontal (y1 = y2, x1 < x2) or vertical (x1 = x2, y1 < y2); a hex maze's slope too.
  */
 export interface WallSegment {
   x1: number;
@@ -53,4 +53,45 @@ export function toWallSegments(maze: Pick<MazeResult, 'cols' | 'rows' | 'cells'>
     }
   }
   return segments;
+}
+
+/** A hex field in units of one cell's width (flat to flat): its size and each cell's centre. */
+export const HEX_SIDE = 1 / Math.sqrt(3);
+const HEX_ROW = Math.sqrt(3) / 2;
+
+export const hexFieldSize = (cols: number, rows: number): { width: number; height: number } => ({
+  width: cols + (rows > 1 ? 0.5 : 0),
+  height: (rows - 1) * HEX_ROW + 2 * HEX_SIDE,
+});
+
+export function hexCentre(cell: number, cols: number): { x: number; y: number } {
+  const row = Math.floor(cell / cols);
+  return { x: (cell % cols) + 0.5 + (row % 2) / 2, y: HEX_SIDE + row * HEX_ROW };
+}
+
+/** A hexagon's corners from its centre, clockwise from the top; side k of HEX_SIDES runs from corner k to k + 1. */
+const CORNERS: readonly (readonly [number, number])[] = [
+  [0, -HEX_SIDE],
+  [0.5, -HEX_SIDE / 2],
+  [0.5, HEX_SIDE / 2],
+  [0, HEX_SIDE],
+  [-0.5, HEX_SIDE / 2],
+  [-0.5, -HEX_SIDE / 2],
+];
+
+/** A hex maze's walls, one line per standing side (a shared side once); the openings are gaps. */
+export function toHexWallSegments(maze: Pick<MazeResult, 'cols' | 'rows' | 'cells'>): WallSegment[] {
+  const { cols, rows, cells } = maze;
+  const grid = hexGrid(cols, rows);
+  return cells.flatMap((walls, i) => {
+    const centre = hexCentre(i, cols);
+    const next = new Map(grid.neighbours(i).map((l) => [l.side, l.cell]));
+    return HEX_SIDES.flatMap((side, k): WallSegment[] => {
+      const other = next.get(side);
+      if (!(walls & SIDE_BITS[side]) || (other !== undefined && other < i)) return [];
+      const [ax, ay] = CORNERS[k]!;
+      const [bx, by] = CORNERS[(k + 1) % 6]!;
+      return [{ x1: centre.x + ax, y1: centre.y + ay, x2: centre.x + bx, y2: centre.y + by }];
+    });
+  });
 }

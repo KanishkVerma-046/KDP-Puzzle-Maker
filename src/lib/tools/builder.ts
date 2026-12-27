@@ -198,6 +198,8 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
     if (!limit) return;
     const name = `Section ${i + 1} (${section.title || TYPE_LABELS[section.type].one})`;
     let s = section;
+    // Hexagons never change the count or the size by themselves: the layout says what to change.
+    if (s.type === 'maze' && s.cellStyle) return;
     if (limit.perPage.length > 0 && !limit.perPage.includes(s.perPage)) {
       s = { ...s, perPage: clampDown(s.perPage, limit.perPage) as SectionSpec['perPage'] };
       changes.push(`${name}: ${s.perPage} per page, the most that fit.`);

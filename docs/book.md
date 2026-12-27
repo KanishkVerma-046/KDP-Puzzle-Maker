@@ -240,8 +240,12 @@ content, answers, thumbnail labels, page numbers or large-print body text.
 - The file is never stored (draft, settings, server): the builder keeps it in memory for the
   visit. A spec that names a file not chosen gets the `font-missing` error on `titleFont`.
 - The PDF worker reads it (`lib/pdf/read-font.ts`: refuses TTC, WOFF, variable, colour,
-  restricted-licence `fsType`, over 5 MB; makes a trial PDF) and returns plain metrics and
-  glyph outlines (`SellerFontData`; no fontkit on the page). `no subsetting` fonts embed whole.
+  restricted-licence `fsType`, symbol cmaps, CID-keyed CFF, over 5 MB; makes a trial PDF) and
+  returns plain metrics and glyph outlines (`SellerFontData`; no fontkit on the page). Glyphs
+  that would draw nothing count as missing.
+- **Embedded whole, never subsetted** (fontkit's subsetter writes unreadable CFF fonts and
+  loses letters from some TrueType ones): an OTF's `CFF ` table alone, a TTF's whole file.
+  The PDF grows by about the file's size, compressed. Check real fonts by rendering the PDF.
 - **It never changes a layout**, so no page, issue, limit or puzzle moves: headings are set
   inside the built-in heading's line (`sellerHeading`); wrapped front matter must fit the
   page's room. Text it can't set (missing character, too wide or tall) stays built-in, with the

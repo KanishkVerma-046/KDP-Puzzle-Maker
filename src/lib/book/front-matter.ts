@@ -25,6 +25,7 @@ import {
 import { ascentOf, descentOf, inkLeft, missingChars, sellerHeading } from '@lib/pdf/seller-font';
 import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { markReach } from './page-style';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { howToPlayCopy, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
@@ -223,6 +224,15 @@ function fitBlock(text: string, style: ShrinkingStyle, width: number, face: Sell
 
 const headingText = (h: HeadingLayout): PlacedText => ({ text: h.text, font: h.font, size: h.size, x: h.x, baseline: h.baseline });
 
+/**
+ * Where the text below a heading block may start: under its heading mark, in a seller font
+ * (the built-in fonts' gaps already clear it). Reserved with or without a page style, so a
+ * style never moves text.
+ */
+function underMark(placed: PlacedText, block: Block): number {
+  return fontMetrics(block.font).ink ? placed.baseline - markReach(placed) : Infinity;
+}
+
 /** Where the title block starts, down from the top of the box, and where the author ends, up from its foot. */
 const TITLE_TOP = 0.2;
 const AUTHOR_BOTTOM = 0.08;
@@ -252,16 +262,20 @@ export function layoutTitlePage(spec: Pick<BookSpec, 'title' | 'subtitle' | 'aut
   let top = box.y + box.height * (1 - TITLE_TOP);
   let previous: Block | null = null;
   let heading: PlacedText | undefined;
+  let clear = Infinity;
   for (const { path } of parts) {
     const block = blocks[path];
     if (!block) continue;
-    if (previous) top -= 0.6 * previous.size;
+    if (previous) top = Math.min(top - 0.6 * previous.size, clear);
     const m = fontMetrics(block.font);
     texts.push(...centredLines(block, box, top - (m.ink ? block.ascent : m.ascent) * block.size));
     if (path === 'title') heading = texts.at(-1);
     top -= blockHeight(block);
+    if (path === 'title') clear = underMark(heading!, block);
     previous = block;
   }
+  // The author keeps clear of the mark too, when nothing else comes between.
+  if (!blocks.subtitle) top = Math.min(top, clear);
 
   let floor = box.y;
   const author = blocks.author;
@@ -307,7 +321,15 @@ export function layoutDividerPage({ title, line }: { title: string; line: string
     }
     blocks.push(block);
   }
-  const gap = (i: number) => (i === 0 ? 0 : 0.6 * blocks[i - 1]!.size);
+  // The gap under the name, widened when a seller font's mark needs it.
+  const gap = (i: number) => {
+    if (i === 0) return 0;
+    const name = blocks[0]!;
+    const usual = 0.6 * blocks[i - 1]!.size;
+    if (!fontMetrics(name.font).ink) return usual;
+    const last = { text: name.lines.at(-1)!, font: name.font, size: name.size };
+    return Math.max(usual, markReach(last) + name.descent * name.size);
+  };
   const height = blocks.reduce((h, b, i) => h + gap(i) + blockHeight(b), 0);
   if (height > box.height && face) {
     const site = layoutDividerPage({ title, line }, box, largePrint, where);

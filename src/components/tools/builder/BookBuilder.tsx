@@ -269,7 +269,7 @@ function TitleFont() {
         </p>
         <p id={`${id}-hint`} class="text-body-sm text-mute">
           Optional: one TTF or OTF file, up to {withUnit(SELLER_FONT_MAX_BYTES / 1024 / 1024, 'MB')}. It sets{' '}
-          {spec.largePrint ? 'titles and headings (in large print the other text stays in Atkinson Hyperlegible)' : 'titles, headings and front matter text'}; puzzles, word lists, answers and page numbers keep the book’s own fonts. The file stays on your device and nothing is uploaded. Use only a font whose licence lets you embed it in a printed book you sell. It isn’t saved with your book or settings file: after a reload, or on another computer, choose it again.
+          {spec.largePrint ? 'titles and headings (in large print the other text stays in Atkinson Hyperlegible)' : 'titles, headings and front matter text'}; puzzles, word lists, answers and page numbers keep the book’s own fonts. The file stays on your device and nothing is uploaded. Use only a font whose licence lets you embed it in a printed book you sell. Some fonts look much smaller than others at the same size, so check the preview. It isn’t saved with your book or settings file: after a reload, or on another computer, choose it again.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -297,22 +297,26 @@ function TitleFont() {
           </Button>
         )}
       </div>
-      {error && <Callout tone="error" title={error} live />}
+      {error && (
+        <div class="wrap-anywhere">
+          <Callout tone="error" title={error} live />
+        </div>
+      )}
       {busy && <p class="text-body-sm text-body">Reading the font…</p>}
       {missing && (
         <Callout tone="warning" title="Choose your font again">
-          <p>
+          <p class="wrap-anywhere">
             This book uses “{missing}” for titles and headings. The font file isn’t saved with the book, so choose it again above, or remove it to use the book’s own font. Export waits until you do.
           </p>
         </Callout>
       )}
       {notes.map((note) => (
-        <p key={note.message} class="text-body-sm text-body">
+        <p key={note.message} class="text-body-sm text-body wrap-anywhere">
           {note.message}
         </p>
       ))}
       {font && (
-        <p class="text-body-md text-ink">
+        <p class="text-body-md text-ink wrap-anywhere">
           Using {font.name} ({font.fileName}).
         </p>
       )}

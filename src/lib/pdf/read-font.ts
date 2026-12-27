@@ -28,6 +28,9 @@ interface FontkitFont {
   familyName?: string | null;
   directory: { tables: Record<string, unknown> };
   'OS/2'?: { fsType?: Record<string, boolean> };
+  cmap?: { tables?: { platformID: number; encodingID: number }[] };
+  'CFF '?: { isCIDFont?: boolean };
+  glyphForCodePoint(codePoint: number): { id: number };
   hasGlyphForCodePoint(codePoint: number): boolean;
   layout(text: string, features: object): { glyphs: { id: number; advanceWidth: number; bbox: { minX: number; minY: number; maxX: number; maxY: number }; path: { toSVG(): string } }[] };
 }
@@ -56,6 +59,13 @@ function read(bytes: Uint8Array, fileName: string): SellerFontData {
   }
   if (COLOUR_TABLES.some((tag) => tables.has(tag))) throw new SellerFontError('This is a colour font, and KDP interiors are black and white. Choose a plain TTF or OTF font.');
   if (!tables.has('glyf') && !tables.has('CFF')) throw new SellerFontError('This font has no letter outlines to print.');
+  const maps = font.cmap?.tables ?? [];
+  const unicode = maps.some((m) => m.platformID === 0 || (m.platformID === 3 && (m.encodingID === 1 || m.encodingID === 10)));
+  if (!unicode && maps.some((m) => m.platformID === 3 && m.encodingID === 0)) {
+    throw new SellerFontError('This is a symbol font: its letters are pictures, so it can’t set titles. Choose a text font.');
+  }
+  // A CID-keyed font numbers its glyphs its own way, which the PDF writer doesn't follow.
+  if (font['CFF ']?.isCIDFont) throw new SellerFontError('This OTF is a CID-keyed font, which isn’t supported. Choose a TTF version or another font.');
   const licence = font['OS/2']?.fsType ?? {};
   if ((licence.noEmbedding && !licence.viewOnly && !licence.editable) || licence.bitmapOnly) {
     throw new SellerFontError('This font’s own settings don’t allow it to be embedded in a document (restricted licence). Choose another font.');
@@ -69,13 +79,14 @@ function read(bytes: Uint8Array, fileName: string): SellerFontData {
   for (const ch of PDF_CHARSET) {
     if (!font.hasGlyphForCodePoint(ch.codePointAt(0)!)) continue;
     const run = font.layout(ch, SELLER_FONT_FEATURES).glyphs;
-    const glyph = run.length === 1 ? run[0]! : null;
+    // The glyph the character map names: the only ones whose widths the PDF lists.
+    const glyph = run.length === 1 && run[0]!.id === font.glyphForCodePoint(ch.codePointAt(0)!).id ? run[0]! : null;
     if (!glyph || glyph.id === 0 || !fits(glyph.advanceWidth) || glyph.advanceWidth <= 0) continue;
     const space = ch === ' ';
     const d = space ? '' : glyph.path.toSVG();
-    // A blank glyph would print as nothing: treated as missing.
-    if (!space && !d) continue;
     const { minX, minY, maxX, maxY } = glyph.bbox;
+    // A glyph that would draw nothing (no outline, or one without area) is treated as missing.
+    if (!space && (!d || !(maxX > minX && maxY > minY))) continue;
     const box = space ? ([0, 0, 0, 0] as const) : ([minX, minY, maxX, maxY] as const);
     if (!box.every(fits)) throw new SellerFontError('This font file is damaged.');
     length += d.length;
@@ -93,7 +104,6 @@ function read(bytes: Uint8Array, fileName: string): SellerFontData {
     unitsPerEm: em,
     capHeight: fits(font.capHeight ?? NaN) && font.capHeight! > 0 ? font.capHeight! : Math.round(0.7 * em),
     glyphs,
-    wholeOnly: Boolean(licence.noSubsetting),
   };
 }
 

@@ -58,6 +58,24 @@ export function withTable(font: Uint8Array, tag: string): Uint8Array {
   return sfnt('\0\x01\0\0', parts);
 }
 
+/** One table of a font, such as `CFF `. */
+export const tableOf = (font: Uint8Array, tag: string): Uint8Array => tables(font).get(tag)!;
+
+/** The font's bytes with its character map marked as a symbol encoding (platform 3, encoding 0). */
+export function withSymbolCmap(font: Uint8Array): Uint8Array {
+  const parts = tables(font);
+  const table = parts.get('cmap')!;
+  const view = new DataView(table.buffer, table.byteOffset, table.byteLength);
+  // Keep one Windows subtable, as a symbol one.
+  let at = 0;
+  for (let i = 0; i < view.getUint16(2); i++) if (view.getUint16(4 + 8 * i) === 3) at = view.getUint32(8 + 8 * i);
+  parts.set('cmap', Uint8Array.from([...u16(0), ...u16(1), ...u16(3), ...u16(0), ...u32(12), ...table.subarray(at)]));
+  return sfnt('\0\x01\0\0', parts);
+}
+
+/** An OTF like `otf()` whose `ch` is mapped to an empty glyph. */
+export const withBlankGlyph = (ch: string): Uint8Array => otf(PDF_CHARSET, { blank: ch });
+
 /* CFF */
 const int = (n: number) => [28, ...u16(n & 0xffff)];
 const offset = (n: number) => [29, ...u32(n)];
@@ -134,7 +152,7 @@ function cmap(chars: readonly string[]): number[] {
 }
 
 /** An OpenType font with CFF outlines, holding `chars` of Atkinson Hyperlegible Bold. */
-export function otf(chars: string = PDF_CHARSET): Uint8Array {
+export function otf(chars: string = PDF_CHARSET, { blank, cid = false }: { blank?: string; cid?: boolean } = {}): Uint8Array {
   const source = atkinson();
   const font = fontkit.create(source) as unknown as {
     glyphForCodePoint(code: number): { advanceWidth: number; path: { commands: Command[] } };
@@ -142,7 +160,7 @@ export function otf(chars: string = PDF_CHARSET): Uint8Array {
   const list = [...new Set([...chars])];
   const glyphs = [{ advance: 500, commands: [] as Command[] }, ...list.map((ch) => {
     const g = font.glyphForCodePoint(ch.codePointAt(0)!);
-    return { advance: g.advanceWidth, commands: g.path.commands };
+    return { advance: g.advanceWidth, commands: ch === blank ? [] : g.path.commands };
   })];
   const charStrings = index(glyphs.map((g) => charstring(g.advance, g.commands)));
   const charset = [2, ...u16(1), ...u16(glyphs.length - 2)];
@@ -150,7 +168,8 @@ export function otf(chars: string = PDF_CHARSET): Uint8Array {
   const header = [1, 0, 4, 4];
   const name = index([ascii('KPMTest-Bold')]);
   const topDict = (charsetAt: number, stringsAt: number, privateAt: number) =>
-    index([[...offset(charsetAt), 15, ...offset(stringsAt), 17, ...offset(privateDict.length), ...offset(privateAt), 18]]);
+    // ROS (12 30) first marks a CID-keyed font.
+    index([[...(cid ? [...int(0), ...int(0), ...int(0), 12, 30] : []), ...offset(charsetAt), 15, ...offset(stringsAt), 17, ...offset(privateDict.length), ...offset(privateAt), 18]]);
   const before = header.length + name.length + topDict(0, 0, 0).length + 2 + 2;
   const cff = [...header, ...name, ...topDict(before, before + charset.length, before + charset.length + charStrings.length), ...index([]), ...index([]), ...charset, ...charStrings, ...privateDict];
 

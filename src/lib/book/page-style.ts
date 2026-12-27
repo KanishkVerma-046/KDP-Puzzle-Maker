@@ -99,15 +99,23 @@ const MARK_DROP = 0.55;
 /** The most a mark reaches above its middle, as a multiple of the size. */
 const MARK_HALF = 0.17;
 
+/** The mark's middle below the baseline, in points. A seller font's descenders may hang lower: the mark goes under them. */
+function markDrop(heading: Pick<MarkedHeading, 'text' | 'font' | 'size'>): number {
+  const font = fontMetrics(heading.font);
+  const under = font.ink ? -font.ink(heading.text).bottom * heading.size + MARK_HALF * heading.size + 1.5 : 0;
+  return Math.max(MARK_DROP * heading.size, under);
+}
+
+/** How far below its baseline any style's mark reaches: what a seller font's title page keeps free. */
+export const markReach = (heading: Pick<MarkedHeading, 'text' | 'font' | 'size'>): number => markDrop(heading) + Math.max(MARK_HALF * heading.size, 2) + 1;
+
 /** The mark centred under a heading. */
 export function drawHeadingMark(page: DrawSurface, style: PageStyle, heading: MarkedHeading): void {
   const { size } = heading;
   const width = MARK_WIDTH[style] * size;
   const font = fontMetrics(heading.font);
   const from = heading.x - inkLeft(font, heading.text, size) + (measureText(font, heading.text, size) - width) / 2;
-  // A seller font's descenders may hang lower than the built-ins': the mark goes under them.
-  const under = font.ink ? -font.ink(heading.text).bottom * size + MARK_HALF * size + 1.5 : 0;
-  const y = heading.baseline - Math.max(MARK_DROP * size, under);
+  const y = heading.baseline - markDrop(heading);
   const rule = (dy: number) => page.line({ x: from, y: y + dy }, { x: from + width, y: y + dy }, { width: 0.75 });
   switch (style) {
     case 'line':

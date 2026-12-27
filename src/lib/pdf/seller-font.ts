@@ -37,11 +37,21 @@ export interface SellerFontData {
   capHeight: number;
   /** By character, for the characters of PDF_CHARSET the font has. */
   glyphs: Readonly<Record<string, SellerGlyph>>;
-  /** The font's licence bits forbid subsetting: embed it whole. */
-  wholeOnly: boolean;
 }
 
 const fonts = new Map<SellerFontId, SellerFontData>();
+
+/** One table of an sfnt (TTF or OTF) file, or null. */
+export function fontTable(bytes: Uint8Array, tag: string): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let i = 0; i < view.getUint16(4); i++) {
+    const at = 12 + 16 * i;
+    if (String.fromCharCode(...bytes.subarray(at, at + 4)) !== tag) continue;
+    const from = view.getUint32(at + 8);
+    return bytes.subarray(from, from + view.getUint32(at + 12));
+  }
+  return null;
+}
 
 export const isSellerFont = (id: string): id is SellerFontId => id.startsWith('seller-');
 

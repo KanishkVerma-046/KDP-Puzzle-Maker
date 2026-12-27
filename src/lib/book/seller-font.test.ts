@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { elementProblems, inspectPdf, loadFontBytes } from '@lib/pdf/__tests__/harness';
 import { atkinson, otf } from '@lib/pdf/__tests__/seller-fonts';
 import type { DisplayOp } from '@lib/pdf/display-list';
-import { PDF_CHARSET } from '@lib/pdf/fonts';
+import { fontMetrics, PDF_CHARSET } from '@lib/pdf/fonts';
 import { readSellerFont } from '@lib/pdf/read-font';
-import type { SellerFontData } from '@lib/pdf/seller-font';
+import { registerSellerFont, type SellerFontData } from '@lib/pdf/seller-font';
 import { loadWordLists } from '@lib/wordlists/catalog';
 import type { PuzzleItem } from '@lib/workers/protocol';
 import { runJobNow } from '@lib/workers/run-now';
@@ -43,6 +43,20 @@ beforeAll(async () => {
 const lay = (spec: BookSpec, face?: SellerFontData) => layoutBook(spec, { ...context, ...(face && { face: face.id }) });
 const ops = (layout: BookLayout) => layout.pages.map((p) => bookPageList(layout, p, { year: 2026, puzzle: () => undefined }).list.ops);
 const texts = (list: readonly DisplayOp[]) => list.flatMap((o) => (o.op === 'text' ? [o] : []));
+/** Each text's ink (y up), and each shape drawn inside the content box (the heading marks). */
+function drawnBoxes(list: readonly DisplayOp[]): { top: number; bottom: number; mark: boolean; text: string }[] {
+  return list.flatMap((o): { top: number; bottom: number; mark: boolean; text: string }[] => {
+    if (o.op === 'text') {
+      const m = fontMetrics(o.options.font);
+      const ink = m.ink?.(o.text) ?? { top: m.capHeight, bottom: m.descent };
+      return [{ top: o.options.y + ink.top * o.options.size, bottom: o.options.y + ink.bottom * o.options.size, mark: false, text: o.text }];
+    }
+    const ys = o.commands.flatMap((c) => (c.op === 'Z' ? [] : [c.y]));
+    const height = Math.max(...ys) - Math.min(...ys);
+    // The border is as tall as the page; a mark is a few points.
+    return height > 40 ? [] : [{ top: Math.max(...ys) + 0.4, bottom: Math.min(...ys) - 0.4, mark: true, text: '' }];
+  });
+}
 const make = async (layout: BookLayout): Promise<BookResults> => {
   const jobs = planJobs(layout, context);
   return resultsByLabel((await runJobNow({ jobId: 'book', bookSeed: jobs.bookSeed, items: jobs.items })) as PuzzleItem[]);
@@ -61,6 +75,28 @@ describe('a seller font in the book (R14)', () => {
     for (const layout of [lay(book({ titleFont: 'Mine.ttf' })), lay(book({ titleFont: 'Other.ttf' }), faces.get('CFF'))]) {
       expect(layout.face).toBeUndefined();
       expect(layout.issues.filter((i) => i.severity === 'error')).toMatchObject([{ code: 'font-missing', path: 'titleFont' }]);
+    }
+  });
+
+  it.each(['corners', 'rounded', 'double', 'line'] as const)('%s: the mark under a title stays clear of the text below, with deep or no descenders', async (pageStyle) => {
+    // Display fonts have very deep descenders, or (all capitals) none at all.
+    const read = faces.get('TrueType')!;
+    for (const [n, deepness] of [3, 0].entries()) for (const subtitle of ['Subtitle here', '']) {
+      const glyphs = Object.fromEntries(Object.entries(read.glyphs).map(([ch, g]) => [ch, g.box[1] < 0 ? { ...g, box: [g.box[0], g.box[1] * deepness, g.box[2], g.box[3]] as const } : g]));
+      const deep: SellerFontData = { ...read, id: `seller-deep${n}`, glyphs };
+      registerSellerFont(deep);
+      const layout = lay(book({ title: 'Big puzzling joy', subtitle, pageStyle, titleFont: 'Mine.ttf' }), deep);
+      for (const page of layout.pages.filter((p) => p.kind === 'title' || p.kind === 'divider')) {
+        const list = bookPageList(layout, page, { year: 2026, puzzle: () => undefined }).list.ops;
+        const drawn = drawnBoxes(list);
+        const marks = drawn.filter((d) => d.mark);
+        expect(marks.length).toBeGreaterThan(0);
+        for (const mark of marks) {
+          for (const text of drawn.filter((d) => !d.mark)) {
+            expect(mark.bottom < text.top && text.bottom < mark.top, `${page.kind}: mark over “${text.text}”`).toBe(false);
+          }
+        }
+      }
     }
   });
 
@@ -119,7 +155,7 @@ describe('a seller font in the book (R14)', () => {
     const spec = book({ title: 'Weekend '.repeat(8).trim(), titleFont: 'Mine.ttf' });
     const [plain, styled] = [lay({ ...spec, titleFont: undefined }), lay(spec, face)];
     const results = await make(plain);
-    const all = { ...(await loadFontBytes()), [face.id]: bytes };
+    const all = { ...(loadFontBytes()), [face.id]: bytes };
     const draw = async (layout: BookLayout) => drawBook(await createBookDocument(layout, { fonts: all, creationDate: new Date(0), record: true }), layout, results, { year: 2026 });
     const [before, after] = [await draw(plain), await draw(styled)];
     after.forEach((page, i) => {
@@ -139,9 +175,12 @@ describe('a seller font in the book (R14)', () => {
       }
     });
     const pdf = await renderBook(styled, results, { fonts: all, creationDate: new Date(0) });
-    expect((await inspectPdf(pdf)).fonts.every((f) => f.subset && f.fontFile)).toBe(true);
+    // The built-in fonts stay subsets; the seller's is embedded whole.
+    const embedded = (await inspectPdf(pdf)).fonts;
+    expect(embedded.every((f) => f.fontFile)).toBe(true);
+    expect(embedded.filter((f) => !f.subset)).toHaveLength(1);
     // Without the font the file is byte-identical, whatever was read before.
-    const options = { fonts: await loadFontBytes(), creationDate: new Date(0) };
+    const options = { fonts: loadFontBytes(), creationDate: new Date(0) };
     expect(await renderBook(plain, results, options)).toEqual(await renderBook(lay({ ...spec, titleFont: undefined }, face), results, { ...options, fonts: all }));
   }, 120_000);
 });

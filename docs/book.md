@@ -123,8 +123,9 @@ Every section has `id`, `variant` (default 0; see "Section variants"), `type`, `
   (`line` or `capsule`), and optionally `messages` (hidden messages, R16; absent for none; up to
   500 lines of 100 characters, blank lines dropped). Puzzle N takes message N mod the count. Each
   must fit `messageRoom` (grid cells less the longest `wordsPerPuzzle` words of any list of the
-  section), else a `message-too-long` issue at `sections[i].messages`; so no puzzle can fail for
-  it. The page takes the blanks under the word bank (the message on solution thumbnails); limits
+  section), else a `message-too-long` issue at `sections[i].messages`; so every puzzle has room
+  for it. A blocked word the message makes is `message-invalid` (`blockedMessageProblem`); a
+  listed word inside it, either way, is a `message-clash` note (`messageClashes`). The page takes the blanks under the word bank (the message on solution thumbnails); limits
   and auto-fit ignore messages, so no setting is changed to make room: the fit issue says so.
 - Sudoku: `size` (9, 6 or 4; default 9, T20b), `difficulty`, one level or a mix of whole
   percentages adding up to 100 (`{ easy: 25, medium: 25, hard: 25, expert: 25 }`; 0% levels

@@ -3,10 +3,10 @@ import { characterProblem, printedTitle, shortQuote } from '@lib/printable-text'
 import { creditDefault, fitWordSearch, printableLayout, type PrintablePageSize, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of the page bundle.
-import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
-import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
+import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
@@ -343,8 +343,9 @@ export function messageProblem(s: WordSearchMakerSettings, words: readonly strin
   } catch (error) {
     return curly((error as Error).message);
   }
-  if (BLOCKLIST_STRICT.some((b) => parsed.words.some((word) => word.includes(b)))) return 'The hidden message can’t be used: it has a word on the blocklist.';
-  const characters = characterProblem('The hidden message', text, s.largePrint);
+  const blocked = blockedMessageProblem(parsed, { strict: BLOCKLIST_STRICT, gridOnly: BLOCKLIST_GRID_ONLY });
+  if (blocked) return blocked;
+  const characters = characterProblem('The hidden message', parsed.display, s.largePrint);
   if (characters) return characters;
   const cells = s.size * s.size;
   if (parsed.letters.length > cells) return `The hidden message has ${parsed.letters.length} letters, more than the ${cells} cells of a ${s.size} × ${s.size} grid. Shorten it.`;
@@ -376,7 +377,8 @@ export function messageWarnings(message: string, words: readonly string[]): stri
     } catch {
       return [];
     }
-    return letters.includes(grid) ? [`“${shortQuote(word)}” also reads inside the hidden message, so solvers may find it there instead.`] : [];
+    const clash = clashInMessage(letters, grid);
+    return clash ? [`“${shortQuote(word)}” also reads ${clash === 'backwards' ? 'backwards ' : ''}inside the hidden message, so solvers may find it there instead.`] : [];
   });
 }
 

@@ -24,7 +24,8 @@ export interface NormalizedMessage {
 
 /** Throws, saying what's wrong, on anything that can't go in the grid (digits, symbols, other scripts). */
 export function normalizeMessage(input: string): NormalizedMessage {
-  const display = input.normalize('NFC').replace(/\s+/g, ' ').trim();
+  // The hyphens and apostrophe the fonts have no glyph for are written as the ones they do.
+  const display = input.normalize('NFC').replace(/[\u2010\u2011]/g, '-').replace(/\u02bc/g, '\u2019').replace(/\s+/g, ' ').trim();
   if (display === '') throw new Error('The hidden message is empty.');
   const blanks: string[] = [];
   const words: string[] = [];
@@ -71,8 +72,45 @@ export function messageCells({ grid, placements, settings }: Pick<WordSearchResu
   return cells;
 }
 
-/** Whether cells are consecutive letters of the message, read forwards: such a reading is the seller's own text. */
+/**
+ * Whether cells are consecutive letters of the message, read forwards or backwards: such a
+ * reading is the seller's own text. Blocked words in it are refused before any grid is made.
+ */
 export function withinMessage(indices: readonly (number | undefined)[]): boolean {
   const first = indices[0];
-  return first !== undefined && indices.every((v, k) => v === first + k);
+  if (first === undefined) return false;
+  const step = (indices[1] ?? first + 1) - first;
+  return Math.abs(step) === 1 && indices.every((v, k) => v === first + k * step);
+}
+
+const reversed = (word: string) => [...word].reverse().join('');
+
+/** How a listed word (grid form) reads along the message's letters, if it does. */
+export function clashInMessage(letters: string, word: string): 'forwards' | 'backwards' | null {
+  if (letters.includes(word)) return 'forwards';
+  return letters.includes(reversed(word)) ? 'backwards' : null;
+}
+
+/**
+ * Why the message can't be printed for the blocklist, or null. The grid holds its letters with
+ * no spaces and is read in every direction, so a blocked word counts wherever the letters make
+ * it. As with a listed word, one held inside a single typed word is fine (ASS in CLASS),
+ * unless it is a strict one read forwards.
+ */
+export function blockedMessageProblem(
+  { letters, words }: Pick<NormalizedMessage, 'letters' | 'words'>,
+  { strict, gridOnly }: { strict: readonly string[]; gridOnly: readonly string[] },
+): string | null {
+  const wordAt = words.flatMap((word, i) => Array<number>(word.length).fill(i));
+  for (const blocked of [...strict, ...gridOnly]) {
+    for (const reading of [blocked, reversed(blocked)]) {
+      for (let at = letters.indexOf(reading); at !== -1; at = letters.indexOf(reading, at + 1)) {
+        const from = wordAt[at]!;
+        const to = wordAt[at + reading.length - 1]!;
+        if (from === to && !(reading === blocked && strict.includes(blocked))) continue;
+        return `The hidden message can’t be used: the letters of “${words.slice(from, to + 1).join(' ')}” spell a word on the blocklist (the grid has no spaces and is read in every direction). Change those words.`;
+      }
+    }
+  }
+  return null;
 }

@@ -9,7 +9,7 @@ import {
   type Direction,
 } from './directions';
 import { fillerWeights, LETTER_FREQUENCIES, LETTERS } from './filler';
-import { normalizeMessage, withinMessage, type NormalizedMessage } from './message';
+import { blockedMessageProblem, clashInMessage, normalizeMessage, withinMessage, type NormalizedMessage } from './message';
 import { normalizeWords, type NormalizedWord } from './normalize';
 import { findInCells } from './scan';
 import type {
@@ -146,7 +146,7 @@ function generate(options: WordSearchOptions): WordSearchResult {
     ...(message ? { message: message.display } : {}),
   };
   const { rows, cols, directions } = settings;
-  if (message) checkMessage(message, strict, words, warnings);
+  if (message) checkMessage(message, { strict, gridOnly }, words, warnings);
 
   for (const { word, display } of words) {
     const hit = strict.find((b) => word.includes(b));
@@ -223,7 +223,8 @@ function generate(options: WordSearchOptions): WordSearchResult {
   if (repeated) {
     throw new WordSearchFillError(
       `Could not keep ${[...new Set(repeated)].join(', ')} from appearing more than once in a ` +
-        `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.`,
+        `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.` +
+        (message ? ' The hidden message is part of the grid, so changing it may help too.' : ''),
     );
   }
   if (message && free !== null) {
@@ -239,12 +240,13 @@ function generate(options: WordSearchOptions): WordSearchResult {
   );
 }
 
-/** A blocked word in one of the message's words is refused, as in the word list; listed words inside it only warn. */
-function checkMessage(message: NormalizedMessage, strict: readonly string[], words: readonly NormalizedWord[], warnings: string[]): void {
-  const hit = strict.find((b) => message.words.some((word) => word.includes(b)));
-  if (hit) throw new Error(`The hidden message contains the blocked word "${hit}". Change the message.`);
+/** A message that spells a blocked word is refused; a listed word inside it only warns. */
+function checkMessage(message: NormalizedMessage, lists: Blocklist, words: readonly NormalizedWord[], warnings: string[]): void {
+  const blocked = blockedMessageProblem(message, lists);
+  if (blocked) throw new Error(blocked);
   for (const { word, display } of words) {
-    if (message.letters.includes(word)) warnings.push(`"${display}" also reads inside the hidden message, so solvers may find it there instead.`);
+    const clash = clashInMessage(message.letters, word);
+    if (clash) warnings.push(`"${display}" also reads ${clash === 'backwards' ? 'backwards ' : ''}inside the hidden message, so solvers may find it there instead.`);
   }
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateWordSearch, WordSearchFitError, WordSearchMessageError } from './generate';
-import { messageCells, normalizeMessage } from './message';
+import { clashInMessage, messageCells, normalizeMessage } from './message';
 import { verifyWordSearch } from './verify';
 import type { WordSearchOptions } from './types';
 
@@ -78,4 +78,45 @@ describe('hidden message', () => {
     result.grid[first!.row]![first!.col] = 'Z';
     expect(verifyWordSearch(result).problems.join()).toContain('hidden message');
   });
+});
+
+describe('blocked words the message makes', () => {
+  // Across typed words, forwards or backwards, spaced out or hyphenated: refused, never printed.
+  it.each(['I wish it were so', 'Bless all who read this', 'As said', 'Was saved', 'f u c k', 's h i t', 'shi-t', 'nig ger', 'as s', 'k c u f'])('refuses %j', (message) => {
+    expect(() => generateWordSearch({ ...base, message })).toThrow(/^The hidden message can’t be used: .*blocklist/);
+  });
+
+  it('keeps a word that only holds one inside itself, as a listed word may', () => {
+    for (const message of ['Class size', 'Grapes and glass']) expect(read(generateWordSearch({ ...base, message }))).toMatch(/^(CLASSSIZE|GRAPESANDGLASS)$/);
+  });
+});
+
+describe('listed words inside the message', () => {
+  const words = ['pots', 'moon', 'sun', 'sky', 'comet', 'star', 'planet', 'rocket'];
+  const options: WordSearchOptions = { words, size: 15, directions: ['E', 'S', 'SE', 'NE', 'W', 'N', 'NW', 'SW'], seed: 0 };
+
+  it('says which way a listed word reads', () => {
+    expect(clashInMessage('REACHFORTHESTAR', 'STAR')).toBe('forwards');
+    expect(clashInMessage('RATSANDMORE', 'STAR')).toBe('backwards');
+    expect(clashInMessage('HELLO', 'STAR')).toBeNull();
+  });
+
+  it.each(['Stop pots tops spot rats star rats', 'Rats and more rats and rats again', 'Reach for the star'])('still makes puzzles with %j, and warns', (message) => {
+    let failed = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      try {
+        const result = generateWordSearch({ ...options, seed, message });
+        expect(result.warnings.join()).toContain('"star"');
+        expect(verifyWordSearch(result).problems).toEqual([]);
+      } catch (error) {
+        expect((error as Error).message).toContain('hidden message');
+        failed++;
+      }
+    }
+    expect(failed).toBeLessThanOrEqual(2);
+  });
+});
+
+it('folds the hyphens and apostrophe the fonts lack', () => {
+  expect(normalizeMessage('ice\u2010cream o\u02bcclock non\u2011stop').display).toBe('ice-cream o’clock non-stop');
 });

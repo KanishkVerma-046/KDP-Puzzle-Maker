@@ -46,7 +46,8 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { bookSizePhrase, validateBookSpec, type BookSpec } from './spec';
 
 /*
@@ -111,6 +112,7 @@ export type BookIssueCode =
   | 'font-not-used'
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
+  | 'message-clash'
   | 'blank-pages';
 
 export interface BookIssue {
@@ -345,7 +347,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...characters);
+  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -492,6 +494,33 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
   });
 }
 
+/** A listed word inside a hidden message: the book still exports, and the seller is told first. */
+function messageClashNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
+  return spec.sections.flatMap((s, section) => {
+    if (s.type !== 'wordsearch') return [];
+    return messageClashes(s, lists).map(({ line, words }): BookIssue => {
+      const named = words.slice(0, 3).map((w) => `“${shortQuote(w.trim())}”`).join(', ');
+      const more = words.length > 3 ? ` and ${words.length - 3} more` : '';
+      return {
+        code: 'message-clash',
+        severity: 'note',
+        section,
+        path: `sections[${section}].messages`,
+        message: `${sectionName(spec, section)}: ${named}${more} also ${words.length === 1 ? 'reads' : 'read'} inside hidden message ${line}, forwards or backwards. A puzzle using ${words.length === 1 ? 'it' : 'one'} has it twice, and solvers may find it in the message instead.`,
+      };
+    });
+  });
+}
+
+/** The message as it is printed (some punctuation is written as the fonts have it); as typed if it can't be read. */
+function printed(message: string): string {
+  try {
+    return normalizeMessage(message).display;
+  } catch {
+    return message;
+  }
+}
+
 /** Text the seller typed that the book draws, checked against the PDF fonts' characters. */
 function characterIssues(spec: BookSpec): BookIssue[] {
   const fields = new Map<string, { name: string; text: string }>();
@@ -511,7 +540,7 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   }
   // Hidden messages are printed under their puzzles and solutions.
   spec.sections.forEach((s, i) => {
-    if (s.type === 'wordsearch' && s.messages) fields.set(`sections[${i}].messages`, { name: `${sectionName(spec, i)}: a hidden message`, text: s.messages.join(' ') });
+    if (s.type === 'wordsearch' && s.messages) fields.set(`sections[${i}].messages`, { name: `${sectionName(spec, i)}: a hidden message`, text: s.messages.map(printed).join(' ') });
   });
   // The seller's own words are printed in the word banks.
   const words = spec.sections.flatMap((s, i): BookIssue[] => {

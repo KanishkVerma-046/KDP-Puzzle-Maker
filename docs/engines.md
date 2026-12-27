@@ -103,10 +103,12 @@ Decisions:
   order take the message's letters (spaces and punctuation take none, accents fold, digits and
   symbols throw), later unused cells take filler. Without `message` nothing differs: same RNG
   draws, same `settings`, so no version bump. A round that leaves too few unused cells is
-  retried; if all do, `WordSearchMessageError` says how many were free. A message word holding
-  a strict blocked word is refused; any other reading along consecutive message letters is the
-  seller's own text and allowed (a listed word there warns); every other hit is refilled or
-  replaced as usual. `messageCells(result)` gives the cells; `verifyWordSearch` checks them.
+  retried; if all do, `WordSearchMessageError` says how many were free. A message that spells a
+  blocked word is refused (`blockedMessageProblem`: the letters joined without spaces, both
+  directions, either tier; only a hit inside one typed word that isn't a strict word read
+  forwards passes, as for listed words). Readings along consecutive message letters, either
+  way, are then left alone (a listed word there warns); every other hit is refilled or replaced
+  as usual. `messageCells(result)` gives the cells; `verifyWordSearch` checks them.
 - Two-tier blocklist (owner review pending). `strict`: a listed word containing one
   (forwards) throws; scanned in the grid. `gridOnly`: Scunthorpe-prone short words
   (ASS, COCK, RAPE, …), only scanned in the grid. Either tier is allowed in the grid only

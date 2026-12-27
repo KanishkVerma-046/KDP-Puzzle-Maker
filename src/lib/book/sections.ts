@@ -1,7 +1,7 @@
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
-import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
-import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
+import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
+import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import type { SudokuSectionSpec, WordSearchSectionSpec } from './spec';
 
@@ -134,6 +134,32 @@ export function messageRoom(section: WordSearchSectionSpec, lists: WordLists): n
   return most === null ? null : Math.max(0, section.gridSize * section.gridSize - most);
 }
 
+/**
+ * The words of a section's lists that also read along one of its messages, so a puzzle may
+ * hold them twice: by message line, in list order. Nothing without messages.
+ */
+export function messageClashes(section: WordSearchSectionSpec, lists: WordLists): { line: number; words: string[] }[] {
+  if (!section.messages) return [];
+  const count = section.words.source === 'themes' ? section.words.themes.length : 1;
+  const pool = [...new Set(Array.from({ length: count }, (_, i) => wordPool(section, i, lists) ?? []).flat())];
+  return section.messages.flatMap((text, i) => {
+    let letters: string;
+    try {
+      ({ letters } = normalizeMessage(text));
+    } catch {
+      return [];
+    }
+    const words = pool.filter((word) => {
+      try {
+        return clashInMessage(letters, normalizeWord(word).word) !== null;
+      } catch {
+        return false;
+      }
+    });
+    return words.length > 0 ? [{ line: i + 1, words }] : [];
+  });
+}
+
 function messageProblems(section: WordSearchSectionSpec, lists: WordLists): WordSourceProblem[] {
   if (!section.messages) return [];
   const room = messageRoom(section, lists);
@@ -145,7 +171,8 @@ function messageProblems(section: WordSearchSectionSpec, lists: WordLists): Word
     } catch (error) {
       return [{ code: 'message-invalid', line, message: (error as Error).message }];
     }
-    if (BLOCKLIST_STRICT.some((b) => parsed.words.some((word) => word.includes(b)))) return [{ code: 'message-invalid', line, message: 'It has a word on the blocklist.' }];
+    const blocked = blockedMessageProblem(parsed, { strict: BLOCKLIST_STRICT, gridOnly: BLOCKLIST_GRID_ONLY });
+    if (blocked) return [{ code: 'message-invalid', line, message: blocked }];
     const letters = parsed.letters.length;
     return room !== null && letters > room ? [{ code: 'message-too-long', line, letters, room }] : [];
   });

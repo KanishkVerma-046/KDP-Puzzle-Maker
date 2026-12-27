@@ -135,7 +135,8 @@ export const ready = computed(() => {
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
-  if (!failure) return null;
+  // A message refused at its field leaves the last run out of date: don't show its error beside it.
+  if (!failure || messageError.value) return null;
   const s = settings.value;
   const describeEngine = (message: string) => {
     const { title, message: text, words: items } = describeEngineError(message, { size: s.size });
@@ -183,6 +184,19 @@ function readDraft(): { words: string; title: string; message?: string } | null 
       : null;
   } catch {
     return null;
+  }
+}
+
+/** With a theme chosen the kept words stay as they are; a changed or cleared message doesn't come back with them. */
+function saveDraftMessage() {
+  const draft = readDraft();
+  if (!draft) return;
+  try {
+    const { words: kept, title } = draft;
+    const { message } = settings.value;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ words: kept, title, ...(message && { message }) }));
+  } catch {
+    // As in saveDraft.
   }
 }
 
@@ -272,8 +286,12 @@ function run() {
     if (result && touched) announcement.value = `Puzzle updated. ${wordSearchSummary(result)}`;
   });
   effect(() => {
-    if (touched && settings.value.theme === null) saveDraft();
+    // Read both before looking at `touched`: a restored draft must still be followed.
+    const { theme } = settings.value;
     void wordsText.value;
+    if (!touched) return;
+    if (theme === null) saveDraft();
+    else saveDraftMessage();
   });
   syncUrl(settings, wordSearchSearch, () => touched);
 }

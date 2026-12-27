@@ -1912,6 +1912,10 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   checked against the worst case (cells less the longest words) before anything is made.
 - Grid, words and settings never change for a message: the maker's grid limit and the builder's
   limits and auto-fit ignore it, and a message that doesn't fit is reported.
-- Blocklist: a message word with a strict blocked word is refused, as in the word list;
-  substrings of the seller's own message read in order are allowed; all else is filtered as before.
+- Blocklist: the message's letters are checked joined, in both directions, against both tiers;
+  a hit that crosses typed words (or a strict word read forwards) refuses the message, naming
+  the words. This also refuses some ordinary phrases ("Let it snow"), as filler spelling the
+  same letters would be redrawn. A listed word inside the message, either way, is allowed and
+  reported before export (maker warning, book note): refusing it would refuse phrases like
+  "Reach for the star".
 - No outputVersion change: without a message the engine draws exactly what it drew.

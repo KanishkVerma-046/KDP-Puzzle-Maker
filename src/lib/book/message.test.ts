@@ -86,3 +86,28 @@ describe('hidden messages in a book', () => {
     }
   }, 60_000);
 });
+
+describe('blocklist and clashes in a book', () => {
+  const custom = (list: string[], messages: string[]) =>
+    book({ words: { source: 'custom', list }, wordsPerPuzzle: list.length, count: 30, messages }, { frontMatter: { title: false, copyright: false, howTo: false } as never });
+
+  it('refuses a message that spells a blocked word across its words', () => {
+    const issues = layoutBook(book({ messages: ['Hello', 'As said'] }), { wordLists }).issues;
+    expect(issues[0]).toMatchObject({ code: 'message-invalid', severity: 'error', path: 'sections[0].messages' });
+    expect(issues[0]!.message).toContain('hidden message 2: it can’t be used: the letters of “AS SAID”');
+  });
+
+  it.each([
+    [['pots', 'star', 'moon', 'planet', 'comet', 'rocket', 'orbit', 'venus'], 'Rats and more rats and rats again', /“pots”|“star”/],
+    [['star', 'moon', 'planet', 'comet', 'rocket', 'orbit', 'venus', 'mars'], 'Reach for the star', /“star”/],
+  ])('notes the clash before export and makes every puzzle', async (list, message, named) => {
+    const layout = layoutBook(custom(list, [message]), { wordLists });
+    expect(layout.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    const note = layout.issues.find((i) => i.code === 'message-clash')!;
+    expect(note).toMatchObject({ severity: 'note', path: 'sections[0].messages' });
+    expect(note.message).toMatch(named);
+    const plan = planJobs(layout, { wordLists });
+    const items = (await runJobNow({ jobId: 'c', bookSeed: plan.bookSeed, items: plan.items })) as PuzzleItem[];
+    expect(items).toHaveLength(30);
+  }, 30_000);
+});

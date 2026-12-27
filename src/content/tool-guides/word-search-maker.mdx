@@ -109,7 +109,10 @@ difficulty buttons put the preset back.
 Type a phrase in **Hidden message** and the letters no word uses spell it. Once the words are
 circled, the solver reads what is left from left to right, top to bottom. Spaces and
 punctuation take no square, accented letters count as plain ones (é as E), and digits and
-symbols can’t go in the grid.
+symbols can’t go in the grid. The grid is read in every direction and has no spaces, so a
+message that makes a word on our blocklist that way, even across two of your words, is refused
+and you’re told which words did it. A word from your list that also reads inside the message,
+forwards or backwards, gets a warning: it is then in the puzzle twice.
 
 A grid usually has more spare squares than your message has letters. The message comes first
 and the spare squares after it get ordinary filler letters, so the puzzle page shows a blank

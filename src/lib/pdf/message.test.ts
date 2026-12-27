@@ -10,7 +10,7 @@ import { drawWordSearch, fitWordSearch, wordSearchSpec } from './wordsearch';
 
 const words = ['Tiger', 'Zebra', 'Camel', 'Otter', 'Giraffe', 'Panda'];
 const plain = generateWordSearch({ words, size: 12, directions: ['E', 'S'], seed: 3 });
-const result = generateWordSearch({ words, size: 12, directions: ['E', 'S'], seed: 3, message: 'Every big cat loves a long afternoon nap, don’t you think?' });
+const result = generateWordSearch({ words, size: 12, directions: ['E', 'S'], seed: 3, message: 'Every big cat loves a quiet evening nap, don’t you think?' });
 
 let fonts: FontBytes;
 beforeAll(() => {
@@ -39,7 +39,7 @@ describe('hidden message on the page', () => {
         expect(texts(puzzle.page).join(' ')).toContain('Hidden message: read the leftover letters');
         expect(texts(puzzle.page).join(' ')).toContain('_ _ _ _ _');
         expect(texts(puzzle.page).join(' ')).not.toContain('afternoon');
-        expect(texts(answer.page).join(' ')).toContain('afternoon nap, don’t you think?');
+        expect(texts(answer.page).join(' ')).toContain('evening nap, don’t you think?');
         // The answer page mirrors the puzzle page: the same grid in the same place.
         if (puzzle.fit.ok && answer.fit.ok) expect(answer.fit.layout.grid).toEqual(puzzle.fit.layout.grid);
       });

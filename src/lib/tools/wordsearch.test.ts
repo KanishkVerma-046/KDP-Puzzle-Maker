@@ -377,3 +377,17 @@ describe('hidden message', () => {
     expect(wordSearchSummary(generateWordSearch({ words, size: 10, directions: ['E'], seed: 1, message: 'Well done' }))).toMatch(/With a hidden message of 8 letters\.$/);
   });
 });
+
+describe('hidden message: blocklist and clashes', () => {
+  const s = { ...WORD_SEARCH_DEFAULTS, message: 'I wish it were so' };
+  it('refuses a message that spells a blocked word across its words', () => {
+    expect(messageProblem(s, ['Tiger'])).toMatch(/“WISH IT” spell a word on the blocklist/);
+    expect(messageProblem({ ...s, message: 'Class size' }, ['Tiger'])).toBeNull();
+  });
+  it('warns of a listed word read either way inside the message', () => {
+    expect(messageWarnings('Rats again', ['Star', 'Moon'])).toEqual(['“Star” also reads backwards inside the hidden message, so solvers may find it there instead.']);
+  });
+  it('takes the hyphens and apostrophe it folds', () => {
+    expect(messageProblem({ ...s, message: 'ice\u2010cream o\u02bcclock' }, ['Tiger'])).toBeNull();
+  });
+});

@@ -35,6 +35,8 @@ export type { NormalizedWord } from './normalize';
 export { wordSearchPresets } from './presets';
 export type { WordSearchDifficulty, WordSearchPreset } from './presets';
 export { findOccurrences } from './scan';
+export { longestRun, SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES, shapeCells, shapeMask } from './shapes';
+export type { ShapeId } from './shapes';
 export type { Occurrence } from './scan';
 export type {
   Cell,

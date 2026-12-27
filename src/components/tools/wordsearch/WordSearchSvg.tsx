@@ -19,7 +19,7 @@ export const NO_TRANSLATE = { translate: 'no' } as Record<string, string>;
  * size in points, ink on white paper in either theme, answer marks under the letters.
  */
 export function WordSearchSvg({ page, label, class: className }: WordSearchSvgProps) {
-  const { width, height, frame, marks, texts } = page;
+  const { width, height, frame, outline, marks, texts } = page;
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -38,7 +38,11 @@ export function WordSearchSvg({ page, label, class: className }: WordSearchSvgPr
           ),
         )}
       </g>
-      <rect x={frame.x} y={frame.y} width={frame.width} height={frame.height} fill="none" class="stroke-paper-ink" stroke-width={frame.strokeWidth} />
+      {outline ? (
+        <path d={outline} fill="none" class="stroke-paper-ink" stroke-width={frame.strokeWidth} stroke-linejoin="round" />
+      ) : (
+        <rect x={frame.x} y={frame.y} width={frame.width} height={frame.height} fill="none" class="stroke-paper-ink" stroke-width={frame.strokeWidth} />
+      )}
       <g class="tabular-nums [font-kerning:none]">
         {texts.map((t, i) => (
           <text

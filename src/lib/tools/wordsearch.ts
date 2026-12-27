@@ -9,6 +9,7 @@ import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
+import { isShapeId, longestRun, SHAPE_MIN_SIZE, shapeCells, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import type { JobItem } from '@lib/workers';
 import { isPageSize, MAX_SEED, onOff, pageSizeLabel, parseSeed, slugify } from './generator';
@@ -46,6 +47,8 @@ export interface WordSearchMakerSettings {
    * your own words. Typed text: never in the URL.
    */
   clues?: string;
+  /** Letters only inside this shape; absent, the whole square. */
+  shape?: ShapeId;
 }
 
 export const WORD_SEARCH_LIMITS = { minSize: MIN_GRID_SIZE, maxSize: MAX_GRID_SIZE, titleMax: 60, messageMax: 100, maxSeed: MAX_SEED } as const;
@@ -103,7 +106,9 @@ export function parseWordSearchSearch(search: string, themeIds: readonly string[
   const theme = params.get('theme');
   const title = params.get('title');
   const page = params.get('page') ?? '';
+  const shape = params.get('shape');
   return {
+    ...(isShapeId(shape) && { shape }),
     title: title === null ? d.title : title.slice(0, WORD_SEARCH_LIMITS.titleMax),
     theme: theme === null ? d.theme : theme === '' ? null : themeIds.includes(theme) ? theme : d.theme,
     difficulty,
@@ -129,6 +134,7 @@ export function wordSearchSearch(s: WordSearchMakerSettings): string {
   if (!sameDirections(s.directions, preset.directions)) params.set('dirs', DIRECTIONS.filter((x) => s.directions.includes(x)).join('.'));
   if (s.filler !== preset.filler) params.set('filler', s.filler);
   if (s.size !== d.size) params.set('size', String(s.size));
+  if (s.shape) params.set('shape', s.shape);
   if (s.largePrint) params.set('lp', 'on');
   if (s.pageSize !== d.pageSize) params.set('page', s.pageSize);
   if (!s.answerPage) params.set('answers', 'off');
@@ -168,8 +174,19 @@ export interface WordListCheck {
 /** Engine messages quote with straight quotes; the page uses curly ones. */
 const curly = (text: string) => text.replace(/"([^"]*)"/g, '“$1”');
 
+/** The longest word these settings' grid can hold: its side, or in a shape its longest line. */
+export function longestLine({ size, shape, directions }: { size: number; shape?: ShapeId | undefined; directions?: readonly Direction[] | undefined }): number {
+  // A grid too small to show the shape has its own message (shapeProblem).
+  if (!shape || size < SHAPE_MIN_SIZE[shape]) return size;
+  return longestRun(shape, size, directions?.length ? directions : DIRECTIONS);
+}
+
 /** Every problem in the word list for a `size` × `size` grid, one per word, in list order. */
-export function checkWordList(words: readonly string[], { size, largePrint = false }: { size: number; largePrint?: boolean }): WordListCheck {
+export function checkWordList(
+  words: readonly string[],
+  { size, largePrint = false, shape, directions }: { size: number; largePrint?: boolean; shape?: ShapeId | undefined; directions?: readonly Direction[] | undefined },
+): WordListCheck {
+  const room = longestLine({ size, shape, directions });
   if (words.length === 0) return { ok: false, errors: [{ word: '', message: 'Add at least one word, one per line.' }], warnings: [] };
   const errors: WordIssue[] = [];
   const seen = new Map<string, string>();
@@ -197,8 +214,9 @@ export function checkWordList(words: readonly string[], { size, largePrint = fal
     seen.set(grid, word);
     if (BLOCKLIST_STRICT.some((b) => grid.includes(b))) {
       errors.push({ word, message: `“${quoted}” can’t be used: it is on the blocklist.` });
-    } else if (grid.length > size) {
-      errors.push({ word, message: `“${quoted}” has ${grid.length} letters, too long for a ${size} × ${size} grid.` });
+    } else if (grid.length > room) {
+      const what = shape ? `${size} × ${size} ${shape} grid, whose longest line holds ${room}` : `${size} × ${size} grid`;
+      errors.push({ word, message: `“${quoted}” has ${grid.length} letters, too long for a ${what}.` });
     } else {
       // Accented letters beyond the fonts' glyphs pass the grid check but can't go in the word bank.
       const problem = characterProblem(`“${quoted}”`, word, largePrint);
@@ -217,14 +235,26 @@ export interface EngineErrorText {
   words: string[];
 }
 
+/**
+ * Why the chosen shape can't be drawn at this grid size on this page (`limit`: the largest
+ * grid the page holds), or null. The size is never changed to suit a shape.
+ */
+export function shapeProblem({ shape, size }: Pick<WordSearchMakerSettings, 'shape' | 'size'>, limit: number | null): string | null {
+  if (!shape || limit === null) return null;
+  const min = SHAPE_MIN_SIZE[shape];
+  if (limit < min) return `This page holds at most a ${limit} × ${limit} grid with these words, and the ${shape} shape needs ${min} × ${min}. Choose a larger page or fewer words, or the square shape.`;
+  return size < min ? `The ${shape} shape needs a grid of at least ${min} × ${min}. Choose a larger grid size, or the square shape.` : null;
+}
+
 /** The engine's error in the page's words; for unplaced words, which ones and what to change. */
-export function describeEngineError(message: string, { size }: { size: number }): EngineErrorText {
+export function describeEngineError(message: string, { size, shape }: { size: number; shape?: ShapeId | undefined }): EngineErrorText {
+  const grid = `${size} × ${size}${shape ? ` ${shape}` : ''}`;
   const short = /^The hidden message has (\d+) letters, but .+ leaves only (\d+) cells free/.exec(message);
   if (short) {
     const [, needed, free] = short.map(Number) as [number, number, number];
     return {
       title: 'The hidden message doesn’t fit',
-      message: `It has ${needed} letters, but this ${size} × ${size} puzzle leaves at most ${free} cells free of words. Shorten it by ${needed - free} ${needed - free === 1 ? 'letter' : 'letters'}, use a larger grid or fewer words, or press New puzzle for another layout.`,
+      message: `It has ${needed} letters, but this ${grid} puzzle leaves at most ${free} cells free of words. Shorten it by ${needed - free} ${needed - free === 1 ? 'letter' : 'letters'}, use a larger grid or fewer words, or press New puzzle for another layout.`,
       words: [],
     };
   }
@@ -233,8 +263,8 @@ export function describeEngineError(message: string, { size }: { size: number })
     const words = missing.split(', ');
     const n = words.length;
     return {
-      title: `${n} ${n === 1 ? 'word doesn’t' : 'words don’t'} fit a ${size} × ${size} grid`,
-      message: 'Try a larger grid, remove some words, or press New puzzle for another layout.',
+      title: `${n} ${n === 1 ? 'word doesn’t' : 'words don’t'} fit a ${grid} grid`,
+      message: `Try a larger grid, remove some words, ${shape ? 'choose the square shape, ' : ''}or press New puzzle for another layout.`,
       words,
     };
   }
@@ -313,8 +343,11 @@ const WHOLE_THEME_WORDS = 26;
 const gridLength = (word: string) => normalizeWord(word).word.length;
 const longestFirst = (words: readonly string[]) => [...words].sort((a, b) => gridLength(b) - gridLength(a));
 
-/** The theme words short enough for a `size` × `size` grid. Theme lists only: typed words are all used, or named. */
-export const themeWords = (words: readonly string[], size: number): string[] => words.filter((word) => gridLength(word) <= size);
+/**
+ * The theme words short enough for a line of `longest` cells (the grid's side, or a shape's
+ * longest line). Theme lists only: typed words are all used, or named.
+ */
+export const themeWords = (words: readonly string[], longest: number): string[] => words.filter((word) => gridLength(word) <= longest);
 
 /**
  * `gridLimit` for a theme. A list the default grid takes whole keeps its own limit wherever the
@@ -332,7 +365,7 @@ export function themeGridLimit(page: Omit<PageSpec, 'words'>, words: readonly st
  */
 export function wordSearchJobItem(s: WordSearchMakerSettings, words: string[]): Extract<JobItem, { kind: 'wordsearch' }> {
   const message = s.message.trim();
-  const options = { words, size: s.size, directions: [...s.directions], filler: s.filler, ...(message && { message }) };
+  const options = { words, size: s.size, directions: [...s.directions], filler: s.filler, ...(message && { message }), ...(s.shape && { shape: s.shape }) };
   if (s.theme === null) return { kind: 'wordsearch', label: PUZZLE_LABEL, options };
   /** The page takes a word bank of these words beside a grid of this size. */
   const holds = (bank: readonly string[]) => (gridLimit({ ...s, words: bank }) ?? 0) >= s.size;
@@ -361,8 +394,9 @@ export function messageProblem(s: WordSearchMakerSettings, words: readonly strin
   if (blocked) return blocked;
   const characters = characterProblem('The hidden message', parsed.display, s.largePrint);
   if (characters) return characters;
-  const cells = s.size * s.size;
-  if (parsed.letters.length > cells) return `The hidden message has ${parsed.letters.length} letters, more than the ${cells} cells of a ${s.size} × ${s.size} grid. Shorten it.`;
+  const shape = s.shape && s.size >= SHAPE_MIN_SIZE[s.shape] ? s.shape : undefined;
+  const cells = shape ? shapeCells(shape, s.size) : s.size * s.size;
+  if (parsed.letters.length > cells) return `The hidden message has ${parsed.letters.length} letters, more than the ${cells} cells of a ${s.size} × ${s.size}${shape ? ` ${shape}` : ''} grid. Shorten it.`;
   // In clue mode the clue check fits the whole page, message included.
   if (cluesOn(s)) return null;
   // The page: the grid size is never changed to make room for the message.
@@ -429,7 +463,8 @@ export function messageWarnings(message: string, words: readonly string[]): stri
 /** Cells no word uses in this puzzle: the most its hidden message can take. */
 export function freeCells({ grid, placements }: Pick<WordSearchResult, 'grid' | 'placements'>): number {
   const used = new Set(placements.flatMap((p) => p.cells.map((c) => `${c.row},${c.col}`)));
-  return grid.length * (grid[0]?.length ?? 0) - used.size;
+  // '' is a cell outside a shaped grid.
+  return grid.reduce((n, row) => n + row.filter((letter) => letter !== '').length, 0) - used.size;
 }
 
 /** "12 letters. The puzzle shown leaves 90 cells free." under the message field; null without a message. */
@@ -451,13 +486,15 @@ export function wordSearchSummary(result: WordSearchResult, { clues, answers = f
   const words = result.placements.map((p) => p.display);
   const hidden = result.settings?.message;
   const note = hidden ? ` With a hidden message of ${normalizeMessage(hidden).letters.length} letters.` : '';
+  const shape = result.settings?.shape;
+  const size = `${rows} × ${cols} ${shape ? `${shape}-shaped ` : ''}grid`;
   if (clues) {
     // What the page shows: the clues, with their words only on the answer page.
     const listed = clueEntries(words, clues).map(({ word, clue }, i) => `${i + 1}. ${answers ? `${word}: ` : ''}${clue.replace(/[.;]+$/, '') || 'no clue yet'}`);
-    return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'clue' : 'clues'}: ${listed.join('; ')}.${note}`;
+    return `Word search, ${size}, ${words.length} ${words.length === 1 ? 'clue' : 'clues'}: ${listed.join('; ')}.${note}`;
   }
-  return `Word search, ${rows} × ${cols} grid, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.${note}`;
+  return `Word search, ${size}, ${words.length} ${words.length === 1 ? 'word' : 'words'}: ${words.join(', ')}.${note}`;
 }
 
-/** The grid as text, one row per line, letters spaced. */
-export const gridAsText = (grid: readonly (readonly string[])[]): string[] => grid.map((row) => row.join(' '));
+/** The grid as text, one row per line, letters spaced; a cell outside a shape is a blank. */
+export const gridAsText = (grid: readonly (readonly string[])[]): string[] => grid.map((row) => row.map((letter) => letter || ' ').join(' '));

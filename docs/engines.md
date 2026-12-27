@@ -109,6 +109,11 @@ Decisions:
   forwards passes, as for listed words). Readings along consecutive message letters, either
   way, are then left alone (a listed word there warns); every other hit is refilled or replaced
   as usual. `messageCells(result)` gives the cells; `verifyWordSearch` checks them.
+- `shape` (R18, `shapes.ts`): letters only in the shape's cells of a square grid of at least
+  `SHAPE_MIN_SIZE`; other cells of `grid` are ''. Words stay in unbroken straight runs of the
+  shape (`longestRun` is the longest one that fits); filler and message take only its cells.
+  Blocked words are also read along lines that jump a gap (`gappedLines`, `findAcrossGaps`).
+  Without `shape` the engine draws exactly what it drew (no outputVersion change).
 - Two-tier blocklist (owner review pending). `strict`: a listed word containing one
   (forwards) throws; scanned in the grid. `gridOnly`: Scunthorpe-prone short words
   (ASS, COCK, RAPE, …), only scanned in the grid. Either tier is allowed in the grid only

@@ -2,7 +2,8 @@ import { BLOCKLISTS, type Blocklist } from './blocklist';
 import { DIRECTION_VECTORS, isDirection } from './directions';
 import { messageCells, normalizeMessage, withinMessage } from './message';
 import { normalizeWords } from './normalize';
-import { findOccurrences, type Occurrence } from './scan';
+import { findAcrossGaps, findOccurrences, type Occurrence } from './scan';
+import { gappedLines, isShapeId, shapeMask } from './shapes';
 import type { WordSearchResult } from './types';
 
 export interface WordSearchVerification {
@@ -38,10 +39,16 @@ export function verifyWordSearch(
   const gridOnly = (lists?.gridOnly ?? []).map((w) => w.toUpperCase());
 
   if (grid.length !== rows) problems.push(`Grid has ${grid.length} rows, expected ${rows}.`);
+  const shape = settings.shape;
+  const known = shape === undefined || (isShapeId(shape) && rows === cols);
+  if (!known) problems.push(`The grid shape "${String(shape)}" is unknown or the grid isn’t square.`);
+  const mask = shape !== undefined && known ? shapeMask(shape, rows) : null;
   grid.forEach((row, r) => {
     if (row.length !== cols) problems.push(`Grid row ${r} has ${row.length} cells, expected ${cols}.`);
     row.forEach((ch, c) => {
-      if (!/^[A-Z]$/.test(ch)) problems.push(`Cell at row ${r}, column ${c} is "${ch}", not a letter A–Z.`);
+      if (mask && !mask[r]?.[c]) {
+        if (ch !== '') problems.push(`Cell at row ${r}, column ${c} is outside the ${shape} shape but holds "${ch}".`);
+      } else if (!/^[A-Z]$/.test(ch)) problems.push(`Cell at row ${r}, column ${c} is "${ch}", not a letter A–Z.`);
     });
   });
   const letterAt = (row: number, col: number): string | undefined => grid[row]?.[col];
@@ -104,6 +111,14 @@ export function verifyWordSearch(
   for (const blocked of new Set([...strict, ...gridOnly])) {
     for (const o of findOccurrences(grid, blocked)) {
       if (!insidePlacement(o)) problems.push(`Grid contains the blocked word "${blocked}" at ${at(o)}.`);
+    }
+  }
+
+  if (mask && shape !== undefined && grid.length === rows) {
+    const letters = grid.flat();
+    for (const { word, cells } of findAcrossGaps(letters, gappedLines(shape, rows), [...new Set([...strict, ...gridOnly])], cols)) {
+      const inOneMessage = withinMessage(cells.map((i) => messageAt.get(`${Math.floor(i / cols)},${i % cols}`)));
+      if (!inOneMessage) problems.push(`Grid reads the blocked word "${word}" across a gap in the shape, from row ${Math.floor(cells[0]! / cols)}, column ${cells[0]! % cols}.`);
     }
   }
 

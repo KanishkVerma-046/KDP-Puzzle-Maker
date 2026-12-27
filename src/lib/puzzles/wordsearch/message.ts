@@ -66,7 +66,8 @@ export function messageCells({ grid, placements, settings }: Pick<WordSearchResu
   const cells: Cell[] = [];
   grid.forEach((row, r) =>
     row.forEach((_, c) => {
-      if (cells.length < length && !used.has(`${r},${c}`)) cells.push({ row: r, col: c });
+      // '' is a cell outside a shaped grid.
+      if (cells.length < length && grid[r]![c] !== '' && !used.has(`${r},${c}`)) cells.push({ row: r, col: c });
     }),
   );
   return cells;

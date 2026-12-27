@@ -36,6 +36,7 @@ import { missingChars, sellerFont } from '@lib/pdf/seller-font';
 import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import { MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
@@ -49,7 +50,7 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, tightShape, wordPool, wordSourceProblems, type WordLists } from './sections';
 import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { bookSizePhrase, validateBookSpec, type BookSpec, type WordSearchSectionSpec } from './spec';
 
@@ -116,6 +117,7 @@ export type BookIssueCode =
   | 'solutions-mentioned'
   | ReturnType<typeof wordSourceProblems>[number]['code']
   | 'message-clash'
+  | 'shape-tight'
   | 'clues-ignored'
   | 'clue-unused'
   | 'blank-pages';
@@ -372,7 +374,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
+  issues.push(...wordSourceIssues(spec, wordLists), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec), ...shapeNotes(spec, wordLists));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -495,7 +497,7 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           return { ...base, path: `${path}.words.themes`, message: `${name}: the word list “${p.theme}” isn’t available. Choose another theme.` };
         case 'word-list-too-short': {
           const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
-          const has = `${p.words} words${p.fitting ? ` that fit a ${s.gridSize} × ${s.gridSize} grid` : ''}`;
+          const has = `${p.words} words${p.fitting ? ` that fit a ${s.gridSize} × ${s.gridSize}${s.shape ? ` ${s.shape}` : ''} grid` : ''}`;
           return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${has}; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
         }
         case 'word-list-invalid': {
@@ -517,7 +519,15 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
         case 'clue-invalid':
           return { ...base, path: `${path}.clues`, message: `${name}: ${p.message}` };
         case 'word-too-long':
-          return { ...base, path: `${path}.gridSize`, message: `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.` };
+          return {
+            ...base,
+            path: `${path}.gridSize`,
+            message: p.shape
+              ? `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} ${p.shape} grid, whose longest line holds ${p.longest}. Choose a larger grid, shorten the word or choose the square shape.`
+              : `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.`,
+          };
+        case 'shape-too-small':
+          return { ...base, path: `${path}.gridSize`, message: `${name}: the ${p.shape} shape needs a grid of at least ${p.min} × ${p.min}. Choose a larger grid size or the square shape.` };
       }
     });
   });
@@ -538,6 +548,18 @@ function messageClashNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
         message: `${sectionName(spec, section)}: ${named}${more} also ${words.length === 1 ? 'reads' : 'read'} inside hidden message ${line}, forwards or backwards. A puzzle using ${words.length === 1 ? 'it' : 'one'} has it twice, and solvers may find it in the message instead.`,
       };
     });
+  });
+}
+
+/** A shape with many words for it: the book still exports if they find room, and the seller is told first. */
+function shapeNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
+  return spec.sections.flatMap((s, section): BookIssue[] => {
+    const tight = s.type === 'wordsearch' ? tightShape(s, lists) : null;
+    if (!tight || s.type !== 'wordsearch') return [];
+    const message =
+      `${sectionName(spec, section)}: a ${s.gridSize} × ${s.gridSize} ${s.shape} grid has ${tight.cells} squares, and ${s.wordsPerPuzzle} words take about ${tight.letters} letters. ` +
+      'Some puzzles may not find room, and the PDF then isn’t made. Use fewer words per puzzle, a larger grid or the square shape.';
+    return [{ code: 'shape-tight', severity: 'note', section, path: `sections[${section}].gridSize`, message }];
   });
 }
 
@@ -689,13 +711,14 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
     const fit = fitPuzzleSlot(spec, failed, worstCases(spec, failed, lists)?.[0] ?? {});
     return 'largest' in fit ? fit.largest : null;
   })();
-  const smallest = section.type === 'maze' ? MAZE_LIMITS.minSize : MIN_GRID_SIZE;
+  const shape = section.type === 'wordsearch' ? section.shape : undefined;
+  const smallest = section.type === 'maze' ? MAZE_LIMITS.minSize : shape ? SHAPE_MIN_SIZE[shape] : MIN_GRID_SIZE;
   if (largest && Math.min(largest.cols, largest.rows) < smallest) {
-    const what = section.type === 'maze' ? 'maze' : 'grid';
+    const what = section.type === 'maze' ? 'maze' : shape ? `${shape} grid` : 'grid';
     if (section.type === 'wordsearch' && cluesOf(section)) {
       return { ...base, path: `${at}.clues`, message: `${name}: with these clues even the smallest grid, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Shorten the clues, use fewer words per puzzle or choose a larger trim size.` };
     }
-    return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size.` };
+    return { ...base, path: `${at}.${section.type === 'maze' ? 'size' : 'gridSize'}`, message: `${name}: even the smallest ${what}, ${smallest} × ${smallest}, doesn’t fit ${where} at ${section.perPage} per page. Choose a larger trim size${shape ? ' or the square shape' : ''}.` };
   }
   if (section.type === 'maze' && largest) {
     const { cols, rows } = section.size;

@@ -626,6 +626,18 @@ clue); fit checks use the tallest entries of the whole list. Imports take a clue
 replacing names the ones it removes. Over-long clue or message lines are kept as typed
 (`SpecIssue.kept`): `parseSpec` loads them and the layout refuses the PDF.
 
+## Shaped grids (R18)
+
+A word search section may hold `shape` (`heart`, `circle`, `star`, `diamond`, `tree`, `cross`);
+absent is the square, and the builder removes the field rather than writing "square". The shape
+goes into each job item. A shaped grid has the square's cell size, so layouts, limits and
+thumbnails are unchanged; only the frame follows the shape (`shapeFrame`). Issues:
+`shape-too-small` (grid under `SHAPE_MIN_SIZE`), `word-too-long` against the longest line in the
+level's directions; theme words longer than that line are left out of the pool; `messageRoom`
+counts the shape's cells. Auto-fit never shrinks a grid below its shape's minimum. Whether the
+words of a puzzle find room is only known when it is made: the engine names the ones that don't,
+and a `shape-tight` note warns beforehand when the words are many for the shape (`tightShape`).
+
 ## Importing words (`import.ts`, R10)
 
 `planImport(spec, text, options)` describes what pasted or loaded text would add; it never

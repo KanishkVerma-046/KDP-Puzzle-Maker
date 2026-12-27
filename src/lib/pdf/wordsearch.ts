@@ -2,6 +2,7 @@ import { gridForm, type ClueMap } from '@lib/clues';
 import { withUnit } from '@lib/kdp';
 import type { WordSearchResult } from '@lib/puzzles';
 import { ENGINE_MIN_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { shapeOutline, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
 import { clueBlock, type ClueList } from './clue-block';
@@ -445,6 +446,14 @@ export function answerMarks(
   });
 }
 
+/** A shaped grid's frame: its outline in page points. */
+export function shapeFrame({ grid, cell }: Pick<WordSearchLayout, 'grid' | 'cell'>, shape: ShapeId, size: number): PathCommand[] {
+  return shapeOutline(shape, size).flatMap((loop): PathCommand[] => [
+    ...loop.map(([x, y], i): PathCommand => ({ op: i === 0 ? 'M' : 'L', x: grid.x + x * cell, y: grid.y + grid.height - y * cell })),
+    { op: 'Z' },
+  ]);
+}
+
 /** Draws a laid-out word search (from fitWordSearch or fitWordSearchThumbnail). */
 export function renderWordSearch(
   page: DrawSurface,
@@ -468,6 +477,8 @@ export function renderWordSearch(
 
   result.grid.forEach((row, r) => {
     row.forEach((letter, c) => {
+      // '' is a cell outside a shaped grid.
+      if (letter === '') return;
       const { x, y } = cellCentre(fit, r, c);
       const font = found.has(`${r},${c}`) ? style.fonts.answerLetters : style.fonts.letters;
       const width = measureText(fontMetrics(font), letter, letterSize);
@@ -475,7 +486,20 @@ export function renderWordSearch(
     });
   });
 
-  if (gridLines) {
+  const shape = result.settings?.shape;
+  if (gridLines && shape) {
+    // In a shape, only between two of its cells; the outline does the rest.
+    const line = { width: style.gridLineWidth };
+    result.grid.forEach((row, r) => {
+      row.forEach((letter, c) => {
+        if (letter === '') return;
+        const x = grid.x + c * cell;
+        const top = grid.y + grid.height - r * cell;
+        if (c > 0 && row[c - 1] !== '') page.line({ x, y: top - cell }, { x, y: top }, line);
+        if (r > 0 && result.grid[r - 1]![c] !== '') page.line({ x, y: top }, { x: x + cell, y: top }, line);
+      });
+    });
+  } else if (gridLines) {
     const line = { width: style.gridLineWidth };
     for (let c = 1; c < result.grid[0]!.length; c++) {
       const x = grid.x + c * cell;
@@ -486,7 +510,8 @@ export function renderWordSearch(
       page.line({ x: grid.x, y }, { x: grid.x + grid.width, y }, line);
     }
   }
-  page.rect(grid, { stroke: { width: style.frameWidth } });
+  if (shape) page.path(shapeFrame(fit, shape, result.grid.length), { stroke: { width: style.frameWidth } });
+  else page.rect(grid, { stroke: { width: style.frameWidth } });
 
   if (bank) {
     bank.columns.forEach((column, c) => {

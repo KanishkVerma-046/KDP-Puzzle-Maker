@@ -14,6 +14,7 @@ import { STORAGE_KEYS } from '@config/storage';
 import type { Direction, WordSearchDifficulty, WordSearchResult } from '@lib/puzzles';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { isShapeId, SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import {
   checkWordList,
   cluesOn,
@@ -21,6 +22,8 @@ import {
   makerClues,
   describeEngineError,
   gridLimit,
+  longestLine,
+  shapeProblem,
   MAKER_ANSWER_STYLE,
   messageProblem,
   pageSizeOptions,
@@ -102,8 +105,11 @@ let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const words = computed(() => parseWordList(wordsText.value));
 /** The words the puzzle draws on: a theme's that are short enough for the grid; your own, all of them. */
-const wordsInPlay = computed(() => (settings.value.theme === null ? words.value : themeWords(words.value, settings.value.size)));
-export const check = computed(() => checkWordList(wordsInPlay.value, { size: settings.value.size, largePrint: settings.value.largePrint }));
+const wordsInPlay = computed(() => (settings.value.theme === null ? words.value : themeWords(words.value, longestLine(settings.value))));
+export const check = computed(() => {
+  const { size, largePrint, shape, directions } = settings.value;
+  return checkWordList(wordsInPlay.value, { size, largePrint, shape, directions });
+});
 /** Words the word bank would list: the valid ones (the fit check needs their widths). */
 const bankWords = computed(() => {
   const bad = new Set(check.value.errors.map((e) => e.word));
@@ -136,11 +142,12 @@ export const messageError = computed(() => messageProblem(settings.value, bankWo
 export const cluesError = computed(() => cluesProblem(settings.value, bankWords.value));
 /** The clues to draw, in clue mode. */
 export const clues = computed(() => makerClues(settings.value, words.value));
+export const shapeError = computed(() => shapeProblem(settings.value, limit.value));
 export const directionsError = computed(() => (settings.value.directions.length === 0 ? 'Choose at least one direction.' : null));
 /** Everything needed to make a puzzle is valid. */
 export const ready = computed(() => {
   const lim = limit.value;
-  return check.value.ok && lim !== null && settings.value.size <= lim && !titleError.value && !directionsError.value && !messageError.value;
+  return check.value.ok && lim !== null && settings.value.size <= lim && !titleError.value && !directionsError.value && !messageError.value && !shapeError.value;
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
@@ -148,7 +155,7 @@ export const generationError = computed(() => {
   if (!failure || messageError.value) return null;
   const s = settings.value;
   const describeEngine = (message: string) => {
-    const { title, message: text, words: items } = describeEngineError(message, { size: s.size });
+    const { title, message: text, words: items } = describeEngineError(message, { size: s.size, shape: s.shape });
     return { title, message: text, items };
   };
   return toolError(failure, { puzzle: 'word search', seed: s.seed, describeEngine, log: false });
@@ -301,6 +308,9 @@ function run() {
   effect(() => {
     if (loadingTheme.value !== null) return;
     const lim = limit.value;
+    const { shape } = settings.value;
+    // A page too small for the shape keeps the size chosen: the shape field says what to change.
+    if (lim !== null && shape && lim < SHAPE_MIN_SIZE[shape]) return;
     if (lim !== null && settings.value.size > lim) settings.value = { ...settings.value, size: Math.max(WORD_SEARCH_LIMITS.minSize, lim) };
   });
   // Log each failed run once, with its seed (the message above is recomputed on every render).
@@ -463,6 +473,13 @@ export function toggleDirection(direction: Direction, on: boolean) {
   if (on) set.add(direction);
   else set.delete(direction);
   update({ directions: DIRECTIONS.filter((d) => set.has(d)) });
+}
+
+/** A grid shape, or '' for the square: absent from the settings, as before shapes. */
+export function setShape(shape: string) {
+  touched = true;
+  const { shape: _, ...rest } = settings.value;
+  settings.value = isShapeId(shape) ? { ...rest, shape } : rest;
 }
 
 export const newPuzzle = () => update({ seed: randomSeed() });

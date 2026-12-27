@@ -44,6 +44,33 @@ export function findInCells(
   return found;
 }
 
+/**
+ * Every place a word reads along a shaped grid's lines once their gaps are skipped
+ * (`gappedLines`), in either direction: only the readings that do jump a gap, as the others
+ * are ordinary occurrences.
+ */
+export function findAcrossGaps(
+  letters: readonly string[],
+  lines: readonly (readonly number[])[],
+  words: readonly string[],
+  cols: number,
+): { word: string; cells: number[] }[] {
+  const jumps = (a: number, b: number) => Math.abs(Math.floor(a / cols) - Math.floor(b / cols)) > 1 || Math.abs((a % cols) - (b % cols)) > 1;
+  const found: { word: string; cells: number[] }[] = [];
+  for (const line of lines) {
+    for (const cells of [line, [...line].reverse()]) {
+      const text = cells.map((cell) => letters[cell]).join('');
+      for (const word of words) {
+        for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
+          const run = cells.slice(at, at + word.length);
+          if (run.some((cell, i) => i > 0 && jumps(run[i - 1]!, cell))) found.push({ word, cells: run });
+        }
+      }
+    }
+  }
+  return found;
+}
+
 /** Every place `word` (uppercase) reads in `grid`, in all 8 directions. */
 export function findOccurrences(grid: readonly (readonly string[])[], word: string): Occurrence[] {
   const rows = grid.length;

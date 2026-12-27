@@ -17,6 +17,7 @@ import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
 import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, LEVEL_DESCRIPTIONS, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize } from '@lib/tools/maze';
 import { WordListField } from './fields';
@@ -228,6 +229,19 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
         error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
         onCommit={(value) => set({ wordsPerPuzzle: value })}
       />
+      <Field
+        id={sectionId(id, 'shape')}
+        label="Grid shape"
+        hint={section.shape ? `Letters only inside the shape, so it holds fewer words than a square. At least ${SHAPE_MIN_SIZE[section.shape]} × ${SHAPE_MIN_SIZE[section.shape]}.` : 'A shape puts the letters inside its outline.'}
+        error={state.fieldError(sectionId(id, 'shape'))}
+      >
+        <Select
+          name={sectionId(id, 'shape')}
+          value={section.shape ?? ''}
+          options={[{ value: '', label: 'Square' }, ...SHAPE_IDS.map((value) => ({ value, label: SHAPE_NAMES[value] }))]}
+          onChange={(event) => state.setShape(id, event.currentTarget.value)}
+        />
+      </Field>
       <Field
         id={sectionId(id, 'gridSize')}
         label="Grid size"

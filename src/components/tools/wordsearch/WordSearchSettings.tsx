@@ -19,6 +19,7 @@ import { withUnit } from '@lib/kdp';
 import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { Direction, FillerMode, WordSearchDifficulty } from '@lib/puzzles';
 import { DIRECTIONS } from '@lib/puzzles/wordsearch/directions';
+import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { gridLimitNote, messageCount, messageWarnings, parseSeed, WORD_SEARCH_LIMITS } from '@lib/tools/wordsearch';
 import type { WordListInfo } from '@lib/wordlists';
 import {
@@ -47,6 +48,8 @@ import {
   seedInvalid,
   setLevel,
   setMessage,
+  setShape,
+  shapeError,
   settleMessage,
   setWordsText,
   settings,
@@ -284,6 +287,20 @@ function WordSearchSettings({ themeList, defaultWords }: WordSearchSettingsProps
           />
         </div>
       </details>
+
+      <Field
+        id="wordsearch-shape"
+        label="Grid shape"
+        hint={s.shape ? `Letters only inside the shape, so it holds fewer words than a square. At least ${SHAPE_MIN_SIZE[s.shape]} × ${SHAPE_MIN_SIZE[s.shape]}.` : 'A shape puts the letters inside its outline.'}
+        error={shapeError.value ?? undefined}
+      >
+        <Select
+          name="shape"
+          value={s.shape ?? ''}
+          options={[{ value: '', label: 'Square' }, ...SHAPE_IDS.map((id) => ({ value: id, label: SHAPE_NAMES[id] }))]}
+          onChange={(event) => setShape(event.currentTarget.value)}
+        />
+      </Field>
 
       <Field id="wordsearch-size" label="Grid size" hint={note ?? undefined} disabled={lim === null}>
         <Range

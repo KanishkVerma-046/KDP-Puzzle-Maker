@@ -31,6 +31,7 @@ export {
   WORD_SEARCH_STYLES,
   wordSearchSpec,
   clueEntries,
+  shapeFrame,
 } from './wordsearch';
 export type { ClueEntry, ClueList } from './clue-block';
 export type { AnswerMark, GridLimit, WordSearchAnswerStyle, WordSearchFit, WordSearchLayout, WordSearchSpec } from './wordsearch';

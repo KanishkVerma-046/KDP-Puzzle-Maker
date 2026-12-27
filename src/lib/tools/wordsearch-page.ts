@@ -6,6 +6,7 @@ import {
   DEFAULT_ANSWER_STYLE,
   fitWordSearch,
   printableLayout,
+  shapeFrame,
   SHADES,
   wordSearchSpec,
   type PathCommand,
@@ -45,6 +46,8 @@ export interface WordSearchPage {
   height: number;
   /** The grid's frame, centred on the cells' edge. */
   frame: { x: number; y: number; width: number; height: number; strokeWidth: number };
+  /** A shaped grid's edge (an SVG path), drawn in place of the frame's rectangle. */
+  outline?: string;
   /** Drawn under the letters, in the answer grey. */
   marks: PageMark[];
   texts: PageText[];
@@ -118,6 +121,7 @@ export function wordSearchPage(
   const { fonts } = layout.style;
   result.grid.forEach((row, r) =>
     row.forEach((letter, c) => {
+      if (letter === '') return;
       const font = found.has(`${r},${c}`) ? fonts.answerLetters : fonts.letters;
       const centre = cellCentre(layout, r, c);
       texts.push({ text: letter, x: round(centre.x), y: flip(centredBaseline(font, layout.letterSize, centre.y)), size: layout.letterSize, font, anchor: 'middle', shade: SHADES.black, role: 'letter' });
@@ -152,12 +156,14 @@ export function wordSearchPage(
       : [];
 
   const { grid } = layout;
+  const shape = result.settings?.shape;
   return {
     ok: true,
     page: {
       width: printable.size.width,
       height,
       frame: { x: round(grid.x), y: flip(grid.y + grid.height), width: round(grid.width), height: round(grid.height), strokeWidth: layout.style.frameWidth },
+      ...(shape && { outline: svgPath(shapeFrame(layout, shape, result.grid.length), height) }),
       marks,
       texts,
     },

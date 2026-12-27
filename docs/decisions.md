@@ -1940,3 +1940,21 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   hidden-message lines over the limits stay in the spec (`SpecIssue.kept`), so drafts and
   settings files load them and the layout says what to shorten.
 
+
+## R18: shaped word search grids (27 December 2026)
+
+- Six original masks (heart, circle, star, diamond, tree, cross), drawn as geometry in
+  `wordsearch/shapes.ts` and sampled per cell. Each is mirrored and touches all four edges, so
+  the cell size is the square's and no fit check or limit changes.
+- Smallest sizes, chosen by looking at every size: heart 11 (10 loses the notch), star 13 and
+  tree 13 (smaller ones read as blobs), circle, diamond and cross 10. Smaller is refused by the
+  engine, the maker and the book; the size is never changed for a shape.
+- Cells outside the shape are '' in `grid`. `shape` is absent from specs and settings for a
+  square; no outputVersion or spec version change, and a square draws the same RNG calls.
+- Blocklist: besides ordinary readings, each line that leaves the shape and comes back is read
+  as if it didn't (both directions, both tiers). Listed words are not: a word split by a gap is
+  not a find.
+- The frame is the shape's outline, on puzzles, answers and solution thumbnails.
+- Whether words find room depends on placement, so a book can't promise it. A `shape-tight` note
+  warns when a puzzle's average letters pass 0.6 of the shape's squares (where failures started
+  in trials with the theme lists); the engine names the words that don't fit.

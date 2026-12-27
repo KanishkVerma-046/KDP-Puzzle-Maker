@@ -4,6 +4,8 @@ import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/puzzles/wordsearch/message';
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
+import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
+import { longestRun, SHAPE_MIN_SIZE, shapeCells, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import type { SectionSpec, SudokuSectionSpec, WordSearchSectionSpec } from './spec';
 
 /*
@@ -43,6 +45,15 @@ export function bookClueMode(sections: readonly SectionSpec[]): 'none' | 'some' 
   return clued === 0 ? 'none' : clued === searches.length ? 'all' : 'some';
 }
 
+/** The shape to make a section's grids in: its own, when the grid is large enough to show it. */
+const drawnShape = ({ shape, gridSize }: WordSearchSectionSpec) => (shape && gridSize >= SHAPE_MIN_SIZE[shape] ? shape : undefined);
+
+/** The longest word the section's grid can hold: its side, or in a shape its longest line. */
+export function longestLine(section: WordSearchSectionSpec): number {
+  const shape = drawnShape(section);
+  return shape ? longestRun(shape, section.gridSize, wordSearchPresets[section.difficulty].directions) : section.gridSize;
+}
+
 /**
  * A theme list's words short enough for the section's grid: longer ones are left out (F-020).
  * The list itself where all fit, so those books are unchanged.
@@ -57,7 +68,7 @@ export function wordPool(section: WordSearchSectionSpec, index: number, lists: W
   const theme = themeOf(section, index);
   if (theme === null) return section.words.source === 'custom' ? section.words.list : null;
   const list = lists[theme];
-  return list ? fitting(list.words, section.gridSize) : null;
+  return list ? fitting(list.words, longestLine(section)) : null;
 }
 
 /**
@@ -121,7 +132,9 @@ export type WordSourceProblem =
   /** `fitting`: `words` counts only those short enough for the grid. */
   | { code: 'word-list-too-short'; theme: string | null; words: number; fitting?: true }
   | { code: 'word-list-invalid'; message: string }
-  | { code: 'word-too-long'; word: string; letters: number }
+  /** In a shape, `longest` is its longest line. */
+  | { code: 'word-too-long'; word: string; letters: number; shape?: ShapeId; longest?: number }
+  | { code: 'shape-too-small'; shape: ShapeId; min: number }
   | { code: 'message-invalid'; line: number; message: string }
   | { code: 'clue-missing'; words: string[] }
   | { code: 'clue-invalid'; message: string }
@@ -148,7 +161,33 @@ export function messageRoom(section: WordSearchSectionSpec, lists: WordLists): n
     const taken = lengths.sort((a, b) => b - a).slice(0, section.wordsPerPuzzle).reduce((a, b) => a + b, 0);
     most = Math.max(most ?? 0, taken);
   }
-  return most === null ? null : Math.max(0, section.gridSize * section.gridSize - most);
+  const shape = drawnShape(section);
+  const cells = shape ? shapeCells(shape, section.gridSize) : section.gridSize * section.gridSize;
+  return most === null ? null : Math.max(0, cells - most);
+}
+
+/** The share of a shape's squares the words' letters can fill before puzzles often find no room. */
+const TIGHT_SHAPE = 0.6;
+
+/**
+ * A shaped section whose words are many for it: its squares and the letters a puzzle's words
+ * take on average. Null otherwise. Whether they fit is only known when a puzzle is made.
+ */
+export function tightShape(section: WordSearchSectionSpec, lists: WordLists): { cells: number; letters: number } | null {
+  const shape = drawnShape(section);
+  if (!shape) return null;
+  const count = section.words.source === 'themes' ? section.words.themes.length : 1;
+  const pool = Array.from({ length: count }, (_, i) => wordPool(section, i, lists) ?? []).flat();
+  if (pool.length === 0) return null;
+  let total: number;
+  try {
+    total = pool.reduce((sum, word) => sum + normalizeWord(word).word.length, 0);
+  } catch {
+    return null;
+  }
+  const letters = Math.round((total / pool.length) * section.wordsPerPuzzle);
+  const cells = shapeCells(shape, section.gridSize);
+  return letters > TIGHT_SHAPE * cells ? { cells, letters } : null;
 }
 
 /**
@@ -203,6 +242,9 @@ function messageProblems(section: WordSearchSectionSpec, lists: WordLists): Word
  */
 export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLists, largePrint = false): WordSourceProblem[] {
   const problems: WordSourceProblem[] = [];
+  const shape = drawnShape(section);
+  const room = longestLine(section);
+  if (section.shape && !shape) problems.push({ code: 'shape-too-small', shape: section.shape, min: SHAPE_MIN_SIZE[section.shape] });
   const pools: { theme: string | null; words: readonly string[] }[] = [];
   if (section.words.source === 'custom') {
     try {
@@ -219,13 +261,13 @@ export function wordSourceProblems(section: WordSearchSectionSpec, lists: WordLi
     }
   }
   for (const { theme, words } of pools) {
-    const usable = theme === null ? words : fitting(words, section.gridSize);
+    const usable = theme === null ? words : fitting(words, room);
     if (usable.length < section.wordsPerPuzzle) {
       problems.push({ code: 'word-list-too-short', theme, words: usable.length, ...(usable !== words && { fitting: true }) });
     }
     if (theme !== null) continue;
     const longest = words.map(normalizeWord).reduce((a, b) => (b.word.length > a.word.length ? b : a));
-    if (longest.word.length > section.gridSize) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length });
+    if (longest.word.length > room) problems.push({ code: 'word-too-long', word: longest.display, letters: longest.word.length, ...(shape && { shape, longest: room }) });
   }
   problems.push(...messageProblems(section, lists));
   if (section.words.source === 'custom' && section.clues) {

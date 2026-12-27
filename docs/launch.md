@@ -142,6 +142,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `lib/book/layout.ts` (`clue*`) and `lib/book/import.ts` (with the notes on replaced and removed
     clue lines); the clue paragraphs in
     `content/book/how-to-play.json`
+  - Shaped grids (R18): “Make a shaped word search” in `tool-guides/word-search-maker.mdx` and
+    “Shaped word searches” in `tool-guides/book-builder.mdx`; the “Grid shape” field, its shape
+    names and hints in `WordSearchSettings.tsx` and `SectionCard.tsx`; the messages in
+    `lib/tools/wordsearch.ts` (`shapeProblem`, `checkWordList`, `describeEngineError`),
+    `lib/puzzles/wordsearch/generate.ts` and `lib/book/layout.ts` (`shape-too-small`,
+    `word-too-long`, `shape-tight`)
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

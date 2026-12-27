@@ -86,7 +86,7 @@ function WordSearchPreview({ sample, defaultWords }: WordSearchPreviewProps) {
       <details class="text-body-md">
         <summary class="cursor-pointer text-ink focus-visible:focus-ring rounded-sm">Grid as text</summary>
         <div class="mt-3 flex flex-col gap-3">
-          <ol class="font-mono text-body-md tracking-wider text-ink" {...NO_TRANSLATE}>
+          <ol class="font-mono text-body-md tracking-wider whitespace-pre text-ink" {...NO_TRANSLATE}>
             {gridAsText(result.grid).map((row, i) => (
               <li key={i} aria-label={`Row ${i + 1}: ${row}`}>
                 {row}

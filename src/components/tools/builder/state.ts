@@ -8,6 +8,7 @@ import { bookFileName, bookThemeIds } from '@lib/book/export';
 import { planJobs } from '@lib/book/jobs';
 import { popTake, puzzleFingerprint, pushTake, replacedEntry } from '@lib/book/replace';
 import { clueTemplate } from '@lib/clues';
+import { isShapeId } from '@lib/puzzles/wordsearch/shapes';
 import { applyImport, refitImport, undoBlocked, undoImport as withoutImport, type ImportPlan } from '@lib/book/import';
 import { layoutBook, type BookIssue, type BookLayout } from '@lib/book/layout';
 import type { PageStyle } from '@lib/book/page-style';
@@ -322,6 +323,18 @@ function setMessages(id: string, lines: string[]): void {
   });
 }
 
+/** A word search section's grid shape; '' is the square, and leaves the section without the field. */
+function setShape(id: string, shape: string): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id || s.type !== 'wordsearch') return s;
+      const { shape: _, ...rest } = s;
+      return isShapeId(shape) ? { ...rest, shape } : rest;
+    }),
+  });
+}
+
 /** A font choice or removal: laid out at once, changing no other setting. */
 function setTitleFont(name: string | null): void {
   if (pending.peek()) run(true);
@@ -403,6 +416,7 @@ export const state = {
   setMessages,
   setClueMode,
   setClues,
+  setShape,
   fontBusy,
   fontError,
   /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */

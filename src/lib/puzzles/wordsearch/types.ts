@@ -1,6 +1,7 @@
 import type { Seed } from '../rng';
 import type { Blocklist } from './blocklist';
 import type { Direction } from './directions';
+import type { ShapeId } from './shapes';
 
 export interface Cell {
   row: number;
@@ -56,6 +57,11 @@ export interface WordSearchOptions {
    * after it take filler. Spaces and punctuation take no cell. None when empty.
    */
   message?: string;
+  /**
+   * Letters only inside this shape, on a square grid of at least `SHAPE_MIN_SIZE`; the
+   * other cells of `grid` are ''. Default: the whole square.
+   */
+  shape?: ShapeId;
 }
 
 /** Everything needed to regenerate a puzzle: `generateWordSearch({ ...settings, seed })`. */
@@ -73,6 +79,8 @@ export interface WordSearchSettings {
   blocklist?: { strict: string[]; gridOnly: string[] };
   /** Only present with a hidden message (as typed, spaces tidied). */
   message?: string;
+  /** Only present with a shaped grid. */
+  shape?: ShapeId;
 }
 
 export interface Placement {
@@ -87,7 +95,7 @@ export interface Placement {
 }
 
 export interface WordSearchResult {
-  /** `rows` arrays of `cols` uppercase letters A–Z. */
+  /** `rows` arrays of `cols` uppercase letters A–Z; '' for a cell outside `settings.shape`. */
   grid: string[][];
   /** One per word, in the order the words were given. */
   placements: Placement[];

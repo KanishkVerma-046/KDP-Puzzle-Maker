@@ -1,3 +1,4 @@
+import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import type { BookIssue } from '@lib/book/layout';
 import type { BookLimits } from '@lib/book/limits';
 import type { PreflightReport } from '@lib/book/preflight';
@@ -199,7 +200,7 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
     if (limit.perPage.length > 0 && !limit.perPage.includes(s.perPage)) {
       s = { ...s, perPage: clampDown(s.perPage, limit.perPage) as SectionSpec['perPage'] };
       changes.push(`${name}: ${s.perPage} per page, the most that fit.`);
-    } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid) {
+    } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid && limit.maxGrid >= (s.shape ? SHAPE_MIN_SIZE[s.shape] : 0)) {
       s = { ...s, gridSize: limit.maxGrid };
       changes.push(`${name}: grid set to ${limit.maxGrid} × ${limit.maxGrid}, the largest that fits.`);
     } else if (s.type === 'maze' && limit.maxMaze !== null && (s.size.cols > limit.maxMaze.cols || s.size.rows > limit.maxMaze.rows)) {

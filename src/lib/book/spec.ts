@@ -7,6 +7,7 @@ import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maz
 import { mazePresetFor } from '@lib/puzzles/maze/presets';
 import { FOUR_BY_FOUR_GRID_COUNT, DIFFICULTIES as SUDOKU_LEVELS, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
+import { isShapeId, SHAPE_IDS, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
@@ -118,6 +119,8 @@ export interface WordSearchSectionSpec extends SectionCommon {
    * The clues print instead of the word list. Present (even empty) means on; absent, off.
    */
   clues?: string[];
+  /** Letters only inside this shape; absent, the whole square. */
+  shape?: ShapeId;
 }
 
 export interface SudokuSectionSpec extends SectionCommon {
@@ -524,6 +527,11 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       r.keptIssue(`${at}.clues`, `${name}: clues are up to ${2 * customWords} lines of up to ${clueLineLength} characters, each “word: clue”.`);
     }
   }
+  let shape: ShapeId | undefined;
+  if (raw.shape !== undefined) {
+    if (isShapeId(raw.shape)) shape = raw.shape;
+    else r.issue(`${at}.shape`, `${name}: the grid shape must be ${SHAPE_IDS.join(', ')}, or left out for a square.`);
+  }
   const { min, max } = BOOK_LIMITS.words;
   return {
     type,
@@ -535,6 +543,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     answerStyle: r.oneOf(raw, 'answerStyle', `${at}.answerStyle`, dw.answerStyle, WORD_SEARCH_ANSWER_STYLES, `${name}: the answer style must be “line” or “capsule”.`),
     ...(messages.length > 0 && { messages }),
     ...(clues !== null && { clues }),
+    ...(shape && { shape }),
   };
 }
 

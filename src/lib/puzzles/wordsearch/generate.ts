@@ -11,7 +11,8 @@ import {
 import { fillerWeights, LETTER_FREQUENCIES, LETTERS } from './filler';
 import { blockedMessageProblem, clashInMessage, normalizeMessage, withinMessage, type NormalizedMessage } from './message';
 import { normalizeWords, type NormalizedWord } from './normalize';
-import { findInCells } from './scan';
+import { findAcrossGaps, findInCells } from './scan';
+import { gappedLines, isShapeId, longestRun, SHAPE_IDS, SHAPE_MIN_SIZE, shapeMask, type ShapeId } from './shapes';
 import type {
   Cell,
   FillerMode,
@@ -85,7 +86,8 @@ function attempts(options: WordSearchOptions, counts: readonly number[]): WordSe
   }
   const { rows, cols } = resolveGrid(options);
   const directions = resolveDirections(options.directions);
-  const fits = normalizeWords(options.words).words.map(({ word }) => directions.some((d) => maxLength(d, rows, cols) >= word.length));
+  const longest = longestLine(resolveShape(options.shape, rows, cols), directions, rows, cols);
+  const fits = normalizeWords(options.words).words.map(({ word }) => longest >= word.length);
   const pool = options.words.filter((_, i) => fits[i]);
   return [
     options,
@@ -146,15 +148,23 @@ function generate(options: WordSearchOptions): WordSearchResult {
     ...(message ? { message: message.display } : {}),
   };
   const { rows, cols, directions } = settings;
+  const shape = resolveShape(options.shape, rows, cols);
+  if (shape) settings.shape = shape;
+  /** The cells that hold letters; undefined for a square, which is all of them. */
+  const open = shape && shapeMask(shape, rows).flat();
+  const grid = `${rows}×${cols}${shape ? ` ${shape}` : ''} grid`;
+  const longest = longestLine(shape, directions, rows, cols);
   if (message) checkMessage(message, { strict, gridOnly }, words, warnings);
 
   for (const { word, display } of words) {
     const hit = strict.find((b) => word.includes(b));
     if (hit) throw new Error(`Word "${display}" contains the blocked word "${hit}". Choose another word.`);
-    if (!directions.some((d) => maxLength(d, rows, cols) >= word.length)) {
+    if (word.length > longest) {
       throw new WordSearchFitError(
-        `Word "${display}" has ${word.length} letters, too long for a ${rows}×${cols} grid ` +
-          'in the chosen directions.',
+        shape
+          ? `Word "${display}" has ${word.length} letters, too long for a ${grid}, whose longest line ` +
+              `in the chosen directions holds ${longest}. Try a larger grid, a shorter word or the square shape.`
+          : `Word "${display}" has ${word.length} letters, too long for a ${grid} in the chosen directions.`,
       );
     }
   }
@@ -173,6 +183,7 @@ function generate(options: WordSearchOptions): WordSearchResult {
     frequency.value,
   );
   const rng = createRng(options.seed);
+  const gaps = shape ? { lines: gappedLines(shape, rows), words: [...new Set([...strict, ...gridOnly])] } : undefined;
 
   let unplaced: NormalizedWord[] | null = null;
   let repeated: string[] | null = null;
@@ -183,6 +194,7 @@ function generate(options: WordSearchOptions): WordSearchResult {
       order.map((i) => words[i].word),
       settings,
       rng.fork(`place-${round}`),
+      open,
     );
     if (!placement.ok) {
       const missing = order.slice(placement.placedCount).map((i) => words[i]);
@@ -190,13 +202,13 @@ function generate(options: WordSearchOptions): WordSearchResult {
       continue;
     }
     if (message) {
-      const unused = placement.letters.filter((l) => l === '').length;
+      const unused = placement.letters.filter((l, i) => l === '' && (!open || open[i])).length;
       if (unused < message.letters.length) {
         free = Math.max(free ?? 0, unused);
         continue;
       }
     }
-    const fill = fillGrid(placement, settings, targets, weights, rng.fork(`fill-${round}`), message?.letters ?? '');
+    const fill = fillGrid(placement, settings, targets, weights, rng.fork(`fill-${round}`), message?.letters ?? '', open, gaps);
     if (!fill.ok) {
       repeated = fill.repeated;
       continue;
@@ -209,9 +221,9 @@ function generate(options: WordSearchOptions): WordSearchResult {
       const mapped = cells.map(toCell);
       placements[order[k]] = { word, display, start: mapped[0], direction, cells: mapped };
     });
-    const grid = Array.from({ length: rows }, (_, r) => fill.letters.slice(r * cols, (r + 1) * cols));
+    const letters = Array.from({ length: rows }, (_, r) => fill.letters.slice(r * cols, (r + 1) * cols));
     return {
-      grid,
+      grid: letters,
       placements,
       warnings,
       seed: options.seed,
@@ -223,20 +235,20 @@ function generate(options: WordSearchOptions): WordSearchResult {
   if (repeated) {
     throw new WordSearchFillError(
       `Could not keep ${[...new Set(repeated)].join(', ')} from appearing more than once in a ` +
-        `${rows}×${cols} grid. Try another seed, a larger grid or fewer words.` +
+        `${grid}. Try another seed, a larger grid or fewer words.` +
         (message ? ' The hidden message is part of the grid, so changing it may help too.' : ''),
     );
   }
   if (message && free !== null) {
     throw new WordSearchMessageError(
-      `The hidden message has ${message.letters.length} letters, but this ${rows}×${cols} grid leaves only ${free} cells free.`,
+      `The hidden message has ${message.letters.length} letters, but this ${grid} leaves only ${free} cells free.`,
     );
   }
   const missing = unplaced ?? [];
   throw new WordSearchFitError(
-    `Could not fit every word in a ${rows}×${cols} grid (placed ${words.length - missing.length} ` +
+    `Could not fit every word in a ${grid} (placed ${words.length - missing.length} ` +
       `of ${words.length}). These words did not fit: ${missing.map((w) => w.display).join(', ')}. ` +
-      'Try a larger grid or fewer words.',
+      (shape ? 'Try a larger grid, fewer words or the square shape.' : 'Try a larger grid or fewer words.'),
   );
 }
 
@@ -273,12 +285,26 @@ function maxLength(d: Direction, rows: number, cols: number): number {
   return Math.min(rows, cols);
 }
 
+/** The longest word the grid can hold in these directions: in a shape, its longest unbroken run. */
+function longestLine(shape: ShapeId | undefined, directions: readonly Direction[], rows: number, cols: number): number {
+  return shape ? longestRun(shape, rows, directions) : Math.max(...directions.map((d) => maxLength(d, rows, cols)));
+}
+
+function resolveShape(shape: ShapeId | undefined, rows: number, cols: number): ShapeId | undefined {
+  if (shape === undefined) return undefined;
+  if (!isShapeId(shape)) throw new Error(`Unknown grid shape "${String(shape)}". Use ${SHAPE_IDS.join(', ')}, or none for a square.`);
+  if (rows !== cols) throw new Error(`A shaped grid is square: rows and cols must match, got ${rows} and ${cols}.`);
+  const min = SHAPE_MIN_SIZE[shape];
+  if (rows < min) throw new Error(`The ${shape} shape needs a grid of at least ${min}×${min}, got ${rows}×${rows}.`);
+  return shape;
+}
+
 /**
  * Depth-first placement with backtracking, words in the given order. Two words may
  * share a cell only if overlap is allowed, the letters match and they cross (never
  * along the same line, so one word never hides inside another's run).
  */
-function placeWords(words: readonly string[], settings: WordSearchSettings, rng: Rng): PlacementResult {
+function placeWords(words: readonly string[], settings: WordSearchSettings, rng: Rng, open: readonly boolean[] | undefined): PlacementResult {
   const { rows, cols, directions, allowOverlap, maxAttempts } = settings;
   const size = rows * cols;
   const letters = new Array<string>(size).fill('');
@@ -301,7 +327,9 @@ function placeWords(words: readonly string[], settings: WordSearchSettings, rng:
           if (endR < 0 || endR >= rows) continue;
           for (let c = 0; c < cols; c++) {
             const endC = c + dCol * (len - 1);
-            if (endC >= 0 && endC < cols) found.push(di * size + r * cols + c);
+            if (endC < 0 || endC >= cols) continue;
+            if (open && !Array.from({ length: len }, (_, k) => (r + dRow * k) * cols + c + dCol * k).every((cell) => open[cell])) continue;
+            found.push(di * size + r * cols + c);
           }
         }
       });
@@ -366,6 +394,9 @@ type FillResult = { ok: true; letters: string[] } | { ok: false; repeated: strin
  * gets its filler cells redrawn. One made only of placed letters cannot be fixed by
  * refilling, so the round fails and placement starts again.
  *
+ * In a shape, only its cells (`open`) take letters, and blocked words are also looked for
+ * along each line that leaves the shape and comes back (`gaps`), read as if it didn't.
+ *
  * `message` takes the first unused cells in reading order before any filler is drawn;
  * an occurrence that reads along the message itself is the seller's own text.
  */
@@ -376,6 +407,8 @@ function fillGrid(
   weights: readonly number[],
   rng: Rng,
   message: string,
+  open: readonly boolean[] | undefined,
+  gaps: { lines: readonly number[][]; words: readonly string[] } | undefined,
 ): FillResult {
   const { rows, cols } = settings;
   const letters = placement.letters.slice();
@@ -389,29 +422,31 @@ function fillGrid(
 
   const messageAt = new Map<number, number>();
   for (let i = 0, k = 0; k < message.length && i < letters.length; i++) {
-    if (letters[i] !== '') continue;
+    if (letters[i] !== '' || (open && !open[i])) continue;
     letters[i] = message[k]!;
     fixed[i] = true;
     messageAt.set(i, k++);
   }
 
   letters.forEach((l, i) => {
-    if (l === '') letters[i] = draw();
+    if (l === '' && (!open || open[i])) letters[i] = draw();
   });
 
   for (let pass = 0; ; pass++) {
     const redraw = new Set<number>();
     const offenders = new Set<string>();
     const repeated: string[] = [];
+    const found = (cells: number[], name: string) => {
+      if (insidePlacement(cells) || withinMessage(cells.map((cell) => messageAt.get(cell)))) return;
+      const free = cells.filter((cell) => !fixed[cell]);
+      if (free.length === 0) repeated.push(name);
+      free.forEach((cell) => redraw.add(cell));
+      offenders.add(name);
+    };
     for (const target of targets) {
-      for (const { cells } of findInCells(letters, rows, cols, target.word)) {
-        if (insidePlacement(cells) || withinMessage(cells.map((cell) => messageAt.get(cell)))) continue;
-        const free = cells.filter((cell) => !fixed[cell]);
-        if (free.length === 0) repeated.push(target.name);
-        free.forEach((cell) => redraw.add(cell));
-        offenders.add(target.name);
-      }
+      for (const { cells } of findInCells(letters, rows, cols, target.word)) found(cells, target.name);
     }
+    if (gaps) for (const { cells } of findAcrossGaps(letters, gaps.lines, gaps.words, cols)) found(cells, 'a blocked word');
     if (repeated.length > 0) return { ok: false, repeated };
     if (redraw.size === 0) return { ok: true, letters };
     if (pass === REFILL_LIMIT) {

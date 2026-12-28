@@ -5,6 +5,7 @@ import { PdfFitError } from './layout';
 import { MAZE_STYLES } from './maze';
 import type { Box } from './page';
 import { pageSizePt } from './page-size';
+import { SCRAMBLE_STYLES } from './scramble';
 import { SUDOKU_STYLES } from './sudoku';
 import { fitTextInBox, measureText } from './text';
 import { WORD_SEARCH_STYLES } from './wordsearch';
@@ -25,7 +26,7 @@ export const HOME_MARGIN_IN = 0.5;
 /** 'letter', 'a4', or a KDP trim id such as '6x9'. */
 export type PrintablePageSize = keyof typeof HOME_PAGE_SIZES | (string & {});
 
-export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze';
+export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze' | 'scramble';
 
 /** The credit line: small in every print size (the one text item large print exempts). */
 const CREDIT_SIZE = 8;
@@ -102,6 +103,9 @@ export function printableFonts(
   } else if (kind === 'sudoku') {
     const { heading, givens, answerGivens, answers } = (largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard).fonts;
     [heading, givens, ...(includeAnswerPage ? [answerGivens, answers] : [])].forEach((id) => ids.add(id));
+  } else if (kind === 'scramble') {
+    const { heading, label, letters, hint, answer } = (largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard).fonts;
+    [heading, label, letters, hint, ...(includeAnswerPage ? [answer] : [])].forEach((id) => ids.add(id));
   } else {
     const { heading, label } = (largePrint ? MAZE_STYLES.largePrint : MAZE_STYLES.standard).fonts;
     [heading, label].forEach((id) => ids.add(id));

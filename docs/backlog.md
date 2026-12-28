@@ -52,7 +52,7 @@ Next: the launch tasks (`docs/launch.md`), then the "Later" list below.
 - Printable word search hub (`/printable-word-search`), linking every themed page.
 - Low content books guide (`/guides/low-content-books`).
 - Dot-to-dot printables (`/dot-to-dot-printables`).
-- Word scramble maker (`/word-scramble-maker`).
+- Word scramble sections in the book builder (R23 built the engine, maker and page drawing).
 - Crossword maker (`/crossword-maker`).
 - A downloadable blank interior template on the trim sizes page ("kdp interior template",
   "kdp templates free download").

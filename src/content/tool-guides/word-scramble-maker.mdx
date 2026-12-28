@@ -1,0 +1,84 @@
+---
+title: Free word scramble maker
+metaTitle: Free Word Scramble Maker with Answer Key
+description: Free word scramble maker with an answer key. Type your own words or pick a theme, add first letters or clues, then download a printable PDF.
+intro: This free word scramble maker turns your spelling list, or a ready-made theme, into printable puzzles with an answer key. Add first letters or your own clues if you like; every puzzle is free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: Is this word scramble maker free?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. The puzzles are made in your
+      browser and are yours to print, share or sell.</p>
+  - question: Can I make a spelling word scramble?
+    answer: >-
+      <p>Yes. Choose <strong>Your own words</strong> and type this week’s spelling list, one word
+      per line. Set <strong>Words in each puzzle</strong> to the length of the list, and turn on
+      <strong>First letter</strong> for younger spellers.</p>
+  - question: Can I add clues?
+    answer: >-
+      <p>Yes, with your own words. Choose <strong>My clues</strong> under Hint and write one line
+      for each word, as word: clue. The clue prints under the scrambled letters.</p>
+  - question: Does it make an answer key?
+    answer: >-
+      <p>Yes. With <strong>Answer key</strong> on, the PDF has the puzzle pages first and then the
+      same pages with each word written on its line in grey.</p>
+  - question: Can a scramble spell a different word?
+    answer: >-
+      <p>A scramble never spells its own word, another word on your list or a word on our
+      blocklist. It can happen to spell some other ordinary word, and the letters of some words
+      make more than one word, so read through before you print.</p>
+  - question: Are my words saved or sent anywhere?
+    answer: >-
+      <p>No. They stay in the page while it is open and are never put in the page address or
+      saved on your device, so keep your own copy of a list you want again.</p>
+  - question: Can I make the same puzzles again?
+    answer: >-
+      <p>Yes. The same words, settings and seed always give the same puzzles. The page address
+      keeps the settings and the seed, but not your words, clues or title.</p>
+---
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { MAX_SCRAMBLE_LETTERS } from '@lib/puzzles/scramble/limits';
+
+## How to use the word scramble maker \{#how-to}
+
+1. **Pick a theme or type your words.** One word or phrase per line, up to
+   {MAX_SCRAMBLE_LETTERS} letters. A phrase such as “ice cream” is scrambled as one run of
+   letters, and the answer key prints it as you typed it.
+2. **Choose how many.** Set the words in each puzzle and the number of puzzles, then put one,
+   two, four or six puzzles on a page.
+3. **Decide on a hint.** No hint is the default. **First letter** prints the letter each word
+   starts with; **My clues** prints your own clue.
+4. **Check the preview.** It is the page itself, drawn from the same layout as the PDF. Switch
+   on Show answers to see the answer key.
+5. **Download PDF or Print.** Download PDF gives the exact print file.
+
+## How words are shared between puzzles \{#sharing}
+
+The list is shuffled by the seed and dealt out, so every word is used once before any word comes
+back, and no puzzle has the same word twice. If the list is longer than your puzzles need, the
+note under **Words in each puzzle** says how many it uses. If it is shorter, it says that words
+come again. Press **New puzzles** for a different deal and different scrambles.
+
+A word made of one letter repeated has no other order, so the maker names it and asks you to
+change it. The same happens in the rare case where every other order of a word’s letters spells
+another listed word or a blocked one. Nothing is left out quietly.
+
+## Making a worksheet that suits the solver \{#worksheets}
+
+- **Short words for early readers.** Three to five letters, a handful per page, with the first
+  letter shown.
+- **One theme at a time.** A theme narrows the guess and makes the page feel like a puzzle.
+- **Longer words for adults.** Seven letters and up, no hint, two puzzles to a page.
+- **Turn on large print** for bigger letters: every letter and word is then at least
+  {LARGE_PRINT_MIN_FONT_PT} pt, in Atkinson Hyperlegible. That is our own large-print standard.
+
+Answer lines give room to write; switch them off if the solver writes elsewhere.
+
+## Page size and printing \{#printing}
+
+Letter and A4 are for printing at home or school. The KDP book sizes lay the page out inside
+the margins of that trim, so the pages can go into an interior you put together yourself. If the
+words don’t fit the page, the maker says which changes would fit and leaves your settings as
+they are. The [book builder](/book-builder) puts word searches, sudoku and mazes into one
+interior; it doesn’t take word scrambles yet. The
+[word search maker](/word-search-maker) can use the same word list for a second kind of puzzle.

@@ -50,4 +50,8 @@ export type { SudokuStyle } from './sudoku';
 export type { WordSearchStyle } from './wordsearch';
 export type { MazeDrawing, MazeFit, MazeLayout, MazeMarker, MazeMarkers, MazeSpec, MazeStyle } from './maze';
 export { fitMazeSheet } from './maze-sheet';
+export { drawScrambleSheet, fitScramblePage, SCRAMBLE_STYLES, scrambleAnswer, scramblePool, scrambleSheets } from './scramble';
+export type { ScrambleHint, ScramblePoolWord, ScrambleSet } from './scramble';
+export { DisplayList } from './display-list';
+export { svgPage, type SvgPage } from './svg-writer';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';

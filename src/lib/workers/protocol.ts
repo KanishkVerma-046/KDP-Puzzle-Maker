@@ -6,6 +6,8 @@
 import type {
   MazeOptions,
   MazeResult,
+  ScrambleOptions,
+  ScrambleResult,
   Seed,
   SudokuOptions,
   SudokuResult,
@@ -19,17 +21,23 @@ export const PROTOCOL_VERSION = 1;
 export const PUZZLE_KINDS = ['wordsearch', 'sudoku', 'maze'] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 
+/** What a job can make: the book's puzzle kinds and word scrambles (a maker only, until books take them). */
+export const JOB_KINDS = [...PUZZLE_KINDS, 'scramble'] as const;
+export type JobKind = (typeof JOB_KINDS)[number];
+
 /** Engine options per kind. The seed is not given: it is derived from the book seed. */
 export interface PuzzleOptionsByKind {
   wordsearch: Omit<WordSearchOptions, 'seed'>;
   sudoku: Omit<SudokuOptions, 'seed'>;
   maze: Omit<MazeOptions, 'seed'>;
+  scramble: Omit<ScrambleOptions, 'seed'>;
 }
 
 export interface PuzzleResultByKind {
   wordsearch: WordSearchResult;
   sudoku: SudokuResult;
   maze: MazeResult;
+  scramble: ScrambleResult;
 }
 
 /**
@@ -38,17 +46,17 @@ export interface PuzzleResultByKind {
  * book's "New puzzle"), the result is another puzzle from a seed derived from that one;
  * a sudoku's original is still made first, so later items' repeat checks don't change.
  */
-export type JobItem = {
-  [K in PuzzleKind]: { kind: K; label: string; options: PuzzleOptionsByKind[K]; take?: number };
-}[PuzzleKind];
+export type JobItem<Kinds extends JobKind = PuzzleKind> = {
+  [K in JobKind]: { kind: K; label: string; options: PuzzleOptionsByKind[K]; take?: number };
+}[Kinds];
 
 /** 'abort' (default): stop at the first failed item. 'continue': report it and go on. */
 export type OnItemError = 'abort' | 'continue';
 
-export interface Job {
+export interface Job<Kinds extends JobKind = PuzzleKind> {
   jobId: string;
   bookSeed: Seed;
-  items: JobItem[];
+  items: JobItem<Kinds>[];
   onItemError?: OnItemError;
 }
 
@@ -67,8 +75,8 @@ export interface Job {
 export type ErrorCode = 'engine' | 'filler' | 'bad-job' | 'protocol' | 'busy' | 'item-failed' | 'internal';
 
 /** A finished puzzle, with the seed it was made from (to record or regenerate it). */
-export type PuzzleItem = {
-  [K in PuzzleKind]: {
+export type PuzzleItem<Kinds extends JobKind = PuzzleKind> = {
+  [K in JobKind]: {
     type: 'item';
     index: number;
     label: string;
@@ -78,14 +86,14 @@ export type PuzzleItem = {
     /** A replaced sudoku: the original's rating, which keeps its place in an easiest-first section. */
     replaces?: SudokuResult['rating'];
   };
-}[PuzzleKind];
+}[Kinds];
 
 /** An item the engine could not make. */
 export interface PuzzleItemError {
   type: 'item-error';
   index: number;
   label: string;
-  kind: PuzzleKind;
+  kind: JobKind;
   seed: number;
   code: ErrorCode;
   message: string;
@@ -120,9 +128,9 @@ export interface FatalEvent {
 }
 
 /** What `runJob` emits. Exactly one of complete, cancelled or fatal ends a job. */
-export type JobEvent =
+export type JobEvent<Kinds extends JobKind = PuzzleKind> =
   | ProgressEvent
-  | PuzzleItem
+  | PuzzleItem<Kinds>
   | PuzzleItemError
   | CompleteEvent
   | CancelledEvent

@@ -5,23 +5,26 @@
 import {
   deriveSeed,
   generateMaze,
+  generateScramble,
   generateSudoku,
   generateWordSearch,
   seedToUint32,
   verifyMaze,
+  verifyScramble,
   WordSearchFillError,
   WordSearchFitError,
   type MazeResult,
+  type ScrambleResult,
   type SudokuResult,
 } from '@lib/puzzles';
 import { deckPlace } from '@lib/book/replace';
 import {
-  PUZZLE_KINDS,
+  JOB_KINDS,
   type Job,
   type JobEvent,
   type JobItem,
   type PuzzleItem,
-  type PuzzleKind,
+  type JobKind,
 } from './protocol';
 
 export interface RunJobOptions {
@@ -33,6 +36,13 @@ export interface RunJobOptions {
   progressIntervalMs?: number;
 }
 
+/** As with mazes: no scramble is shown or exported unchecked. */
+function checkedScramble(scramble: ScrambleResult): ScrambleResult {
+  const { ok, problems } = verifyScramble(scramble);
+  if (!ok) throw new Error(`The word scramble failed its check: ${problems[0]}`);
+  return scramble;
+}
+
 /** No maze is shown or exported unchecked (the maze generator page says so). */
 function checkedMaze(maze: MazeResult): MazeResult {
   const { ok, problems } = verifyMaze(maze);
@@ -40,10 +50,11 @@ function checkedMaze(maze: MazeResult): MazeResult {
   return maze;
 }
 
-const generators: { [K in PuzzleKind]: (item: Extract<JobItem, { kind: K }>, seed: number) => unknown } = {
+const generators: { [K in JobKind]: (item: Extract<JobItem<JobKind>, { kind: K }>, seed: number) => unknown } = {
   wordsearch: (item, seed) => generateWordSearch({ ...item.options, seed }),
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
   maze: (item, seed) => checkedMaze(generateMaze({ ...item.options, seed })),
+  scramble: (item, seed) => checkedScramble(generateScramble({ ...item.options, seed })),
 };
 
 /** Fresh seeds a repeated sudoku, or a word search whose filler can't be cleaned, tries before the job gives up on it. */
@@ -84,8 +95,8 @@ function makeWordSearch(make: (seed: number) => unknown, seed: number, redraws: 
  */
 const redraws = ({ options }: Extract<JobItem, { kind: 'wordsearch' }>): boolean => options.shape !== undefined && options.fallbackWordCounts !== undefined;
 
-function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; seed: number } {
-  const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
+function makeItem(item: JobItem<JobKind>, seed: number, seen: Seen): { result: unknown; seed: number } {
+  const make = (s: number) => (generators[item.kind] as (item: JobItem<JobKind>, seed: number) => unknown)(item, s);
   if (item.kind === 'wordsearch') return makeWordSearch(make, seed, redraws(item));
   const first = make(seed);
   if (item.kind !== 'sudoku') return { result: first, seed };
@@ -114,18 +125,18 @@ function makeItem(item: JobItem, seed: number, seen: Seen): { result: unknown; s
  * repeat check (the book chooses takes that don't repeat). A 4 × 4 takes its solution from
  * the far end of its section's deck (`deckPlace`), away from the section's own puzzles.
  */
-function makeTake(item: JobItem, seed: number): { result: unknown; seed: number } {
+function makeTake(item: JobItem<JobKind>, seed: number): { result: unknown; seed: number } {
   const own = deriveSeed(seed, `new-${item.take}`);
   if (item.kind === 'sudoku') {
     const { deck, ...rest } = item.options;
     const options = deck ? { ...rest, deck: { seed: deck.seed, index: deckPlace(item.take!) } } : rest;
     return { result: generators.sudoku({ ...item, options }, own), seed: own };
   }
-  const make = (s: number) => (generators[item.kind] as (item: JobItem, seed: number) => unknown)(item, s);
+  const make = (s: number) => (generators[item.kind] as (item: JobItem<JobKind>, seed: number) => unknown)(item, s);
   return item.kind === 'wordsearch' ? makeWordSearch(make, own, redraws(item)) : { result: make(own), seed: own };
 }
 
-const isKind = (kind: unknown): kind is PuzzleKind => PUZZLE_KINDS.includes(kind as PuzzleKind);
+const isKind = (kind: unknown): kind is JobKind => JOB_KINDS.includes(kind as JobKind);
 
 /** Messages count items from 1 ("Item 2"); the `index` fields count from 0. */
 const itemName = (index: number, label: string) => `Item ${index + 1} ("${label}")`;
@@ -143,7 +154,7 @@ class BadJob extends Error {
 }
 
 /** Checks a job that came through postMessage, so nothing about its shape is trusted. */
-function validate(job: Job): void {
+function validate(job: Job<JobKind>): void {
   if (typeof job !== 'object' || job === null) throw new BadJob('A job must be an object.');
   if (typeof job.jobId !== 'string' || job.jobId === '') throw new BadJob('A job needs a non-empty jobId.');
   try {
@@ -157,7 +168,7 @@ function validate(job: Job): void {
   if (!Array.isArray(job.items)) throw new BadJob('A job needs an items array.');
 
   const labels = new Set<string>();
-  job.items.forEach((item: JobItem, index) => {
+  job.items.forEach((item: JobItem<JobKind>, index) => {
     if (typeof item !== 'object' || item === null) throw new BadJob(`Item ${index + 1} must be an object.`, index);
     const { label, kind } = item;
     if (typeof label !== 'string' || label === '') {
@@ -165,7 +176,7 @@ function validate(job: Job): void {
     }
     if (!isKind(kind)) {
       throw new BadJob(
-        `${itemName(index, label)} has unknown kind "${String(kind)}". Use ${PUZZLE_KINDS.join(', ')}.`,
+        `${itemName(index, label)} has unknown kind "${String(kind)}". Use ${JOB_KINDS.join(', ')}.`,
         index,
         label,
       );
@@ -197,10 +208,12 @@ function validate(job: Job): void {
  */
 export async function runJob(
   job: Job,
-  emit: (event: JobEvent) => void,
+  send: (event: JobEvent) => void,
   isCancelled: () => boolean,
   { pause, now = () => performance.now(), progressIntervalMs = 50 }: RunJobOptions = {},
 ): Promise<void> {
+  // Typed for the book's kinds; a maker's job may also hold the other JOB_KINDS (see PuzzleRunner).
+  const emit = send as (event: JobEvent<JobKind>) => void;
   try {
     validate(job);
   } catch (err) {
@@ -226,7 +239,7 @@ export async function runJob(
     let lastProgress = now();
     const seen: Seen = { puzzles: new Set(), solutions: new Set() };
 
-    for (const [index, item] of job.items.entries()) {
+    for (const [index, item] of (job.items as JobItem<JobKind>[]).entries()) {
       if (index > 0 && pause) await pause();
       if (isCancelled()) {
         emit({ type: 'cancelled', done, total });
@@ -249,7 +262,7 @@ export async function runJob(
       done++;
       if ('result' in outcome) {
         const { result, replaces } = outcome;
-        emit({ type: 'item', index, label, kind, seed, result, ...(replaces && { replaces }) } as PuzzleItem);
+        emit({ type: 'item', index, label, kind, seed, result, ...(replaces && { replaces }) } as PuzzleItem<JobKind>);
       } else {
         failed++;
         const { error: message, code } = outcome;

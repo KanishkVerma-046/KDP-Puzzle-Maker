@@ -1991,3 +1991,14 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - Hexagon and circular refusals name two or three changes together when no single one works
   (before, they could name a mazes-per-page count that was disabled).
 
+## R23: word scramble maker (28 December 2026)
+
+- The builder section is the next release: `JobKind` is wider than the book's `PuzzleKind`, with
+  generic defaults on the protocol types so book code is unchanged.
+- Words are dealt from one seeded shuffle across puzzles; the note under "Words in each
+  puzzle" says when words are left out or repeat.
+- Hints are none (default), first letter, or the seller's clues (own words only; no built-in
+  clues). Clues never reach the engine or the URL.
+- No draft is saved on the device (a stored word list would need new privacy wording).
+- Fit refusals name only changes that were checked to fit; nothing is changed for the visitor.
+- A scramble may spell an unlisted ordinary word (there is no dictionary); the FAQ says so.

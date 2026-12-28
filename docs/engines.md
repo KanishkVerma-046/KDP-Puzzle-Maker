@@ -354,6 +354,25 @@ Decisions:
 - `solutionPath` comes from BFS parents; in a perfect maze it is the only path.
 - Golden test: one fixed seed per algorithm at 8×6 → exact hex string of the cells.
 
+## Word scramble (`scramble/`)
+
+`generateScramble({ words, count?, deck?, blocklistVersion?, seed })` → `{ entries: [{ display,
+word, scrambled }], seed, settings, outputVersion }`; `verifyScramble` never throws.
+`SCRAMBLE_OUTPUT_VERSION` is its own constant (1).
+
+- `word` is normalised as for word search (`normalizeWord`), 3 to `MAX_SCRAMBLE_LETTERS` (30).
+- A scramble is never its own word, another listed word or a blocked word (both tiers);
+  scrambles differ within a puzzle where the letters allow. 200 shuffles are sampled, then,
+  for up to 40320 distinct orders, all are listed. A word with no usable order (one letter
+  repeated, or every order spells a listed or blocked word) throws `ScrambleError` naming it:
+  never dropped.
+- `deck: { seed, index }` deals `count` words for puzzle `index` from one shuffle of the list:
+  every word once before any repeats, none twice in a puzzle. The maker passes its own seed;
+  a book section passes its own.
+- Pages: `src/lib/pdf/scramble.ts` (`fitScramblePage` is the layout drawn; `drawScrambleSheet`
+  is what a book would call; `scramblePool` holds the words and hints sizes are chosen from).
+  The worker job kind is `scramble` (`JOB_KINDS`); the book's `PuzzleKind` doesn't include it.
+
 ## Workers (`src/lib/workers`)
 
 All generation in the app goes through `createPuzzleClient()` (`@lib/workers`); pages

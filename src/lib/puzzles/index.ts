@@ -2,5 +2,6 @@
 export { createRng, deriveSeed, hashString, seedToUint32 } from './rng';
 export type { Rng, Seed } from './rng';
 export * from './maze';
+export * from './scramble';
 export * from './sudoku';
 export * from './wordsearch';

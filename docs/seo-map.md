@@ -87,7 +87,7 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/guides/puzzle-book-page-count` | puzzle book page count | — | live | R15 | Not in the keyword map. Adding up pages, limits, gutter steps, printing cost. |
 | `/guides/how-to-make-a-maze-book-for-kids` | maze book for kids | — | live | R15 | Not in the keyword map. Sizes by level and trim from the builder. “printable mazes for kids” and the maze generator’s phrases stay out of title, H1 and H2s. No age claims. |
 | `/dot-to-dot-printables` | dot to dot printables | free dot to dot printables, extreme dot to dot printables, dot to dot printables for adults, dot to dot printables 1-100, free dot to dot printables 1-1000 pdf | planned | Later | |
-| `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | planned | Later | |
+| `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | live | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | planned | Later | |
 | `/about` | — | — | exempt | T18 | Who built the site and why, what it gives you (cards), not affiliated with Amazon. H1 a tagline with no lead keyword. Exempt: no lead keyword. |
 | `/contact` | — | — | exempt | T18 | Feedback form (once `feedbackFormUrl` is set), email, GitHub issues. Exempt. |

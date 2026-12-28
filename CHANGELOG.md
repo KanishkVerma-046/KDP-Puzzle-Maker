@@ -16,6 +16,10 @@ Policy (see `docs/engines.md`):
 Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
 these versions at launch; see `docs/engines.md`.
 
+## Word scramble
+
+- 2026-12-28: new engine (R23), `SCRAMBLE_OUTPUT_VERSION` 1. No other engine’s output changed.
+
 ## Book and cover files
 
 - 2026-12-25: a book with solutions turned off no longer says “The solutions at the back …” on

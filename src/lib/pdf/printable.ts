@@ -1,12 +1,14 @@
 import type { ClueMap } from '@lib/clues';
 import { site } from '@config/site';
-import type { MazeResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { MazeResult, ScrambleResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
 import type { FontBytes } from './fonts';
 import { PdfFitError, type PuzzleMode } from './layout';
 import { drawMazeSheet } from './maze-sheet';
 import type { Box, PdfPage } from './page';
 import { creditDefault, printableFonts, printableLayout, type PrintablePageSize } from './printable-layout';
+import { drawScrambleSheet, scrambleSheets, type ScrambleHint } from './scramble';
+import type { SheetCount } from './sheet';
 import { drawSudokuSheet } from './sudoku-sheet';
 import { drawWordSearch, type WordSearchAnswerStyle } from './wordsearch';
 
@@ -23,7 +25,8 @@ export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printa
 
 /*
  * Single-page printables: one puzzle on a page (or a sudoku or maze sheet of up to 6),
- * optionally its answer on a second page (a sheet's answer page mirrors it).
+ * optionally its answer on a second page (a sheet's answer page mirrors it). A set of word
+ * scrambles runs over as many pages as it needs, then as many answer pages.
  * Letter and A4 are home-printing sizes with 0.5 in margins all round (not KDP rules,
  * so they live here); a KDP trim id uses that trim and its content box, as in a book.
  * An optional credit line sits at the bottom; generated puzzles never need attribution.
@@ -35,7 +38,9 @@ export type PrintableInput =
   /** 1, 2, 4 or 6 puzzles on the page (a classroom sheet); the answer page shows them all. */
   | { kind: 'sudoku'; results: readonly SudokuResult[]; difficultyLabel?: string }
   /** 1, 2, 4 or 6 mazes of one size on the page; the answer page shows them all solved. */
-  | { kind: 'maze'; results: readonly MazeResult[]; minCellSizeIn: number; difficultyLabel?: string };
+  | { kind: 'maze'; results: readonly MazeResult[]; minCellSizeIn: number; difficultyLabel?: string }
+  /** Word scrambles of one list, `perPage` (1, 2, 4 or 6) to a page. `clues` by grid form, with the clue hint. */
+  | { kind: 'scramble'; results: readonly ScrambleResult[]; perPage: SheetCount; answerLines: boolean; hint: ScrambleHint; clues?: ClueMap };
 
 export interface PrintableOptions {
   pageSize: PrintablePageSize;
@@ -47,7 +52,9 @@ export interface PrintableOptions {
 }
 
 
-function drawPuzzle(page: PdfPage, box: Box, input: PrintableInput, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
+type OnePage = Exclude<PrintableInput, { kind: 'scramble' }>;
+
+function drawPuzzle(page: PdfPage, box: Box, input: OnePage, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
   const common = { mode, largePrint, ...(title !== undefined && { title }) };
   if (input.kind === 'wordsearch') {
     return drawWordSearch(page, box, input.result, { ...common, ...(input.answerStyle !== undefined && { answerStyle: input.answerStyle }), ...(input.clues !== undefined && { clues: input.clues }) });
@@ -72,10 +79,14 @@ export function renderPrintable(
 ): { page: PdfPage; box: Box; content: Box }[] {
   const credit = options.credit ?? creditDefault(options.pageSize);
   const modes: PuzzleMode[] = options.includeAnswerPage ? ['puzzle', 'answer'] : ['puzzle'];
-  return modes.map((mode, i) => {
-    const layout = printableLayout(options.pageSize, { page: (i + 1) as 1 | 2, credit, largePrint: options.largePrint });
+  // One page a mode, but a scramble set's puzzles run over several.
+  const sheets = options.kind === 'scramble' ? scrambleSheets(options.results.length, options.perPage) : 1;
+  const pages = modes.flatMap((mode) => Array.from({ length: sheets }, (_, sheet) => ({ mode, sheet })));
+  return pages.map(({ mode, sheet }, i) => {
+    // Odd and even pages have their gutter on opposite sides.
+    const layout = printableLayout(options.pageSize, { page: ((i % 2) + 1) as 1 | 2, credit, largePrint: options.largePrint });
     const page = addPageOfSize(doc, layout.size);
-    const fit = drawPuzzle(page, layout.box, options, mode, options);
+    const fit = options.kind === 'scramble' ? drawScrambleSheet(page, layout.box, options, mode, sheet) : drawPuzzle(page, layout.box, options, mode, options);
     if (!fit.ok) throw new PdfFitError(fit.error);
     if (layout.credit) {
       const { text, font, size, x, baseline } = layout.credit;
@@ -85,7 +96,7 @@ export function renderPrintable(
   });
 }
 
-const KIND_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze' } as const;
+const KIND_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble' } as const;
 
 /**
  * A printable PDF of one puzzle (and its answer page). Fonts: pass at least

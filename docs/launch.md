@@ -164,6 +164,11 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     slider, “Top and bottom” and their hints, `cellRefusal` (also now names two changes
     together for hexagons) and `cellShapeRefusal` (`lib/tools/maze.ts`); the circular fit
     message in `lib/pdf/maze.ts`; the builder's rings hint (`SectionCard.tsx`)
+  - Word scramble maker (R23): all of `tool-guides/word-scramble-maker.mdx`; the form labels
+    and hints in `components/tools/scramble/ScrambleSettings.tsx` and `ScramblePreview.tsx`; the
+    refusals and notes in `lib/tools/scramble.ts` and `lib/puzzles/scramble/generate.ts`; the
+    page instruction and “Starts with” hint in `lib/pdf/scramble.ts`; its description in
+    `config/nav.ts`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

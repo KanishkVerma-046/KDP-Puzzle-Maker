@@ -1,5 +1,5 @@
 import { computed, signal } from '@preact/signals';
-import { createPuzzleClient, type JobItem, type PuzzleClient, type PuzzleKind, type PuzzleResultByKind } from '@lib/workers';
+import { createPuzzleClient, type JobItem, type PuzzleClient, type JobKind, type PuzzleResultByKind } from '@lib/workers';
 import type { Progress } from '@components/ui/ProgressBar';
 import { isAbort } from './errors';
 
@@ -12,9 +12,9 @@ import { isAbort } from './errors';
  * an earlier seed) shows at once, and a larger one makes only the missing items.
  */
 
-export interface PuzzleRequest<K extends PuzzleKind> {
+export interface PuzzleRequest<K extends JobKind> {
   seed: number;
-  items: Extract<JobItem, { kind: K }>[];
+  items: Extract<JobItem<JobKind>, { kind: K }>[];
 }
 
 /** Runs longer than this show progress. */
@@ -25,7 +25,7 @@ const CACHE_LIMIT = 120;
 /** Where a request stands: `shown` means `results` were made from exactly it. */
 export type RequestStatus = 'shown' | 'pending' | 'failed' | 'stopped';
 
-export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs = 300 }: { debounceMs?: number } = {}) {
+export function createPuzzleRunner<K extends JobKind>(kind: K, { debounceMs = 300 }: { debounceMs?: number } = {}) {
   type Result = PuzzleResultByKind[K];
   /** The latest finished puzzles, one per item (kept while new ones are made or the input is invalid). */
   const results = signal<Result[] | null>(null);
@@ -54,7 +54,7 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
   const cache = new Map<string, Result>();
 
   const keyOf = (request: PuzzleRequest<K>) => JSON.stringify(request);
-  const itemKey = (seed: number, item: JobItem) => JSON.stringify([seed, item]);
+  const itemKey = (seed: number, item: JobItem<JobKind>) => JSON.stringify([seed, item]);
   const remember = (key: string, result: Result) => {
     cache.delete(key);
     cache.set(key, result);
@@ -92,8 +92,9 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
       if (own === controller) slow.value = true;
     }, SLOW_MS);
     try {
+      // The client is typed for the book's kinds; the worker takes every kind (run-job).
       const made = await client.run(
-        { jobId: `${kind}-${++runs}`, bookSeed: request.seed, items: missing },
+        { jobId: `${kind}-${++runs}`, bookSeed: request.seed, items: missing as unknown as JobItem[] },
         { signal: own.signal, onProgress: (p) => own === controller && (progress.value = { done: done + p.done, total: request.items.length }) },
       );
       if (own !== controller) return;
@@ -102,7 +103,7 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
       const all = have.map((held) => {
         if (held) return held;
         const item = made[next++];
-        return item?.type === 'item' ? (item.result as Result) : undefined;
+        return item?.type === 'item' ? (item.result as unknown as Result) : undefined;
       });
       all.forEach((result, i) => result && remember(itemKey(request.seed, request.items[i]!), result));
       if (all.every(Boolean)) show(request, all as Result[]);
@@ -172,4 +173,4 @@ export function createPuzzleRunner<K extends PuzzleKind>(kind: K, { debounceMs =
   };
 }
 
-export type PuzzleRunner<K extends PuzzleKind> = ReturnType<typeof createPuzzleRunner<K>>;
+export type PuzzleRunner<K extends JobKind> = ReturnType<typeof createPuzzleRunner<K>>;

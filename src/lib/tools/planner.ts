@@ -13,8 +13,8 @@ import {
 import { formatPages, getTrim, inkPaperPhrase, PAPERBACK_TRIMS, type InkPaperId } from '@lib/kdp';
 import type { PuzzleKind } from '@lib/workers/protocol';
 
-/** The types the planner offers. Word scramble and number fill-in sections take pages like any other, and aren't listed yet. */
-export type PlannerType = Exclude<PuzzleKind, 'scramble' | 'fillin'>;
+/** The types the planner offers. Word scramble, number fill-in and crossword sections take pages like any other, and aren't listed yet. */
+export type PlannerType = Exclude<PuzzleKind, 'scramble' | 'fillin' | 'crossword'>;
 import { kdpCalculators } from '@config/nav';
 import { bookSearch, formatWidth, paperFromParam, paperParam, type Units } from './book';
 import { coverSearch } from './cover';

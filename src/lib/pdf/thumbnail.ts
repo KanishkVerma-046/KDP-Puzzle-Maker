@@ -1,5 +1,6 @@
-import type { FillinResult, MazeResult, ScrambleResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { CrosswordResult, FillinResult, MazeResult, ScrambleResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import type { FillinSize } from '@lib/puzzles/fillin/limits';
+import { drawCrosswordThumbnail, fitCrosswordThumbnail, type CrosswordThumbnailFit } from './crossword';
 import { drawFillinThumbnail, fitFillinThumbnail, type FillinThumbnailFit } from './fillin';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
 import { drawScrambleThumbnail, fitScrambleThumbnail, type ScrambleThumbnailFit, type ScrambleThumbnailSpec } from './scramble';
@@ -27,6 +28,7 @@ export interface PuzzleResults {
   maze: MazeResult;
   scramble: ScrambleResult;
   fillin: FillinResult;
+  crossword: CrosswordResult;
 }
 
 export type PuzzleKind = keyof PuzzleResults;
@@ -38,6 +40,7 @@ export interface ThumbnailSpecs {
   maze: MazeSpec;
   scramble: ScrambleThumbnailSpec;
   fillin: { size: FillinSize };
+  crossword: { cols: number; rows: number };
 }
 
 /** Options per kind: word search thumbnails also take an answer style. */
@@ -47,6 +50,7 @@ export interface ThumbnailOptionsByKind {
   maze: ThumbnailOptions;
   scramble: ThumbnailOptions;
   fillin: ThumbnailOptions;
+  crossword: ThumbnailOptions;
 }
 
 export interface ThumbnailFits {
@@ -55,6 +59,7 @@ export interface ThumbnailFits {
   maze: MazeFit;
   scramble: ScrambleThumbnailFit;
   fillin: FillinThumbnailFit;
+  crossword: CrosswordThumbnailFit;
 }
 
 export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptionsByKind[K]): ThumbnailFits[K] {
@@ -64,6 +69,7 @@ export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec
     maze: (s) => fitMazeThumbnail(box, s, options),
     scramble: (s) => fitScrambleThumbnail(box, s, options),
     fillin: (s) => fitFillinThumbnail(box, s.size, options),
+    crossword: (s) => fitCrosswordThumbnail(box, s, options),
   };
   return fits[kind](spec);
 }
@@ -81,6 +87,7 @@ export function drawAnswerThumbnail<K extends PuzzleKind>(
     maze: (r) => drawMazeThumbnail(page, box, r, options),
     scramble: (r) => drawScrambleThumbnail(page, box, r, options),
     fillin: (r) => drawFillinThumbnail(page, box, r, options),
+    crossword: (r) => drawCrosswordThumbnail(page, box, r, options),
   };
   return draws[kind](result);
 }

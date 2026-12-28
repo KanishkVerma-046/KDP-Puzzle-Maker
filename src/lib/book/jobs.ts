@@ -4,6 +4,8 @@ import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
+import { crosswordItems, crosswordList } from './crossword';
+import { jobLabel } from './labels';
 import { mazeShapeIssues, wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { withReplacements } from './replace';
 import { messageOf, sudokuLevels, themeOf, wordPool, type WordLists } from './sections';
@@ -39,11 +41,7 @@ export interface BookJobPlan {
   issues: BookIssue[];
 }
 
-/**
- * The item label of puzzle `index` (from 0) of the section with id `sectionId`: 's2-p17',
- * or 's2-v1-p17' once the section has been given new puzzles (variant 1 and up).
- */
-export const jobLabel = (sectionId: string, index: number, variant = 0): string => `${sectionId}${variant > 0 ? `-v${variant}` : ''}-p${index + 1}`;
+export { jobLabel };
 
 /**
  * The deck a 4 × 4 section's puzzles share (T20b): seeded by the book seed, the section id
@@ -97,6 +95,9 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
     }
     case 'fillin':
       return Array.from({ length: section.count }, (_, i) => ({ kind: 'fillin', label: label(i), options: { size: section.size } }));
+    case 'crossword':
+      // An unusable list is an issue of its own, which stops the job.
+      return crosswordItems(section, crosswordList(section).words, bookSeed);
     case 'maze': {
       const { algorithm, endpoints, shape, cellStyle } = section;
       const size = mazeSizeOf({ ...section.size, cellStyle, rings: section.rings });

@@ -10,10 +10,12 @@ import { Select } from '@components/ui/Select';
 import { TextInput } from '@components/ui/TextInput';
 import { WORD_SEARCH_ANSWER_STYLES, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import { CLUE_MAX } from '@lib/clues';
+import { CROSSWORD_LIMITS } from '@lib/puzzles/crossword/limits';
+import { parseEntries, shareNote } from '@lib/tools/crossword';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { messageRoom } from '@lib/book/sections';
-import { BOOK_LIMITS, bookSizePhrase, type FillinSectionSpec, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec, type WordSource } from '@lib/book/spec';
+import { BOOK_LIMITS, bookSizePhrase, type CrosswordSectionSpec, type FillinSectionSpec, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec, type WordSource } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 import { FILLIN_SIZES, FILLIN_SPECS, type FillinSize } from '@lib/puzzles/fillin/limits';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
@@ -27,7 +29,7 @@ import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
 
-const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble', fillin: 'Number fill-in' } as const;
+const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble', fillin: 'Number fill-in', crossword: 'Crossword' } as const;
 const LEVELS3 = [
   { value: 'easy', label: 'Easy' },
   { value: 'medium', label: 'Medium' },
@@ -114,6 +116,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
         {section.type === 'sudoku' && <SudokuFields section={section} />}
         {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}
         {section.type === 'fillin' && <FillinFields section={section} limits={limits} where={where} />}
+        {section.type === 'crossword' && <CrosswordFields index={index} section={section} />}
         {section.type === 'scramble' && <ScrambleFields index={index} section={section} limits={limits} where={where} />}
       </div>
 
@@ -359,6 +362,48 @@ function ScrambleFields({ index, section, limits, where }: { index: number; sect
           />
         </div>
       )}
+    </>
+  );
+}
+
+function CrosswordFields({ index, section }: { index: number; section: CrosswordSectionSpec }) {
+  const id = section.id;
+  const set = (patch: Partial<CrosswordSectionSpec>) => state.updateSection(id, patch);
+  const listed = parseEntries(section.entries.join('\n')).length;
+  const unplaced = state.issues.value.find((i) => i.code === 'crossword-unplaced' && i.section === index);
+  const { minWords, maxWords } = CROSSWORD_LIMITS;
+  return (
+    <>
+      <WholeNumberField
+        id={sectionId(id, 'wordsPerPuzzle')}
+        label="Words per puzzle"
+        where={`Section ${index + 1}`}
+        onInvalid={state.setInvalid}
+        unit="words"
+        value={section.wordsPerPuzzle}
+        min={minWords}
+        max={maxWords}
+        hint={(listed >= minWords && shareNote(listed, { words: section.wordsPerPuzzle, puzzles: section.count })) || 'Each puzzle uses all of your words.'}
+        error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
+        onCommit={(value) => set({ wordsPerPuzzle: value })}
+      />
+      <div class="flex flex-col items-start gap-2 sm:col-span-2 lg:col-span-3">
+        <div class="w-full">
+          <WordListField
+            id={sectionId(id, 'entries')}
+            label="Words and clues"
+            words={section.entries}
+            hint={`One line each, as word, clue. The sample list is here to replace with yours. Words are dealt to the puzzles by the book’s seed, each once before any comes again.`}
+            error={state.fieldError(sectionId(id, 'entries'))}
+            onWords={(entries) => set({ entries })}
+          />
+        </div>
+        {unplaced?.words && (
+          <Button variant="secondary" size="sm" onClick={() => state.leaveOut(id, unplaced.words!)}>
+            Leave them out
+          </Button>
+        )}
+      </div>
     </>
   );
 }

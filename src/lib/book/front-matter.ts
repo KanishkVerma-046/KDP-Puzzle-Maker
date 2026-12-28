@@ -25,9 +25,10 @@ import {
 import { ascentOf, descentOf, inkLeft, missingChars, sellerHeading } from '@lib/pdf/seller-font';
 import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
+import { CROSSWORD_STYLES, type CrosswordStyle } from '@lib/pdf/crossword';
 import { markReach } from './page-style';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { FILLIN_EXAMPLE, howToPlayCopy, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
+import { CROSSWORD_EXAMPLE, FILLIN_EXAMPLE, howToPlayCopy, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
 
 /*
@@ -154,7 +155,8 @@ export type ExampleFigure =
   | { type: 'sudoku'; layout: SudokuBoxLayout }
   | { type: 'maze'; layout: MazeLayout }
   | { type: 'scramble'; layout: ScrambleExampleLayout }
-  | { type: 'fillin'; layout: { x: number; top: number; cell: number; font: PdfFontId } };
+  | { type: 'fillin'; layout: { x: number; top: number; cell: number; font: PdfFontId } }
+  | { type: 'crossword'; layout: { x: number; top: number; cell: number; style: CrosswordStyle } };
 
 export interface PageDrawing {
   texts: PlacedText[];
@@ -454,6 +456,13 @@ function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerSt
     const fit = fitMaze(box, { cols, rows, endpoints: 'corners', exitSide: openings[1].side, mode: 'puzzle', minCellSizeIn: MAZE_MIN_CELL_IN.adults, largePrint });
     return fit.ok ? { type, layout: fit.layout } : null;
   }
+  if (type === 'crossword') {
+    const style = CROSSWORD_STYLES[largePrint ? 'largePrint' : 'standard'];
+    const size = CROSSWORD_EXAMPLE.rows.length;
+    const cell = Math.min((Math.min(box.width, box.height) - 2) / size, style.cell.max);
+    if (cell < style.cell.min) return null;
+    return { type, layout: { x: box.x + (box.width - size * cell) / 2, top: box.y + box.height - 1, cell, style } };
+  }
   if (type === 'fillin') {
     const { size } = FILLIN_EXAMPLE.settings;
     const cell = Math.min((Math.min(box.width, box.height) - 2) / size, largePrint ? 36 : 28);
@@ -513,6 +522,11 @@ function figureBounds(figure: ExampleFigure): Box {
   if (figure.type === 'wordsearch') return grow(figure.layout.grid, figure.layout.style.frameWidth / 2);
   if (figure.type === 'sudoku') return grow(figure.layout.grid, figure.layout.thick / 2);
   if (figure.type === 'scramble') return figure.layout.bounds;
+  if (figure.type === 'crossword') {
+    const { x, top, cell } = figure.layout;
+    const side = CROSSWORD_EXAMPLE.rows.length * cell;
+    return { x, y: top - side, width: side, height: side };
+  }
   if (figure.type === 'fillin') {
     const { x, top, cell } = figure.layout;
     const side = FILLIN_EXAMPLE.settings.size * cell;

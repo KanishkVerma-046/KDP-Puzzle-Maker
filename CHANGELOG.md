@@ -19,6 +19,7 @@ these versions at launch; see `docs/engines.md`.
 ## Crossword
 
 - 2026-12-28: new engine (R30), `CROSSWORD_OUTPUT_VERSION` 1. No other engine’s output changed.
+- 2026-12-29: a book builder section type (R31); no output change.
 
 ## Number fill-in
 

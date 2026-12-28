@@ -1,12 +1,13 @@
 import type { ClueMap } from '@lib/clues';
 import type { CrosswordResult } from '@lib/puzzles';
 import { fontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE } from './guards';
+import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import { wrap } from './message-block';
 import { sheetGrid, sheetPuzzleLabel, type SheetCount } from './sheet';
 import type { Box, DrawSurface } from './surface';
 import { measureText } from './text';
+import type { ThumbnailOptions } from './wordsearch';
 
 /*
  * A crossword page: heading, then 1, 2 or 4 puzzles in equal cells (sheet.ts). A puzzle is
@@ -215,9 +216,9 @@ export function fitCrosswordSet(box: Box, { results, clues, largePrint, title, p
   return doesntFit(`These grids and clues don’t fit this page with clues of ${style.clue.min} pt or more.`);
 }
 
-/** The squares of a grid with its top left at (x, top): numbered, or with their letters in grey. */
-export function renderCrosswordGrid(page: DrawSurface, result: CrosswordResult, { x, top, cell, mode, style }: { x: number; top: number; cell: number; mode: PuzzleMode; style: CrosswordStyle }): void {
-  const numbers = new Map(result.entries.map((e) => [`${e.row},${e.col}`, e.number]));
+/** The squares of a grid with its top left at (x, top): numbered (unless not), in answer mode with their letters in grey. */
+export function renderCrosswordGrid(page: DrawSurface, result: CrosswordResult, { x, top, cell, mode, style, numbered = true }: { x: number; top: number; cell: number; mode: PuzzleMode; style: CrosswordStyle; numbered?: boolean }): void {
+  const numbers = new Map((numbered ? result.entries : []).map((e) => [`${e.row},${e.col}`, e.number]));
   result.rows.forEach((row, r) => {
     [...row].forEach((letter, c) => {
       if (letter === '.') return;
@@ -233,7 +234,7 @@ export function renderCrosswordGrid(page: DrawSurface, result: CrosswordResult, 
         const size = Math.max(style.letter.min, cell * style.letter.share);
         const font = style.fonts.answer;
         // Low in the square, clear of the number.
-        page.text(letter, { x: left + (cell - measureText(fontMetrics(font), letter, size)) / 2, y: centredBaseline(font, size, bottom + cell * 0.38), font, size, shade: ANSWER_SHADE, role: 'answer' });
+        page.text(letter, { x: left + (cell - measureText(fontMetrics(font), letter, size)) / 2, y: centredBaseline(font, size, bottom + cell * (numbered ? 0.38 : 0.5)), font, size, shade: ANSWER_SHADE, role: 'answer' });
       }
     });
   });
@@ -287,4 +288,78 @@ export function crosswordDrawer(set: CrosswordSet): (page: DrawSurface, box: Box
     puzzles.forEach((layout, k) => renderPuzzle(page, style, layout, set.results[first + k]!, mode));
     return fit;
   };
+}
+
+/* A book's crossword (R31): one puzzle in its slot, and its solution thumbnail. */
+
+export interface CrosswordSlotLayout {
+  style: CrosswordStyle;
+  heading: HeadingLayout | null;
+  puzzle: CrosswordPuzzleLayout;
+}
+
+export type CrosswordSlotFit = { ok: true; layout: CrosswordSlotLayout } | DoesntFit;
+
+export interface CrosswordSlotOptions {
+  largePrint: boolean;
+  /** "Puzzle 12". */
+  label: string;
+  /** One of several on the page: the small heading. */
+  compact?: boolean;
+}
+
+/** The largest clue size at which the finished puzzle and its clues fit the slot under its heading. */
+export function fitCrosswordSlot(box: Box, result: CrosswordResult, clues: ClueMap, { largePrint, label, compact = false }: CrosswordSlotOptions): CrosswordSlotFit {
+  const style = largePrint ? CROSSWORD_STYLES.largePrint : CROSSWORD_STYLES.standard;
+  const head = layoutHeading(label, box, { font: compact ? style.fonts.label : style.fonts.heading, ...(compact ? style.label : style.heading) });
+  if (!head.ok) return head;
+  const cell = { x: box.x, y: box.y, width: box.width, height: head.top - box.y };
+  for (const floor of [style.cell.comfort, style.cell.min]) {
+    for (let clueSize = style.clue.max; clueSize >= style.clue.min; clueSize -= 0.5) {
+      const found = arrangement(result, clues, style, clueSize, cell.width, cell.height, floor);
+      if (found) return { ok: true, layout: { style, heading: head.heading, puzzle: { heading: { puzzle: null, answer: null }, cell, label: null, top: head.top, arrangement: found, clueSize } } };
+    }
+  }
+  return doesntFit(`This grid and its clues don’t fit this space with clues of ${style.clue.min} pt or more.`);
+}
+
+export function renderCrosswordSlot(page: DrawSurface, { style, heading, puzzle }: CrosswordSlotLayout, result: CrosswordResult): void {
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+  renderPuzzle(page, style, puzzle, result, 'puzzle');
+}
+
+export interface CrosswordThumbnailLayout {
+  style: CrosswordStyle;
+  heading: HeadingLayout | null;
+  x: number;
+  top: number;
+  cell: number;
+}
+
+export type CrosswordThumbnailFit = { ok: true; layout: CrosswordThumbnailLayout } | DoesntFit;
+
+const THUMBNAIL = { maxCell: 24, largePrintMaxCell: 40, label: { size: 9, minSize: 7 }, largePrintLabel: { size: 16, minSize: 16 }, share: 0.55 };
+
+/** A solution thumbnail: the label, then the grid with its letters. No numbers: they would not read. */
+export function fitCrosswordThumbnail(box: Box, size: { cols: number; rows: number }, { label, largePrint = false, largePrintAnswers = 'full' }: ThumbnailOptions): CrosswordThumbnailFit {
+  const base = largePrint ? CROSSWORD_STYLES.largePrint : CROSSWORD_STYLES.standard;
+  const min = !largePrint ? 7 : largePrintAnswers === 'compact' ? LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT : 16;
+  const style: CrosswordStyle = { ...base, letter: { share: THUMBNAIL.share, min } };
+  const head = layoutHeading(label, box, { font: style.fonts.label, ...(largePrint ? THUMBNAIL.largePrintLabel : THUMBNAIL.label) });
+  if (!head.ok) return head;
+  // A point to spare: the outer lines reach past the squares.
+  const cell = Math.min(largePrint ? THUMBNAIL.largePrintMaxCell : THUMBNAIL.maxCell, (box.width - 2) / size.cols, (head.top - box.y - 2) / size.rows);
+  if (!(cell * THUMBNAIL.share >= min)) return doesntFit(`This crossword doesn’t fit${largePrint ? ' in large print' : ''}. Put fewer solutions on each page or choose a larger trim size.`);
+  return { ok: true, layout: { style, heading: head.heading, x: box.x + (box.width - size.cols * cell) / 2, top: head.top - 1, cell } };
+}
+
+export const crosswordSize = (result: CrosswordResult): { cols: number; rows: number } => ({ cols: result.rows[0]!.length, rows: result.rows.length });
+
+export function drawCrosswordThumbnail(page: DrawSurface, box: Box, result: CrosswordResult, options: ThumbnailOptions): CrosswordThumbnailFit {
+  const fit = fitCrosswordThumbnail(box, crosswordSize(result), options);
+  if (!fit.ok) return fit;
+  const { heading, style, x, top, cell } = fit.layout;
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+  renderCrosswordGrid(page, result, { x, top, cell, mode: 'answer', style, numbered: false });
+  return fit;
 }

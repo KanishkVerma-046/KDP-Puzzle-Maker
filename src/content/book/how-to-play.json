@@ -65,6 +65,16 @@
       ],
       "caption": "417 runs across and 163 runs down. They share the square with the 1.",
       "solutionsCaption": "The solutions at the back show each grid filled in."
+    },
+    "crossword": {
+      "heading": "How to Play Crosswords",
+      "paragraphs": [
+        "Read a clue, find its number in the grid and write the answer, one letter in each square, across or down as the clue says.",
+        "The number after a clue is how many letters its answer has. Where two answers cross, they share a letter.",
+        "Start with the clues you are sure of: their letters help with the rest. Spaces and hyphens take no square."
+      ],
+      "caption": "CAT runs across and ART runs down. They share the A.",
+      "solutionsCaption": "The solutions at the back show each grid filled in."
     }
   }
 }

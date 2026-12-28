@@ -733,3 +733,16 @@ cells). `size` keeps the squares' size; fit checks and jobs take `{ cols: rings,
 (`sectionSize`). A ring's depth, the narrowest passage, is at least the audience's smallest
 square. Refusals and auto-fit follow the hexagon rules (`cellRefusal`); where no single change
 makes room, two or three are named together. No spec version change.
+
+## Crossword sections (R31)
+
+`{ type: 'crossword', entries: ["word, clue", …], wordsPerPuzzle: 3–30, leftOut?: [GRID FORMS] }`,
+read with the maker's own parser and checks (`lib/book/crossword.ts`). Words are dealt by a deck
+seeded `<seed>/<id>-v<variant>-deck`: every word once before any repeats. A page is laid out from
+its finished grid, so `layoutBook` takes `crosswords(key)` (`crosswordKey`: label and a hash of the
+seed and item, so clues and titles remake nothing). Without it a crossword isn't measured: the
+builder makes them ahead (`crossword-check.ts`), and the export lays out and checks a second time
+with its results. Unplaced words are an error until listed in `leftOut` (then a note); fewer than 3
+placed words is an error. Each puzzle takes its own clue size (the largest that fits its slot).
+Solution thumbnails carry letters and no numbers. Refusals name page settings checked on the real
+grids; what to type instead is advice. Import from a file doesn't reach crossword sections.

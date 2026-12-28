@@ -1,8 +1,8 @@
 ---
 title: KDP puzzle book maker
 metaTitle: 'KDP Puzzle Book Maker: Free Interiors'
-description: Free KDP puzzle book maker. Mix word searches, sudoku, mazes, word scrambles and number fill-ins, add solutions and export one print-ready PDF.
-intro: This free KDP puzzle book maker lays out a whole puzzle book interior in your browser. Mix word searches, sudoku, mazes, word scrambles and number fill-ins, add a title page and solutions, check every number against KDP’s rules and export one print-ready PDF.
+description: Free KDP puzzle book maker. Mix word searches, sudoku, mazes, word scrambles, number fill-ins and crosswords, add solutions and export one print-ready PDF.
+intro: This free KDP puzzle book maker lays out a whole puzzle book interior in your browser. Mix word searches, sudoku, mazes, word scrambles, number fill-ins and crosswords, add a title page and solutions, check every number against KDP’s rules and export one print-ready PDF.
 reviewed: false
 faq:
   - question: Is this puzzle book maker really free?
@@ -31,7 +31,7 @@ faq:
       stops the export outside them.</p>
   - question: Are the puzzles made with AI? What do I tell KDP?
     answer: >-
-      <p>No AI is involved. Every word search, sudoku, maze, word scramble and number fill-in is built by a puzzle algorithm
+      <p>No AI is involved. Every word search, sudoku, maze, word scramble, number fill-in and crossword is built by a puzzle algorithm
       from a seed number, and the same settings always give the same puzzles. KDP asks about
       AI-generated content when you publish; what you answer is your decision as the
       publisher, and we can only tell you how the puzzles here are made.</p>
@@ -68,7 +68,8 @@ part at a time:
    {BOOK_LIMITS.puzzlesPerSection} puzzles each, with {PUZZLES_PER_PAGE[0]},
    {PUZZLES_PER_PAGE[1]} or {PUZZLES_PER_PAGE[2]} puzzles per page. Word search and word scramble sections take theme lists or your own words; sudoku
    sections take a mix of easy, medium, hard and expert; maze sections are sized for kids or
-   adults; number fill-in sections take a grid size.
+   adults; number fill-in sections take a grid size; crossword
+   sections take your own words and clues.
 3. **Front matter and solutions.** Switch on a title page, a copyright page, a “This book
    belongs to” page and how-to-play pages with a worked example of each puzzle type. The
    solutions go at the back, in puzzle order, {SOLUTIONS_PER_PAGE.min} to
@@ -178,6 +179,15 @@ grid has more numbers. Every puzzle is checked by a solver, so it has exactly on
 the solutions at the back show each grid filled in. Large grids, large print and small trim
 sizes need more room: the builder offers the sizes that fit. To print a few puzzles without a
 book, use the [number fill-in maker](/number-fill-in-maker).
+
+## Crossword sections \{#crossword}
+
+Press **Crossword** under the sections and type your own list, one word and its clue on each
+line. Words are dealt to the puzzles by the book’s seed, each once before any comes again, and
+each puzzle prints its numbered grid with its Across and Down clues. A word that finds no
+crossing is named, with its puzzle: change it, or press **Leave them out** to print without it
+there. The solutions at the back show each grid filled in. For single sheets outside a book,
+use the [crossword maker](/crossword-maker).
 
 ## Mixing puzzle types in one book \{#mixing}
 

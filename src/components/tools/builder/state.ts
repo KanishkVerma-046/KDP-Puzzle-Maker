@@ -35,6 +35,7 @@ import {
 import type { WordListInfo } from '@lib/wordlists';
 import { registerSellerFont, SELLER_FONT_MAX_BYTES, SELLER_FONT_NAME_MAX, type SellerFontData } from '@lib/pdf/seller-font';
 import type { PuzzleKind } from '@lib/workers/protocol';
+import { createCrosswordCheck } from './crossword-check';
 import { createShapeCheck } from './shape-check';
 
 /*
@@ -110,9 +111,15 @@ const fontBusy = signal(false);
 const fontError = signal<string | null>(null);
 /** The read font of the book's `titleFont`, if it has been chosen this visit. */
 const fontOf = (current: BookSpec) => (current.titleFont ? fonts.get(current.titleFont) : undefined);
+/** What auto-fit made of each spec it changed: an export waiting for a check carries on through it. */
+const autoFitted = new WeakMap<BookSpec, BookSpec>();
+/** Whether the crosswords now being made follow an edit, so auto-fit runs when they arrive. */
+let fitCrosswords = false;
+/** Crosswords, made ahead of the export (R31). */
+const crosswordCheck = createCrosswordCheck({ onDone: () => run(fitCrosswords) });
 const layoutContext = (current: BookSpec) => {
   const font = fontOf(current);
-  return { wordLists: lists.value, ...(font && { face: font.data.id }) };
+  return { wordLists: lists.value, crosswords: crosswordCheck.lookup, ...(font && { face: font.data.id }) };
 };
 
 const exporting = signal(false);
@@ -189,6 +196,7 @@ function loadLists(current: BookSpec): void {
 /** Lays the book out; after a change, auto-fit runs too (a few passes: a smaller count changes the pages, and so the gutter). */
 function run(fit: boolean): void {
   clearTimeout(layoutTimer);
+  fitCrosswords = fit;
   let current = spec.value;
   loadLists(current);
   let next = relayout(current);
@@ -206,10 +214,14 @@ function run(fit: boolean): void {
   const unfitted = spec.peek();
   batch(() => {
     if (current !== unfitted && last && !last.expired) imported.value = { ...last, applied: refitImport(last.before, last.applied, unfitted, current) };
-    if (current !== spec.value) spec.value = current;
+    if (current !== spec.value) {
+      autoFitted.set(spec.value, current);
+      spec.value = current;
+    }
     pending.value = false;
     if (said.length > 0) status.value = said.join(' ');
   });
+  crosswordCheck.update(next.spec);
   // Announces the pages itself once the shaped puzzles are checked (at once when there are none).
   shapeCheck.update(next);
 }
@@ -219,7 +231,7 @@ function announcePages(current: ReturnType<typeof preflightBook>): void {
   const wait = ANNOUNCE_EVERY_MS - (Date.now() - lastAnnounced);
   const say = () => {
     // A field with no valid value blocks export: don't say the book is ready.
-    if (invalid.peek().size > 0 || shapeCheck.checking.peek()) return;
+    if (invalid.peek().size > 0 || shapeCheck.checking.peek() || crosswordCheck.checking.peek()) return;
     const unfit = shapeCheck.issues.peek().filter((i) => i.severity === 'error');
     lastAnnounced = Date.now();
     pageStatus.value = bookAnnouncement({ ...current, issues: { ...current.issues, blocking: [...current.issues.blocking, ...unfit] } });
@@ -329,6 +341,14 @@ function setClueMode(id: string, on: boolean): void {
       const words = s.words.source === 'custom' ? s.words.list : [];
       return { ...rest, clues: clueTemplate(words, keptClues.get(id) ?? []).map((line) => line.trim()) };
     }),
+  });
+}
+
+/** The seller agrees these words are left out of the puzzles they don't cross into. */
+function leaveOut(id: string, words: readonly string[]): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => (s.id === id && s.type === 'crossword' ? { ...s, leftOut: [...new Set([...(s.leftOut ?? []), ...words])] } : s)),
   });
 }
 
@@ -444,7 +464,7 @@ export const state = {
   blocking,
   warnings,
   pending,
-  checking: shapeCheck.checking,
+  checking: computed(() => shapeCheck.checking.value || crosswordCheck.checking.value),
   status,
   pageStatus,
   pendingFocus,
@@ -468,6 +488,7 @@ export const state = {
   setClueMode,
   setScrambleHint,
   setClues,
+  leaveOut,
   setShape,
   setCellStyle,
   setMazeLevel,
@@ -774,13 +795,15 @@ export const state = {
       exportError.value = null;
     });
     // The shaped puzzles are made first: words that find no room stop the export at their field.
-    if (shapeCheck.checking.peek()) {
+    if (shapeCheck.checking.peek() || crosswordCheck.checking.peek()) {
       const asked = spec.peek();
-      status.value = 'Checking that the words fit the shape…';
+      status.value = crosswordCheck.checking.peek() ? 'Making the crosswords…' : 'Checking that the words fit the shape…';
       // Cancel ends the wait at once.
-      await Promise.race([shapeCheck.whenDone(), new Promise((resolve) => controller!.signal.addEventListener('abort', resolve, { once: true }))]);
+      await Promise.race([Promise.all([shapeCheck.whenDone(), crosswordCheck.whenDone()]), new Promise((resolve) => controller!.signal.addEventListener('abort', resolve, { once: true }))]);
       const cancelled = controller.signal.aborted;
-      if (cancelled || spec.peek() !== asked || stopped()) {
+      let expected = asked;
+      while (autoFitted.has(expected)) expected = autoFitted.get(expected)!;
+      if (cancelled || spec.peek() !== expected || stopped()) {
         controller = null;
         exporting.value = false;
         status.value = cancelled ? 'Export cancelled.' : '';

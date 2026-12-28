@@ -6,7 +6,7 @@ import { minSizeOf } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, mazeProbes, mostThatFit, puzzleCells, puzzleLabel, scrambleProbes, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, mazeProbes, mostThatFit, puzzleCells, puzzleLabel, scrambleProbes, sectionSize, slot, worstCases, type BookCrosswords, type BookLayout, type BookSlot } from './layout';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
 import { wordPool, type WordLists } from './sections';
 import { BOOK_LIMITS, defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
@@ -61,14 +61,16 @@ function probeIndices(section: SectionSpec): number[] {
     return Array.from({ length: Math.min(section.words.themes.length, section.count) }, (_, i) => i);
   }
   if (section.type === 'scramble') return scrambleProbes(section);
+  // Every crossword has its own grid.
+  if (section.type === 'crossword') return Array.from({ length: section.count }, (_, i) => i);
   return section.type === 'maze' || section.type === 'fillin' ? mazeProbes(section) : [section.count - 1];
 }
 
 /** Every probe puzzle of section `s` fits `box` (as the layout checks it); unknown word lists count as fitting. */
-function puzzlesFit(spec: BookSpec, s: number, box: Box, lists: WordLists): boolean {
+function puzzlesFit(spec: BookSpec, s: number, box: Box, lists: WordLists, crosswords?: BookCrosswords): boolean {
   return probeIndices(spec.sections[s]!).every((i) => {
     const probe = slot(spec, s, i, box, lists);
-    return (worstCases(spec, probe, lists) ?? [{}]).every((c) => fitPuzzleSlot(spec, probe, c).ok);
+    return (worstCases(spec, probe, lists, crosswords) ?? [{}]).every((c) => fitPuzzleSlot(spec, probe, c).ok);
   });
 }
 
@@ -156,6 +158,10 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
     const counts = (patch: Partial<SectionSpec>) =>
       PUZZLES_PER_PAGE.filter((n) => puzzlesFit(withSection(spec, s, { ...patch, perPage: n }), s, puzzleCells(section.type, body, n, spec.largePrint)[0]!, wordLists));
     if (section.type === 'sudoku') return { perPage: counts({}), maxGrid: null, maxMaze: null, maxWords: null };
+    if (section.type === 'crossword') {
+      const perPage = PUZZLES_PER_PAGE.filter((n) => puzzlesFit(withSection(spec, s, { perPage: n }), s, puzzleCells(section.type, body, n, spec.largePrint)[0]!, wordLists, layout.crosswords));
+      return { perPage, maxGrid: null, maxMaze: null, maxWords: null };
+    }
     if (section.type === 'fillin') {
       const box = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
       // A size is offered when its puzzle fits, and, with solutions on, its thumbnail at one a page.
@@ -194,6 +200,12 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
       if (section.type === 'scramble') {
         const probe = solutionProbe(spec, s, thumbnailBox(spec, s, body, n));
         return scrambleProbes(section).every((index) => fitSolutionSlot(spec, { ...probe, index }, wordLists).ok);
+      }
+      if (section.type === 'crossword') {
+        const box = thumbnailBox(spec, s, body, n);
+        // Grids that don't fit even one a page are refused at the section; they mustn't move the others.
+        const fitsAt = (at: Box) => (layout.crosswords?.[s] ?? []).every((result, index) => !result || fitSolutionSlot(spec, { ...solutionProbe(spec, s, at), index }, wordLists, result).ok);
+        return fitsAt(box) || !fitsAt(thumbnailBox(spec, s, body, SOLUTIONS_PER_PAGE.min));
       }
       if (section.type === 'fillin') {
         // A grid too big for its puzzle page is about to shrink: the solutions are sized for the

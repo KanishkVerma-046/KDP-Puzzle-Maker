@@ -43,6 +43,7 @@ const ADD_TYPES: { type: PuzzleKind; label: string }[] = [
   { type: 'maze', label: 'Maze' },
   { type: 'scramble', label: 'Word scramble' },
   { type: 'fillin', label: 'Number fill-in' },
+  { type: 'crossword', label: 'Crossword' },
 ];
 const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = [
   { key: 'title', label: 'Title page' },

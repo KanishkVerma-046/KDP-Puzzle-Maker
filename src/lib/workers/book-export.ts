@@ -4,6 +4,7 @@
  * save the PDF. One worker holds everything, so 300 results never cross between workers
  * and one flag cancels the lot. No Worker or DOM APIs: it runs in Vitest too.
  */
+import { crosswordKey } from '@lib/book/crossword';
 import { bookFileName, exportProgress, exportWeights, type BookExportPhase, type BookExportProgress } from '@lib/book/export';
 import { planJobs } from '@lib/book/jobs';
 import { layoutBook, puzzleLabel, sectionName, type BookIssue } from '@lib/book/layout';
@@ -83,12 +84,15 @@ export async function exportBookBytes(
         throw new BookExportError('fonts', text(error));
       })
     : null;
-  const layout = layoutBook(job.spec as never, { wordLists: job.wordLists, year: creationDate.getUTCFullYear(), ...(face && { face: face.id }) });
-  const report = preflightBook(layout);
-  if (!report.ok) {
+  const context = { wordLists: job.wordLists, year: creationDate.getUTCFullYear(), ...(face && { face: face.id }) };
+  const checked = (made: ReturnType<typeof layoutBook>) => {
+    const report = preflightBook(made);
+    if (report.ok) return report;
     const issues = report.issues.blocking;
     throw new BookExportError('blocked', `This book can’t be made yet: ${issues.map((i) => i.message).join(' ')}`, { issues });
-  }
+  };
+  let layout = layoutBook(job.spec as never, context);
+  let report = checked(layout);
   const plan = planJobs(layout, { wordLists: job.wordLists });
   if (!plan.ok) throw new BookExportError('blocked', `This book can’t be made yet: ${plan.issues.map((i) => i.message).join(' ')}`, { issues: plan.issues });
 
@@ -140,6 +144,13 @@ export async function exportBookBytes(
     { ...(pause && { pause }), now, progressIntervalMs: 0 },
   );
   if (failure) throw failure;
+
+  // A crossword's page is laid out from its grid: the book is checked again with them made.
+  if (items.some((item) => item.kind === 'crossword')) {
+    const made = new Map(items.flatMap((item, i) => (item.kind === 'crossword' ? [[crosswordKey(plan.bookSeed, plan.items[i]!), item.result] as const] : [])));
+    layout = layoutBook(job.spec as never, { ...context, crosswords: (key) => made.get(key) });
+    report = checked(layout);
+  }
 
   // 2. Pages, then saving. Easiest-first sections are put in order by renderBook (bookOrder).
   let bytes: Uint8Array;

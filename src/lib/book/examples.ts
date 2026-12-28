@@ -82,6 +82,7 @@ export const HOW_TO_PLAY: Readonly<Record<PuzzleKind, HowToPlayCopy>> = {
   maze: howToPlayCopy('maze'),
   scramble: howToPlayCopy('scramble'),
   fillin: howToPlayCopy('fillin'),
+  crossword: howToPlayCopy('crossword'),
 };
 /** False until the owner has edited the how-to-play copy. */
 export const HOW_TO_PLAY_REVIEWED: boolean = howToPlay.reviewed;
@@ -109,6 +110,18 @@ export const WORD_SEARCH_EXAMPLE: WordSearchResult = {
     blocklistVersion: 1,
     letterFrequencyVersion: 1,
   },
+  outputVersion: 1,
+};
+
+/** The crossword example: CAT across and ART down, sharing the A. Shown filled in. */
+export const CROSSWORD_EXAMPLE = {
+  rows: ['CAT', '.R.', '.T.'],
+  entries: [
+    { word: 'CAT', display: 'Cat', row: 0, col: 0, direction: 'across' as const, number: 1 },
+    { word: 'ART', display: 'Art', row: 0, col: 1, direction: 'down' as const, number: 2 },
+  ],
+  unplaced: [],
+  seed: 0,
   outputVersion: 1,
 };
 

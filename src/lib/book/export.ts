@@ -41,6 +41,7 @@ export const EXPORT_COSTS = {
   maze: 3,
   scramble: 1,
   fillin: 5,
+  crossword: 10,
   /** Drawing one page. */
   page: 9,
   /** Saving, per page (pdf-lib's save at the end). */

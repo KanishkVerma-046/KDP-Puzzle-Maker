@@ -3,6 +3,8 @@ import { SELLER_FONT_NAME_MAX } from '@lib/pdf/seller-font';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeCellStyle, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
+import { CROSSWORD_LIMITS } from '@lib/puzzles/crossword/limits';
+import { SAMPLE_ENTRIES } from '@lib/tools/crossword-sample';
 import { FILLIN_SIZES, isFillinSize, type FillinSize } from '@lib/puzzles/fillin/limits';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
 import { mazePresetFor, mazeRings } from '@lib/puzzles/maze/presets';
@@ -145,6 +147,16 @@ export interface FillinSectionSpec extends SectionCommon {
   size: FillinSize;
 }
 
+export interface CrosswordSectionSpec extends SectionCommon {
+  type: 'crossword';
+  /** The seller's own "word, clue" lines, as typed. */
+  entries: string[];
+  /** Words dealt to each puzzle; a shorter list is used whole. */
+  wordsPerPuzzle: number;
+  /** Words (grid form) the seller agreed to leave out of puzzles they don't cross into. */
+  leftOut?: string[];
+}
+
 export interface SudokuSectionSpec extends SectionCommon {
   type: 'sudoku';
   /** Grid side (T20b): 9, or 6 and 4 for kids (easy and medium only). Default 9. */
@@ -169,7 +181,7 @@ export interface MazeSectionSpec extends SectionCommon {
   rings?: number;
 }
 
-export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec | ScrambleSectionSpec | FillinSectionSpec;
+export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec | ScrambleSectionSpec | FillinSectionSpec | CrosswordSectionSpec;
 
 export interface BookSpec {
   specVersion: typeof BOOK_SPEC_VERSION;
@@ -227,8 +239,8 @@ export interface SpecIssue {
   kept?: boolean;
 }
 
-const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble', fillin: 'Number Fill-In' };
-const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze', scramble: 'word scramble', fillin: 'number fill-in' };
+const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble', fillin: 'Number Fill-In', crossword: 'Crossword' };
+const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze', scramble: 'word scramble', fillin: 'number fill-in', crossword: 'crossword' };
 const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2);
 
 /** A maze section's level settings: the level's paths and Finish, and the middle of the audience's size range. */
@@ -251,6 +263,7 @@ export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
 export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
 export function defaultSection(type: 'scramble', id?: string): ScrambleSectionSpec;
 export function defaultSection(type: 'fillin', id?: string): FillinSectionSpec;
+export function defaultSection(type: 'crossword', id?: string): CrosswordSectionSpec;
 export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
 export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
   const common = { id, variant: 0, count: 50, perPage: BOOK_DEFAULTS.perPage, title: SECTION_TITLES[type] };
@@ -273,6 +286,8 @@ export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
       return { type, ...common, words: { source: 'themes', themes: ['animals'] }, wordsPerPuzzle: 10, hint: 'none', answerLines: true };
     case 'fillin':
       return { type, ...common, size: 13 };
+    case 'crossword':
+      return { type, ...common, count: 20, entries: SAMPLE_ENTRIES.map(([word, clue]) => `${word}, ${clue}`), wordsPerPuzzle: 10 };
   }
 }
 
@@ -467,8 +482,8 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     return null;
   }
   const type = raw.type;
-  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze' && type !== 'scramble' && type !== 'fillin') {
-    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku, maze, word scramble or number fill-in.`);
+  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze' && type !== 'scramble' && type !== 'fillin' && type !== 'crossword') {
+    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku, maze, word scramble, number fill-in or crossword.`);
     return null;
   }
   const d = defaultSection(type, id);
@@ -550,6 +565,26 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
   if (type === 'fillin') {
     const sizes = `${FILLIN_SIZES.slice(0, -1).join(', ')} or ${FILLIN_SIZES.at(-1)}`;
     return { type, ...common, size: r.field(raw, 'size', `${at}.size`, (d as FillinSectionSpec).size, (v): v is FillinSize => typeof v === 'number' && isFillinSize(v), `${name}: the grid size must be ${sizes}.`) };
+  }
+
+  if (type === 'crossword') {
+    const dc = d as CrosswordSectionSpec;
+    const { maxList, minWords, maxWords } = CROSSWORD_LIMITS;
+    const { clueLineLength } = BOOK_LIMITS;
+    let entries = dc.entries;
+    if (raw.entries !== undefined) {
+      entries = typedLines(raw.entries);
+      // Kept as typed and reported, so saving can't lose them.
+      if (!fits(raw.entries, maxList + 1, clueLineLength)) r.keptIssue(`${at}.entries`, `${name}: the list is up to ${maxList} lines of up to ${clueLineLength} characters, each “word, clue”.`);
+    }
+    const leftOut = Array.isArray(raw.leftOut) ? typedLines(raw.leftOut).slice(0, maxList) : [];
+    return {
+      type,
+      ...common,
+      entries,
+      wordsPerPuzzle: r.field(raw, 'wordsPerPuzzle', `${at}.wordsPerPuzzle`, dc.wordsPerPuzzle, (v): v is number => isWhole(v, minWords, maxWords), `${name}: words per puzzle must be a whole number from ${minWords} to ${maxWords}.`),
+      ...(leftOut.length > 0 && { leftOut }),
+    };
   }
 
   if (type === 'scramble') {

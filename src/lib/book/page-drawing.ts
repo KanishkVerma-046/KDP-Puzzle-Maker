@@ -1,4 +1,5 @@
 import { getTrim } from '@lib/kdp';
+import { renderCrosswordGrid, renderCrosswordSlot, type CrosswordSlotLayout } from '@lib/pdf/crossword';
 import { DisplayList } from '@lib/pdf/display-list';
 import { renderFillinGrid, renderFillinPage, type FillinPageLayout } from '@lib/pdf/fillin';
 import { fontMetrics } from '@lib/pdf/fonts';
@@ -14,7 +15,7 @@ import { measureText } from '@lib/pdf/text';
 import { drawAnswerThumbnail } from '@lib/pdf/thumbnail';
 import { DEFAULT_ANSWER_STYLE, renderWordSearch, wordSearchSpec, type WordSearchLayout } from '@lib/pdf/wordsearch';
 import type { PuzzleItem } from '@lib/workers/protocol';
-import { FILLIN_EXAMPLE, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
+import { CROSSWORD_EXAMPLE, FILLIN_EXAMPLE, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
 import {
   layoutBelongsToPage,
   layoutCopyrightPage,
@@ -69,6 +70,8 @@ function contentOf(item: PuzzleItem): PuzzleContent {
     case 'fillin':
       // Sized from the section's grid size alone.
       return {};
+    case 'crossword':
+      return { crossword: item.result };
   }
 }
 
@@ -88,6 +91,8 @@ function drawPuzzle(page: DrawSurface, { spec, face }: BookLayout, slot: BookSlo
       return renderSudoku(page, layout as SudokuLayout, item.result, 'puzzle');
     case 'maze':
       return renderMaze(page, layout as MazeLayout, item.result, 'puzzle');
+    case 'crossword':
+      return renderCrosswordSlot(page, layout as CrosswordSlotLayout, item.result);
     case 'fillin':
       return renderFillinPage(page, layout as FillinPageLayout, [item.result], 'puzzle');
     case 'scramble': {
@@ -109,6 +114,8 @@ function drawFigure(page: DrawSurface, figure: ExampleFigure): void {
     renderWordSearch(page, figure.layout, WORD_SEARCH_EXAMPLE, { mode: 'answer', gridLines: false, answerStyle: figure.answerStyle });
   } else if (figure.type === 'maze') {
     renderMaze(page, figure.layout, MAZE_EXAMPLE, 'answer');
+  } else if (figure.type === 'crossword') {
+    renderCrosswordGrid(page, CROSSWORD_EXAMPLE, { ...figure.layout, mode: 'answer' });
   } else if (figure.type === 'fillin') {
     renderFillinGrid(page, FILLIN_EXAMPLE, { ...figure.layout, mode: 'answer' });
   } else if (figure.type === 'scramble') {

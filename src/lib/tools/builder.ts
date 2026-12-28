@@ -58,6 +58,7 @@ const TYPE_LABELS: Record<PuzzleKind, { one: string; many: string }> = {
   maze: { one: 'maze', many: 'mazes' },
   scramble: { one: 'word scramble', many: 'word scrambles' },
   fillin: { one: 'number fill-in', many: 'number fill-ins' },
+  crossword: { one: 'crossword', many: 'crosswords' },
 };
 
 /** "40 word searches", "1 sudoku". */

@@ -353,3 +353,8 @@ The beacon is cookieless and stores nothing in the browser, so it needs no conse
       `TODO(owner, AdSense)`; a test fails while they remain and ads are on), with a new
       "Last updated" date. Owner reviews the wording. `ads.txt` appears by itself once
       `adsensePublisherId` is set.
+
+- [ ] Owner: review the crossword book section copy (R31): the crossword paragraph, meta, intro
+      and steps in `tool-guides/book-builder.mdx`, the how-to-play page text (`book/how-to-play.json`,
+      `crossword`), the section's field hints, and the small additions to home, about, the two
+      guides and the crossword maker guide.

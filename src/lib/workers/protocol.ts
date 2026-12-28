@@ -22,11 +22,11 @@ import type {
 /** Bump when a message shape changes. */
 export const PROTOCOL_VERSION = 1;
 
-export const PUZZLE_KINDS = ['wordsearch', 'sudoku', 'maze', 'scramble', 'fillin'] as const;
+export const PUZZLE_KINDS = ['wordsearch', 'sudoku', 'maze', 'scramble', 'fillin', 'crossword'] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 
 /** What a job can make: the book's puzzle kinds, which the makers' jobs share. */
-export const JOB_KINDS = [...PUZZLE_KINDS, 'crossword'] as const;
+export const JOB_KINDS = PUZZLE_KINDS;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 /** Engine options per kind. The seed is not given: it is derived from the book seed. */

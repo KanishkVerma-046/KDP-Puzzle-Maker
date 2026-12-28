@@ -113,6 +113,27 @@ export function update(patch: Partial<FillinMakerSettings>) {
   });
 }
 
+/** The title as typed, until a pause: every change of settings redraws all the preview pages. */
+export const titleDraft = signal<string | null>(null);
+const TYPING_PAUSE_MS = 250;
+let titleTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function commitTitle() {
+  clearTimeout(titleTimer);
+  const title = titleDraft.peek();
+  if (title === null) return;
+  batch(() => {
+    titleDraft.value = null;
+    update({ title });
+  });
+}
+
+export function typeTitle(title: string) {
+  titleDraft.value = title;
+  clearTimeout(titleTimer);
+  titleTimer = setTimeout(commitTitle, TYPING_PAUSE_MS);
+}
+
 export const newPuzzles = () => update({ seed: randomSeed() });
 
 let warmed = false;

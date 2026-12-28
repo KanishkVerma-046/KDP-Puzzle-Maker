@@ -13,7 +13,7 @@ import { withUnit } from '@lib/kdp';
 import { creditDefault, LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
 import type { FillinSize } from '@lib/puzzles/fillin/limits';
 import { FILLIN_LIMITS, parseSeed, PER_PAGE_COUNTS, sizeOptions } from '@lib/tools/fillin';
-import { allowedPerPage, fitError, moved, newPuzzles, pageOptions, seedInvalid, settings, start, titleError, update, warm } from './state';
+import { allowedPerPage, commitTitle, fitError, moved, newPuzzles, pageOptions, seedInvalid, settings, start, titleDraft, titleError, typeTitle, update, warm } from './state';
 
 /**
  * Number fill-in settings (island, settings slot): title, grid size, puzzles, puzzles per
@@ -30,11 +30,11 @@ function FillinSettings() {
       <ErrorAnnouncer />
       <SkipToDownload id="fillin" />
       <Field id="fillin-title" label="Title" error={titleError.value ?? undefined}>
-        <TextInput name="title" autoComplete="off" value={s.title} maxLength={FILLIN_LIMITS.titleMax} onInput={(event) => update({ title: event.currentTarget.value })} />
+        <TextInput name="title" autoComplete="off" value={titleDraft.value ?? s.title} maxLength={FILLIN_LIMITS.titleMax} onInput={(event) => typeTitle(event.currentTarget.value)} onBlur={commitTitle} />
       </Field>
 
       <Field id="fillin-size" label="Grid size" hint="A bigger grid has more numbers to place.">
-        <Select name="size" value={String(s.size)} options={sizeOptions()} onChange={(event) => update({ size: Number(event.currentTarget.value) as FillinSize })} />
+        <Select name="size" value={String(s.size)} options={sizeOptions(s)} onChange={(event) => update({ size: Number(event.currentTarget.value) as FillinSize })} />
       </Field>
 
       <Field id="fillin-puzzles" label="Puzzles">

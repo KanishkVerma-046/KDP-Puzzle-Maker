@@ -10,6 +10,7 @@ import {
   fits,
   FILLIN_DEFAULTS as D,
   parseFillinSearch,
+  sizeOptions,
   pdfFileName,
   PER_PAGE_COUNTS,
   spaceList,
@@ -55,6 +56,13 @@ describe('number fill-in fit refusals', () => {
     expect(fitProblem({ ...D, perPage: 6 })).toBe('These puzzles don’t fit the page. Choose 2 puzzles per page or the 9\u00a0×\u00a09 grid.');
     expect(fits({ ...D, perPage: 2 }) && fits({ ...D, perPage: 6, size: 9 })).toBe(true);
     expect(fitProblem({ ...D, size: 17, largePrint: true })).toBe('These puzzles don’t fit the page. Choose the 13\u00a0×\u00a013 grid or large print off.');
+  });
+
+  it('greys out a grid that no page size can hold, unless it is the chosen one', () => {
+    const disabled = (s: FillinMakerSettings) => sizeOptions(s).filter((o) => o.disabled).map((o) => o.value);
+    expect(disabled(D)).toEqual([]);
+    expect(disabled({ ...D, largePrint: true })).toEqual(['17']);
+    expect(disabled({ ...D, largePrint: true, size: 17 })).toEqual([]);
   });
 
   it('blames a title that is all that is wrong', () => {

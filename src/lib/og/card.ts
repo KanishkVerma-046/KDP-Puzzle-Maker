@@ -60,6 +60,8 @@ export function svgClassCss(svg: string, tokens: Record<string, string>): string
     let decl: string | null = null;
     let m: RegExpExecArray | null;
     if (name === 'fill-current') decl = 'fill:currentColor';
+    // Without a rule the rasterizer fills a shape black.
+    else if ((m = /^(fill|stroke)-none$/.exec(name))) decl = `${m[1]}:none`;
     else if ((m = /^(fill|stroke|text)-([a-z0-9-]+)$/.exec(name)) && tokens[m[2]!]) {
       decl = `${m[1] === 'text' ? 'color' : m[1]}:${tokens[m[2]!]}`;
     } else if ((m = /^text-\[(\d+(?:\.\d+)?)px\]$/.exec(name))) decl = `font-size:${m[1]}px`;

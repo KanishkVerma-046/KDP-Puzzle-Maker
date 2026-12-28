@@ -46,6 +46,11 @@ describe('reading a built page', () => {
 describe('svgClassCss', () => {
   const tokens = lightTokens('--color-ink: #171717; --color-paper: #ffffff; --color-mute: #6b6b6b; --color-ink: #ededed;');
 
+  // The rasterizer's default fill is black: an outlined square must say it has none.
+  it('keeps unfilled shapes unfilled', () => {
+    expect(svgClassCss('<path class="fill-none stroke-ink"/><path class="stroke-none"/>', tokens)).toBe('.fill-none{fill:none}.stroke-ink{stroke:#171717}.stroke-none{stroke:none}');
+  });
+
   it('reads the light value of each token', () => {
     expect(tokens).toEqual({ ink: '#171717', paper: '#ffffff', mute: '#6b6b6b' });
   });

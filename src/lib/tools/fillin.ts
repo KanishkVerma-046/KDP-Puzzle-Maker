@@ -45,8 +45,19 @@ export const FILLIN_DEFAULTS: FillinMakerSettings = {
 
 export const gridName = (size: number): string => `${size}\u00a0×\u00a0${size}`;
 
-export const sizeOptions = (): { value: string; label: string }[] =>
-  FILLIN_SIZES.map((size) => ({ value: String(size), label: `${gridName(size)} (${FILLIN_SPECS[size].minNumbers} to ${FILLIN_SPECS[size].maxNumbers} numbers)` }));
+/** Whether some page size holds one puzzle with these settings (large print leaves no room for the biggest grid). */
+const fitsSomewhere = (s: FillinMakerSettings): boolean =>
+  pageSizeOptions()
+    .flatMap((option) => ('options' in option ? option.options : [option]))
+    .some(({ value }) => fits({ ...s, pageSize: value, perPage: 1, puzzles: 1, title: '' }));
+
+/** The grid size menu, with a size no page can hold disabled. */
+export const sizeOptions = (s: FillinMakerSettings): { value: string; label: string; disabled: boolean }[] =>
+  FILLIN_SIZES.map((size) => ({
+    value: String(size),
+    label: `${gridName(size)} (${FILLIN_SPECS[size].minNumbers} to ${FILLIN_SPECS[size].maxNumbers} numbers)`,
+    disabled: size !== s.size && !fitsSomewhere({ ...s, size }),
+  }));
 
 /** Reads settings from a query string; unknown or invalid values fall back one by one. */
 export function parseFillinSearch(search: string): FillinMakerSettings {

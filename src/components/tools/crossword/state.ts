@@ -24,6 +24,7 @@ import {
   parseEntries,
   pdfFileName,
   shareNote,
+  thinPuzzles,
   unplacedWords,
   type CrosswordSettings,
 } from '@lib/tools/crossword';
@@ -78,6 +79,8 @@ const current = computed(() => {
   return valid.value && runner.status(request()) === 'shown';
 });
 export const unplaced = computed(() => (current.value ? unplacedWords(results.value) : []));
+/** Too few words in a grid to leave the rest out. */
+export const thin = computed(() => (current.value ? thinPuzzles(results.value) : []));
 export const unplacedAccepted = computed(() => accepted.value === requestKey.value);
 
 /** The most words in each puzzle found to fit, when the asked number doesn't. */
@@ -100,6 +103,7 @@ export const output = computed<Output>(() => {
   const run = runOutput(runner.status(request()), 'puzzles');
   if (run.kind !== 'ready') return run;
   if (fitError.value) return SETTINGS_INVALID;
+  if (thin.value.length > 0) return blocked(`A grid holds fewer than ${CROSSWORD_LIMITS.minWords} words. See the message above the preview.`);
   if (unplaced.value.length > 0 && !unplacedAccepted.value) return blocked('Some words didn’t fit a grid. See the message above the preview.');
   return run;
 });

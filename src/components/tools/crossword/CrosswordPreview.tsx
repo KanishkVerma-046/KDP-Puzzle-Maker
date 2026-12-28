@@ -10,7 +10,7 @@ import { Callout } from '@components/ui/Callout';
 import { Switch } from '@components/ui/Switch';
 import type { SvgPage } from '@lib/pdf/fit';
 import type { CrosswordResult } from '@lib/puzzles';
-import { crosswordSummary, FIT_LEAD, listOf } from '@lib/tools/crossword';
+import { CROSSWORD_LIMITS, crosswordSummary, FIT_LEAD, listOf } from '@lib/tools/crossword';
 import { crosswordPages } from '@lib/tools/crossword-page';
 import {
   acceptUnplaced,
@@ -26,6 +26,7 @@ import {
   runner,
   settings,
   start,
+  thin,
   unplaced,
   unplacedAccepted,
 } from './state';
@@ -89,7 +90,14 @@ function CrosswordPreview({ sample }: { sample: CrosswordResult[] }) {
               </li>
             ))}
           </ul>
-          {unplacedAccepted.value ? (
+          {thin.value.length > 0 ? (
+            <>
+              <p class="mt-2">A puzzle needs at least {CROSSWORD_LIMITS.minWords} words in its grid. Try another layout or change the words.</p>
+              <Button size="sm" class="mt-3" onClick={newPuzzles}>
+                Try another layout
+              </Button>
+            </>
+          ) : unplacedAccepted.value ? (
             <p class="mt-2">These words will be left out.</p>
           ) : (
             <>

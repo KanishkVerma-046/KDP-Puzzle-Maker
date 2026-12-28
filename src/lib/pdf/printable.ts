@@ -2,7 +2,7 @@ import type { ClueMap } from '@lib/clues';
 import { site } from '@config/site';
 import type { CrosswordResult, FillinResult, MazeResult, ScrambleResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
-import { drawCrosswordSheet } from './crossword';
+import { crosswordDrawer } from './crossword';
 import { drawFillinSheet } from './fillin';
 import type { FontBytes } from './fonts';
 import { PdfFitError, type PuzzleMode } from './layout';
@@ -88,6 +88,7 @@ export function renderPrintable(
   // One page a mode, but the puzzles of a set can run over several.
   const sheets = options.kind === 'scramble' || options.kind === 'fillin' || options.kind === 'crossword' ? scrambleSheets(options.results.length, options.perPage) : 1;
   const pages = modes.flatMap((mode) => Array.from({ length: sheets }, (_, sheet) => ({ mode, sheet })));
+  const crossword = options.kind === 'crossword' ? crosswordDrawer(options) : null;
   return pages.map(({ mode, sheet }, i) => {
     // Odd and even pages have their gutter on opposite sides.
     const layout = printableLayout(options.pageSize, { page: ((i % 2) + 1) as 1 | 2, credit, largePrint: options.largePrint });
@@ -98,7 +99,7 @@ export function renderPrintable(
         : options.kind === 'fillin'
           ? drawFillinSheet(page, layout.box, options, mode, sheet)
           : options.kind === 'crossword'
-            ? drawCrosswordSheet(page, layout.box, options, mode, sheet)
+            ? crossword!(page, layout.box, mode, sheet)
             : drawPuzzle(page, layout.box, options, mode, options);
     if (!fit.ok) throw new PdfFitError(fit.error);
     if (layout.credit) {

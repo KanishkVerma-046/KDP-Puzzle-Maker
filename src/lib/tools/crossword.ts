@@ -108,15 +108,37 @@ function unquote(field: string): string {
   return (quoted ? quoted[1]!.replaceAll('""', '"') : field.replace(/,+\s*$/, '')).replace(/\s+/g, ' ').trim().normalize('NFC');
 }
 
+/** The most lines one quoted clue runs over. */
+const QUOTED_LINES = 6;
+
+/** The text's lines, a quoted field with line breaks in it (a spreadsheet cell) joined, each with its number. */
+function rowsOf(text: string): [string, number][] {
+  const lines = text.split(/\r?\n/);
+  const open = (row: string) => /(^|[,:\t])[ ]*"/.test(row) && row.split('"').length % 2 === 0;
+  const rows: [string, number][] = [];
+  for (let i = 0; i < lines.length; i++) {
+    let row = lines[i]!;
+    let end = i;
+    while (open(row) && end - i + 1 < QUOTED_LINES && end + 1 < lines.length) row += ` ${lines[++end]!}`;
+    // A quote that never closes is ordinary text.
+    if (end > i && open(row)) rows.push([lines[i]!, i + 1]);
+    else {
+      rows.push([row, i + 1]);
+      i = end;
+    }
+  }
+  return rows;
+}
+
 /**
  * One "word, clue" a line (a colon or a tab also separates, so CSV and spreadsheet cells
  * paste as they are). A first line reading "word, clue" is a column heading.
  */
 export function parseEntries(text: string): CrosswordLine[] {
-  const lines = text.split(/\r?\n/).flatMap((raw, i): CrosswordLine[] => {
+  const lines = rowsOf(text).flatMap(([raw, line]): CrosswordLine[] => {
     if (!raw.replace(/[\s,]/g, '')) return [];
     const at = raw.search(/[,:\t]/);
-    return [{ line: i + 1, word: unquote(at < 0 ? raw : raw.slice(0, at)), clue: at < 0 ? '' : unquote(raw.slice(at + 1)) }];
+    return [{ line, word: unquote(at < 0 ? raw : raw.slice(0, at)), clue: at < 0 ? '' : unquote(raw.slice(at + 1)) }];
   });
   const head = lines[0];
   return head && /^words?$/i.test(head.word) && /^clues?$/i.test(head.clue) ? lines.slice(1) : lines;
@@ -204,6 +226,9 @@ export const crosswordJobItems = (s: Pick<CrosswordSettings, 'words' | 'puzzles'
 /** The words no grid had room for, puzzle by puzzle. */
 export const unplacedWords = (results: readonly CrosswordResult[]): { puzzle: number; words: string[] }[] =>
   results.flatMap((r, i) => (r.unplaced.length ? [{ puzzle: i + 1, words: r.unplaced.map((u) => u.display) }] : []));
+
+/** The puzzles (from 1) with fewer words in their grid than a puzzle may have. */
+export const thinPuzzles = (results: readonly CrosswordResult[]): number[] => results.flatMap((r, i) => (r.entries.length < CROSSWORD_LIMITS.minWords ? [i + 1] : []));
 
 /* The fit check: the PDF's own layout, on the finished puzzles. */
 

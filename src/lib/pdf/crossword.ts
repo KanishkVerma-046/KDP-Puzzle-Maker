@@ -147,6 +147,21 @@ function arrangeAt(result: CrosswordResult, clues: ClueMap, style: CrosswordStyl
   return best;
 }
 
+/*
+ * A puzzle's arrangement depends only on its grid, its clues and the room, so it is kept:
+ * a new title or another fit check of the same puzzles costs next to nothing.
+ */
+const arranged = new WeakMap<CrosswordResult, Map<string, Arrangement | null>>();
+
+function arrangement(result: CrosswordResult, clues: ClueMap, style: CrosswordStyle, size: number, width: number, height: number, floor: number): Arrangement | null {
+  let made = arranged.get(result);
+  if (!made) arranged.set(result, (made = new Map()));
+  const key = JSON.stringify([style.fonts.clue, size, width, height, floor, result.entries.map((e) => clues[e.word])]);
+  let found = made.get(key);
+  if (found === undefined) made.set(key, (found = arrangeAt(result, clues, style, size, width, height, floor)));
+  return found;
+}
+
 export interface CrosswordPuzzleLayout {
   /** Puzzle and answer pages: each its own heading, both over the same places. */
   heading: Record<PuzzleMode, HeadingLayout | null>;
@@ -190,9 +205,9 @@ export function fitCrosswordSet(box: Box, { results, clues, largePrint, title, p
     for (let clueSize = style.clue.max; clueSize >= style.clue.min; clueSize -= 0.5) {
       const puzzles: CrosswordPuzzleLayout[] = [];
       for (const [i, place] of places.entries()) {
-        const arrangement = arrangeAt(results[i]!, clues, style, clueSize, place.cell.width, place.top - place.cell.y, floor);
-        if (!arrangement) break;
-        puzzles.push({ ...place, arrangement, clueSize });
+        const found = arrangement(results[i]!, clues, style, clueSize, place.cell.width, place.top - place.cell.y, floor);
+        if (!found) break;
+        puzzles.push({ ...place, arrangement: found, clueSize });
       }
       if (puzzles.length === places.length) return { ok: true, style, puzzles };
     }
@@ -253,14 +268,23 @@ function renderPuzzle(page: DrawSurface, style: CrosswordStyle, layout: Crosswor
   });
 }
 
-/** Draws page `sheet` (from 0) of the set into `box`, in puzzle or answer mode; nothing when the set doesn't fit. */
-export function drawCrosswordSheet(page: DrawSurface, box: Box, set: CrosswordSet, mode: PuzzleMode, sheet: number): CrosswordFit {
-  const fit = fitCrosswordSet(box, set);
-  if (!fit.ok) return fit;
-  const first = sheet * set.perPage;
-  const puzzles = fit.puzzles.slice(first, first + set.perPage);
-  const heading = puzzles[0]!.heading[mode];
-  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
-  puzzles.forEach((layout, k) => renderPuzzle(page, fit.style, layout, set.results[first + k]!, mode));
-  return fit;
+/**
+ * Draws the pages of a set. The set is fitted once for each box it is drawn into (odd and
+ * even book pages have their gutter on opposite sides), however many pages it has.
+ */
+export function crosswordDrawer(set: CrosswordSet): (page: DrawSurface, box: Box, mode: PuzzleMode, sheet: number) => CrosswordFit {
+  const fitted = new Map<string, CrosswordFit>();
+  return (page, box, mode, sheet) => {
+    const key = `${box.x} ${box.y} ${box.width} ${box.height}`;
+    let fit = fitted.get(key);
+    if (!fit) fitted.set(key, (fit = fitCrosswordSet(box, set)));
+    if (!fit.ok) return fit;
+    const first = sheet * set.perPage;
+    const puzzles = fit.puzzles.slice(first, first + set.perPage);
+    const heading = puzzles[0]!.heading[mode];
+    if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+    const { style } = fit;
+    puzzles.forEach((layout, k) => renderPuzzle(page, style, layout, set.results[first + k]!, mode));
+    return fit;
+  };
 }

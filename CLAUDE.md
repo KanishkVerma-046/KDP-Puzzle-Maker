@@ -118,7 +118,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
   T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T22, T20b launch, printables · T23 cover · T24 preview
-- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05, R09, R15 guides, R23–R24 scrambles, R25–R26 fill-ins, R27, R30 nonogram, crossword makers done), then `docs/launch.md`, `docs/backlog.md`
+- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01–R05, R09–R21, R23–R28, R30–R32 done; R29 next, R06–R08 held), then `docs/launch.md`, `docs/backlog.md`
 
 ## Visual design and UI components
 

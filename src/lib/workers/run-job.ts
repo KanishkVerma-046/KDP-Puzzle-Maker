@@ -7,6 +7,7 @@ import {
   generateCrossword,
   generateFillin,
   generateMaze,
+  generateNonogram,
   generateScramble,
   generateSudoku,
   generateWordSearch,
@@ -14,12 +15,14 @@ import {
   verifyCrossword,
   verifyFillin,
   verifyMaze,
+  verifyNonogram,
   verifyScramble,
   WordSearchFillError,
   WordSearchFitError,
   type CrosswordResult,
   type FillinResult,
   type MazeResult,
+  type NonogramResult,
   type ScrambleResult,
   type SudokuResult,
 } from '@lib/puzzles';
@@ -63,6 +66,13 @@ function checkedCrossword(puzzle: CrosswordResult): CrosswordResult {
   return puzzle;
 }
 
+/** No nonogram is shown or exported unchecked. */
+function checkedNonogram(puzzle: NonogramResult): NonogramResult {
+  const { ok, problems } = verifyNonogram(puzzle);
+  if (!ok) throw new Error(`The nonogram failed its check: ${problems[0]}`);
+  return puzzle;
+}
+
 /** No maze is shown or exported unchecked (the maze generator page says so). */
 function checkedMaze(maze: MazeResult): MazeResult {
   const { ok, problems } = verifyMaze(maze);
@@ -75,6 +85,7 @@ const generators: { [K in JobKind]: (item: Extract<JobItem<JobKind>, { kind: K }
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
   maze: (item, seed) => checkedMaze(generateMaze({ ...item.options, seed })),
   scramble: (item, seed) => checkedScramble(generateScramble({ ...item.options, seed })),
+  nonogram: (item, seed) => checkedNonogram(generateNonogram({ ...item.options, seed })),
   crossword: (item, seed) => checkedCrossword(generateCrossword({ ...item.options, seed })),
   fillin: (item, seed) => checkedFillin(generateFillin({ ...item.options, seed })),
 };

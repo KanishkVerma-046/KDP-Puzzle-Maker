@@ -1,0 +1,88 @@
+---
+title: Free nonogram maker
+metaTitle: Free Nonogram Maker with Answer Key
+description: Free nonogram maker with an answer key. Picture puzzles or random patterns, each with exactly one solution, to download as a printable PDF.
+intro: This free nonogram maker builds picture logic puzzles, where the numbers beside each row and above each column tell you which squares to shade. Every puzzle is checked by a solver so that it has exactly one solution and needs no guessing, and it is free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: What is a nonogram?
+    answer: >-
+      <p>A grid of empty squares with numbers beside each row and above each column. Each number is
+      a run of shaded squares, in order, with at least one blank square between runs. Shade the
+      right squares and a picture or pattern appears.</p>
+  - question: Does every puzzle have only one solution?
+    answer: >-
+      <p>Yes. Before a puzzle is shown, a solver works through it one row or column at a time,
+      making only moves that are certain. A puzzle is kept only when that finishes the whole grid,
+      so it has one solution and you never need to guess.</p>
+  - question: Where do the pictures come from?
+    answer: >-
+      <p>They were drawn square by square for this site. Each has a name, printed on the answer
+      page.</p>
+  - question: Can I have more puzzles than there are pictures?
+    answer: >-
+      <p>Not with pictures: no picture is used twice in a set, and the maker says when you ask for
+      more than there are at that grid size. Choose random patterns for up to fifty puzzles.</p>
+  - question: Is this nonogram maker free?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. The puzzles are made in your
+      browser and are yours to print, share or sell.</p>
+  - question: Can I draw my own picture?
+    answer: >-
+      <p>Not yet. The maker offers its own picture set and random patterns.</p>
+  - question: Can I make the same puzzles again?
+    answer: >-
+      <p>Yes. The same settings and seed always give the same puzzles, and the page address keeps
+      both. Your title is not in the address.</p>
+---
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { NONOGRAM_SIZES } from '@lib/puzzles/nonogram/limits';
+import { NONOGRAM_PICTURES } from '@lib/puzzles/nonogram/pictures';
+
+## How to use the nonogram maker \{#how-to}
+
+1. **Choose pictures or random patterns.** Pictures end in a named drawing; random patterns are
+   mirrored shapes.
+2. **Choose a grid size and how many.** Then put one, two, four or six on a page.
+3. **Check the preview.** It is the page itself, drawn from the same layout as the PDF. Switch
+   on Show answers to see the answer key.
+4. **Download PDF or Print.** Download PDF gives the exact print file.
+
+## Grid sizes and pictures \{#sizes}
+
+<table>
+  <thead>
+    <tr><th>Grid</th><th>Pictures</th></tr>
+  </thead>
+  <tbody>
+    {NONOGRAM_SIZES.map((size) => (
+      <tr><td>{size} × {size}</td><td>{NONOGRAM_PICTURES[size].length}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+A smaller grid is a quick puzzle. A larger one has longer rows of numbers and takes more work.
+
+## How to solve a nonogram \{#solving}
+
+1. Start with the big numbers. In a row of ten squares, a run of 8 must cover the middle six,
+   wherever it starts, so shade those.
+2. Put a small cross in squares that must be blank, such as those next to a finished run.
+3. Go from rows to columns and back. Each square you settle gives a clue to the line that
+   crosses it.
+4. A 0 means the whole line is blank.
+
+You never need to guess: if you are stuck, another row or column still has a certain move.
+
+## Large print, page size and printing \{#printing}
+
+Turn on **Large print** for bigger squares and numbers: every number and word is then at least
+{LARGE_PRINT_MIN_FONT_PT} pt, in Atkinson Hyperlegible. That is our own large-print standard. Letter
+and A4 are for printing at home or school. The KDP book sizes lay the page out inside the margins of
+that trim, so the pages can go into an interior you put together yourself. The book builder does not
+make nonogram sections yet.
+
+If a grid and its numbers don’t fit the page, the maker says which changes would fit and leaves your
+settings as they are. Large print has no room for the 20 × 20 grid on any page size, so the menu
+greys it out. You might also like the [number fill-in maker](/number-fill-in-maker) or the
+[sudoku generator](/sudoku-generator) for more logic puzzles.

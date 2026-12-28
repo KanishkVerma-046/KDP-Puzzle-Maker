@@ -16,6 +16,10 @@ Policy (see `docs/engines.md`):
 Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
 these versions at launch; see `docs/engines.md`.
 
+## Nonogram
+
+- 2026-12-29: new engine (R27), `NONOGRAM_OUTPUT_VERSION` 1, with its picture set. No other engine’s output changed.
+
 ## Crossword
 
 - 2026-12-28: new engine (R30), `CROSSWORD_OUTPUT_VERSION` 1. No other engine’s output changed.

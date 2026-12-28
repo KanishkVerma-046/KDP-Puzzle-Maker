@@ -10,6 +10,8 @@ import type {
   FillinResult,
   MazeOptions,
   MazeResult,
+  NonogramOptions,
+  NonogramResult,
   ScrambleOptions,
   ScrambleResult,
   Seed,
@@ -26,12 +28,13 @@ export const PUZZLE_KINDS = ['wordsearch', 'sudoku', 'maze', 'scramble', 'fillin
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 
 /** What a job can make: the book's puzzle kinds, which the makers' jobs share. */
-export const JOB_KINDS = PUZZLE_KINDS;
+export const JOB_KINDS = [...PUZZLE_KINDS, 'nonogram'] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 /** Engine options per kind. The seed is not given: it is derived from the book seed. */
 export interface PuzzleOptionsByKind {
   crossword: Omit<CrosswordOptions, 'seed'>;
+  nonogram: Omit<NonogramOptions, 'seed'>;
   wordsearch: Omit<WordSearchOptions, 'seed'>;
   sudoku: Omit<SudokuOptions, 'seed'>;
   maze: Omit<MazeOptions, 'seed'>;
@@ -41,6 +44,7 @@ export interface PuzzleOptionsByKind {
 
 export interface PuzzleResultByKind {
   crossword: CrosswordResult;
+  nonogram: NonogramResult;
   wordsearch: WordSearchResult;
   sudoku: SudokuResult;
   maze: MazeResult;

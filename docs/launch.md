@@ -180,6 +180,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     fill-in” added to the descriptions or intros of `tool-guides/book-builder.mdx` (also its FAQ
     and step 2), `pages/home.mdx`, `info/about.mdx`, `pages/index.astro`,
     `guides/how-to-make-a-puzzle-book.mdx` and `guides/low-content-books.mdx`
+  - Nonogram maker (R27): all of `tool-guides/nonogram-maker.mdx`; the picture names in
+    `lib/puzzles/nonogram/pictures.ts` (look at every picture too); the labels and hints in
+    `components/tools/nonogram/`; the refusals in `lib/tools/nonogram.ts`; the instruction line
+    in `lib/pdf/nonogram.ts`; its description in `config/nav.ts`; the maker card in
+    `pages/index.astro`; two sentences in `info/about.mdx`; its row in `docs/seo-map.md`. Owner:
+    decide the licence of the picture set (with the engine, or CC BY 4.0 like the word lists).
   - Crossword maker (R30): all of `tool-guides/crossword-maker.mdx`; the sample title, words and
     clues in `lib/tools/crossword-sample.ts`; the labels, hints and notices in
     `components/tools/crossword/`; the refusals and notes in `lib/tools/crossword.ts`; its

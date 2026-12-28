@@ -1,9 +1,10 @@
 import type { ClueMap } from '@lib/clues';
 import { site } from '@config/site';
-import type { CrosswordResult, FillinResult, MazeResult, ScrambleResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { CrosswordResult, FillinResult, MazeResult, NonogramResult, ScrambleResult, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { addPageOfSize, createDocument, type PdfDocument } from './document';
 import { crosswordDrawer } from './crossword';
 import { drawFillinSheet } from './fillin';
+import { drawNonogramSheet } from './nonogram';
 import type { FontBytes } from './fonts';
 import { PdfFitError, type PuzzleMode } from './layout';
 import { drawMazeSheet } from './maze-sheet';
@@ -28,7 +29,7 @@ export type { PrintableKind, PrintableLayout, PrintablePageSize } from './printa
 /*
  * Single-page printables: one puzzle on a page (or a sudoku or maze sheet of up to 6),
  * optionally its answer on a second page (a sheet's answer page mirrors it). A set of word
- * scrambles, number fill-ins or crosswords runs over as many pages as it needs, then as many answer pages.
+ * scrambles, number fill-ins, crosswords or nonograms runs over as many pages as it needs, then as many answer pages.
  * Letter and A4 are home-printing sizes with 0.5 in margins all round (not KDP rules,
  * so they live here); a KDP trim id uses that trim and its content box, as in a book.
  * An optional credit line sits at the bottom; generated puzzles never need attribution.
@@ -46,7 +47,9 @@ export type PrintableInput =
   /** Number fill-ins of one grid size, `perPage` (1, 2, 4 or 6) to a page. */
   | { kind: 'fillin'; results: readonly FillinResult[]; perPage: SheetCount }
   /** Crosswords of one word list, `perPage` (1, 2 or 4) to a page. `clues` by grid form. */
-  | { kind: 'crossword'; results: readonly CrosswordResult[]; perPage: SheetCount; clues: ClueMap };
+  | { kind: 'crossword'; results: readonly CrosswordResult[]; perPage: SheetCount; clues: ClueMap }
+  /** Nonograms of one grid size, `perPage` (1, 2, 4 or 6) to a page. */
+  | { kind: 'nonogram'; results: readonly NonogramResult[]; perPage: SheetCount };
 
 export interface PrintableOptions {
   pageSize: PrintablePageSize;
@@ -58,7 +61,7 @@ export interface PrintableOptions {
 }
 
 
-type OnePage = Exclude<PrintableInput, { kind: 'scramble' | 'fillin' | 'crossword' }>;
+type OnePage = Exclude<PrintableInput, { kind: 'scramble' | 'fillin' | 'crossword' | 'nonogram' }>;
 
 function drawPuzzle(page: PdfPage, box: Box, input: OnePage, mode: PuzzleMode, { largePrint, title }: PrintableOptions) {
   const common = { mode, largePrint, ...(title !== undefined && { title }) };
@@ -86,7 +89,7 @@ export function renderPrintable(
   const credit = options.credit ?? creditDefault(options.pageSize);
   const modes: PuzzleMode[] = options.includeAnswerPage ? ['puzzle', 'answer'] : ['puzzle'];
   // One page a mode, but the puzzles of a set can run over several.
-  const sheets = options.kind === 'scramble' || options.kind === 'fillin' || options.kind === 'crossword' ? scrambleSheets(options.results.length, options.perPage) : 1;
+  const sheets = options.kind === 'scramble' || options.kind === 'fillin' || options.kind === 'crossword' || options.kind === 'nonogram' ? scrambleSheets(options.results.length, options.perPage) : 1;
   const pages = modes.flatMap((mode) => Array.from({ length: sheets }, (_, sheet) => ({ mode, sheet })));
   const crossword = options.kind === 'crossword' ? crosswordDrawer(options) : null;
   return pages.map(({ mode, sheet }, i) => {
@@ -98,6 +101,8 @@ export function renderPrintable(
         ? drawScrambleSheet(page, layout.box, { ...options, answerPage: options.includeAnswerPage }, mode, sheet)
         : options.kind === 'fillin'
           ? drawFillinSheet(page, layout.box, options, mode, sheet)
+          : options.kind === 'nonogram'
+            ? drawNonogramSheet(page, layout.box, options, mode, sheet)
           : options.kind === 'crossword'
             ? crossword!(page, layout.box, mode, sheet)
             : drawPuzzle(page, layout.box, options, mode, options);
@@ -110,7 +115,7 @@ export function renderPrintable(
   });
 }
 
-const KIND_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble', fillin: 'Number fill-in', crossword: 'Crossword' } as const;
+const KIND_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble', fillin: 'Number fill-in', crossword: 'Crossword', nonogram: 'Nonogram' } as const;
 
 /**
  * A printable PDF of one puzzle (and its answer page). Fonts: pass at least

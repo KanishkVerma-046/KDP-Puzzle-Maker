@@ -2021,3 +2021,12 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - Words that don’t fit are never dropped quietly: named, and nothing prints until the visitor
   chooses another layout or leaves them out.
 - `JOB_KINDS` adds `crossword`; `PUZZLE_KINDS` (the book’s) waits for the book section release.
+
+## R27: nonogram maker (29 December 2026)
+
+- Uniqueness is proved by a line solver: forced moves only, so a finished grid has one solution and
+  needs no guessing. Stricter than uniqueness, which is what a book buyer needs.
+- Two sources: an original picture set (10, 15, 20) and mirrored random patterns. A set never
+  repeats a picture: asking for more than exist is refused, with the count.
+- Lines are capped at 4, 6 and 7 numbers, so the page is fitted from the grid size alone.
+- Book builder section: a later release. `JOB_KINDS` adds `nonogram`, `PUZZLE_KINDS` does not.

@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`random patterns > golden: a fixed seed gives fixed output 1`] = `
+[
+  "#.######.#",
+  "##......##",
+  "..#.##.#..",
+  "##.#..#.##",
+  "####..####",
+  "#.##..##.#",
+  "..##..##..",
+  "#.######.#",
+  "####..####",
+  "..#....#..",
+]
+`;
+
+exports[`random patterns > golden: a fixed seed gives fixed output 2`] = `
+[
+  "umbrella",
+  "note",
+  "key",
+  "heart",
+  "boat",
+  "moon",
+]
+`;

@@ -25,6 +25,7 @@ export const puzzleMakers: NavLink[] = [
   { label: 'Word scramble', href: '/word-scramble-maker', status: 'live', description: 'Your words or a theme, scrambled, with hints if you like and an answer key.' },
   { label: 'Number fill-in', href: '/number-fill-in-maker', status: 'live', description: 'A crossword-style grid and numbers to fit in, one solution each, with an answer key.' },
   { label: 'Crossword', href: '/crossword-maker', status: 'live', description: 'Your own words and clues in a numbered grid, with Across and Down lists and an answer key.' },
+  { label: 'Nonogram', href: '/nonogram-maker', status: 'live', description: 'Picture logic puzzles with numbered rows and columns, one solution each, with an answer key.' },
 ];
 
 /**

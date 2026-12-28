@@ -12,6 +12,7 @@ import { WORD_SEARCH_STYLES } from './wordsearch';
 // Last: loading it first would change the order of an import cycle (printable-text → fit).
 import { FILLIN_STYLES } from './fillin';
 import { CROSSWORD_STYLES } from './crossword';
+import { NONOGRAM_STYLES } from './nonogram';
 
 /*
  * Page geometry of single-page printables (printable.ts draws them): page size, the box
@@ -29,7 +30,7 @@ export const HOME_MARGIN_IN = 0.5;
 /** 'letter', 'a4', or a KDP trim id such as '6x9'. */
 export type PrintablePageSize = keyof typeof HOME_PAGE_SIZES | (string & {});
 
-export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze' | 'scramble' | 'fillin' | 'crossword';
+export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze' | 'scramble' | 'fillin' | 'crossword' | 'nonogram';
 
 /** The credit line: small in every print size (the one text item large print exempts). */
 const CREDIT_SIZE = 8;
@@ -109,6 +110,9 @@ export function printableFonts(
   } else if (kind === 'scramble') {
     const { heading, label, letters, hint, answer } = (largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard).fonts;
     [heading, label, letters, hint, ...(includeAnswerPage ? [answer] : [])].forEach((id) => ids.add(id));
+  } else if (kind === 'nonogram') {
+    const { heading, label, hint, clue } = (largePrint ? NONOGRAM_STYLES.largePrint : NONOGRAM_STYLES.standard).fonts;
+    [heading, label, hint, clue].forEach((id) => ids.add(id));
   } else if (kind === 'crossword') {
     const { heading, label, clue, group, number, answer } = (largePrint ? CROSSWORD_STYLES.largePrint : CROSSWORD_STYLES.standard).fonts;
     [heading, label, clue, group, number, ...(includeAnswerPage ? [answer] : [])].forEach((id) => ids.add(id));

@@ -764,3 +764,14 @@ number }], seed, settings: { size }, outputVersion }`; `verifyFillin` never thro
 - Pages: `src/lib/pdf/fillin.ts` (`fitFillinPage` is the layout drawn, from the grid size
   alone; `drawFillinSheet`; `renderFillinGrid` is the grid alone, for book solutions). The
   worker job kind is `fillin`, a book section type since R26 (`docs/book.md`).
+
+## Nonogram (`nonogram/`)
+
+- `generateNonogram({ size, source, picture?, seed })` (10, 15, 20; 'pictures' or 'random'),
+  `verifyNonogram`, `pickPictures`. `NONOGRAM_OUTPUT_VERSION` 1.
+- Proof: `solve.ts` settles only forced cells, line by line. A puzzle it finishes has one
+  solution and needs no guessing; anything else is refused (some unique puzzles included).
+- Pictures (`pictures.ts`, original): add rather than change; a set uses them in a seeded order,
+  none twice. Random: mirrored, repaired square by square until solvable, at most 60 × 60 tries.
+- Lines hold at most `NONOGRAM_MAX_RUNS` numbers, so a page's sizes follow from the grid size
+  alone. Pages: `src/lib/pdf/nonogram.ts`; worker job kind `nonogram` (not a book section).

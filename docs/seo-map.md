@@ -90,6 +90,7 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | live | Later | |
 | `/number-fill-in-maker` | number fill-in maker | number fill in puzzle maker, free number fill in puzzles, printable number fill in puzzles, number fill in puzzle generator | live | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | live | Later | |
+| `/nonogram-maker` | nonogram maker | free nonogram maker, nonogram puzzle maker, printable nonogram puzzles, picross puzzle maker | live | Later | Keywords not checked against the keyword map. |
 | `/about` | — | — | exempt | T18 | Who built the site and why, what it gives you (cards), not affiliated with Amazon. H1 a tagline with no lead keyword. Exempt: no lead keyword. |
 | `/contact` | — | — | exempt | T18 | Feedback form (once `feedbackFormUrl` is set), email, GitHub issues. Exempt. |
 | `/privacy` | — | — | exempt | T18 | Privacy policy, cookies included (`#cookies`; `/cookies` 301s there). Exempt. |

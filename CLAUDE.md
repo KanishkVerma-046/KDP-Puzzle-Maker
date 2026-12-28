@@ -3,7 +3,7 @@
 ## Project summary
 
 Free, open-source browser site making print-ready KDP puzzle book interiors (word search, sudoku,
-mazes) as one PDF, plus generators (word scramble, number fill-in, crossword), KDP calculators and guides. AdSense only; puzzles free for
+mazes) as one PDF, plus generators (word scramble, number fill-in, crossword, nonogram), KDP calculators and guides. AdSense only; puzzles free for
 any use. Full plan: `private/product-plan.md` (local only; don't re-read).
 
 ## Working rules
@@ -50,7 +50,7 @@ check, test, build, all three checks. Deploy: `npm run deploy` (Pages; no `--for
 ```
 src/config/             site.ts (launch values, owner placeholders), indexing, headers (CSP, _headers), og, brand,
                         well-known, nav, routes, sitemap, storage, licences, third-party (list new runtime deps) · integrations/: launch-files, og-images
-src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze,scramble,fillin,crossword}/ engines (pure TS, MIT later)
+src/lib/puzzles/        RNG, versions.ts, {wordsearch,sudoku,maze,scramble,fillin,crossword,nonogram}/ engines (pure TS, MIT later)
 src/lib/kdp/            KDP rules (single source): data.ts, trims, margins, cover, validate, copy.ts
 src/lib/book/           BookSpec, planBook, layoutBook, limits, planJobs, front matter, page-drawing, page-style, renderBook, preflight, import
 src/lib/tools/          pure tool logic (book.ts, generator.ts shared; book-preview) · lib/markdown/ · lib/cover/: cover template
@@ -118,7 +118,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
   T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T22, T20b launch, printables · T23 cover · T24 preview
-- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05, R09, R15 guides, R23–R24 scrambles, R25–R26 fill-ins, R30 crossword maker done), then `docs/launch.md`, `docs/backlog.md`
+- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05, R09, R15 guides, R23–R24 scrambles, R25–R26 fill-ins, R27, R30 nonogram, crossword makers done), then `docs/launch.md`, `docs/backlog.md`
 
 ## Visual design and UI components
 

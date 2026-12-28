@@ -27,7 +27,7 @@ import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { markReach } from './page-style';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { howToPlayCopy, MAZE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
+import { howToPlayCopy, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
 
 /*
@@ -136,11 +136,24 @@ export interface SudokuBoxLayout {
   fonts: { givens: PdfFontId; answers: PdfFontId };
 }
 
+/** The word scramble example: the letters, then a line with the word on it. */
+export interface ScrambleExampleLayout {
+  /** What the example covers. */
+  bounds: Box;
+  size: number;
+  font: PdfFontId;
+  answerFont: PdfFontId;
+  letters: Point;
+  line: { from: Point; to: Point };
+  answer: Point;
+}
+
 /** A how-to-play example, laid out by its puzzle's own fit check. */
 export type ExampleFigure =
   | { type: 'wordsearch'; layout: WordSearchLayout; answerStyle: WordSearchAnswerStyle }
   | { type: 'sudoku'; layout: SudokuBoxLayout }
-  | { type: 'maze'; layout: MazeLayout };
+  | { type: 'maze'; layout: MazeLayout }
+  | { type: 'scramble'; layout: ScrambleExampleLayout };
 
 export interface PageDrawing {
   texts: PlacedText[];
@@ -440,6 +453,30 @@ function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerSt
     const fit = fitMaze(box, { cols, rows, endpoints: 'corners', exitSide: openings[1].side, mode: 'puzzle', minCellSizeIn: MAZE_MIN_CELL_IN.adults, largePrint });
     return fit.ok ? { type, layout: fit.layout } : null;
   }
+  if (type === 'scramble') {
+    const [font, answerFont]: [PdfFontId, PdfFontId] = largePrint ? ['atkinson-bold', 'atkinson-bold'] : ['geist-medium', 'geist-semibold'];
+    const size = largePrint ? 22 : 18;
+    const lettersWidth = measureText(fontMetrics(font), SCRAMBLE_EXAMPLE.scrambled, size);
+    const lineWidth = 5 * size;
+    const width = lettersWidth + size + lineWidth;
+    const height = 1.5 * size;
+    if (width > box.width || height > box.height) return null;
+    const left = box.x + (box.width - width) / 2;
+    const y = box.y + box.height - size;
+    const from = left + lettersWidth + size;
+    return {
+      type,
+      layout: {
+        bounds: { x: left, y: y - 0.5 * size, width, height },
+        size,
+        font,
+        answerFont,
+        letters: { x: left, y },
+        line: { from: { x: from, y: y - 0.2 * size }, to: { x: from + lineWidth, y: y - 0.2 * size } },
+        answer: { x: from + 0.5 * size, y },
+      },
+    };
+  }
   const style = largePrint ? SUDOKU_STYLES.largePrint : SUDOKU_STYLES.standard;
   const example = SUDOKU_BOX_EXAMPLES[sudokuSize];
   const cell = Math.min((Math.min(box.width, box.height) - style.thickLine) / Math.max(example.boxRows, example.boxCols), style.maxCell);
@@ -466,6 +503,7 @@ function figureBounds(figure: ExampleFigure): Box {
   const grow = (b: Box, by: number) => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
   if (figure.type === 'wordsearch') return grow(figure.layout.grid, figure.layout.style.frameWidth / 2);
   if (figure.type === 'sudoku') return grow(figure.layout.grid, figure.layout.thick / 2);
+  if (figure.type === 'scramble') return figure.layout.bounds;
   return figure.layout.block!;
 }
 

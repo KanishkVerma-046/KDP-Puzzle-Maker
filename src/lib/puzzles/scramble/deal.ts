@@ -1,11 +1,11 @@
-import { createRng } from '../rng';
+import { createRng, type Seed } from '../rng';
 
 /**
  * The words of puzzle `index` when puzzles share one list: rounds of the list, each shuffled
  * by the deck's seed, are dealt in order, `count` to a puzzle, skipping (and keeping for the
  * next puzzle) a word the puzzle already has. `words` must be distinct, `count` at most their number.
  */
-export function dealWords<T>(words: readonly T[], count: number, seed: number, index: number): T[] {
+export function dealWords<T>(words: readonly T[], count: number, seed: Seed, index: number): T[] {
   const rng = createRng(seed);
   const queue: T[] = [];
   let rounds = 0;

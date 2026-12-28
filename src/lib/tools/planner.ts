@@ -12,6 +12,9 @@ import {
 } from '@lib/book/plan';
 import { formatPages, getTrim, inkPaperPhrase, PAPERBACK_TRIMS, type InkPaperId } from '@lib/kdp';
 import type { PuzzleKind } from '@lib/workers/protocol';
+
+/** The types the planner offers. A word scramble section takes pages like any other, and isn't listed yet. */
+export type PlannerType = Exclude<PuzzleKind, 'scramble'>;
 import { kdpCalculators } from '@config/nav';
 import { bookSearch, formatWidth, paperFromParam, paperParam, type Units } from './book';
 import { coverSearch } from './cover';
@@ -25,7 +28,7 @@ import { coverSearch } from './cover';
 /** One row of the section list. `count` is the raw text of its field; `id` is a stable key, not saved in the URL. */
 export interface PlannerSection {
   id: number;
-  type: PuzzleKind;
+  type: PlannerType;
   count: string;
   perPage: PuzzlesPerPage;
   solutionsPerPage: number;
@@ -46,12 +49,12 @@ interface PuzzleTypeInfo {
   letter: string;
 }
 
-export const PUZZLE_TYPES: Record<PuzzleKind, PuzzleTypeInfo> = {
+export const PUZZLE_TYPES: Record<PlannerType, PuzzleTypeInfo> = {
   wordsearch: { label: 'Word search', letter: 'w' },
   sudoku: { label: 'Sudoku', letter: 's' },
   maze: { label: 'Maze', letter: 'm' },
 };
-const TYPE_ORDER = Object.keys(PUZZLE_TYPES) as PuzzleKind[];
+const TYPE_ORDER = Object.keys(PUZZLE_TYPES) as PlannerType[];
 const TYPE_FROM_LETTER = new Map(TYPE_ORDER.map((type) => [PUZZLE_TYPES[type].letter, type]));
 
 /** The planner's limits: the book builder's (`BOOK_PLAN_LIMITS`), so a planned book can be built. */
@@ -62,7 +65,7 @@ const NEW_SECTION_COUNT = '50';
  * A section with the book builder's defaults (src/lib/book/defaults.ts): one puzzle a page,
  * and its solutions per page, or the largest count that fits the trim.
  */
-function newSection(id: number, type: PuzzleKind, count: string, trim: string): PlannerSection {
+function newSection(id: number, type: PlannerType, count: string, trim: string): PlannerSection {
   return { id, type, count, perPage: BOOK_DEFAULTS.perPage, solutionsPerPage: defaultSolutionsPerPage(type, trim, Number(count)) };
 }
 
@@ -244,18 +247,18 @@ export function moveSection(sections: readonly PlannerSection[], id: number, del
   return list;
 }
 
-const repeated = (sections: readonly { type: PuzzleKind }[], type: PuzzleKind) =>
+const repeated = (sections: readonly { type: PlannerType }[], type: PlannerType) =>
   sections.filter((s) => s.type === type).length > 1;
 
 /** "Word search", or "Sudoku (section 2)" when the book has more than one sudoku section. */
-export function sectionName(sections: readonly { type: PuzzleKind }[], index: number): string {
+export function sectionName(sections: readonly { type: PlannerType }[], index: number): string {
   const { type } = sections[index]!;
   const label = PUZZLE_TYPES[type].label;
   return repeated(sections, type) ? `${label} (section ${index + 1})` : label;
 }
 
 /** "the sudoku section", or "sudoku section 2" when the type repeats. */
-function sectionPhrase(sections: readonly { type: PuzzleKind }[], index: number): string {
+function sectionPhrase(sections: readonly { type: PlannerType }[], index: number): string {
   const { type } = sections[index]!;
   const label = PUZZLE_TYPES[type].label.toLowerCase();
   return repeated(sections, type) ? `${label} section ${index + 1}` : `the ${label} section`;
@@ -265,7 +268,7 @@ const lastPage = (block: { perPage: number; lastPageItems: number }) =>
   block.lastPageItems < block.perPage ? ` (the last page has ${block.lastPageItems})` : '';
 
 /** The page range and a plain description of one block of the plan. */
-export function blockText(block: PlanBlock, sections: readonly { type: PuzzleKind }[]): { pages: string; label: string } {
+export function blockText(block: PlanBlock, sections: readonly { type: PlannerType }[]): { pages: string; label: string } {
   const pages = block.pages === 1 ? `Page ${block.firstPage}` : `Pages ${block.firstPage}–${block.lastPage}`;
   const label = (() => {
     switch (block.kind) {
@@ -276,7 +279,7 @@ export function blockText(block: PlanBlock, sections: readonly { type: PuzzleKin
       case 'belongs-to':
         return '“This book belongs to” page';
       case 'how-to-play':
-        return `How to play: ${PUZZLE_TYPES[block.type].label.toLowerCase()}`;
+        return `How to play: ${PUZZLE_TYPES[block.type as PlannerType].label.toLowerCase()}`;
       case 'divider':
         return `${sectionName(sections, block.section)}: title page`;
       case 'puzzles':

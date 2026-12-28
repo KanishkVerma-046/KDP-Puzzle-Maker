@@ -22,14 +22,14 @@ import {
   PUZZLE_TYPES,
   type PlannerSection,
 } from '@lib/tools/planner';
-import type { PuzzleKind } from '@lib/workers/protocol';
+import type { PlannerType } from '@lib/tools/planner';
 import { TrimField, UnitsField } from '../shared/BookFields';
 import { CoverTemplateDownloads } from '../shared/CoverTemplateDownloads';
 import { sectionIds, state } from './state';
 
 const PREFIX = 'plan';
 
-const typeOptions = (Object.keys(PUZZLE_TYPES) as PuzzleKind[]).map((type) => ({ value: type, label: PUZZLE_TYPES[type].label }));
+const typeOptions = (Object.keys(PUZZLE_TYPES) as PlannerType[]).map((type) => ({ value: type, label: PUZZLE_TYPES[type].label }));
 const perPageOptions = PUZZLES_PER_PAGE.map((n) => ({ value: String(n), label: String(n) }));
 const solutionOptions = Array.from({ length: SOLUTIONS_PER_PAGE.max - SOLUTIONS_PER_PAGE.min + 1 }, (_, i) => {
   const n = SOLUTIONS_PER_PAGE.min + i;
@@ -197,7 +197,7 @@ function SectionRow({ section, index, count }: { section: PlannerSection; index:
             name={`${ids.row}-type`}
             options={typeOptions}
             value={section.type}
-            onChange={(event) => set({ type: event.currentTarget.value as PuzzleKind })}
+            onChange={(event) => set({ type: event.currentTarget.value as PlannerType })}
           />
         </Field>
         <Field id={ids.count} label="Puzzles" error={countError(section)}>

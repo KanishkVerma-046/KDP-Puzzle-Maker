@@ -1,5 +1,6 @@
-import type { MazeResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { MazeResult, ScrambleResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
+import { drawScrambleThumbnail, fitScrambleThumbnail, type ScrambleThumbnailFit, type ScrambleThumbnailSpec } from './scramble';
 import type { Box, DrawSurface } from './surface';
 import { drawSudokuThumbnail, fitSudokuThumbnail, type SudokuFit } from './sudoku';
 import {
@@ -22,6 +23,7 @@ export interface PuzzleResults {
   wordsearch: WordSearchResult;
   sudoku: SudokuResult;
   maze: MazeResult;
+  scramble: ScrambleResult;
 }
 
 export type PuzzleKind = keyof PuzzleResults;
@@ -31,6 +33,7 @@ export interface ThumbnailSpecs {
   wordsearch: WordSearchSpec;
   sudoku: { size: SudokuGridSize } | null;
   maze: MazeSpec;
+  scramble: ScrambleThumbnailSpec;
 }
 
 /** Options per kind: word search thumbnails also take an answer style. */
@@ -38,12 +41,14 @@ export interface ThumbnailOptionsByKind {
   wordsearch: WordSearchThumbnailOptions;
   sudoku: ThumbnailOptions;
   maze: ThumbnailOptions;
+  scramble: ThumbnailOptions;
 }
 
 export interface ThumbnailFits {
   wordsearch: WordSearchFit;
   sudoku: SudokuFit;
   maze: MazeFit;
+  scramble: ScrambleThumbnailFit;
 }
 
 export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptionsByKind[K]): ThumbnailFits[K] {
@@ -51,6 +56,7 @@ export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec
     wordsearch: (s) => fitWordSearchThumbnail(box, s, options),
     sudoku: (s) => fitSudokuThumbnail(box, options, s?.size ?? 9),
     maze: (s) => fitMazeThumbnail(box, s, options),
+    scramble: (s) => fitScrambleThumbnail(box, s, options),
   };
   return fits[kind](spec);
 }
@@ -66,6 +72,7 @@ export function drawAnswerThumbnail<K extends PuzzleKind>(
     wordsearch: (r) => drawWordSearchThumbnail(page, box, r, options),
     sudoku: (r) => drawSudokuThumbnail(page, box, r, options),
     maze: (r) => drawMazeThumbnail(page, box, r, options),
+    scramble: (r) => drawScrambleThumbnail(page, box, r, options),
   };
   return draws[kind](result);
 }

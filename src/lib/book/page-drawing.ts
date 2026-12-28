@@ -5,6 +5,7 @@ import { ANSWER_SHADE } from '@lib/pdf/guards';
 import { centredBaseline, PdfFitError } from '@lib/pdf/layout';
 import { renderMaze, type MazeLayout } from '@lib/pdf/maze';
 import { pageSizePt } from '@lib/pdf/page-size';
+import { renderScramblePage, scramblePool, type ScramblePageLayout } from '@lib/pdf/scramble';
 import { sellerHeading } from '@lib/pdf/seller-font';
 import { renderSudoku, type SudokuLayout } from '@lib/pdf/sudoku';
 import type { DrawSurface } from '@lib/pdf/surface';
@@ -12,7 +13,7 @@ import { measureText } from '@lib/pdf/text';
 import { drawAnswerThumbnail } from '@lib/pdf/thumbnail';
 import { DEFAULT_ANSWER_STYLE, renderWordSearch, wordSearchSpec, type WordSearchLayout } from '@lib/pdf/wordsearch';
 import type { PuzzleItem } from '@lib/workers/protocol';
-import { MAZE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
+import { MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
 import {
   layoutBelongsToPage,
   layoutCopyrightPage,
@@ -27,8 +28,8 @@ import {
 } from './front-matter';
 import { drawBorder, drawHeadingMark, type MarkedHeading } from './page-style';
 import { bookSudokuSizes, dividerText, fitPuzzleSlot, solutionSlotOptions, type BookLayout, type BookPage, type BookSlot, type PuzzleContent } from './layout';
-import { bookClueMode } from './sections';
-import { bookSizePhrase, type BookSpec } from './spec';
+import { bookClueMode, scrambleCluesOf } from './sections';
+import { bookSizePhrase, type BookSpec, type ScrambleSectionSpec } from './spec';
 
 /*
  * One book page as drawing calls (T24: one drawing, two outputs). `drawBookPage` draws a
@@ -61,6 +62,9 @@ function contentOf(item: PuzzleItem): PuzzleContent {
       return { level: item.result.rating.difficulty };
     case 'maze':
       return { exitSide: item.result.openings[1].side };
+    case 'scramble':
+      // The whole list: the sizes come from it, as in the layout's own check.
+      return { words: item.result.settings.words };
   }
 }
 
@@ -80,6 +84,11 @@ function drawPuzzle(page: DrawSurface, { spec, face }: BookLayout, slot: BookSlo
       return renderSudoku(page, layout as SudokuLayout, item.result, 'puzzle');
     case 'maze':
       return renderMaze(page, layout as MazeLayout, item.result, 'puzzle');
+    case 'scramble': {
+      const section = spec.sections[slot.section] as ScrambleSectionSpec;
+      const pool = scramblePool(item.result.settings.words, section.hint, scrambleCluesOf(section));
+      return renderScramblePage(page, layout as ScramblePageLayout, [item.result], pool, 'puzzle');
+    }
   }
 }
 
@@ -94,6 +103,11 @@ function drawFigure(page: DrawSurface, figure: ExampleFigure): void {
     renderWordSearch(page, figure.layout, WORD_SEARCH_EXAMPLE, { mode: 'answer', gridLines: false, answerStyle: figure.answerStyle });
   } else if (figure.type === 'maze') {
     renderMaze(page, figure.layout, MAZE_EXAMPLE, 'answer');
+  } else if (figure.type === 'scramble') {
+    const { size, font, answerFont, letters, line, answer } = figure.layout;
+    page.text(SCRAMBLE_EXAMPLE.scrambled, { x: letters.x, y: letters.y, font, size });
+    page.line(line.from, line.to, { width: 0.75 });
+    page.text(SCRAMBLE_EXAMPLE.word, { x: answer.x, y: answer.y, font: answerFont, size, shade: ANSWER_SHADE, role: 'answer' });
   } else {
     const { grid, cell, digitSize, thin, thick, fonts, example } = figure.layout;
     for (let k = 1; k < Math.max(example.boxRows, example.boxCols); k++) {

@@ -12,6 +12,7 @@ import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { MAZE_AUDIENCES, MAZE_LEVELS, MAZE_LIMITS } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
+import type { ScrambleHint } from '@lib/pdf/fit';
 import { PAGE_STYLES, type PageStyle } from './page-style';
 import { REPLACED_LIMITS } from './replace';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type FrontMatter, type PuzzlesPerPage } from './plan';
@@ -53,6 +54,8 @@ export const BOOK_LIMITS = {
   customWordLength: 40,
   /** Longest hidden message, in characters as typed (the maker's limit too). */
   messageLength: 100,
+  /** Words per word scramble puzzle. */
+  scrambleWords: { min: 3, max: 30 },
   /** Longest clue line read at all (a clue itself may be CLUE_MAX). */
   clueLineLength: 1000,
   /**
@@ -123,6 +126,18 @@ export interface WordSearchSectionSpec extends SectionCommon {
   shape?: ShapeId;
 }
 
+export interface ScrambleSectionSpec extends SectionCommon {
+  type: 'scramble';
+  words: WordSource;
+  wordsPerPuzzle: number;
+  /** Under each scramble: nothing, the word's first letter, or the seller's clue. */
+  hint: ScrambleHint;
+  /** A line to write each word on. */
+  answerLines: boolean;
+  /** "word: clue" lines for the clue hint (the seller's own words only). */
+  clues?: string[];
+}
+
 export interface SudokuSectionSpec extends SectionCommon {
   type: 'sudoku';
   /** Grid side (T20b): 9, or 6 and 4 for kids (easy and medium only). Default 9. */
@@ -147,7 +162,7 @@ export interface MazeSectionSpec extends SectionCommon {
   rings?: number;
 }
 
-export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec;
+export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec | ScrambleSectionSpec;
 
 export interface BookSpec {
   specVersion: typeof BOOK_SPEC_VERSION;
@@ -205,8 +220,8 @@ export interface SpecIssue {
   kept?: boolean;
 }
 
-const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
-const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze' };
+const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble' };
+const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze', scramble: 'word scramble' };
 const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2);
 
 /** A maze section's level settings: the level's paths and Finish, and the middle of the audience's size range. */
@@ -227,6 +242,7 @@ export function newSectionId(sections: readonly Pick<SectionSpec, 'id'>[]): stri
 export function defaultSection(type: 'wordsearch', id?: string): WordSearchSectionSpec;
 export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
 export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
+export function defaultSection(type: 'scramble', id?: string): ScrambleSectionSpec;
 export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
 export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
   const common = { id, variant: 0, count: 50, perPage: BOOK_DEFAULTS.perPage, title: SECTION_TITLES[type] };
@@ -245,6 +261,8 @@ export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
       return { type, ...common, size: 9, difficulty: 'medium', order: 'as-generated' };
     case 'maze':
       return { type, ...common, count: 30, audience: 'kids', difficulty: 'easy', ...mazeLevel('kids', 'easy') };
+    case 'scramble':
+      return { type, ...common, words: { source: 'themes', themes: ['animals'] }, wordsPerPuzzle: 10, hint: 'none', answerLines: true };
   }
 }
 
@@ -284,6 +302,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isWhole = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+const SCRAMBLE_HINTS = ['none', 'letter', 'clue'] as const;
 const THEME_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UINT32_MAX = 0xffff_ffff;
 
@@ -438,8 +457,8 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     return null;
   }
   const type = raw.type;
-  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze') {
-    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku or maze.`);
+  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze' && type !== 'scramble') {
+    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku, maze or word scramble.`);
     return null;
   }
   const d = defaultSection(type, id);
@@ -518,21 +537,24 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     };
   }
 
-  const dw = d as WordSearchSectionSpec;
-  let words: WordSource = dw.words;
-  if (raw.words !== undefined) {
-    const w = isObject(raw.words) ? raw.words : {};
-    if (w.source === 'themes') {
-      const ok = Array.isArray(w.themes) && w.themes.length >= 1 && w.themes.length <= BOOK_LIMITS.themes && w.themes.every((t) => typeof t === 'string' && THEME_ID.test(t));
-      if (ok) words = { source: 'themes', themes: [...(w.themes as string[])] };
-      else r.issue(`${at}.words.themes`, `${name}: choose 1 to ${BOOK_LIMITS.themes} word lists.`);
-    } else if (w.source === 'custom') {
-      const { customWords, customWordLength } = BOOK_LIMITS;
-      const ok = Array.isArray(w.list) && w.list.length >= 1 && w.list.length <= customWords && w.list.every((t) => typeof t === 'string' && t.length <= customWordLength);
-      if (ok) words = { source: 'custom', list: [...(w.list as string[])] };
-      else r.issue(`${at}.words.list`, `${name}: a word list holds 1 to ${customWords} words of up to ${customWordLength} characters.`);
-    } else r.issue(`${at}.words`, `${name}: the words come from theme lists or your own list.`);
+  if (type === 'scramble') {
+    const ds = d as ScrambleSectionSpec;
+    const words = readWords(r, raw, at, name, ds.words);
+    const clues = readClues(r, raw, at, name);
+    const { min, max } = BOOK_LIMITS.scrambleWords;
+    return {
+      type,
+      ...common,
+      words,
+      wordsPerPuzzle: r.field(raw, 'wordsPerPuzzle', `${at}.wordsPerPuzzle`, ds.wordsPerPuzzle, (v): v is number => isWhole(v, min, max), `${name}: words per puzzle must be a whole number from ${min} to ${max}.`),
+      hint: r.oneOf(raw, 'hint', `${at}.hint`, ds.hint, SCRAMBLE_HINTS, `${name}: the hint must be “none”, “letter” or “clue”.`),
+      answerLines: r.bool(raw, 'answerLines', `${at}.answerLines`, ds.answerLines),
+      ...(clues !== null && { clues }),
+    };
   }
+
+  const dw = d as WordSearchSectionSpec;
+  const words = readWords(r, raw, at, name, dw.words);
   // Typed lines that are too long or too many are kept as typed and reported, so that
   // saving the draft or the settings file can't lose them.
   let messages: string[] = [];
@@ -543,14 +565,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       r.keptIssue(`${at}.messages`, `${name}: hidden messages are up to ${puzzlesPerSection} lines of up to ${messageLength} characters.`);
     }
   }
-  let clues: string[] | null = null;
-  if (raw.clues !== undefined) {
-    const { customWords, clueLineLength } = BOOK_LIMITS;
-    clues = typedLines(raw.clues);
-    if (!fits(raw.clues, 2 * customWords, clueLineLength)) {
-      r.keptIssue(`${at}.clues`, `${name}: clues are up to ${2 * customWords} lines of up to ${clueLineLength} characters, each “word: clue”.`);
-    }
-  }
+  const clues = readClues(r, raw, at, name);
   const shape = readShape(r, raw, at, `${name}: the grid shape must be ${SHAPE_IDS.join(', ')}, or left out for a square.`);
   const { min, max } = BOOK_LIMITS.words;
   return {
@@ -565,6 +580,33 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     ...(clues !== null && { clues }),
     ...(shape && { shape }),
   };
+}
+
+/** A word puzzle's words: theme ids or the seller's own list; `fallback` when missing or bad. */
+function readWords(r: Reader, raw: Json, at: string, name: string, fallback: WordSource): WordSource {
+  if (raw.words === undefined) return fallback;
+  const w = isObject(raw.words) ? raw.words : {};
+  if (w.source === 'themes') {
+    const ok = Array.isArray(w.themes) && w.themes.length >= 1 && w.themes.length <= BOOK_LIMITS.themes && w.themes.every((t) => typeof t === 'string' && THEME_ID.test(t));
+    if (ok) return { source: 'themes', themes: [...(w.themes as string[])] };
+    r.issue(`${at}.words.themes`, `${name}: choose 1 to ${BOOK_LIMITS.themes} word lists.`);
+  } else if (w.source === 'custom') {
+    const { customWords, customWordLength } = BOOK_LIMITS;
+    const ok = Array.isArray(w.list) && w.list.length >= 1 && w.list.length <= customWords && w.list.every((t) => typeof t === 'string' && t.length <= customWordLength);
+    if (ok) return { source: 'custom', list: [...(w.list as string[])] };
+    r.issue(`${at}.words.list`, `${name}: a word list holds 1 to ${customWords} words of up to ${customWordLength} characters.`);
+  } else r.issue(`${at}.words`, `${name}: the words come from theme lists or your own list.`);
+  return fallback;
+}
+
+/** Clue lines, trimmed; null when there is no clue box. Over-long ones are kept as typed and reported. */
+function readClues(r: Reader, raw: Json, at: string, name: string): string[] | null {
+  if (raw.clues === undefined) return null;
+  const { customWords, clueLineLength } = BOOK_LIMITS;
+  if (!fits(raw.clues, 2 * customWords, clueLineLength)) {
+    r.keptIssue(`${at}.clues`, `${name}: clues are up to ${2 * customWords} lines of up to ${clueLineLength} characters, each “word: clue”.`);
+  }
+  return typedLines(raw.clues);
 }
 
 /** A section's `replaced` list, or null when it isn't one. */

@@ -22,6 +22,9 @@ these versions at launch; see `docs/engines.md`.
 
 ## Book and cover files
 
+- 2026-12-28: the book builder takes word scramble sections (R24). Books without one are the same
+  byte for byte; no `outputVersion` changed.
+
 - 2026-12-25: a book with solutions turned off no longer says “The solutions at the back …” on
   its word search and maze how-to-play pages. Puzzles, seeds and `outputVersion` are unchanged,
   and books with solutions are the same byte for byte.

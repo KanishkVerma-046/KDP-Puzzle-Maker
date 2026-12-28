@@ -15,7 +15,7 @@ export const bookFileName = (spec: Pick<BookSpec, 'title' | 'trim'>): string => 
 /** The theme lists a spec's word search sections use, each once, from the validated spec (defaults filled in). */
 export function bookThemeIds(input: unknown): string[] {
   const { spec } = validateBookSpec(input);
-  return [...new Set(spec.sections.flatMap((s) => (s.type === 'wordsearch' && s.words.source === 'themes' ? s.words.themes : [])))];
+  return [...new Set(spec.sections.flatMap((s) => ((s.type === 'wordsearch' || s.type === 'scramble') && s.words.source === 'themes' ? s.words.themes : [])))];
 }
 
 export type BookExportPhase = 'puzzles' | 'pages';
@@ -39,6 +39,7 @@ export const EXPORT_COSTS = {
   wordsearch: 9,
   sudoku: { easy: 4, medium: 6, hard: 12, expert: 28 } satisfies Record<SudokuDifficulty, number>,
   maze: 3,
+  scramble: 1,
   /** Drawing one page. */
   page: 9,
   /** Saving, per page (pdf-lib's save at the end). */

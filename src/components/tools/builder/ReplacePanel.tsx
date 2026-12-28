@@ -88,7 +88,7 @@ export function ReplacePanel({ preview, pages }: { preview: BookPreview; pages: 
     if (!preview.itemAt(slot)) {
       setMessage(
         preview.hasFailed(slot)
-          ? `${slot.label} couldn’t be made with these settings, so there is no puzzle to replace. ${spec.sections[slot.section]?.type === 'maze' ? 'Change the section’s maze size or shape.' : 'Change the section’s words per puzzle, grid size or grid shape.'}`
+          ? `${slot.label} couldn’t be made with these settings, so there is no puzzle to replace. ${spec.sections[slot.section]?.type === 'maze' ? 'Change the section’s maze size or shape.' : spec.sections[slot.section]?.type === 'scramble' ? 'Change the section’s word list or words per puzzle.' : 'Change the section’s words per puzzle, grid size or grid shape.'}`
           : `${slot.label} is still being made. Try again in a moment.`,
       );
       return;

@@ -5,10 +5,10 @@ import { minSizeOf } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, mazeProbes, puzzleCells, puzzleLabel, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, mazeProbes, mostThatFit, puzzleCells, puzzleLabel, scrambleProbes, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
-import type { WordLists } from './sections';
-import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
+import { wordPool, type WordLists } from './sections';
+import { BOOK_LIMITS, defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
 
 /*
  * What the book builder may offer for a laid-out book: the puzzles per page, grid and
@@ -26,6 +26,8 @@ export interface SectionLimits {
   maxGrid: number | null;
   /** Maze: the largest size at the section's per page count; null when none fits. */
   maxMaze: { cols: number; rows: number } | null;
+  /** Word scramble: the most words per puzzle at the section's per page count; null when none fit (and for other types). */
+  maxWords: number | null;
 }
 
 export interface BookLimits {
@@ -40,7 +42,7 @@ export interface BookLimits {
 }
 
 const ALL_SOLUTIONS = Array.from({ length: SOLUTIONS_PER_PAGE.max - SOLUTIONS_PER_PAGE.min + 1 }, (_, i) => SOLUTIONS_PER_PAGE.min + i);
-const NO_LIMITS: SectionLimits = { perPage: [...PUZZLES_PER_PAGE], maxGrid: MAX_GRID_SIZE, maxMaze: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE } };
+const NO_LIMITS: SectionLimits = { perPage: [...PUZZLES_PER_PAGE], maxGrid: MAX_GRID_SIZE, maxMaze: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE }, maxWords: BOOK_LIMITS.scrambleWords.max };
 
 const withSection = (spec: BookSpec, s: number, patch: Partial<SectionSpec>): BookSpec => ({
   ...spec,
@@ -55,6 +57,7 @@ function probeIndices(section: SectionSpec): number[] {
   if (section.type === 'wordsearch' && section.words.source === 'themes') {
     return Array.from({ length: Math.min(section.words.themes.length, section.count) }, (_, i) => i);
   }
+  if (section.type === 'scramble') return scrambleProbes(section);
   return section.type === 'maze' ? mazeProbes(section) : [section.count - 1];
 }
 
@@ -127,6 +130,7 @@ function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): La
 const withoutExtras = (spec: BookSpec): BookSpec => ({
   ...spec,
   sections: spec.sections.map((s) => {
+    if (s.type === 'scramble') return s.hint === 'clue' ? { ...s, hint: 'none' as const } : s;
     if (s.type !== 'wordsearch' || (!s.messages && !s.clues)) return s;
     const { messages: _, clues: __, ...rest } = s;
     return rest;
@@ -148,18 +152,25 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
     /** The counts per page whose first cell fits the section's puzzles with `patch` applied. */
     const counts = (patch: Partial<SectionSpec>) =>
       PUZZLES_PER_PAGE.filter((n) => puzzlesFit(withSection(spec, s, { ...patch, perPage: n }), s, puzzleCells(section.type, body, n, spec.largePrint)[0]!, wordLists));
-    if (section.type === 'sudoku') return { perPage: counts({}), maxGrid: null, maxMaze: null };
-    const unloaded = section.type === 'wordsearch' && probeIndices(section).some((i) => worstCases(spec, slot(spec, s, i, body, wordLists), wordLists) === null);
+    if (section.type === 'sudoku') return { perPage: counts({}), maxGrid: null, maxMaze: null, maxWords: null };
+    const unloaded = (section.type === 'wordsearch' || section.type === 'scramble') && probeIndices(section).some((i) => worstCases(spec, slot(spec, s, i, body, wordLists), wordLists) === null);
     if (unloaded) return NO_LIMITS;
+    if (section.type === 'scramble') {
+      const { min, max } = BOOK_LIMITS.scrambleWords;
+      const most = Math.min(max, ...probeIndices(section).map((i) => wordPool(section, i, wordLists)!.length));
+      const box = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
+      const maxWords = mostThatFit(min, most, (n) => puzzlesFit(withSection(spec, s, { wordsPerPuzzle: n }), s, box, wordLists));
+      return { perPage: counts({ wordsPerPuzzle: min }), maxGrid: null, maxMaze: null, maxWords };
+    }
     const largest = largestSize(spec, s, body, wordLists);
     // A count is offered when the smallest size fits it: choosing it brings the size down to what fits.
     if (section.type === 'wordsearch') {
       const grid = largest ? Math.min(largest.cols, largest.rows) : null;
-      return { perPage: counts({ gridSize: MIN_GRID_SIZE }), maxGrid: grid !== null && grid >= MIN_GRID_SIZE ? grid : null, maxMaze: null };
+      return { perPage: counts({ gridSize: MIN_GRID_SIZE }), maxGrid: grid !== null && grid >= MIN_GRID_SIZE ? grid : null, maxMaze: null, maxWords: null };
     }
     const min = minSizeOf(section.cellStyle);
     const maxMaze = largest && largest.cols >= min && largest.rows >= min ? largest : null;
-    return { perPage: counts(mazeOfSize(section, min)), maxGrid: null, maxMaze };
+    return { perPage: counts(mazeOfSize(section, min)), maxGrid: null, maxMaze, maxWords: null };
   });
 
   const solutionsPerPage = ALL_SOLUTIONS.filter((n) =>
@@ -168,6 +179,10 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
       const max = sections[s]!.maxMaze;
       const size = section.type === 'maze' ? sectionSize(section) : null;
       if (section.type === 'maze' && section.cellStyle && (!max || size!.cols > max.cols || size!.rows > max.rows || !sections[s]!.perPage.includes(section.perPage))) return true;
+      if (section.type === 'scramble') {
+        const probe = solutionProbe(spec, s, thumbnailBox(spec, s, body, n));
+        return scrambleProbes(section).every((index) => fitSolutionSlot(spec, { ...probe, index }, wordLists).ok);
+      }
       if (section.type !== 'maze' || !section.cellStyle) return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
       return hexFitsAt(spec, s, n, wordLists);
     }),

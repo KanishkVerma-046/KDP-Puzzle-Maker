@@ -125,7 +125,7 @@ export interface WordIssue {
 }
 
 /** Every problem in the word list, one per word, in list order, and the words that are fine. */
-export function checkScrambleWords(words: readonly string[], largePrint: boolean): { errors: WordIssue[]; valid: string[] } {
+export function checkScrambleWords(words: readonly string[], largePrint: boolean, { printable = true } = {}): { errors: WordIssue[]; valid: string[] } {
   if (words.length === 0) return { errors: [{ word: '', message: 'Add at least 3 words, one per line.' }], valid: [] };
   const errors: WordIssue[] = [];
   const valid: string[] = [];
@@ -147,7 +147,8 @@ export function checkScrambleWords(words: readonly string[], largePrint: boolean
       continue;
     }
     seen.set(letters, word);
-    const unprintable = characterProblem(`“${quoted}”`, `${word.trim()}${scrambleAnswer(word.trim())}`, largePrint);
+    // The book builder reports characters its fonts lack itself.
+    const unprintable = printable && characterProblem(`“${quoted}”`, `${word.trim()}${scrambleAnswer(word.trim())}`, largePrint);
     if (BLOCKLIST_STRICT.some((b) => letters.includes(b))) bad(`“${quoted}” can’t be used: it is on the blocklist.`);
     else if (letters.length > MAX_SCRAMBLE_LETTERS) bad(`“${quoted}” has ${letters.length} letters; the most is ${MAX_SCRAMBLE_LETTERS}.`);
     else if (new Set(letters).size === 1) bad(`“${quoted}” can’t be scrambled: its letters are all the same.`);

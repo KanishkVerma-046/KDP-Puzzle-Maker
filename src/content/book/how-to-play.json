@@ -45,6 +45,16 @@
       ],
       "caption": "The grey line shows the way through.",
       "solutionsCaption": "The solutions at the back show each maze’s path like this."
+    },
+    "scramble": {
+      "heading": "How to Play Word Scramble",
+      "paragraphs": [
+        "Each set of letters is a word with its letters in another order. Work out the word and write it down.",
+        "A phrase is scrambled as one run of letters, without its spaces.",
+        "Stuck? Look for letters that often go together, such as TH, CH or ING, and try them at the start or the end."
+      ],
+      "caption": "These letters make the word FOX.",
+      "solutionsCaption": "The solutions at the back list every word."
     }
   }
 }

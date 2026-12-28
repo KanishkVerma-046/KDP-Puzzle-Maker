@@ -4,53 +4,19 @@ import { BLOCKLISTS, type Blocklist } from '../wordsearch/blocklist';
 import { normalizeWords, type NormalizedWord } from '../wordsearch/normalize';
 import { dealWords } from './deal';
 import { MAX_SCRAMBLE_LETTERS } from './limits';
+import { allOrders, tooManyToList } from './orders';
 import type { ScrambleOptions, ScrambleResult } from './types';
 
 export const SCRAMBLE_OUTPUT_VERSION = 1;
 
 /** Shuffles tried before every order of a short word is listed. */
 const TRIES = 200;
-/** The most orders listed (8 different letters). */
-const LIST_LIMIT = 40_320;
 
 export class ScrambleError extends Error {
   override name = 'ScrambleError';
 }
 
-/** How many different orders the letters have. */
-function orders(word: string): number {
-  const seen = new Map<string, number>();
-  let count = 1;
-  [...word].forEach((letter, i) => {
-    const n = (seen.get(letter) ?? 0) + 1;
-    seen.set(letter, n);
-    count = (count * (i + 1)) / n;
-  });
-  return count;
-}
-
-/** Every different order of the letters, in alphabetical order. */
-function allOrders(word: string): string[] {
-  const letters = [...word].sort();
-  const used = letters.map(() => false);
-  const out: string[] = [];
-  const build = (prefix: string) => {
-    if (prefix.length === letters.length) return void out.push(prefix);
-    for (let i = 0; i < letters.length; i++) {
-      // Of two equal letters only the first unused one may go next, so no order comes twice.
-      if (used[i] || (i > 0 && letters[i] === letters[i - 1] && !used[i - 1])) continue;
-      used[i] = true;
-      build(prefix + letters[i]);
-      used[i] = false;
-    }
-  };
-  build('');
-  return out;
-}
-
 /** A random order of `word` that `ok` accepts, or null when it has none. */
-const tooManyToList = (word: string) => orders(word) > LIST_LIMIT;
-
 function pick(word: string, ok: (order: string) => boolean, rng: Rng): string | null {
   const letters = [...word];
   for (let i = 0; i < TRIES; i++) {

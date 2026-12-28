@@ -2,7 +2,7 @@ import type { ClueMap } from '@lib/clues';
 import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
 import type { ScrambleResult } from '@lib/puzzles';
 import { fontMetrics, type FontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE } from './guards';
+import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
 import { doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import { wrap } from './message-block';
 import { sheetGrid, sheetPuzzleLabel, type SheetCount } from './sheet';
@@ -81,6 +81,8 @@ export interface ScramblePageOptions {
   answerLines: boolean;
   /** Whether an answer page is made; absent is yes. */
   answerPage?: boolean | undefined;
+  /** One of several puzzles on a book page: a small heading and no instruction line. */
+  compact?: boolean;
 }
 
 interface Arrangement {
@@ -182,21 +184,22 @@ function instructionLines(style: ScrambleStyle, box: Box, top: number): { lines:
  * doesn't fit. Needs the word list, not the puzzles.
  */
 export function fitScramblePage(box: Box, pool: readonly ScramblePoolWord[], options: ScramblePageOptions): ScrambleFit {
-  const { mode, largePrint, title, perPage, total, first, count, answerLines, answerPage = true } = options;
+  const { mode, largePrint, title, perPage, total, first, count, answerLines, answerPage = true, compact = false } = options;
   const style = largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard;
   const numbered = total > 1;
   const head = (m: PuzzleMode) =>
     layoutHeading(
       puzzleHeading({ mode: m, ...(title && { title }), ...(perPage === 1 && numbered && { puzzleNumber: first + 1 }) }),
       box,
-      { font: style.fonts.heading, ...style.heading },
+      { font: style.fonts.heading, ...(compact ? style.label : style.heading) },
     );
   const puzzle = head('puzzle');
   if (!puzzle.ok) return puzzle;
   const answer = head('answer');
   if (!answer.ok) return answer;
   // Both pages start below the lower of the two headings, so the answers sit where the letters do.
-  const instruction = instructionLines(style, box, Math.min(puzzle.top, answer.top));
+  const below = Math.min(puzzle.top, answer.top);
+  const instruction = compact ? { lines: [], bottom: below } : instructionLines(style, box, below);
   const area = { x: box.x, y: box.y, width: box.width, height: instruction.bottom - box.y };
   const labelRoom = perPage > 1 && numbered ? 2 * style.label.size : 0;
   const cells = perPage === 1 ? [area] : sheetGrid(area, { count: perPage, largePrint, labelRoom, columns: perPage === 2 ? 1 : 2 });
@@ -291,5 +294,84 @@ export function drawScrambleSheet(page: DrawSurface, box: Box, { results, perPag
   const first = sheet * perPage;
   const fit = fitScramblePage(box, pool, { mode, largePrint, ...(title && { title }), perPage, total: results.length, first, count, answerLines, answerPage });
   if (fit.ok) renderScramblePage(page, fit.layout, results.slice(first, first + perPage), pool, mode);
+  return fit;
+}
+
+/*
+ * The book builder's answer thumbnail: the label, then the words in the order of their
+ * numbers, in up to three columns. Sized from the whole list, like the puzzle, so the fit
+ * check needs no puzzle.
+ */
+
+export interface ScrambleThumbnailSpec {
+  /** The whole list, as typed. */
+  words: readonly string[];
+  /** Words in each puzzle. */
+  count: number;
+}
+
+const THUMBNAIL = {
+  standard: { label: 'geist-medium', word: 'geist-semibold', heading: { size: 9, minSize: 7 }, size: { min: 7, max: 11 } },
+  largePrint: { label: 'atkinson-bold', word: 'atkinson-bold', heading: { size: 16, minSize: 16 }, size: { min: 16, max: 18 } },
+  largePrintCompact: { label: 'atkinson-bold', word: 'atkinson-bold', heading: { size: 16, minSize: 16 }, size: { min: LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, max: 16 } },
+} as const;
+
+export interface ScrambleThumbnailLayout {
+  heading: HeadingLayout | null;
+  font: PdfFontId;
+  size: number;
+  columns: number;
+  rows: number;
+  left: number;
+  top: number;
+  numberWidth: number;
+  columnWidth: number;
+}
+
+export type ScrambleThumbnailFit = { ok: true; layout: ScrambleThumbnailLayout } | DoesntFit;
+
+const THUMBNAIL_LEADING = 1.3;
+
+export function fitScrambleThumbnail(
+  box: Box,
+  { words, count }: ScrambleThumbnailSpec,
+  { label, largePrint = false, largePrintAnswers = 'full' }: { label?: string; largePrint?: boolean; largePrintAnswers?: LargePrintAnswers },
+): ScrambleThumbnailFit {
+  const style = !largePrint ? THUMBNAIL.standard : largePrintAnswers === 'compact' ? THUMBNAIL.largePrintCompact : THUMBNAIL.largePrint;
+  const head = layoutHeading(label ?? null, box, { font: style.label, ...style.heading });
+  if (!head.ok) return head;
+  const font = fontMetrics(style.word);
+  const answers = words.map((word) => scrambleAnswer(normalizeWord(word).display));
+  const height = head.top - box.y;
+  for (let size = style.size.max; size >= style.size.min; size -= 0.5) {
+    const numberWidth = measureText(font, `${count}. `, size);
+    const content = numberWidth + Math.max(0, ...answers.map((answer) => measureText(font, answer, size)));
+    for (const columns of [1, 2, 3]) {
+      const rows = Math.ceil(count / columns);
+      const gap = size;
+      // A point to spare, so no glyph reaches past the box.
+      if (columns > count || columns * content + (columns - 1) * gap > box.width - 1 || rows * THUMBNAIL_LEADING * size > height) continue;
+      const left = box.x + (box.width - columns * content - (columns - 1) * gap) / 2;
+      return { ok: true, layout: { heading: head.heading, font: style.word, size, columns, rows, left, top: head.top, numberWidth, columnWidth: content + gap } };
+    }
+  }
+  const print = largePrint ? ' in large print' : '';
+  return doesntFit(`These answers don’t fit${print} with letters of ${style.size.min} pt or more. Put fewer solutions on each page, fewer words in each puzzle or choose a larger trim size.`);
+}
+
+export function drawScrambleThumbnail(page: DrawSurface, box: Box, result: ScrambleResult, options: Parameters<typeof fitScrambleThumbnail>[2]): ScrambleThumbnailFit {
+  const { words, count } = result.settings;
+  const fit = fitScrambleThumbnail(box, { words, count }, options);
+  if (!fit.ok) return fit;
+  const { heading, font, size, rows, left, top, numberWidth, columnWidth } = fit.layout;
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+  const metrics = fontMetrics(font);
+  result.entries.forEach((entry, i) => {
+    const x = left + Math.floor(i / rows) * columnWidth + numberWidth;
+    const y = top - size - (i % rows) * THUMBNAIL_LEADING * size;
+    const number = `${i + 1}.`;
+    page.text(number, { x: x - measureText(metrics, `${number} `, size), y, font, size });
+    page.text(scrambleAnswer(entry.display), { x, y, font, size, shade: ANSWER_SHADE, role: 'answer' });
+  });
   return fit;
 }

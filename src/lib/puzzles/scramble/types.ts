@@ -1,3 +1,5 @@
+import type { Seed } from '../rng';
+
 export interface ScrambleOptions {
   /**
    * The whole word list, as typed (phrases and accents welcome). No scramble spells any of
@@ -11,7 +13,7 @@ export interface ScrambleOptions {
    * next `count` words of a shuffle of the list by `seed`, so every word is used before any
    * is used again, and none twice in one puzzle. Without it the seed picks the words.
    */
-  deck?: { seed: number; index: number };
+  deck?: { seed: Seed; index: number };
   blocklistVersion?: number;
   seed: number;
 }
@@ -28,7 +30,7 @@ export interface ScrambleEntry {
 export interface ScrambleSettings {
   words: string[];
   count: number;
-  deck?: { seed: number; index: number };
+  deck?: { seed: Seed; index: number };
   blocklistVersion: number;
 }
 

@@ -371,7 +371,7 @@ word, scrambled }], seed, settings, outputVersion }`; `verifyScramble` never thr
   a book section passes its own.
 - Pages: `src/lib/pdf/scramble.ts` (`fitScramblePage` is the layout drawn; `drawScrambleSheet`
   is what a book would call; `scramblePool` holds the words and hints sizes are chosen from).
-  The worker job kind is `scramble` (`JOB_KINDS`); the book's `PuzzleKind` doesn't include it.
+  The worker job kind is `scramble`, a book section type since R24 (`docs/book.md`).
 
 ## Workers (`src/lib/workers`)
 

@@ -169,6 +169,12 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     refusals and notes in `lib/tools/scramble.ts` and `lib/puzzles/scramble/generate.ts`; the
     page instruction and “Starts with” hint in `lib/pdf/scramble.ts`; its description in
     `config/nav.ts`
+  - Word scramble book sections (R24): “Word scramble sections” and the import line in
+    `tool-guides/book-builder.mdx`; the builder sentence in `tool-guides/word-scramble-maker.mdx`,
+    `guides/how-to-make-a-puzzle-book.mdx` and `pages/index.astro`; the `scramble` page in
+    `content/book/how-to-play.json`; labels and hints in `components/tools/builder/SectionCard.tsx`
+    and `ImportPanel.tsx`; messages in `lib/book/layout.ts`, `lib/book/sections.ts`,
+    `lib/book/import.ts`, `lib/tools/builder.ts` and `lib/pdf/scramble.ts`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

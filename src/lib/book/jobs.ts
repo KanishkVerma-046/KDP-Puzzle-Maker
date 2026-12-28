@@ -6,7 +6,7 @@ import { SHAPE_MIN_THEME_WORDS } from '@lib/puzzles/wordsearch/shapes';
 import type { JobItem, PuzzleItem, PuzzleKind } from '@lib/workers/protocol';
 import { mazeShapeIssues, wordSourceIssues, type BookIssue, type BookLayout } from './layout';
 import { withReplacements } from './replace';
-import { messageOf, sudokuLevels, wordPool, type WordLists } from './sections';
+import { messageOf, sudokuLevels, themeOf, wordPool, type WordLists } from './sections';
 import type { BookSpec, SectionSpec } from './spec';
 
 /*
@@ -52,6 +52,12 @@ export const jobLabel = (sectionId: string, index: number, variant = 0): string 
  */
 export const sudokuDeckSeed = (bookSeed: number, sectionId: string, variant = 0): string => `${bookSeed}/${sectionId}/v${variant}`;
 
+/**
+ * The deal a word scramble section's puzzles share, one per list: each word is used before
+ * any comes again. Seeded by the book seed, the section id and its variant.
+ */
+export const scrambleDeckSeed = (bookSeed: number, sectionId: string, variant: number, theme: string | null): string => `${bookSeed}/${sectionId}-v${variant}-deck-${theme ?? ''}`;
+
 function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number): JobItem[] {
   const label = (i: number) => jobLabel(section.id, i, section.variant);
   switch (section.type) {
@@ -79,6 +85,15 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
         label: label(i),
         options: { difficulty, ...(size !== 9 && { size }), ...(deck !== null && { deck: { seed: deck, index: i } }) },
       }));
+    }
+    case 'scramble': {
+      const themes = section.words.source === 'themes' ? section.words.themes.length : 1;
+      return Array.from({ length: section.count }, (_, i) => {
+        const words = [...(wordPool(section, i, lists) ?? [])];
+        // Its place among the puzzles that take the same list.
+        const deck = { seed: scrambleDeckSeed(bookSeed, section.id, section.variant, themeOf(section, i)), index: Math.floor(i / themes) };
+        return { kind: 'scramble', label: label(i), options: { words, count: section.wordsPerPuzzle, deck } };
+      });
     }
     case 'maze': {
       const { algorithm, endpoints, shape, cellStyle } = section;

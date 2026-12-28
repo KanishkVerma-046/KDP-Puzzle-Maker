@@ -673,6 +673,26 @@ BookSpec beyond ordinary custom lists, so the spec version and output don't chan
   its auto-fit) changed; auto-fit runs after it keep that record current (`refitImport`). It is withdrawn for good (`undoBlocked`) once an added section is
   edited or removed, or an imported list is edited, so later work is never discarded.
 
+## Word scramble sections (R24)
+
+`{ type: 'scramble', words, wordsPerPuzzle, hint: 'none' | 'letter' | 'clue', answerLines,
+clues? }`; `specVersion` stays 1 (a new section type is additive; an older site refuses a
+settings file or draft holding one). Words come as for word search (theme lists or the
+seller’s own, `wordSourceProblems`’ sibling `scrambleProblems`); 3 to 30 words a puzzle; 1, 2
+or 4 puzzles a page.
+
+- Jobs: a theme list, or the seller’s list, is dealt as a deck (`scrambleDeckSeed`, by section
+  id, variant and theme), so words repeat only once the list is used up; puzzle seeds are the
+  usual section-id labels. `replaceTake` drops the deck, so a new puzzle draws its own words.
+- Hints and clues are drawing only: they are not in the job, so changing them changes no puzzle.
+- Sizes: `fitScramblePage` is measured over the whole list (`scramblePool`), so any draw from
+  it fits and no puzzle needs generating to check. The instruction line prints only on
+  one-a-page puzzles. Solutions are `fitScrambleThumbnail`: the words in order, 1 to 3 columns.
+- `bookLimits` adds `maxWords`; `autoFit` lowers words per puzzle to it. Refusals name only
+  changes checked against the fit (`scrambleFitIssue`). Note `words-repeat` when a list has
+  fewer words than a section’s places.
+- Not in the page count planner (`PlannerType`).
+
 ## Shaped mazes (R19)
 
 A maze section may hold `shape` (the six word search ids); absent is the rectangle, and the

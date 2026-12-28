@@ -262,7 +262,7 @@ describe.each(CASES)('renderBook: $name', ({ name, spec }) => {
         else if (item.kind === 'sudoku') {
           const digits = (answer ? item.result.solution : item.result.puzzle).filter((d) => d > 0).join('');
           expect(glyphs.join(''), where).toBe(digits);
-        } else {
+        } else if (item.kind === 'maze') {
           const fit = answer
             ? fitAnswerThumbnail('maze', slot.box, mazeSpec(item.result), solutionSlotOptions(r.layout.spec, slot))
             : fitPuzzleSlot(r.layout.spec, slot, { exitSide: item.result.openings[1].side });

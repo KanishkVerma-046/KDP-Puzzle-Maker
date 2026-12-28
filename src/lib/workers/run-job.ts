@@ -123,7 +123,8 @@ function makeItem(item: JobItem<JobKind>, seed: number, seen: Seen): { result: u
 /**
  * The replacement for an item with `take`: made from that take's own seed, outside the
  * repeat check (the book chooses takes that don't repeat). A 4 × 4 takes its solution from
- * the far end of its section's deck (`deckPlace`), away from the section's own puzzles.
+ * the far end of its section's deck (`deckPlace`), away from the section's own puzzles. A
+ * word scramble leaves its section's deal, so the seed picks other words from the list.
  */
 function makeTake(item: JobItem<JobKind>, seed: number): { result: unknown; seed: number } {
   const own = deriveSeed(seed, `new-${item.take}`);
@@ -131,6 +132,10 @@ function makeTake(item: JobItem<JobKind>, seed: number): { result: unknown; seed
     const { deck, ...rest } = item.options;
     const options = deck ? { ...rest, deck: { seed: deck.seed, index: deckPlace(item.take!) } } : rest;
     return { result: generators.sudoku({ ...item, options }, own), seed: own };
+  }
+  if (item.kind === 'scramble') {
+    const { deck: _, ...options } = item.options;
+    return { result: generators.scramble({ ...item, options }, own), seed: own };
   }
   const make = (s: number) => (generators[item.kind] as (item: JobItem<JobKind>, seed: number) => unknown)(item, s);
   return item.kind === 'wordsearch' ? makeWordSearch(make, own, redraws(item)) : { result: make(own), seed: own };

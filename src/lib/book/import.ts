@@ -1,8 +1,10 @@
 import { CLUE_MAX, clueLine, gridForm, hasTypedText, splitClueLine } from '@lib/clues';
 import { characterProblem, shortQuote } from '@lib/printable-text';
+import { MAX_SCRAMBLE_LETTERS } from '@lib/puzzles/scramble/limits';
 import { BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
 import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
-import { BOOK_LIMITS, defaultSection, newSectionId, type BookSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
+import { BOOK_LIMITS, defaultSection, newSectionId, type BookSpec, type ScrambleSectionSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
+import type { WordSectionSpec } from './sections';
 
 /*
  * Bulk word list import for the book builder (R10): pasted or loaded text becomes custom
@@ -27,7 +29,10 @@ export type ImportLayout = 'list' | 'clues' | 'themes';
 
 export interface ImportOptions {
   layout: ImportLayout;
-  /** 'list' and 'clues': a word search section's id, or 'new'. */
+  /**
+   * 'list' and 'clues': a word search or word scramble section's id. Or a new section:
+   * 'new' (word search) or 'new-scramble'; the themes layout takes only these, 'new' by default.
+   */
   target: string;
   /** 'list' and 'clues': what happens to the words the section already has. */
   mode: 'add' | 'replace';
@@ -188,7 +193,7 @@ const plural = (n: number, word = 'word') => `${n} ${n === 1 ? word : `${word}s`
  * The cells that can go into one list, in order: each checked as the word search engine
  * and the PDF fonts will see it, without repeats of each other or of `existing`.
  */
-function checkWords(cells: readonly Cell[], { size, largePrint, existing }: { size: number; largePrint: boolean; existing: readonly string[] }) {
+function checkWords(cells: readonly Cell[], { size, scramble, largePrint, existing }: { size: number; scramble: boolean; largePrint: boolean; existing: readonly string[] }) {
   const words: string[] = [];
   const skipped: SkippedRow[] = [];
   /** Grid form to the row it came from; 0 for a word already in the list. */
@@ -225,7 +230,8 @@ function checkWords(cells: readonly Cell[], { size, largePrint, existing }: { si
     const problem = characterProblem('It', typed, largePrint, 'the book’s fonts');
     if (first !== undefined) skipped.push(skip(cell, first === 0 ? 'already in the list' : `the same word as row ${first}`));
     else if (BLOCKLIST_STRICT.some((b) => grid.includes(b))) skipped.push(skip(cell, 'on the blocklist'));
-    else if (grid.length > size) skipped.push(skip(cell, `${grid.length} letters, longer than the ${size} × ${size} grid`));
+    else if (grid.length > size) skipped.push(skip(cell, scramble ? `${grid.length} letters; a scramble takes at most ${size}` : `${grid.length} letters, longer than the ${size} × ${size} grid`));
+    else if (scramble && new Set(grid).size === 1) skipped.push(skip(cell, 'its letters are all the same, so it can’t be scrambled'));
     else if (problem) skipped.push(skip(cell, 'has a character the book’s fonts can’t print'));
     else if (existing.length + words.length >= BOOK_LIMITS.customWords) skipped.push(skip(cell, `the list is full (${BOOK_LIMITS.customWords} words)`));
     else {
@@ -266,7 +272,7 @@ function clueRow(cells: readonly string[], at: number, columns: { theme: number;
 }
 
 /** The clue lines a section already has, by the grid form of their word. */
-function clueLines(section: WordSearchSectionSpec | null): Map<string, string> {
+function clueLines(section: WordSectionSpec | null): Map<string, string> {
   const lines = new Map<string, string>();
   for (const line of section?.clues ?? []) {
     const parts = splitClueLine(line);
@@ -277,18 +283,30 @@ function clueLines(section: WordSearchSectionSpec | null): Map<string, string> {
 }
 
 const isWordSearch = (s: SectionSpec): s is WordSearchSectionSpec => s.type === 'wordsearch';
+const isWordSection = (s: SectionSpec): s is WordSectionSpec => s.type === 'wordsearch' || s.type === 'scramble';
+const SCRAMBLE_NEW = 'new-scramble';
 
-/** A new custom section, set up like the book's first word search section. */
-function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number): WordSearchSectionSpec {
+/** The fewest words a puzzle of the section takes. */
+const leastWords = (section: WordSectionSpec) => (section.type === 'scramble' ? BOOK_LIMITS.scrambleWords.min : BOOK_LIMITS.words.min);
+const kindName = (section: WordSectionSpec) => (section.type === 'scramble' ? 'word scramble' : 'word search');
+/** The longest word the section takes, in letters. */
+const longest = (section: WordSectionSpec) => (section.type === 'scramble' ? MAX_SCRAMBLE_LETTERS : section.gridSize);
+
+/** A new custom section, set up like the book's first section of its kind. */
+function newSection(spec: BookSpec, sections: readonly SectionSpec[], title: string, puzzles: number, target: string): WordSectionSpec {
+  if (target === SCRAMBLE_NEW) {
+    const { replaced: _, dividerLine: __, clues: ___, ...model } = spec.sections.find((s) => s.type === 'scramble') ?? defaultSection('scramble');
+    return { ...model, hint: model.hint === 'clue' ? 'none' : model.hint, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
+  }
   // Replaced puzzles and the title page's line belong to the section, not to a copy of its settings.
   const { replaced: _, dividerLine: __, messages: ___, clues: ____, shape: _____, ...model } = spec.sections.find(isWordSearch) ?? defaultSection('wordsearch');
   return { ...model, id: newSectionId(sections), variant: 0, count: puzzles, title, words: { source: 'custom', list: [] } };
 }
 
 /** `section` holding `words`, taking fewer words a puzzle (never below the limit) when the list is shorter. */
-function filled(section: WordSearchSectionSpec, words: string[], notes: string[], name: string): WordSearchSectionSpec {
-  const next: WordSearchSectionSpec = { ...section, words: { source: 'custom', list: words } };
-  if (words.length >= section.wordsPerPuzzle || words.length < BOOK_LIMITS.words.min) return next;
+function filled(section: WordSectionSpec, words: string[], notes: string[], name: string): WordSectionSpec {
+  const next: WordSectionSpec = { ...section, words: { source: 'custom', list: words } };
+  if (words.length >= section.wordsPerPuzzle || words.length < leastWords(section)) return next;
   notes.push(`${name} has ${plural(words.length)}, so its puzzles take ${words.length} words each instead of ${section.wordsPerPuzzle}.`);
   return { ...next, wordsPerPuzzle: words.length };
 }
@@ -363,12 +381,12 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
     first = false;
   });
 
-  const index = spec.sections.findIndex((s) => s.id === options.target && isWordSearch(s));
-  const section = index >= 0 ? (spec.sections[index] as WordSearchSectionSpec) : null;
+  const index = spec.sections.findIndex((s) => s.id === options.target && isWordSection(s));
+  const section = index >= 0 ? (spec.sections[index] as WordSectionSpec) : null;
   if (!section && spec.sections.length >= BOOK_LIMITS.sections) {
     return { changes: [], groups: [], skipped, notes: [`A book holds ${BOOK_LIMITS.sections} sections. Remove one, or import into a section that is there.`] };
   }
-  const target = section ?? newSection(spec, spec.sections, defaultSection('wordsearch').title, options.puzzles);
+  const target = section ?? newSection(spec, spec.sections, defaultSection(options.target === SCRAMBLE_NEW ? 'scramble' : 'wordsearch').title, options.puzzles, options.target);
   const current = section?.words.source === 'custom' ? section.words.list : [];
   const existing = options.mode === 'add' ? current : [];
   const kept = options.mode === 'add' ? clueLines(section) : new Map<string, string>();
@@ -382,7 +400,7 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
     forExisting.push({ word, clue: typed.get(cell)! });
     return false;
   });
-  const checked = checkWords(fresh, { size: target.gridSize, largePrint: spec.largePrint, existing });
+  const checked = checkWords(fresh, { size: longest(target), scramble: target.type === 'scramble', largePrint: spec.largePrint, existing });
   for (const one of checked.skipped) {
     // Say which clue wins when the word already has one.
     const clued = withClues && one.reason === 'already in the list' && kept.has(gridForm(one.text) ?? '');
@@ -401,19 +419,21 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
   const name = section ? `Section ${index + 1} (${section.title})` : 'The new section';
   if (section?.words.source === 'themes') notes.push(`${name} uses theme lists. Importing switches it to your own list.`);
   else if (current.length > 0 && options.mode === 'replace') notes.push(`This replaces the ${plural(current.length)} in ${name}.`);
-  if (list.length < BOOK_LIMITS.words.min) notes.push(`A word search needs at least ${BOOK_LIMITS.words.min} words; this list will have ${list.length}.`);
-  let after: WordSearchSectionSpec = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
+  if (list.length < leastWords(target)) notes.push(`A ${kindName(target)} needs at least ${leastWords(target)} words; this list will have ${list.length}.`);
+  let after: WordSectionSpec = section ? { ...section, words: { source: 'custom' as const, list } } : filled(target, list, notes, name);
   if (withClues) {
     const given = new Map([...forExisting, ...added].map(({ word, clue }) => [gridForm(word)!, clueLine(word, clue)]));
     const merged = mergeClues(options.mode === 'add' ? (section?.clues ?? []) : [], given, list);
-    after = { ...after, clues: merged.lines };
+    after = after.type === 'scramble' ? { ...after, hint: 'clue', clues: merged.lines } : { ...after, clues: merged.lines };
     if (merged.replaced.length > 0) notes.push(`The imported clues replace ${lineCount(merged.replaced.length)} from the clue box: ${quoted(merged.replaced)}.`);
-    if (!section?.clues) notes.push(`${name} will print clues instead of its word list.`);
+    if (target.type === 'scramble') {
+      if (!section || (section as ScrambleSectionSpec).hint !== 'clue') notes.push(`${name} will print its clues under the scrambled letters.`);
+    } else if (!section?.clues) notes.push(`${name} will print clues instead of its word list.`);
     if (forExisting.length > 0) notes.push(`Adds clues for ${plural(forExisting.length)} already in the list.`);
     const clued = new Set(merged.lines.map((line) => (splitClueLine(line)?.clue ? gridForm(splitClueLine(line)!.word) : null)));
     const without = list.filter((word) => !clued.has(gridForm(word))).length;
     if (without > 0) notes.push(`${plural(without)} in the list will still have no clue. The book can’t be made until every word has one.`);
-  } else if (section?.clues) {
+  } else if (section?.clues && (section.type !== 'scramble' || section.hint === 'clue')) {
     notes.push(`${name} prints clues: add a clue for each new word before making the book.`);
   }
   // Replacing the list starts the clues again: what goes is named, and Undo brings it back.
@@ -422,7 +442,7 @@ function planList(spec: BookSpec, rows: string[][], options: ImportOptions): Emp
     const gone = section.clues.filter((line) => hasTypedText(line, listed) && !(after.clues ?? []).includes(line));
     if (gone.length > 0) notes.push(`Replacing the list removes ${lineCount(gone.length)} from the clue box: ${quoted(gone)}.`);
   }
-  if (section && list.length < section.wordsPerPuzzle && list.length >= BOOK_LIMITS.words.min) {
+  if (section && list.length < section.wordsPerPuzzle && list.length >= leastWords(section)) {
     notes.push(`${name} takes ${section.wordsPerPuzzle} words a puzzle and will have ${list.length}: lower “Words per puzzle” after importing.`);
   }
   return {
@@ -488,20 +508,20 @@ function planThemes(spec: BookSpec, rows: string[][], options: ImportOptions): E
   const groups: ImportPlan['groups'] = [];
   const sections: SectionSpec[] = [...spec.sections];
   for (const { title, cells } of themes.values()) {
-    const target = newSection(spec, sections, title, options.puzzles);
-    const checked = checkWords(cells, { size: target.gridSize, largePrint: spec.largePrint, existing: [] });
+    const target = newSection(spec, sections, title, options.puzzles, options.target);
+    const checked = checkWords(cells, { size: longest(target), scramble: target.type === 'scramble', largePrint: spec.largePrint, existing: [] });
     for (const one of checked.skipped) skipped.push(one);
     const refuse = (reason: string) => {
       for (const word of checked.words) skipped.push(skip(cells.find((c) => c.text === word)!, reason));
     };
-    if (checked.words.length < BOOK_LIMITS.words.min) {
-      refuse(`the theme “${shortQuote(title)}” has only ${plural(checked.words.length, 'usable word')}; a section needs at least ${BOOK_LIMITS.words.min}`);
+    if (checked.words.length < leastWords(target)) {
+      refuse(`the theme “${shortQuote(title)}” has only ${plural(checked.words.length, 'usable word')}; a section needs at least ${leastWords(target)}`);
     } else if (sections.length >= BOOK_LIMITS.sections) {
       refuse(`a book holds ${BOOK_LIMITS.sections} sections, so there is no room for the theme “${shortQuote(title)}”`);
     } else {
       let after = filled(target, checked.words, notes, `“${shortQuote(title)}”`);
       const clues = clueColumn === null ? null : checked.words.map((word) => typed.get(cells.find((c) => c.text === word)!)!);
-      if (clues) after = { ...after, clues: checked.words.map((word, i) => clueLine(word, clues[i]!)) };
+      if (clues) after = { ...after, clues: checked.words.map((word, i) => clueLine(word, clues[i]!)), ...(after.type === 'scramble' && { hint: 'clue' as const }) };
       sections.push(after);
       changes.push({ kind: 'add', after });
       groups.push({ name: title, words: checked.words, ...(clues && { clues }) });

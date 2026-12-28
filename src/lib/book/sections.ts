@@ -1,4 +1,7 @@
 import { checkClues, type ClueMap } from '@lib/clues';
+import { shortQuote } from '@lib/printable-text';
+import { allOrders, orderCount } from '@lib/puzzles/scramble/orders';
+import { checkScrambleWords } from '@lib/tools/scramble';
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { BLOCKLIST_GRID_ONLY, BLOCKLIST_STRICT } from '@lib/puzzles/wordsearch/blocklist';
@@ -6,7 +9,7 @@ import { blockedMessageProblem, clashInMessage, normalizeMessage } from '@lib/pu
 import { normalizeWord, normalizeWords } from '@lib/puzzles/wordsearch/normalize';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
 import { longestRun, SHAPE_MIN_SIZE, shapeCells, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
-import type { SectionSpec, SudokuSectionSpec, WordSearchSectionSpec } from './spec';
+import type { ScrambleSectionSpec, SectionSpec, SudokuSectionSpec, WordSearchSectionSpec } from './spec';
 
 /*
  * What a section's settings mean puzzle by puzzle, shared by the layout (headings and fit
@@ -22,8 +25,11 @@ export interface BookWordList {
 
 export type WordLists = Readonly<Record<string, BookWordList>>;
 
-/** The theme list id of word search `index` (0-based): the section's themes in rotation; null for a custom list. */
-export function themeOf(section: WordSearchSectionSpec, index: number): string | null {
+/** A section of a puzzle made from a word list. */
+export type WordSectionSpec = WordSearchSectionSpec | ScrambleSectionSpec;
+
+/** The theme list id of puzzle `index` (0-based): the section's themes in rotation; null for a custom list. */
+export function themeOf(section: WordSectionSpec, index: number): string | null {
   const { words } = section;
   return words.source === 'themes' ? words.themes[index % words.themes.length]! : null;
 }
@@ -37,6 +43,10 @@ export const messageOf = (section: WordSearchSectionSpec, index: number): string
  */
 export const cluesOf = (section: WordSearchSectionSpec): ClueMap | null =>
   section.words.source === 'custom' && section.clues ? checkClues(section.words.list, section.clues, false).map : null;
+
+/** A word scramble section's clues by word, with the clue hint and its own list; undefined otherwise. */
+export const scrambleCluesOf = (section: ScrambleSectionSpec): ClueMap | undefined =>
+  section.hint === 'clue' && section.words.source === 'custom' ? checkClues(section.words.list, section.clues ?? [], false).map : undefined;
 
 /** Whether no, some or all of the word search sections print clues (their how-to-play page follows). */
 export function bookClueMode(sections: readonly SectionSpec[]): 'none' | 'some' | 'all' {
@@ -63,12 +73,64 @@ const fitting = (words: readonly string[], size: number): readonly string[] => {
   return kept.length === words.length ? words : kept;
 };
 
-/** The words puzzle `index` draws from: its theme list's that fit the grid, or the custom list; null when the list isn't loaded. */
-export function wordPool(section: WordSearchSectionSpec, index: number, lists: WordLists): readonly string[] | null {
+/** The words puzzle `index` draws from: its theme list's (a word search's: those that fit the grid), or the custom list; null when the list isn't loaded. */
+export function wordPool(section: WordSectionSpec, index: number, lists: WordLists): readonly string[] | null {
   const theme = themeOf(section, index);
   if (theme === null) return section.words.source === 'custom' ? section.words.list : null;
   const list = lists[theme];
-  return list ? fitting(list.words, longestLine(section)) : null;
+  if (!list) return null;
+  return section.type === 'scramble' ? list.words : fitting(list.words, longestLine(section));
+}
+
+/** Whether a short word has no order that could be printed (the engine's own rule, told ahead). */
+function unscramblable(word: string, listed: ReadonlySet<string>): boolean {
+  if (orderCount(word) > 720) return false;
+  const ok = (order: string) => order !== word && !listed.has(order) && !BLOCKLIST_STRICT.some((b) => order.includes(b)) && !BLOCKLIST_GRID_ONLY.some((b) => order.includes(b));
+  return !allOrders(word).some(ok);
+}
+
+/** Refusals named for one section at a time. */
+const NAMED_WORDS = 3;
+
+/**
+ * What stops a word scramble section making its puzzles: a theme list that isn't loaded, a
+ * list shorter than the words per puzzle, words of the seller's that can't be scrambled or
+ * printed, and, with the clue hint, missing or unusable clues.
+ */
+export function scrambleProblems(section: ScrambleSectionSpec, lists: WordLists, largePrint = false): WordSourceProblem[] {
+  const problems: WordSourceProblem[] = [];
+  const short = (theme: string | null, words: number) => {
+    if (words < section.wordsPerPuzzle) problems.push({ code: 'word-list-too-short', theme, words });
+  };
+  if (section.words.source === 'themes') {
+    for (const theme of new Set(section.words.themes)) {
+      const list = lists[theme];
+      if (list) short(theme, list.words.length);
+      else problems.push({ code: 'word-list-missing', theme });
+    }
+    if (section.hint === 'clue') problems.push({ code: 'clue-themes' });
+    return problems;
+  }
+  const { list } = section.words;
+  const { errors, valid } = checkScrambleWords(list, largePrint, { printable: false });
+  const bad = errors.filter((e) => e.word !== '').map((e) => e.message);
+  if (bad.length === 0) {
+    const listed = new Set(valid.map((w) => normalizeWord(w).word));
+    for (const word of valid) {
+      if (unscramblable(normalizeWord(word).word, listed)) bad.push(`“${shortQuote(word)}” can’t be scrambled: every other order of its letters spells another listed word or a blocked word. Remove or change it.`);
+    }
+  }
+  if (bad.length > 0) {
+    const more = bad.length > NAMED_WORDS ? ` And ${bad.length - NAMED_WORDS} more.` : '';
+    problems.push({ code: 'word-list-invalid', message: `${bad.slice(0, NAMED_WORDS).join(' ')}${more}` });
+  }
+  short(null, list.length);
+  if (section.hint === 'clue' && bad.length === 0) {
+    const clues = checkClues(list, section.clues ?? [], largePrint, 'the book’s fonts');
+    problems.push(...clues.errors.map((message): WordSourceProblem => ({ code: 'clue-invalid', message })));
+    if (clues.missing.length > 0) problems.push({ code: 'clue-missing', words: clues.missing });
+  }
+  return problems;
 }
 
 /**
@@ -138,6 +200,8 @@ export type WordSourceProblem =
   | { code: 'message-invalid'; line: number; message: string }
   | { code: 'clue-missing'; words: string[] }
   | { code: 'clue-invalid'; message: string }
+  /** A word scramble's clue hint over theme lists, which have none. */
+  | { code: 'clue-themes' }
   /** `room`: the letters every puzzle of the section can take. */
   | { code: 'message-too-long'; line: number; letters: number; room: number };
 

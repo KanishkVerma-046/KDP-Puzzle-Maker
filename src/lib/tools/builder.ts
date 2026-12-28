@@ -56,6 +56,7 @@ const TYPE_LABELS: Record<PuzzleKind, { one: string; many: string }> = {
   wordsearch: { one: 'word search', many: 'word searches' },
   sudoku: { one: 'sudoku', many: 'sudoku' },
   maze: { one: 'maze', many: 'mazes' },
+  scramble: { one: 'word scramble', many: 'word scrambles' },
 };
 
 /** "40 word searches", "1 sudoku". */
@@ -205,6 +206,9 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
     if (limit.perPage.length > 0 && !limit.perPage.includes(s.perPage)) {
       s = { ...s, perPage: clampDown(s.perPage, limit.perPage) as SectionSpec['perPage'] };
       changes.push(`${name}: ${s.perPage} per page, the most that fit.`);
+    } else if (s.type === 'scramble' && limit.maxWords !== null && s.wordsPerPuzzle > limit.maxWords) {
+      s = { ...s, wordsPerPuzzle: limit.maxWords };
+      changes.push(`${name}: words per puzzle set to ${limit.maxWords}, the most that fit.`);
     } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid && limit.maxGrid >= (s.shape ? SHAPE_MIN_SIZE[s.shape] : 0)) {
       s = { ...s, gridSize: limit.maxGrid };
       changes.push(`${name}: grid set to ${limit.maxGrid} × ${limit.maxGrid}, the largest that fits.`);

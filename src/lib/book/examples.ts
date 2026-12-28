@@ -80,6 +80,7 @@ export const HOW_TO_PLAY: Readonly<Record<PuzzleKind, HowToPlayCopy>> = {
   wordsearch: howToPlayCopy('wordsearch'),
   sudoku: howToPlayCopy('sudoku'),
   maze: howToPlayCopy('maze'),
+  scramble: howToPlayCopy('scramble'),
 };
 /** False until the owner has edited the how-to-play copy. */
 export const HOW_TO_PLAY_REVIEWED: boolean = howToPlay.reviewed;
@@ -109,6 +110,9 @@ export const WORD_SEARCH_EXAMPLE: WordSearchResult = {
   },
   outputVersion: 1,
 };
+
+/** The word scramble example: its letters, spaced as the puzzles print them, and the word. */
+export const SCRAMBLE_EXAMPLE = { scrambled: 'X F O', word: 'FOX' } as const;
 
 /** The 9 × 9 book's box: its 5 missing. */
 export const SUDOKU_BOX_EXAMPLE = SUDOKU_BOX_EXAMPLES[9];

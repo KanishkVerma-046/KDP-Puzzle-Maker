@@ -17,12 +17,14 @@ import {
   DEFAULT_ANSWER_STYLE,
   fitAnswerThumbnail,
   fitMaze,
+  fitScramblePage,
   fitSudoku,
   fitWordSearch,
   layoutPageNumber,
   MAZE_STYLES,
   pageBody,
   clueEntries,
+  scramblePool,
   sheetGrid,
   SUDOKU_STYLES,
   thumbnailBoxes,
@@ -37,6 +39,8 @@ import { missingChars, sellerFont } from '@lib/pdf/seller-font';
 import type { MazeSide, SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
+import { orderCount } from '@lib/puzzles/scramble/orders';
+import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import { cellRefusal, cellShapeRefusal, MAZE_LIMITS, mazeSizeOf, minSizeOf, shapeRefusal, shapeSizeProblem, type CellChange, type ShapeFixes } from '@lib/tools/maze';
@@ -52,9 +56,9 @@ import {
   type PageDrawingResult,
 } from './front-matter';
 import { BLANK_PAGES_NOTE, planBook, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type BookPlan, type PlanBlock } from './plan';
-import { bookClueMode, cluesOf, messageClashes, messageOf, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists } from './sections';
+import { bookClueMode, cluesOf, messageClashes, messageOf, scrambleCluesOf, scrambleProblems, sectionLevels, sudokuLevels, themeOf, wordPool, wordSourceProblems, type WordLists, type WordSectionSpec } from './sections';
 import { normalizeMessage } from '@lib/puzzles/wordsearch/message';
-import { bookSizePhrase, validateBookSpec, type BookSpec, type MazeSectionSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
+import { BOOK_LIMITS, bookSizePhrase, validateBookSpec, type BookSpec, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type WordSearchSectionSpec } from './spec';
 
 /*
  * layoutBook(spec): the book page by page, for T15 to draw and T16 to show. Page counts
@@ -125,6 +129,7 @@ export type BookIssueCode =
   | 'maze-cells'
   | 'clues-ignored'
   | 'clue-unused'
+  | 'words-repeat'
   | 'blank-pages';
 
 export interface BookIssue {
@@ -162,7 +167,7 @@ export interface LayoutContext {
   face?: SellerFontId;
 }
 
-const SECTION_NAMES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze' };
+const SECTION_NAMES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble' };
 const LEVEL_NAMES: Record<string, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
 
 /** "Section 2 (Sudoku)": how issues name a section. */
@@ -200,6 +205,10 @@ function choices(values: readonly number[]): string {
 export function puzzleCells(type: PuzzleKind, body: Box, perPage: number, largePrint: boolean): Box[] {
   if (perPage === 1) return [body];
   const style = largePrint ? 'largePrint' : 'standard';
+  if (type === 'scramble') {
+    // Lists read best wide: two to a page sit one over the other, as the maker prints them.
+    return sheetGrid(body, { count: perPage, largePrint, labelRoom: 0, columns: perPage === 2 ? 1 : 2 });
+  }
   if (type === 'wordsearch') {
     // Each word search keeps its own heading; the label room steers the column choice.
     return sheetGrid(body, { count: perPage, largePrint, labelRoom: 1.75 * WORD_SEARCH_STYLES[style].heading.size });
@@ -239,6 +248,11 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
     }
     case 'sudoku':
       return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, size: section.size ?? 9, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
+    case 'scramble': {
+      const pool = scramblePool(content.words ?? [], section.hint, scrambleCluesOf(section));
+      const title = slot.title ? `${slot.label}: ${slot.title}` : slot.label;
+      return fitScramblePage(slot.box, pool, { mode: 'puzzle', largePrint, title, perPage: 1, total: 1, first: 0, count: section.wordsPerPuzzle, answerLines: section.answerLines, answerPage: spec.solutions.include, compact });
+    }
     case 'maze':
       return fitMaze(slot.box, {
         ...sectionSize(section),
@@ -281,8 +295,8 @@ function worstClues(section: WordSearchSectionSpec): ClueList | null {
   return { entries: clueEntries(section.words.list, map), pick: section.wordsPerPuzzle };
 }
 
-/** The fit check of a solution thumbnail in its slot. */
-export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
+/** The fit check of a solution thumbnail in its slot; a word scramble's needs its theme list. */
+export function fitSolutionSlot(spec: BookSpec, slot: BookSlot, lists: WordLists = {}) {
   const section = spec.sections[slot.section]!;
   const options = solutionSlotOptions(spec, slot);
   switch (section.type) {
@@ -292,9 +306,33 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
     }
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
+    case 'scramble':
+      return fitAnswerThumbnail('scramble', slot.box, { words: usablePool(section, slot.index, lists) ?? [], count: section.wordsPerPuzzle }, options);
     case 'maze':
       return fitAnswerThumbnail('maze', slot.box, { ...sectionSize(section), endpoints: section.endpoints, ...(section.cellStyle && { cellStyle: section.cellStyle }) }, options);
   }
+}
+
+/** A scramble puzzle's list, when it is loaded and every word of it can be measured. */
+function usablePool(section: ScrambleSectionSpec, index: number, lists: WordLists): readonly string[] | null {
+  const pool = wordPool(section, index, lists);
+  if (!pool) return null;
+  try {
+    for (const word of pool) normalizeWord(word);
+  } catch {
+    return null;
+  }
+  return pool;
+}
+
+/**
+ * The puzzles of a word scramble section whose fit can differ: the first and the last to
+ * take each of its lists (the shortest and the longest heading).
+ */
+export function scrambleProbes(section: ScrambleSectionSpec): number[] {
+  const lists = section.words.source === 'themes' ? section.words.themes.length : 1;
+  const all = Array.from({ length: lists }, (_, i) => [i, section.count - 1 - i]).flat();
+  return [...new Set(all.filter((i) => i >= 0 && i < section.count))];
 }
 
 /** The worst case a slot is checked with before generation: the longest words, every level the slot could get. */
@@ -306,6 +344,10 @@ export function worstCases(spec: BookSpec, slot: BookSlot, lists: WordLists): Pu
     // Trimmed as the engine draws them: a stray tab or BOM is not part of the word.
     const clues = worstClues(section);
     return [{ words: pool.map((w) => w.trim()).sort((a, b) => b.length - a.length).slice(0, section.wordsPerPuzzle), ...(clues && { clues }) }];
+  }
+  if (section.type === 'scramble') {
+    const pool = usablePool(section, slot.index, lists);
+    return pool && pool.length >= section.wordsPerPuzzle ? [{ words: pool }] : null;
   }
   if (section.type === 'sudoku') {
     // 'easiest-first' reorders after generation, so any of the section's levels may land here.
@@ -375,7 +417,7 @@ export function layoutBook(input: BookSpec, { wordLists = {}, year = new Date().
     });
   }
   const characters = characterIssues(spec);
-  issues.push(...wordSourceIssues(spec, wordLists), ...mazeShapeIssues(spec, pages), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec));
+  issues.push(...wordSourceIssues(spec, wordLists), ...mazeShapeIssues(spec, pages), ...characters, ...messageClashNotes(spec, wordLists), ...clueNotes(spec), ...repeatNotes(spec, wordLists));
   if (characters.length === 0) issues.push(...fitIssues(spec, pages, wordLists), ...frontMatterIssues(spec, pages, year));
   if (spec.frontMatter.title && !spec.title.trim()) {
     issues.push({ code: 'empty-title', severity: 'note', path: 'title', message: 'The title page is on but the title is empty. Add a title, or turn the title page off.' });
@@ -480,7 +522,7 @@ function blockPages(spec: BookSpec, block: PlanBlock, boxes: Record<'right' | 'l
 /** Puzzle `index` of `section` in `box`: its label and, for a word search, its theme's title. */
 export function slot(spec: BookSpec, section: number, index: number, box: Box, lists: WordLists): BookSlot {
   const s = spec.sections[section]!;
-  const theme = s.type === 'wordsearch' ? themeOf(s, index) : null;
+  const theme = s.type === 'wordsearch' || s.type === 'scramble' ? themeOf(s, index) : null;
   const title = theme === null ? undefined : (lists[theme]?.title ?? theme);
   return { section, index, label: puzzleLabel(spec, section, index), ...(title !== undefined && { title }), box };
 }
@@ -606,18 +648,26 @@ export function mazeShapeIssues(spec: BookSpec, pages: readonly BookPage[] = [])
 /** Problems with word search sections' word lists, as issues naming the section and the setting to change. */
 export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] {
   return spec.sections.flatMap((s, section): BookIssue[] => {
-    if (s.type !== 'wordsearch') return [];
+    if (s.type !== 'wordsearch' && s.type !== 'scramble') return [];
     const name = sectionName(spec, section);
     const path = `sections[${section}]`;
-    return wordSourceProblems(s, lists, spec.largePrint).map((p): BookIssue => {
+    const found = s.type === 'scramble' ? scrambleProblems(s, lists, spec.largePrint) : wordSourceProblems(s, lists, spec.largePrint);
+    const grid = (s as WordSearchSectionSpec).gridSize;
+    const shape = (s as WordSearchSectionSpec).shape;
+    return found.map((p): BookIssue => {
+      if (p.code === 'clue-themes') {
+        return { code: 'clue-invalid', severity: 'error', section, path: `${path}.hint`, message: `${name}: clues are for your own words: the ready theme lists have none. Choose your own list or another hint.` };
+      }
       const base = { code: p.code, severity: 'error' as const, section };
       switch (p.code) {
         case 'word-list-missing':
           return { ...base, path: `${path}.words.themes`, message: `${name}: the word list “${p.theme}” isn’t available. Choose another theme.` };
         case 'word-list-too-short': {
           const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
-          const has = `${p.words} words${p.fitting ? ` that fit a ${s.gridSize} × ${s.gridSize}${s.shape ? ` ${s.shape}` : ''} grid` : ''}`;
-          return { ...base, path: `${path}.wordsPerPuzzle`, message: `${name}: ${list} has ${has}; each puzzle needs ${s.wordsPerPuzzle}. Choose ${p.words} or fewer words per puzzle.` };
+          const has = `${p.words} words${p.fitting ? ` that fit a ${grid} × ${grid}${shape ? ` ${shape}` : ''} grid` : ''}`;
+          const least = s.type === 'scramble' ? BOOK_LIMITS.scrambleWords.min : BOOK_LIMITS.words.min;
+          const fix = p.words >= least ? `Choose ${p.words} or fewer words per puzzle.` : `Add words: a puzzle takes at least ${least}.`;
+          return { ...base, path: `${path}.${p.words >= least ? 'wordsPerPuzzle' : 'words.list'}`, message: `${name}: ${list} has ${has}; each puzzle needs ${s.wordsPerPuzzle}. ${fix}` };
         }
         case 'word-list-invalid': {
           // The engine quotes the word whole; cut long ones.
@@ -642,8 +692,8 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
             ...base,
             path: `${path}.gridSize`,
             message: p.shape
-              ? `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} ${p.shape} grid, whose longest line holds ${p.longest}. Choose a larger grid, shorten the word or choose the square shape.`
-              : `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${s.gridSize} × ${s.gridSize} grid. Choose a grid of at least ${p.letters}.`,
+              ? `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${grid} × ${grid} ${p.shape} grid, whose longest line holds ${p.longest}. Choose a larger grid, shorten the word or choose the square shape.`
+              : `${name}: “${shortQuote(p.word)}” has ${p.letters} letters, too long for a ${grid} × ${grid} grid. Choose a grid of at least ${p.letters}.`,
           };
         case 'shape-too-small':
           return { ...base, path: `${path}.gridSize`, message: `${name}: the ${p.shape} shape needs a grid of at least ${p.min} × ${p.min}. Choose a larger grid size or the square shape.` };
@@ -668,6 +718,42 @@ function messageClashNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
       };
     });
   });
+}
+
+/**
+ * A word scramble list with fewer words than its puzzles take between them: words come
+ * again, and with very few, whole puzzles may be alike. The book still exports.
+ */
+function repeatNotes(spec: BookSpec, lists: WordLists): BookIssue[] {
+  return spec.sections.flatMap((s, section): BookIssue[] => {
+    if (s.type !== 'scramble') return [];
+    const themes = s.words.source === 'themes' ? s.words.themes.length : 1;
+    for (let t = 0; t < themes; t++) {
+      const pool = usablePool(s, t, lists);
+      const puzzles = Math.ceil((s.count - t) / themes);
+      const places = puzzles * s.wordsPerPuzzle;
+      if (!pool || pool.length < s.wordsPerPuzzle || places <= pool.length) continue;
+      const theme = themeOf(s, t);
+      const list = theme === null ? 'your list' : `the “${lists[theme]!.title}” list`;
+      const alike = mayBeAlike(pool, s.wordsPerPuzzle, puzzles) ? ' With so few words, some puzzles may come out exactly alike.' : '';
+      return [{
+        code: 'words-repeat',
+        severity: 'note',
+        section,
+        path: `sections[${section}].words${theme === null ? '.list' : '.themes'}`,
+        message: `${sectionName(spec, section)}: ${list} has ${pool.length} words for ${places} places, so words come again in later puzzles. No puzzle has a word twice.${alike}`,
+      }];
+    }
+    return [];
+  });
+}
+
+/** Whether `puzzles` draws of `count` words are likely to give one puzzle twice (the birthday bound). */
+function mayBeAlike(pool: readonly string[], count: number, puzzles: number): boolean {
+  const orders = pool.map((word) => Math.max(1, orderCount(normalizeWord(word).word) - 1)).sort((a, b) => a - b);
+  let possible = 1;
+  for (let i = 0; i < count && possible < puzzles * puzzles; i++) possible *= (pool.length - i) * orders[i]!;
+  return possible < puzzles * puzzles;
 }
 
 /** Clues that will not be printed: theme sections, and lines for words that are not listed. */
@@ -717,8 +803,10 @@ function characterIssues(spec: BookSpec): BookIssue[] {
   });
   // The seller's own words are printed in the word banks.
   const words = spec.sections.flatMap((s, i): BookIssue[] => {
-    if (s.type !== 'wordsearch' || s.words.source !== 'custom') return [];
-    const message = characterProblem(`${sectionName(spec, i)}: your word list`, s.words.list.map((w) => w.trim()).join(' '), spec.largePrint, 'the book’s fonts');
+    if ((s.type !== 'wordsearch' && s.type !== 'scramble') || s.words.source !== 'custom') return [];
+    const typed = s.words.list.map((w) => w.trim()).join(' ');
+    // A scramble's answers are printed in capitals too.
+    const message = characterProblem(`${sectionName(spec, i)}: your word list`, s.type === 'scramble' ? `${typed} ${typed.toUpperCase()}` : typed, spec.largePrint, 'the book’s fonts');
     return message ? [{ code: 'unsupported-character', severity: 'error', path: `sections[${i}].words.list`, message }] : [];
   });
   const typed = [...fields].flatMap(([path, { name, text }]): BookIssue[] => {
@@ -756,18 +844,22 @@ function fitIssues(spec: BookSpec, pages: readonly BookPage[], lists: WordLists)
   const failedSolution = new Set<number>();
   for (const page of pages) {
     for (const s of page.slots) {
+      // A word scramble's fit is measured over its whole list: only the puzzles that can differ are checked.
+      const section = spec.sections[s.section]!;
+      if (section.type === 'scramble' && !scrambleProbes(section).includes(s.index) && !(page.kind === 'solutions' && s.index < spec.solutions.perPage)) continue;
       if (page.kind === 'puzzles' && !failedPuzzle.has(s.section)) {
         const cases = worstCases(spec, s, lists);
         const fail = cases?.map((c) => fitPuzzleSlot(spec, s, c)).find((f) => !f.ok);
         if (fail && !fail.ok) {
           failedPuzzle.add(s.section);
-          issues.push(withMessageAdvice(puzzleFitIssue(spec, s, page.body, where, fail.error, lists), spec, s));
+          const issue = section.type === 'scramble' ? scrambleFitIssue(spec, s.section, where, lists) : puzzleFitIssue(spec, s, page.body, where, fail.error, lists);
+          issues.push(withMessageAdvice(issue, spec, s));
         }
       } else if (page.kind === 'solutions' && !failedSolution.has(s.section)) {
-        const fit = fitSolutionSlot(spec, s);
+        const fit = fitSolutionSlot(spec, s, lists);
         if (!fit.ok) {
           failedSolution.add(s.section);
-          issues.push(withMessageAdvice(solutionFitIssue(spec, s, page.body, where, fit.error), spec, s));
+          issues.push(withMessageAdvice(solutionFitIssue(spec, s, page.body, where, fit.error, lists), spec, s));
         }
       }
     }
@@ -819,7 +911,7 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
     const fit = fitPuzzleSlot(spec, failed, worstCases(spec, failed, lists)?.[0] ?? {});
     return 'largest' in fit ? fit.largest : null;
   })();
-  const shape = section.type === 'sudoku' ? undefined : section.shape;
+  const shape = section.type === 'sudoku' || section.type === 'scramble' ? undefined : section.shape;
   const smallest = section.type === 'maze' ? (shape ? MAZE_SHAPE_MIN[shape] : MAZE_LIMITS.minSize) : shape ? SHAPE_MIN_SIZE[shape] : MIN_GRID_SIZE;
   if (largest && Math.min(largest.cols, largest.rows) < smallest) {
     const what = section.type === 'maze' ? (shape ? `${shape} maze` : 'maze') : shape ? `${shape} grid` : 'grid';
@@ -840,7 +932,106 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   return { ...base, path: at, message: `${name}: ${error}` };
 }
 
-function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: string, error: string): BookIssue {
+/** What makes room for a word scramble's answers at one solution a page, each way checked; '' when neither does. */
+function scrambleAnswerAdvice(spec: BookSpec, s: number, lists: WordLists): string {
+  const section = spec.sections[s] as ScrambleSectionSpec;
+  const fitsOne = (book: BookSpec) => {
+    const own = book.sections[s] as ScrambleSectionSpec;
+    const body = bodyOf({ ...book, solutions: { ...book.solutions, perPage: SOLUTIONS_PER_PAGE.min } });
+    const area = s === 0 ? layoutSolutionsHeading(body, book.largePrint).area : body;
+    const box = thumbnailBoxes(area, SOLUTIONS_PER_PAGE.min, { largePrint: book.largePrint })[0]!;
+    return scrambleProbes(own).every((index) => fitSolutionSlot(book, { ...slot(book, s, index, box, lists) }, lists).ok);
+  };
+  const fewer = { ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...section, wordsPerPuzzle: BOOK_LIMITS.scrambleWords.min } as SectionSpec) : x)) };
+  const ways = [
+    ...(section.wordsPerPuzzle > BOOK_LIMITS.scrambleWords.min && fitsOne(fewer) ? ['fewer words per puzzle'] : []),
+    ...(PAPERBACK_TRIMS.trims.some((t) => trimArea(t.id) > trimArea(spec.trim) && fitsOne({ ...spec, trim: t.id })) ? ['a larger trim size'] : []),
+  ];
+  return ways.length > 0 ? `Choose ${ways.join(' or ')}, or turn solutions off.` : 'Turn solutions off.';
+}
+
+/** The most words from `min` to `max` that `fits`, null when not even `min` do (fewer words always fit where more do). */
+export function mostThatFit(min: number, max: number, fits: (count: number) => boolean): number | null {
+  if (max < min || !fits(min)) return null;
+  let low = min;
+  let high = max;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(middle)) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/** Every choice of some of `items`, the fewest first, the empty one included. */
+const subsets = <T>(items: readonly T[]): T[][] => items.reduce<T[][]>((all, item) => [...all, ...all.map((chosen) => [...chosen, item])], [[]]).sort((a, b) => a.length - b.length);
+
+/**
+ * Why a word scramble section's puzzles don't fit, naming only changes that were checked
+ * against the same fit the PDF draws. Nothing is changed for the seller.
+ */
+function scrambleFitIssue(spec: BookSpec, s: number, where: string, lists: WordLists): BookIssue {
+  const section = spec.sections[s] as ScrambleSectionSpec;
+  const { min } = BOOK_LIMITS.scrambleWords;
+  const patched = (patch: Partial<ScrambleSectionSpec>, from: BookSpec): BookSpec => ({ ...from, sections: from.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
+  const holds = (next: BookSpec) => {
+    const own = next.sections[s] as ScrambleSectionSpec;
+    const box = puzzleCells('scramble', bodyOf(next), own.perPage, next.largePrint)[0]!;
+    return scrambleProbes(own).every((i) => {
+      const probe = slot(next, s, i, box, lists);
+      return (worstCases(next, probe, lists) ?? []).every((c) => fitPuzzleSlot(next, probe, c).ok);
+    });
+  };
+  const mostWords = (from: BookSpec): number | null => mostThatFit(min, section.wordsPerPuzzle, (n) => holds(patched({ wordsPerPuzzle: n }, from)));
+  // Only the larger sizes no other one is wider and taller than: what fits a smaller one fits them.
+  const bigger = PAPERBACK_TRIMS.trims.filter((t) => trimArea(t.id) > trimArea(spec.trim));
+  const larger = bigger.filter((t) => !bigger.some((o) => o !== t && o.width >= t.width && o.height >= t.height && trimArea(o.id) > trimArea(t.id))).map((t) => t.id);
+  const changes: { name: string; apply: (from: BookSpec) => BookSpec[] }[] = [
+    ...(larger.length > 0 ? [{ name: 'a larger trim size', apply: (from: BookSpec) => larger.map((trim) => ({ ...from, trim })) }] : []),
+    ...(section.hint !== 'none' ? [{ name: 'no hint', apply: (from: BookSpec) => [patched({ hint: 'none' }, from)] }] : []),
+    ...(spec.largePrint ? [{ name: 'large print off', apply: (from: BookSpec) => [{ ...from, largePrint: false }] }] : []),
+  ];
+  const name = sectionName(spec, s);
+  const lead = `${name}: these puzzles don’t fit ${where} at ${section.perPage} per page.`;
+  const issue = (field: string, advice?: string): BookIssue => ({ code: 'puzzles-dont-fit', severity: 'error', section: s, path: `sections[${s}].${field}`, message: advice ? `${lead} ${advice}` : lead });
+
+  const counts = PUZZLES_PER_PAGE.filter((n) => n < section.perPage && holds(patched({ perPage: n }, spec)));
+  const most = mostWords(spec);
+  const ways = [
+    ...(counts.length > 0 ? [`${orList(counts)} per page`] : []),
+    ...(most !== null ? [`${most} or fewer words per puzzle`] : []),
+    ...changes.filter((c) => c.apply(spec).some(holds)).map((c) => c.name),
+  ];
+  if (ways.length > 0) return issue(counts.length > 0 ? 'perPage' : 'wordsPerPuzzle', `Choose ${ways.length > 1 ? `${ways.slice(0, -1).join(', ')}, or ${ways.at(-1)}` : ways[0]}.`);
+
+  // Several changes together, one puzzle a page.
+  const single = patched({ perPage: 1 }, spec);
+  const perPage = section.perPage > 1 ? ['1 puzzle per page'] : [];
+  const and = (parts: readonly string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!);
+  for (const chosen of subsets(changes)) {
+    const books = chosen.reduce((all, c) => all.flatMap((b) => c.apply(b)), [single]);
+    for (const book of books) {
+      const n = mostWords(book);
+      if (n === null) continue;
+      return issue('wordsPerPuzzle', `Choose ${and([...chosen.map((c) => c.name), ...(n < section.wordsPerPuzzle ? [`${n} or fewer words per puzzle`] : []), ...perPage])}.`);
+    }
+  }
+  // Last, the longest of the seller's own words.
+  if (section.words.source === 'custom') {
+    const { list } = section.words;
+    const longest = [...list].sort((a, b) => normalizeWord(b).word.length - normalizeWord(a).word.length);
+    for (let k = 1; k <= 5 && list.length - k >= min; k++) {
+      const gone = new Set(longest.slice(0, k));
+      const n = mostWords(patched({ words: { source: 'custom', list: list.filter((w) => !gone.has(w)) }, wordsPerPuzzle: Math.min(section.wordsPerPuzzle, list.length - k) }, single));
+      if (n === null) continue;
+      const named = k > 2 ? `the ${k} longest words` : and(longest.slice(0, k).map((w) => `“${shortQuote(w)}”`));
+      return issue('words.list', `Remove ${and([named])}${n < section.wordsPerPuzzle ? ` and choose ${n} words per puzzle` : ''}${perPage.length ? ` at 1 per page` : ''}.`);
+    }
+  }
+  return issue('wordsPerPuzzle');
+}
+
+function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: string, error: string, lists: WordLists): BookIssue {
   const name = sectionName(spec, failed.section);
   const { min, max } = SOLUTIONS_PER_PAGE;
   const fits: number[] = [];
@@ -849,14 +1040,19 @@ function solutionFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: st
     const s = spec.sections[failed.section]!;
     const messages = s.type === 'wordsearch' ? (s.messages?.length ?? 0) : 0;
     const clued = s.type === 'wordsearch' && cluesOf(s) !== null;
-    const area = (messages > 0 || clued) && failed.section === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
+    const area = (messages > 0 || clued || s.type === 'scramble') && failed.section === 0 ? layoutSolutionsHeading(body, spec.largePrint).area : body;
     const box = thumbnailBoxes(area, n, { largePrint: spec.largePrint })[0]!;
-    const indices = messages > 0 ? Array.from({ length: messages }, (_, i) => i) : [failed.index];
-    if (indices.every((index) => fitSolutionSlot(spec, { ...failed, index, box }).ok)) fits.push(n);
+    const indices = s.type === 'scramble' ? scrambleProbes(s) : messages > 0 ? Array.from({ length: messages }, (_, i) => i) : [failed.index];
+    if (indices.every((index) => fitSolutionSlot(spec, { ...failed, index, box }, lists).ok)) fits.push(n);
   }
   const s = spec.sections[failed.section]!;
   // With clues and none that fit, the fit check's "fewer on each page" is no help: say what is.
-  const why = s.type === 'wordsearch' && cluesOf(s) ? 'Shorten the clues, use fewer words per puzzle or a smaller grid, or choose a larger trim size.' : error;
+  const why =
+    s.type === 'scramble'
+      ? scrambleAnswerAdvice(spec, failed.section, lists)
+      : s.type === 'wordsearch' && cluesOf(s)
+        ? 'Shorten the clues, use fewer words per puzzle or a smaller grid, or choose a larger trim size.'
+        : error;
   const fix = fits.length > 0 ? `; choose ${choices(fits)}.` : spec.solutions.perPage === min ? `. ${why}` : `, nor do ${min}. ${why}`;
   return {
     code: 'solutions-dont-fit',

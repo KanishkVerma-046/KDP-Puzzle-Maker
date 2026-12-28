@@ -13,7 +13,7 @@ import { CLUE_MAX } from '@lib/clues';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { messageRoom } from '@lib/book/sections';
-import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec, type WordSource } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
@@ -25,7 +25,7 @@ import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
 
-const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze' } as const;
+const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble' } as const;
 const LEVELS3 = [
   { value: 'easy', label: 'Easy' },
   { value: 'medium', label: 'Medium' },
@@ -111,6 +111,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
         {section.type === 'wordsearch' && <WordSearchFields index={index} section={section} limits={limits} where={where} />}
         {section.type === 'sudoku' && <SudokuFields section={section} />}
         {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}
+        {section.type === 'scramble' && <ScrambleFields index={index} section={section} limits={limits} where={where} />}
       </div>
 
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
@@ -126,74 +127,14 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
 function WordSearchFields({ index, section, limits, where }: { index: number; section: WordSearchSectionSpec; limits: SectionLimits | undefined; where: string }) {
   const id = section.id;
   const set = (patch: Partial<WordSearchSectionSpec>) => state.updateSection(id, patch);
-  const themes = state.themeList.value;
-  const chosen = section.words.source === 'themes' ? section.words.themes : [];
   const maxGrid = limits ? limits.maxGrid : MAX_GRID_SIZE;
-  const wordsId = sectionId(id, 'words');
-  const wordsError = state.fieldError(wordsId);
-
-  const setSource = (source: 'themes' | 'custom') => {
-    if (source === section.words.source) return;
-    const saved = previousWords.get(id) ?? {};
-    previousWords.set(id, { ...saved, [section.words.source]: section.words });
-    set({ words: saved[source] ?? (source === 'themes' ? { source, themes: [themes[0]?.id ?? 'animals'] } : { source, list: [] }) });
-  };
-  const toggleTheme = (theme: string, on: boolean) => {
-    const next = on ? themes.map((t) => t.id).filter((t) => t === theme || chosen.includes(t)) : chosen.filter((t) => t !== theme);
-    if (next.length > 0) set({ words: { source: 'themes', themes: next } });
-  };
 
   const messagesId = sectionId(id, 'messages');
   const room = messageRoom(section, state.lists.value);
 
   return (
     <>
-      <SegmentedControl
-        name={sectionId(id, 'wordsSource')}
-        legend="Words from"
-        options={[
-          { value: 'themes', label: 'Theme lists' },
-          { value: 'custom', label: 'Your own list' },
-        ]}
-        value={section.words.source}
-        onChange={setSource}
-        fullWidth
-      />
-      <div class="sm:col-span-2 lg:col-span-3">
-        {section.words.source === 'themes' ? (
-          <fieldset id={wordsId} aria-describedby={`${wordsId}-hint${wordsError ? ` ${wordsId}-error` : ''}`} class="min-w-0">
-            <legend class="mb-1.5">
-              <FieldLabel as="span">Theme lists</FieldLabel>
-            </legend>
-            <FieldHint id={`${wordsId}-hint`}>Puzzles take the lists in turn and are titled after them. {chosen.length} chosen.</FieldHint>
-            <div class="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-              {themes.map((t) => (
-                <Checkbox
-                  key={t.id}
-                  id={`${wordsId}-${t.id}`}
-                  label={`${t.title} (${t.count} words)`}
-                  checked={chosen.includes(t.id)}
-                  disabled={chosen.length === 1 && chosen.includes(t.id)}
-                  onChange={(event) => toggleTheme(t.id, event.currentTarget.checked)}
-                />
-              ))}
-            </div>
-            {wordsError && (
-              <div class="mt-2">
-                <FieldError id={`${wordsId}-error`}>{wordsError}</FieldError>
-              </div>
-            )}
-          </fieldset>
-        ) : (
-          <WordListField
-            id={wordsId}
-            words={section.words.list}
-            hint={`One word or phrase per line, up to ${BOOK_LIMITS.customWords}. Each puzzle picks its words from this list.`}
-            error={wordsError}
-            onWords={(list) => set({ words: { source: 'custom', list } })}
-          />
-        )}
-      </div>
+      <WordSourceFields section={section} />
       <div class="flex flex-col gap-4 sm:col-span-2 lg:col-span-3">
         <Checkbox
           id={sectionId(id, 'clueMode')}
@@ -288,6 +229,133 @@ function WordSearchFields({ index, section, limits, where }: { index: number; se
           onWords={(lines) => state.setMessages(id, lines)}
         />
       </div>
+    </>
+  );
+}
+
+/** A word puzzle's words: ready theme lists, or the seller's own. */
+function WordSourceFields({ section }: { section: WordSearchSectionSpec | ScrambleSectionSpec }) {
+  const id = section.id;
+  const set = (words: WordSource) => state.updateSection(id, { words } as Partial<SectionSpec>);
+  const themes = state.themeList.value;
+  const chosen = section.words.source === 'themes' ? section.words.themes : [];
+  const wordsId = sectionId(id, 'words');
+  const wordsError = state.fieldError(wordsId);
+
+  const setSource = (source: 'themes' | 'custom') => {
+    if (source === section.words.source) return;
+    const saved = previousWords.get(id) ?? {};
+    previousWords.set(id, { ...saved, [section.words.source]: section.words });
+    set(saved[source] ?? (source === 'themes' ? { source, themes: [themes[0]?.id ?? 'animals'] } : { source, list: [] }));
+  };
+  const toggleTheme = (theme: string, on: boolean) => {
+    const next = on ? themes.map((t) => t.id).filter((t) => t === theme || chosen.includes(t)) : chosen.filter((t) => t !== theme);
+    if (next.length > 0) set({ source: 'themes', themes: next });
+  };
+
+  return (
+    <>
+      <SegmentedControl
+        name={sectionId(id, 'wordsSource')}
+        legend="Words from"
+        options={[
+          { value: 'themes', label: 'Theme lists' },
+          { value: 'custom', label: 'Your own list' },
+        ]}
+        value={section.words.source}
+        onChange={setSource}
+        fullWidth
+      />
+      <div class="sm:col-span-2 lg:col-span-3">
+        {section.words.source === 'themes' ? (
+          <fieldset id={wordsId} aria-describedby={`${wordsId}-hint${wordsError ? ` ${wordsId}-error` : ''}`} class="min-w-0">
+            <legend class="mb-1.5">
+              <FieldLabel as="span">Theme lists</FieldLabel>
+            </legend>
+            <FieldHint id={`${wordsId}-hint`}>Puzzles take the lists in turn and are titled after them. {chosen.length} chosen.</FieldHint>
+            <div class="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              {themes.map((t) => (
+                <Checkbox
+                  key={t.id}
+                  id={`${wordsId}-${t.id}`}
+                  label={`${t.title} (${t.count} words)`}
+                  checked={chosen.includes(t.id)}
+                  disabled={chosen.length === 1 && chosen.includes(t.id)}
+                  onChange={(event) => toggleTheme(t.id, event.currentTarget.checked)}
+                />
+              ))}
+            </div>
+            {wordsError && (
+              <div class="mt-2">
+                <FieldError id={`${wordsId}-error`}>{wordsError}</FieldError>
+              </div>
+            )}
+          </fieldset>
+        ) : (
+          <WordListField
+            id={wordsId}
+            words={section.words.list}
+            hint={`One word or phrase per line, up to ${BOOK_LIMITS.customWords}. Each puzzle picks its words from this list.`}
+            error={wordsError}
+            onWords={(list) => set({ source: 'custom', list })}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+const HINT_OPTIONS: readonly { value: ScrambleSectionSpec['hint']; label: string }[] = [
+  { value: 'none', label: 'None' },
+  { value: 'letter', label: 'First letter' },
+  { value: 'clue', label: 'Your clue' },
+];
+
+function ScrambleFields({ index, section, limits, where }: { index: number; section: ScrambleSectionSpec; limits: SectionLimits | undefined; where: string }) {
+  const id = section.id;
+  const set = (patch: Partial<ScrambleSectionSpec>) => state.updateSection(id, patch);
+  const { min, max } = BOOK_LIMITS.scrambleWords;
+  const most = limits ? limits.maxWords : max;
+  const custom = section.words.source === 'custom';
+  return (
+    <>
+      <WordSourceFields section={section} />
+      <WholeNumberField
+        id={sectionId(id, 'wordsPerPuzzle')}
+        label="Words per puzzle"
+        where={`Section ${index + 1}`}
+        onInvalid={state.setInvalid}
+        unit="words"
+        value={section.wordsPerPuzzle}
+        min={min}
+        max={max}
+        hint={most === null ? `These words don’t fit ${where} at ${section.perPage} a page.` : most < max ? `Up to ${most} fit ${where} at ${section.perPage} a page.` : undefined}
+        error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
+        onCommit={(value) => set({ wordsPerPuzzle: value })}
+      />
+      <SegmentedControl<ScrambleSectionSpec['hint']>
+        name={sectionId(id, 'hint')}
+        legend="Hint under each word"
+        options={HINT_OPTIONS.map((o) => ({ ...o, disabled: o.value === 'clue' && !custom && section.hint !== 'clue' }))}
+        value={section.hint}
+        onChange={(hint) => state.setScrambleHint(id, hint)}
+        hint={custom ? undefined : 'Clues are for your own list only: the ready theme lists have none.'}
+        error={state.fieldError(sectionId(id, 'hint'))}
+        fullWidth
+      />
+      <Checkbox id={sectionId(id, 'answerLines')} label="Answer lines" hint="A line to write each word on." checked={section.answerLines} onChange={(event) => set({ answerLines: event.currentTarget.checked })} />
+      {custom && section.hint === 'clue' && (
+        <div class="sm:col-span-2 lg:col-span-3">
+          <WordListField
+            id={sectionId(id, 'clues')}
+            label="Clues"
+            words={section.clues ?? []}
+            hint={`One line for each word, as word: clue. Up to ${CLUE_MAX} characters a clue.`}
+            error={state.fieldError(sectionId(id, 'clues'))}
+            onWords={(lines) => state.setClues(id, lines)}
+          />
+        </div>
+      )}
     </>
   );
 }

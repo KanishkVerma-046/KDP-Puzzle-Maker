@@ -6,7 +6,8 @@ import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { Select } from '@components/ui/Select';
 import { Textarea } from '@components/ui/Textarea';
 import { decodeImport, detectLayout, IMPORT_LIMITS, planImport, type ImportLayout, type ImportOptions, type ImportPlan } from '@lib/book/import';
-import { BOOK_LIMITS, type BookSpec, type WordSearchSectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, type BookSpec } from '@lib/book/spec';
+import type { WordSectionSpec } from '@lib/book/sections';
 import { focusById, WholeNumberField } from './fields';
 import { state } from './state';
 
@@ -39,7 +40,7 @@ export function ImportWords() {
         <Button id="builder-import-toggle" variant="secondary" size="sm" leadingIcon="upload" aria-expanded={open} aria-controls="builder-import" onClick={() => setOpen(!open)}>
           Import words
         </Button>
-        <p class="text-body-sm text-mute">Paste a word list or open a .csv or .txt file for your word searches.</p>
+        <p class="text-body-sm text-mute">Paste a word list or open a .csv or .txt file for your word searches and word scrambles.</p>
       </div>
       {imported && (
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-border-soft px-4 py-3">
@@ -64,13 +65,19 @@ export function ImportWords() {
   );
 }
 
-const sectionLabel = (s: WordSearchSectionSpec, index: number) =>
-  `Section ${index + 1}: ${s.title || 'Word search'} (${s.words.source === 'custom' ? count(s.words.list.length, 'word') : 'theme lists'})`;
+const isWordSection = (s: BookSpec['sections'][number]): s is WordSectionSpec => s.type === 'wordsearch' || s.type === 'scramble';
 
-/** The word search section an import starts on: one with its own list, else the first, else a new one. */
+const sectionLabel = (s: WordSectionSpec, index: number) =>
+  `Section ${index + 1}: ${s.title || (s.type === 'scramble' ? 'Word scramble' : 'Word search')} (${s.words.source === 'custom' ? count(s.words.list.length, 'word') : 'theme lists'})`;
+
+/**
+ * The section an import starts on: a word search with its own list, else the first, else the
+ * same among word scrambles, else a new word search.
+ */
 function defaultTarget(spec: BookSpec): string {
-  const searches = spec.sections.filter((s) => s.type === 'wordsearch');
-  return (searches.find((s) => s.words.source === 'custom') ?? searches[0])?.id ?? 'new';
+  const sections = spec.sections.filter(isWordSection).sort((a, b) => Number(a.type === 'scramble') - Number(b.type === 'scramble'));
+  const own = sections.find((s) => s.words.source === 'custom' && s.type === sections[0]!.type);
+  return (own ?? sections[0])?.id ?? 'new';
 }
 
 function ImportPanel({ onClose }: { onClose: () => void }) {
@@ -102,14 +109,16 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
   }, [pasted, file]);
 
   const layout = chosenLayout ?? detectLayout(settled);
-  const searches = spec.sections.flatMap((s, i) => (s.type === 'wordsearch' ? [{ section: s, index: i }] : []));
+  const searches = spec.sections.flatMap((s, i) => (isWordSection(s) ? [{ section: s, index: i }] : []));
   const full = spec.sections.length >= BOOK_LIMITS.sections;
-  const known = chosenTarget !== null && (searches.some((s) => s.section.id === chosenTarget) || (chosenTarget === 'new' && !full));
-  const target = known ? chosenTarget : defaultTarget(spec);
+  const fresh = chosenTarget === 'new' || chosenTarget === 'new-scramble';
+  const known = chosenTarget !== null && (searches.some((s) => s.section.id === chosenTarget) || (fresh && !full));
+  // Themes always make new sections: the only choice is their kind.
+  const target = layout === 'themes' ? (chosenTarget === 'new-scramble' ? 'new-scramble' : 'new') : known ? chosenTarget : defaultTarget(spec);
   const current = searches.find((s) => s.section.id === target)?.section.words;
   const hasWords = current?.source === 'custom' && current.list.length > 0;
   const options: ImportOptions = { layout, target, mode, puzzles };
-  const needsPuzzles = layout === 'themes' || target === 'new';
+  const needsPuzzles = layout === 'themes' || target === 'new' || target === 'new-scramble';
   const oneList = layout !== 'themes';
 
   const result = useMemo(() => (settled.trim() ? planImport(spec, settled, options) : null), [spec, settled, layout, target, mode, puzzles]);
@@ -221,11 +230,24 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
           <Field id="builder-import-target" label="Put the words in">
             <Select
               name="importTarget"
-              options={[...searches.map(({ section, index }) => ({ value: section.id, label: sectionLabel(section, index) })), ...(full ? [] : [{ value: 'new', label: 'A new word search section' }])]}
+              options={[...searches.map(({ section, index }) => ({ value: section.id, label: sectionLabel(section, index) })), ...(full ? [] : [{ value: 'new', label: 'A new word search section' }, { value: 'new-scramble', label: 'A new word scramble section' }])]}
               value={target}
               onChange={(e) => setTarget(e.currentTarget.value)}
             />
           </Field>
+        )}
+        {!oneList && (
+          <SegmentedControl<'new' | 'new-scramble'>
+            name="builder-import-kind"
+            legend="Make sections of"
+            options={[
+              { value: 'new', label: 'Word search' },
+              { value: 'new-scramble', label: 'Word scramble' },
+            ]}
+            value={target === 'new-scramble' ? 'new-scramble' : 'new'}
+            onChange={setTarget}
+            fullWidth
+          />
         )}
         {oneList && hasWords && (
           <SegmentedControl<'add' | 'replace'>
@@ -244,7 +266,7 @@ function ImportPanel({ onClose }: { onClose: () => void }) {
           <WholeNumberField
             id="builder-import-puzzles"
             label="Puzzles in each new section"
-            hint="Other settings are copied from your first word search section."
+            hint="Other settings are copied from your first section of the same kind."
             value={puzzles}
             min={1}
             max={BOOK_LIMITS.puzzlesPerSection}

@@ -19,7 +19,7 @@ import { bookLimits, type BookLimits } from '@lib/book/limits';
 import { preflightBook } from '@lib/book/preflight';
 import { bookPreset, presetFromSearch, type BookPreset } from '@lib/book/presets';
 import type { WordLists } from '@lib/book/sections';
-import { BOOK_LIMITS, parseSpec, serializeSpec, type BookSpec, type SectionSpec, type WordSource } from '@lib/book/spec';
+import { BOOK_LIMITS, parseSpec, serializeSpec, type BookSpec, type ScrambleSectionSpec, type SectionSpec, type WordSource } from '@lib/book/spec';
 import {
   addSection as withAddedSection,
   autoFit,
@@ -302,6 +302,19 @@ function setDividerLine(id: string, line: string): void {
 /** What a section's clue box held when clue mode was last switched off, to bring it back. */
 const keptClues = new Map<string, string[]>();
 
+/** A word scramble section's hint. The clue box starts with a line for each word, and is kept when the hint changes. */
+function setScrambleHint(id: string, hint: ScrambleSectionSpec['hint']): void {
+  setSpec({
+    ...spec.value,
+    sections: spec.value.sections.map((s) => {
+      if (s.id !== id || s.type !== 'scramble') return s;
+      if (hint !== 'clue' || s.clues) return { ...s, hint };
+      const words = s.words.source === 'custom' ? s.words.list : [];
+      return { ...s, hint, ...(words.length > 0 && { clues: clueTemplate(words, []).map((line) => line.trim()) }) };
+    }),
+  });
+}
+
 /** Clue mode for a word search section with its own list: on (a "word: " line for each word) or off. */
 function setClueMode(id: string, on: boolean): void {
   setSpec({
@@ -365,7 +378,7 @@ function setShape(id: string, shape: string): void {
   setSpec({
     ...spec.value,
     sections: spec.value.sections.map((s) => {
-      if (s.id !== id || s.type === 'sudoku') return s;
+      if (s.id !== id || s.type === 'sudoku' || s.type === 'scramble') return s;
       const { shape: _, ...rest } = s;
       return isShapeId(shape) ? { ...rest, shape } : rest;
     }),
@@ -453,6 +466,7 @@ export const state = {
   setDividerLine,
   setMessages,
   setClueMode,
+  setScrambleHint,
   setClues,
   setShape,
   setCellStyle,
@@ -564,7 +578,7 @@ export const state = {
     imported.value = null;
     const before = spec.value;
     for (const change of plan.changes) {
-      if (change.kind !== 'update' || change.before.type !== 'wordsearch') continue;
+      if (change.kind !== 'update' || (change.before.type !== 'wordsearch' && change.before.type !== 'scramble')) continue;
       const { id, words } = change.before;
       previousWords.set(id, { ...previousWords.get(id), [words.source]: words });
     }

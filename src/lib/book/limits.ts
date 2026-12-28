@@ -5,7 +5,7 @@ import { minSizeOf } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, mazeProbes, puzzleCells, puzzleLabel, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
 import type { WordLists } from './sections';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
@@ -55,7 +55,7 @@ function probeIndices(section: SectionSpec): number[] {
   if (section.type === 'wordsearch' && section.words.source === 'themes') {
     return Array.from({ length: Math.min(section.words.themes.length, section.count) }, (_, i) => i);
   }
-  return [section.count - 1];
+  return section.type === 'maze' ? mazeProbes(section) : [section.count - 1];
 }
 
 /** Every probe puzzle of section `s` fits `box` (as the layout checks it); unknown word lists count as fitting. */

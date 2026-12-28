@@ -497,12 +497,23 @@ const planOf = (spec: BookSpec, trim: ReturnType<typeof getTrim>) =>
     paper: spec.paper,
   });
 
+/**
+ * The puzzles of a maze section with the least room: its last (the longest label) and its
+ * first, whose short label is set in larger type where a long one has to shrink.
+ */
+export const mazeProbes = (section: SectionSpec): number[] => [...new Set([0, section.count - 1])];
+
 /** The largest maze a puzzle of section `s` of this book could be (`body`: its pages' room, the same on every page). */
 function mazeRoom(spec: BookSpec, s: number, body: Box): { cols: number; rows: number } | null {
   const section = spec.sections[s]!;
   const box = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
-  const fit = fitPuzzleSlot(spec, slot(spec, s, section.count - 1, box, {}));
-  return 'largest' in fit && fit.largest && 'cols' in fit.largest ? fit.largest : null;
+  let room: { cols: number; rows: number } | null = null;
+  for (const i of mazeProbes(section)) {
+    const fit = fitPuzzleSlot(spec, slot(spec, s, i, box, {}));
+    if (!('largest' in fit) || !fit.largest || !('cols' in fit.largest)) return null;
+    room = room ? { cols: Math.min(room.cols, fit.largest.cols), rows: Math.min(room.rows, fit.largest.rows) } : fit.largest;
+  }
+  return room;
 }
 
 /** `mazeRoom` for a book not yet laid out: what a changed setting would leave. */
@@ -518,7 +529,7 @@ export function bodyOf(spec: BookSpec): Box {
 }
 
 /** The refusal of a hexagon or circular maze the page can't hold, at the size field, with only changes that work. */
-function cellFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
+function cellFitIssue(spec: BookSpec, failed: BookSlot, body: Box, error: string): BookIssue {
   const s = failed.section;
   const section = spec.sections[s] as MazeSectionSpec;
   const min = minSizeOf(section.cellStyle);
@@ -553,8 +564,9 @@ function cellFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
       };
     },
     'trim size',
-  )!;
-  return { code: 'puzzles-dont-fit', severity: 'error', section: s, path: `sections[${s}].size`, message: `${sectionName(spec, s)}: ${refusal}` };
+  );
+  // No refusal means the size is within the room found: the failed puzzle's own reason stands.
+  return { code: 'puzzles-dont-fit', severity: 'error', section: s, path: `sections[${s}].size`, message: `${sectionName(spec, s)}: ${refusal ?? error}` };
 }
 
 const trimArea = (id: string) => getTrim(id).width * getTrim(id).height;
@@ -793,7 +805,7 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   const name = sectionName(spec, failed.section);
   const base = { code: 'puzzles-dont-fit' as const, severity: 'error' as const, section: failed.section };
   const at = `sections[${failed.section}]`;
-  if (section.type === 'maze' && section.cellStyle) return cellFitIssue(spec, failed, body);
+  if (section.type === 'maze' && section.cellStyle) return cellFitIssue(spec, failed, body, error);
   // Another count that fits: the same puzzle in that count's first cell.
   const fits = PUZZLES_PER_PAGE.filter((n) => {
     const box = puzzleCells(section.type, body, n, spec.largePrint)[0]!;

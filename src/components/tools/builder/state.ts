@@ -1,3 +1,5 @@
+import { mazeLevelPatch } from '@lib/tools/builder';
+import type { MazeAudience, MazeDifficulty } from '@lib/puzzles/maze/presets';
 import { mazeRings } from '@lib/puzzles/maze/presets';
 import { batch, computed, signal } from '@preact/signals';
 import { isAbort, toolError, type ToolError } from '@components/generator/errors';
@@ -332,15 +334,28 @@ function setMessages(id: string, lines: string[]): void {
   });
 }
 
+/** A maze section's new audience or level, sized for the room it then has. */
+function setMazeLevel(id: string, audience: MazeAudience, difficulty: MazeDifficulty): void {
+  const current = spec.peek();
+  updateSection(id, mazeLevelPatch(current, current.sections.findIndex((s) => s.id === id), audience, difficulty, layoutContext(current)) as Partial<SectionSpec>);
+}
+
+/** The rings each section last had, with the level they went with: they come back with the circle. */
+const keptRings = new Map<string, { level: string; rings: number }>();
+
 /** A maze section's cells; '' is squares, and leaves the section without the field. */
 function setCellStyle(id: string, style: string): void {
   setSpec({
     ...spec.value,
     sections: spec.value.sections.map((s) => {
       if (s.id !== id || s.type !== 'maze') return s;
-      const { cellStyle: _, rings: __, ...rest } = s;
+      const { cellStyle: _, rings, ...rest } = s;
+      const level = `${s.audience} ${s.difficulty}`;
+      if (rings !== undefined) keptRings.set(id, { level, rings });
       if (style === 'hex') return { ...rest, cellStyle: style };
-      return style === 'circle' ? { ...rest, cellStyle: style, rings: mazeRings[s.audience][s.difficulty] } : rest;
+      if (style !== 'circle') return rest;
+      const kept = keptRings.get(id);
+      return { ...rest, cellStyle: style, rings: kept?.level === level ? kept.rings : mazeRings[s.audience][s.difficulty] };
     }),
   });
 }
@@ -441,6 +456,7 @@ export const state = {
   setClues,
   setShape,
   setCellStyle,
+  setMazeLevel,
   fontBusy,
   fontError,
   /** The loaded font the book uses, or null (none, or not chosen again yet). Reads signals: rerenders follow. */

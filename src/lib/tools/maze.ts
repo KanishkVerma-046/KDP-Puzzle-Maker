@@ -340,8 +340,11 @@ export interface CellFixes extends ShapeFixes {
   together: (changes: readonly CellChange[]) => boolean;
 }
 
-/** Changes to try together where no single one makes room, fewest first. */
-const TOGETHER: readonly (readonly CellChange[])[] = [['fewerPerPage', 'largerPage'], ['fewerPerPage', 'adults'], ['largerPage', 'adults'], CHANGE_KEYS];
+/**
+ * Changes to try together where no single one makes room, fewest first, each set in the order
+ * they can be made: every mazes-per-page count stays disabled until the page or audience changes.
+ */
+const TOGETHER: readonly (readonly CellChange[])[] = [['largerPage', 'fewerPerPage'], ['adults', 'fewerPerPage'], ['adults', 'largerPage'], ['adults', 'largerPage', 'fewerPerPage']];
 
 /**
  * Why a hexagon or circular maze of this size can't go where the page holds at most `limit`

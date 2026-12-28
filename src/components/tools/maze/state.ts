@@ -186,10 +186,17 @@ export function setShape(shape: string) {
   const { shape: _, ...rest } = settings.value;
   settings.value = isShapeId(shape) ? { ...rest, shape } : rest;
 }
+/** The rings last chosen, with the level they went with: they come back with the circle. */
+let keptRings: { level: string; rings: number } | undefined;
+
 /** Square cells ('') leave the field out of the settings, as before hexagons. */
 export function setCellStyle(style: string) {
   touched = true;
-  settings.value = withCellStyle(settings.value, style);
+  const { audience, difficulty, rings } = settings.value;
+  const level = `${audience} ${difficulty}`;
+  if (rings !== undefined) keptRings = { level, rings };
+  const next = withCellStyle(settings.value, style);
+  settings.value = next.cellStyle === 'circle' && keptRings?.level === level ? { ...next, rings: keptRings.rings } : next;
 }
 export const setPerPage = (perPage: SheetCount) => update({ perPage });
 export const newMazes = () => update({ seed: randomSeed() });

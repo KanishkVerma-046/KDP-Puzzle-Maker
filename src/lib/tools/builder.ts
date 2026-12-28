@@ -1,11 +1,13 @@
 import { mazeShapeProblem } from '@lib/puzzles/maze/shape';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
-import type { BookIssue } from '@lib/book/layout';
-import type { BookLimits } from '@lib/book/limits';
+import { layoutBook, type BookIssue, type LayoutContext } from '@lib/book/layout';
+import { bookLimits, type BookLimits } from '@lib/book/limits';
 import type { PreflightReport } from '@lib/book/preflight';
-import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type MazeSectionSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
 import { formatCoverInches, formatPages, PAPERBACK_TRIMS } from '@lib/kdp';
 import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
+import { mazePresetFor, mazeRings, type MazeAudience, type MazeDifficulty } from '@lib/puzzles/maze/presets';
+import { presetSize } from '@lib/tools/maze';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import type { PuzzleKind } from '@lib/workers/protocol';
 
@@ -254,3 +256,22 @@ export function bookAnnouncement(report: PreflightReport): string {
 
 /** "large-print-puzzles-8.5x11-settings.json": the PDF's name, as a settings file. */
 export const settingsFileName = (pdfName: string): string => `${pdfName.replace(/\.pdf$/, '')}-settings.json`;
+
+/**
+ * What a maze section's new audience or level brings: the preset's paths, Finish and size (or
+ * rings), within the room the section has with them, not with what is being left.
+ */
+export function mazeLevelPatch(spec: BookSpec, index: number, audience: MazeAudience, difficulty: MazeDifficulty, context: LayoutContext = {}): Partial<MazeSectionSpec> {
+  const { algorithm, endpoints } = mazePresetFor(audience, difficulty);
+  const chosen = { audience, difficulty, algorithm, endpoints };
+  const { cellStyle, rings: _, ...square } = spec.sections[index] as MazeSectionSpec;
+  const room = (section: MazeSectionSpec) => {
+    const next = { ...spec, sections: spec.sections.map((s, i) => (i === index ? section : s)) };
+    return bookLimits(layoutBook(next, context), context).sections[index]!.maxMaze;
+  };
+  if (cellStyle !== 'circle') return { ...chosen, size: presetSize(audience, difficulty, room({ ...square, ...chosen, ...(cellStyle && { cellStyle }) })) };
+  // A circular maze's room is in rings; the squares' size waits, within what squares could be.
+  const rings = mazeRings[audience][difficulty];
+  const most = room({ ...square, ...chosen, cellStyle, rings })?.rows ?? rings;
+  return { ...chosen, size: presetSize(audience, difficulty, room({ ...square, ...chosen })), rings: Math.min(rings, most) };
+}

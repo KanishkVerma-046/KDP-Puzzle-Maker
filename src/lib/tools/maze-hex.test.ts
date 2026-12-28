@@ -87,7 +87,7 @@ describe('hexagon cells in the maze maker', () => {
   it('where only two changes together make room, names both and never a disabled count alone', () => {
     const s = hex({ pageSize: '5x8', perPage: 2, endpoints: 'farthest' });
     expect(perPageAllowed(s)).toEqual([]);
-    expect(error(s)).toMatch(/Choose fewer mazes per page and a larger page, then a size that fits\.$/);
+    expect(error(s)).toMatch(/Choose a larger page and fewer mazes per page, then a size that fits\.$/);
     expect(error({ ...s, perPage: 1, pageSize: 'letter', cols: 5, rows: 5 })).toBeNull();
   });
 });

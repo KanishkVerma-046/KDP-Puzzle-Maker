@@ -25,5 +25,11 @@ describe('circular mazes in the maker', () => {
     expect(document.body.textContent).toContain('Top and bottom');
     await act(() => void fireEvent.change(select, { target: { value: '' } }));
     expect(settings.value).toEqual(before);
+    // The rings chosen come back with the circle.
+    await act(() => void fireEvent.change(select, { target: { value: 'circle' } }));
+    await act(() => void fireEvent.input(document.querySelector('input[name="rings"]')!, { target: { value: '7' } }));
+    await act(() => void fireEvent.change(select, { target: { value: '' } }));
+    await act(() => void fireEvent.change(select, { target: { value: 'circle' } }));
+    expect(settings.value.rings).toBe(7);
   });
 });

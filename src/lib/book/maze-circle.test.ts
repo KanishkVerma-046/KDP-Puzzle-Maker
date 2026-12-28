@@ -41,7 +41,7 @@ describe('circular mazes in a book', () => {
   it('where only two changes together make room, name both and never a disabled count alone', () => {
     const spec = book({ cellStyle: 'hex', rings: undefined, audience: 'kids', perPage: 2, endpoints: 'farthest' }, { trim: '5x8' });
     expect(bookLimits(layoutBook(spec)).sections[0]!.perPage).toEqual([]);
-    expect(errors(spec).find((i) => i.path === 'sections[0].size')!.message).toMatch(/Choose fewer mazes per page and a larger trim size, then a size that fits\.$/);
+    expect(errors(spec).find((i) => i.path === 'sections[0].size')!.message).toMatch(/Choose a larger trim size and fewer mazes per page, then a size that fits\.$/);
   });
 
   it('offers only sizes, counts and solutions per page the layout accepts', () => {

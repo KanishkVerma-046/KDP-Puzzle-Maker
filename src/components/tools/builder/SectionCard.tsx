@@ -1,5 +1,4 @@
 import { MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
-import { mazeRings } from '@lib/puzzles/maze/presets';
 import { Button } from '@components/ui/Button';
 import { Checkbox } from '@components/ui/Checkbox';
 import { Field, FieldError, FieldHint, FieldLabel } from '@components/ui/Field';
@@ -16,13 +15,12 @@ import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { messageRoom } from '@lib/book/sections';
 import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
-import { mazePresetFor } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
-import { ALGORITHM_LABELS, AUDIENCE_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription, endpointLabel } from '@lib/tools/maze';
+import { ALGORITHM_LABELS, AUDIENCE_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription, endpointLabel } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
@@ -349,14 +347,8 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
   const set = (patch: Partial<MazeSectionSpec>) => state.updateSection(id, patch);
   const max = limits ? limits.maxMaze : { cols: 100, rows: 100 };
   const min = MAZE_LIMITS.minSize;
-  /** A level or audience brings its preset's paths, Finish and size (within what fits). */
-  const level = (audience: MazeAudience, difficulty: MazeDifficulty) => {
-    const preset = mazePresetFor(audience, difficulty);
-    // A circular maze's limit is in rings: it caps the rings, and the squares' size waits as the level's.
-    const circle = section.cellStyle === 'circle';
-    const rings = mazeRings[audience][difficulty];
-    set({ audience, difficulty, size: presetSize(audience, difficulty, circle ? null : max), ...(circle && { rings: Math.min(rings, max?.rows ?? rings) }), algorithm: preset.algorithm, endpoints: preset.endpoints });
-  };
+  /** A level or audience brings its preset's paths, Finish and size (within what then fits). */
+  const level = (audience: MazeAudience, difficulty: MazeDifficulty) => state.setMazeLevel(id, audience, difficulty);
   const shapeHint = section.shape
     ? `Needs at least ${MAZE_SHAPE_MIN[section.shape]} × ${MAZE_SHAPE_MIN[section.shape]} squares, neither side more than one and a half times the other. Start and Finish are on its edge.`
     : 'A shape makes the walls follow its outline.';

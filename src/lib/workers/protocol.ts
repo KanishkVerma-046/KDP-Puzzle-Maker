@@ -4,6 +4,8 @@
  * a side that receives another version rejects the message instead of guessing.
  */
 import type {
+  CrosswordOptions,
+  CrosswordResult,
   FillinOptions,
   FillinResult,
   MazeOptions,
@@ -24,11 +26,12 @@ export const PUZZLE_KINDS = ['wordsearch', 'sudoku', 'maze', 'scramble', 'fillin
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 
 /** What a job can make: the book's puzzle kinds, which the makers' jobs share. */
-export const JOB_KINDS = PUZZLE_KINDS;
+export const JOB_KINDS = [...PUZZLE_KINDS, 'crossword'] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 /** Engine options per kind. The seed is not given: it is derived from the book seed. */
 export interface PuzzleOptionsByKind {
+  crossword: Omit<CrosswordOptions, 'seed'>;
   wordsearch: Omit<WordSearchOptions, 'seed'>;
   sudoku: Omit<SudokuOptions, 'seed'>;
   maze: Omit<MazeOptions, 'seed'>;
@@ -37,6 +40,7 @@ export interface PuzzleOptionsByKind {
 }
 
 export interface PuzzleResultByKind {
+  crossword: CrosswordResult;
   wordsearch: WordSearchResult;
   sudoku: SudokuResult;
   maze: MazeResult;

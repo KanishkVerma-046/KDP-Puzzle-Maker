@@ -1,4 +1,4 @@
-import { computed, signal } from '@preact/signals';
+import { batch, computed, signal } from '@preact/signals';
 import { createPuzzleClient, type JobItem, type PuzzleClient, type JobKind, type PuzzleResultByKind } from '@lib/workers';
 import type { Progress } from '@components/ui/ProgressBar';
 import { isAbort } from './errors';
@@ -69,12 +69,15 @@ export function createPuzzleRunner<K extends JobKind>(kind: K, { debounceMs = 30
     clearTimeout(slowTimer);
   }
 
+  // At once: whoever sees the request as shown must see its puzzles with it.
   function show(request: PuzzleRequest<K>, made: Result[]) {
-    shownKey.value = keyOf(request);
-    failedKey.value = '';
-    results.value = made;
-    resultSeed.value = request.seed;
-    failure.value = null;
+    batch(() => {
+      shownKey.value = keyOf(request);
+      failedKey.value = '';
+      results.value = made;
+      resultSeed.value = request.seed;
+      failure.value = null;
+    });
   }
 
   async function run(request: PuzzleRequest<K>) {

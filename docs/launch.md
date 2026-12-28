@@ -180,6 +180,11 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     fill-in” added to the descriptions or intros of `tool-guides/book-builder.mdx` (also its FAQ
     and step 2), `pages/home.mdx`, `info/about.mdx`, `pages/index.astro`,
     `guides/how-to-make-a-puzzle-book.mdx` and `guides/low-content-books.mdx`
+  - Crossword maker (R30): all of `tool-guides/crossword-maker.mdx`; the sample title, words and
+    clues in `lib/tools/crossword-sample.ts`; the labels, hints and notices in
+    `components/tools/crossword/`; the refusals and notes in `lib/tools/crossword.ts`; its
+    description in `config/nav.ts`; the maker card in `pages/index.astro`; three sentences in
+    `info/about.mdx`.
   - Word scramble book sections (R24): “Word scramble sections” and the import line in
     `tool-guides/book-builder.mdx`; the builder sentence in `tool-guides/word-scramble-maker.mdx`,
     `guides/how-to-make-a-puzzle-book.mdx` and `pages/index.astro`; the `scramble` page in

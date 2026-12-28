@@ -1,0 +1,76 @@
+---
+title: Free crossword maker
+metaTitle: Free Crossword Maker with Your Own Words and Clues
+description: Free crossword maker for your own words and clues. Type them or load a CSV file, check the preview and download a printable PDF with an answer key.
+intro: This free crossword maker crosses your own words into a numbered grid, writes the Across and Down lists from your clues and makes a printable PDF with an answer key. Every puzzle is free for any use, including books you sell, as long as you have the right to use your words and clues.
+reviewed: false
+faq:
+  - question: Is this crossword maker free?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. The puzzles are made in your
+      browser, and you can print, share or sell them.</p>
+  - question: Why did a word not fit?
+    answer: >-
+      <p>A word can only join the grid where it shares a letter with another word without
+      touching anything else. The maker names each word it could not place. Try another layout,
+      change the words or choose to leave those out; nothing is printed until you do.</p>
+  - question: Does it write the clues?
+    answer: >-
+      <p>No. You write every clue, so it says exactly what you mean at the level you want. No AI
+      is involved anywhere.</p>
+  - question: Can I load words from a spreadsheet?
+    answer: >-
+      <p>Yes. Save two columns, word and clue, as a CSV file and load it, or copy the two columns
+      and paste them into the box.</p>
+  - question: Does it make an answer key?
+    answer: >-
+      <p>Yes. With <strong>Answer key</strong> on, the PDF has the puzzle pages first and then the
+      same pages with each word filled in, in grey.</p>
+  - question: Are my words saved or sent anywhere?
+    answer: >-
+      <p>No. They stay in the page while it is open and are never put in the page address or
+      saved on your device, so keep your own copy.</p>
+  - question: Can I make the same puzzles again?
+    answer: >-
+      <p>Yes. The same words, settings and seed always give the same grids. The page address keeps
+      the settings and the seed, but not your words, clues or title.</p>
+---
+import { CLUE_MAX } from '@lib/clues';
+import { CROSSWORD_LIMITS, MAX_CROSSWORD_LETTERS, MAX_CROSSWORD_SIDE } from '@lib/puzzles/crossword/limits';
+
+## How to use the crossword maker \{#how-to}
+
+1. **Write your list.** One line for each word, as word, clue. Words take 3 to
+   {MAX_CROSSWORD_LETTERS} letters A to Z (accents, spaces and hyphens are removed in the grid),
+   and clues up to {CLUE_MAX} characters. You can also load a CSV file.
+2. **Choose how many.** A puzzle holds {CROSSWORD_LIMITS.minWords} to {CROSSWORD_LIMITS.maxWords}
+   words. With a longer list, each puzzle takes its own share of it.
+3. **Check the words that didn’t fit.** If the maker names any, try another layout, edit the
+   list or leave them out.
+4. **Set the page.** One, two or four puzzles a page, a page size and large print if you want it.
+5. **Download.** The PDF holds the puzzle pages and then the answer pages.
+
+## How the grid is made \{#grid}
+
+The words are crossed one at a time, and many arrangements are compared. The one that holds the
+most words in the squarest, smallest grid wins, up to {MAX_CROSSWORD_SIDE} squares across. No two
+words touch except where they cross, so every run of letters in the grid is a word from your
+list. Each grid is checked before you see it. Starting squares are numbered row by row, and each
+clue ends with the number of letters.
+
+This is a freeform crossword, not the fully filled, symmetrical grid of a newspaper puzzle. It
+suits classroom lists, themed activity books, parties and quizzes on any subject. For the same
+list as letters to unscramble, use the [word scramble maker](/word-scramble-maker).
+
+## Writing good clues \{#clues}
+
+Keep a clue to one line where you can: short clues leave more room for the grid. Aim each at one
+answer only, and leave the answer itself out of it. Words that share common letters such as E, A,
+R and T cross more easily.
+
+## Printing and books \{#printing}
+
+Letter and A4 pages are made for home printers. For a paperback, pick your trim size: the margins
+follow KDP’s rules for a short book, so check them against your page count with the
+[trim sizes and margins page](/kdp-trim-sizes). If a page size can’t hold your grid and clues at a
+readable size, the maker says so and names the changes that do fit.

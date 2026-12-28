@@ -373,6 +373,24 @@ word, scrambled }], seed, settings, outputVersion }`; `verifyScramble` never thr
   is what a book would call; `scramblePool` holds the words and hints sizes are chosen from).
   The worker job kind is `scramble`, a book section type since R24 (`docs/book.md`).
 
+## Crossword (`crossword/`)
+
+`generateCrossword({ words, count?, deck?, seed })` → `rows` (cut to the letters), `entries`
+(row, col, direction, number), `unplaced`. Clues never reach the engine: they belong to words by
+grid form. 3 to 17 letters, at most 30 words a puzzle from a list of up to 500; grid side at most 21.
+
+- Each of up to 60 attempts places words (loosely longest first; every third in any order) at the
+  crossing with most crossings, then the squarest, smallest grid; waiting words are retried while
+  any goes in. The best attempt has fewest left out, then smallest side and area. It stops after
+  16 once every word is in. Bounded; 12 words take about a millisecond.
+- `verifyCrossword`: every run of two or more squares is one listed word, numbering right, one
+  piece, no word both placed and left out. `run-job` verifies every puzzle.
+- Page (`pdf/crossword.ts`): one clue size for the whole set, clue columns under or beside the
+  grid, answer pages mirror puzzle pages with grey letters. The layout needs the grids, so the fit
+  check runs on finished puzzles; a smaller word count is named only after making it (second
+  runner). Large print: squares of 30 pt or more, numbers and letters 16 pt.
+- Maker: words left out are named and block Download until the visitor leaves them out.
+
 ## Workers (`src/lib/workers`)
 
 All generation in the app goes through `createPuzzleClient()` (`@lib/workers`); pages

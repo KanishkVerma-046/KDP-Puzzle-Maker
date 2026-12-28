@@ -16,6 +16,10 @@ Policy (see `docs/engines.md`):
 Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
 these versions at launch; see `docs/engines.md`.
 
+## Crossword
+
+- 2026-12-28: new engine (R30), `CROSSWORD_OUTPUT_VERSION` 1. No other engine’s output changed.
+
 ## Number fill-in
 
 - 2026-12-28: a book builder section type (R26); no output change.

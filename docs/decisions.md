@@ -2013,3 +2013,11 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
   solver; the longest number is the only one of its length, which gives the start.
 - The builder section is the next release: `JobKind` includes `fillin`, `PuzzleKind` not yet.
 
+## R30: crossword maker (28 December 2026)
+
+- Freeform criss-cross, not a symmetrical blocked grid: a seller's own list cannot fill one.
+- One box of “word, clue” lines (comma, colon or tab), so CSV files and spreadsheet cells paste
+  as they are; every word needs a clue. No theme lists: they have no clues.
+- Words that don’t fit are never dropped quietly: named, and nothing prints until the visitor
+  chooses another layout or leaves them out.
+- `JOB_KINDS` adds `crossword`; `PUZZLE_KINDS` (the book’s) waits for the book section release.

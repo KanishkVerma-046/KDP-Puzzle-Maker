@@ -64,6 +64,7 @@ const makers = [
   { link: puzzleMakers[2]!, name: 'Maze generator' },
   { link: puzzleMakers[3]!, name: 'Word scramble maker' },
   { link: puzzleMakers[4]!, name: 'Number fill-in maker' },
+  { link: puzzleMakers[5]!, name: 'Crossword maker' },
 ];
 
 const home = new URL('/', Astro.site ?? Astro.url).href;
@@ -241,6 +242,13 @@ const proseLink = 'text-link underline underline-offset-2';
                     <path d="M10 13h45v15h-45zM25 13v45M10 13v15M40 13v15M10 28v15M10 43h15M10 43v15h15" fill="none" stroke="currentColor" stroke-width="1.25" />
                     <text x="17.5" y="24">4</text><text x="32.5" y="24">1</text><text x="47.5" y="24">7</text>
                     <text x="17.5" y="54">8</text>
+                  </g>
+                )}
+                {i === 5 && (
+                  <g class="fill-current font-mono text-[11px]" text-anchor="middle">
+                    <path d="M10 13h45v15h-45zM25 13v45M40 13v15M25 43h15v15h-15M25 43h-15v15h15" fill="none" stroke="currentColor" stroke-width="1.25" />
+                    <text x="17.5" y="24">C</text><text x="32.5" y="24">A</text><text x="47.5" y="24">T</text>
+                    <text x="32.5" y="39">R</text><text x="17.5" y="54">O</text><text x="32.5" y="54">T</text>
                   </g>
                 )}
                 {i === 3 && (

@@ -169,12 +169,12 @@ describe('runJob', () => {
 
   it('rejects an unknown kind before making anything', async () => {
     const job = mixedJob();
-    job.items.push({ kind: 'crossword', label: 'cw', options: {} } as unknown as JobItem);
+    job.items.push({ kind: 'cryptogram', label: 'cw', options: {} } as unknown as JobItem);
     const events = await collect(job);
     expect(types(events)).toEqual(['fatal']);
     expect(events[0]).toMatchObject({ code: 'bad-job', index: 3, label: 'cw' });
     expect(events[0]?.type === 'fatal' && events[0].message).toMatch(
-      /unknown kind "crossword".*wordsearch, sudoku, maze/i,
+      /unknown kind "cryptogram".*wordsearch, sudoku, maze/i,
     );
   });
 

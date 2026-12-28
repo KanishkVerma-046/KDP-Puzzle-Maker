@@ -4,17 +4,20 @@
  */
 import {
   deriveSeed,
+  generateCrossword,
   generateFillin,
   generateMaze,
   generateScramble,
   generateSudoku,
   generateWordSearch,
   seedToUint32,
+  verifyCrossword,
   verifyFillin,
   verifyMaze,
   verifyScramble,
   WordSearchFillError,
   WordSearchFitError,
+  type CrosswordResult,
   type FillinResult,
   type MazeResult,
   type ScrambleResult,
@@ -53,6 +56,13 @@ function checkedFillin(puzzle: FillinResult): FillinResult {
   return puzzle;
 }
 
+/** No crossword is shown or exported unchecked. */
+function checkedCrossword(puzzle: CrosswordResult): CrosswordResult {
+  const { ok, problems } = verifyCrossword(puzzle);
+  if (!ok) throw new Error(`The crossword failed its check: ${problems[0]}`);
+  return puzzle;
+}
+
 /** No maze is shown or exported unchecked (the maze generator page says so). */
 function checkedMaze(maze: MazeResult): MazeResult {
   const { ok, problems } = verifyMaze(maze);
@@ -65,6 +75,7 @@ const generators: { [K in JobKind]: (item: Extract<JobItem<JobKind>, { kind: K }
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
   maze: (item, seed) => checkedMaze(generateMaze({ ...item.options, seed })),
   scramble: (item, seed) => checkedScramble(generateScramble({ ...item.options, seed })),
+  crossword: (item, seed) => checkedCrossword(generateCrossword({ ...item.options, seed })),
   fillin: (item, seed) => checkedFillin(generateFillin({ ...item.options, seed })),
 };
 

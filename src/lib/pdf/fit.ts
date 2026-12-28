@@ -57,3 +57,5 @@ export { svgPage, type SvgPage } from './svg-writer';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';
 export { drawFillinSheet, FILLIN_INSTRUCTION, FILLIN_STYLES, fillinGroups, fillinGroupTitle, fitFillinPage, fitFillinThumbnail, renderFillinGrid, renderFillinPage } from './fillin';
 export type { FillinPageLayout, FillinSet } from './fillin';
+export { CROSSWORD_STYLES, drawCrosswordSheet, fitCrosswordSet, renderCrosswordGrid } from './crossword';
+export type { CrosswordSet } from './crossword';

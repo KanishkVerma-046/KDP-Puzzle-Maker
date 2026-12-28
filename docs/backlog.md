@@ -54,7 +54,7 @@ Next: the launch tasks (`docs/launch.md`), then the "Later" list below.
 - Dot-to-dot printables (`/dot-to-dot-printables`).
 - Word scramble sections in the book builder (R23 built the engine, maker and page drawing).
 - Number fill-in sections in the book builder (R25 built the engine, maker and page drawing).
-- Crossword maker (`/crossword-maker`).
+- Crossword sections in the book builder (R30 built the engine, maker and page drawing).
 - A downloadable blank interior template on the trim sizes page ("kdp interior template",
   "kdp templates free download").
 

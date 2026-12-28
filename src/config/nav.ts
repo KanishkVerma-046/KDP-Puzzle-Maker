@@ -24,6 +24,7 @@ export const puzzleMakers: NavLink[] = [
   { label: 'Maze', href: '/maze-generator', status: 'live', description: 'Mazes for kids and adults, easy to hard, 1 to 6 per page, with the solution.' },
   { label: 'Word scramble', href: '/word-scramble-maker', status: 'live', description: 'Your words or a theme, scrambled, with hints if you like and an answer key.' },
   { label: 'Number fill-in', href: '/number-fill-in-maker', status: 'live', description: 'A crossword-style grid and numbers to fit in, one solution each, with an answer key.' },
+  { label: 'Crossword', href: '/crossword-maker', status: 'live', description: 'Your own words and clues in a numbered grid, with Across and Down lists and an answer key.' },
 ];
 
 /**

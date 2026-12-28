@@ -88,6 +88,8 @@ export type { MazeDrawing, MazeDrawOptions, MazeFit, MazeLayout, MazeMarker, Maz
 export { drawMazeSheet, fitMazeSheet } from './maze-sheet';
 export { fitFillinPage, renderFillinGrid, renderFillinPage, FILLIN_STYLES } from './fillin';
 export type { FillinPageLayout, FillinPageOptions, FillinStyle } from './fillin';
+export { CROSSWORD_STYLES, drawCrosswordSheet, fitCrosswordSet, renderCrosswordGrid } from './crossword';
+export type { CrosswordFit, CrosswordSet, CrosswordStyle } from './crossword';
 export { fitScramblePage, renderScramblePage, SCRAMBLE_STYLES, scrambleHint, scramblePool } from './scramble';
 export type { ScrambleHint, ScramblePageLayout, ScramblePageOptions, ScramblePoolWord } from './scramble';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';

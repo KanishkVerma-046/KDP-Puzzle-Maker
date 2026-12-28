@@ -86,6 +86,8 @@ export type {
 export { drawMaze, drawMazeThumbnail, fitMaze, fitMazeThumbnail, MAZE_STYLES, mazeDrawing, mazeSpec, renderMaze } from './maze';
 export type { MazeDrawing, MazeDrawOptions, MazeFit, MazeLayout, MazeMarker, MazeSpec, MazeStyle } from './maze';
 export { drawMazeSheet, fitMazeSheet } from './maze-sheet';
+export { fitFillinPage, renderFillinGrid, renderFillinPage, FILLIN_STYLES } from './fillin';
+export type { FillinPageLayout, FillinPageOptions, FillinStyle } from './fillin';
 export { fitScramblePage, renderScramblePage, SCRAMBLE_STYLES, scrambleHint, scramblePool } from './scramble';
 export type { ScrambleHint, ScramblePageLayout, ScramblePageOptions, ScramblePoolWord } from './scramble';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';

@@ -729,3 +729,20 @@ maze algorithms, both modes, large print on and off, a thumbnail each, fit = dra
   blob download. The worker bundle with pdf-lib and fontkit is 1.18 MB, 523 KB gzipped
   (pdf-lib ~207 KB and fontkit ~341 KB gzipped on their own); the TTFs add ~59–61 KB
   gzipped each (Geist), ~30 KB (Atkinson). No other page loads any of it.
+
+## Number fill-in (`fillin/`)
+
+`generateFillin({ size? = 13, seed })` → `{ rows, entries: [{ row, col, direction, length,
+number }], seed, settings: { size }, outputVersion }`; `verifyFillin` never throws.
+
+- Sizes 9, 11, 13, 15, 17 (`limits.ts`: each with its longest number and fewest and most
+  numbers; the fit check plans for the most, so changing them changes output).
+- Layout: criss-cross spaces, each crossing an earlier one, none alongside or end to end, so
+  every run of two or more cells is a space. The first is the only one of the longest length
+  (the solver’s starting place). Digits are random, none starting a number with 0.
+- One solution: `countFillins` (backtracking, fewest candidates first, `FILLIN_NODE_LIMIT`)
+  must find exactly one, or other digits are drawn (10 a layout, 40 layouts), else
+  `FillinError`. Over 5000 seeds no run failed; the slowest took about 60 ms.
+- Pages: `src/lib/pdf/fillin.ts` (`fitFillinPage` is the layout drawn, from the grid size
+  alone; `drawFillinSheet`; `renderFillinGrid` is the grid alone, for book solutions). The
+  worker job kind is `fillin`, not yet a book section type.

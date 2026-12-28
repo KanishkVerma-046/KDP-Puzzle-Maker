@@ -169,6 +169,10 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     refusals and notes in `lib/tools/scramble.ts` and `lib/puzzles/scramble/generate.ts`; the
     page instruction and “Starts with” hint in `lib/pdf/scramble.ts`; its description in
     `config/nav.ts`
+  - Number fill-in maker (R25): all of `tool-guides/number-fill-in-maker.mdx`; the labels and
+    hints in `components/tools/fillin/`; the refusals and size names in `lib/tools/fillin.ts`;
+    the page instruction in `lib/pdf/fillin.ts`; its description in `config/nav.ts`; the maker
+    card in `pages/index.astro`; two sentences in `info/about.mdx`.
   - Word scramble book sections (R24): “Word scramble sections” and the import line in
     `tool-guides/book-builder.mdx`; the builder sentence in `tool-guides/word-scramble-maker.mdx`,
     `guides/how-to-make-a-puzzle-book.mdx` and `pages/index.astro`; the `scramble` page in

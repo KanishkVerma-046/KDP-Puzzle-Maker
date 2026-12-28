@@ -1,0 +1,85 @@
+---
+title: Free number fill-in maker
+metaTitle: Free Number Fill-In Maker with Answer Key
+description: Free number fill-in maker with an answer key. Choose a grid size, then download printable puzzles with one solution each as a PDF.
+intro: This free number fill-in maker builds crossword-style grids with a list of numbers to fit in. Every puzzle is checked by a solver so that it has exactly one solution, comes with an answer key, and is free for any use, including books you sell.
+reviewed: false
+faq:
+  - question: What is a number fill-in puzzle?
+    answer: >-
+      <p>A grid of empty squares, shaped like a crossword, and a list of numbers sorted by how many
+      digits they have. There are no clues and no sums: you work out where each number goes from its
+      length and from the digits where numbers cross.</p>
+  - question: Does every puzzle have only one solution?
+    answer: >-
+      <p>Yes. Before a puzzle is shown, a solver tries to place its numbers and counts the ways.
+      A grid is kept only when there is exactly one.</p>
+  - question: Is this number fill-in maker free?
+    answer: >-
+      <p>Yes. There is no sign-up, no watermark and no paid tier. The puzzles are made in your
+      browser and are yours to print, share or sell.</p>
+  - question: Does it make an answer key?
+    answer: >-
+      <p>Yes. With <strong>Answer key</strong> on, the PDF has the puzzle pages first and then the
+      same grids with every digit filled in, in grey.</p>
+  - question: Where do I start solving one?
+    answer: >-
+      <p>Each grid has only one number of the longest length, so there is always one number whose
+      place you know from the start. Write it in, then look at the numbers that cross it.</p>
+  - question: Can I type in my own numbers?
+    answer: >-
+      <p>Not yet. The maker chooses the numbers together with the shape of the grid, which is how it
+      can check that there is one solution.</p>
+  - question: Can I make the same puzzles again?
+    answer: >-
+      <p>Yes. The same settings and seed always give the same puzzles, and the page address keeps
+      both. Your title is not in the address.</p>
+---
+import { LARGE_PRINT_MIN_FONT_PT } from '@lib/pdf/fit';
+import { FILLIN_MIN_LENGTH, FILLIN_SIZES, FILLIN_SPECS } from '@lib/puzzles/fillin/limits';
+
+## How to use the number fill-in maker \{#how-to}
+
+1. **Choose a grid size.** A small grid is a quick puzzle; a large one has many more numbers.
+2. **Choose how many.** Set the number of puzzles, then put one, two, four or six on a page.
+3. **Check the preview.** It is the page itself, drawn from the same layout as the PDF. Switch
+   on Show answers to see the answer key.
+4. **Download PDF or Print.** Download PDF gives the exact print file.
+
+## Grid sizes \{#sizes}
+
+<table>
+  <thead>
+    <tr><th>Grid</th><th>Numbers</th><th>Longest number</th></tr>
+  </thead>
+  <tbody>
+    {FILLIN_SIZES.map((size) => (
+      <tr><td>{size} × {size}</td><td>{FILLIN_SPECS[size].minNumbers} to {FILLIN_SPECS[size].maxNumbers}</td><td>{FILLIN_SPECS[size].maxLength} digits</td></tr>
+    ))}
+  </tbody>
+</table>
+
+The shortest numbers have {FILLIN_MIN_LENGTH} digits, and no number starts with a zero or comes
+twice in a puzzle.
+
+## How to solve a number fill-in \{#solving}
+
+1. Find the length that has only one number. Write it in the only space of that length.
+2. Look at a space that crosses it. You now know one of its digits, so only some numbers of that
+   length can go there.
+3. When a single number is left for a space, write it in and cross it off the list.
+4. If two numbers still suit a space, leave it and work on another. A later digit will decide.
+
+Use a pencil. If a space has no number left that fits, one of the earlier numbers is in the wrong
+place.
+
+## Large print, page size and printing \{#printing}
+
+Turn on **Large print** for bigger squares and digits: every number and word is then at least
+{LARGE_PRINT_MIN_FONT_PT} pt, in Atkinson Hyperlegible. That is our own large-print standard. Letter
+and A4 are for printing at home or school. The KDP book sizes lay the page out inside the margins of
+that trim, so the pages can go into an interior you put together yourself.
+
+If a grid and its numbers don’t fit the page, the maker says which changes would fit and leaves your
+settings as they are. You might also like the [sudoku generator](/sudoku-generator), for more number
+puzzles without sums, or the [word search maker](/word-search-maker) for letters.

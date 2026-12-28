@@ -4,15 +4,18 @@
  */
 import {
   deriveSeed,
+  generateFillin,
   generateMaze,
   generateScramble,
   generateSudoku,
   generateWordSearch,
   seedToUint32,
+  verifyFillin,
   verifyMaze,
   verifyScramble,
   WordSearchFillError,
   WordSearchFitError,
+  type FillinResult,
   type MazeResult,
   type ScrambleResult,
   type SudokuResult,
@@ -43,6 +46,13 @@ function checkedScramble(scramble: ScrambleResult): ScrambleResult {
   return scramble;
 }
 
+/** No number fill-in is shown or exported unless its one solution is proved. */
+function checkedFillin(puzzle: FillinResult): FillinResult {
+  const { ok, problems } = verifyFillin(puzzle);
+  if (!ok) throw new Error(`The number fill-in failed its check: ${problems[0]}`);
+  return puzzle;
+}
+
 /** No maze is shown or exported unchecked (the maze generator page says so). */
 function checkedMaze(maze: MazeResult): MazeResult {
   const { ok, problems } = verifyMaze(maze);
@@ -55,6 +65,7 @@ const generators: { [K in JobKind]: (item: Extract<JobItem<JobKind>, { kind: K }
   sudoku: (item, seed) => generateSudoku({ ...item.options, seed }),
   maze: (item, seed) => checkedMaze(generateMaze({ ...item.options, seed })),
   scramble: (item, seed) => checkedScramble(generateScramble({ ...item.options, seed })),
+  fillin: (item, seed) => checkedFillin(generateFillin({ ...item.options, seed })),
 };
 
 /** Fresh seeds a repeated sudoku, or a word search whose filler can't be cleaned, tries before the job gives up on it. */

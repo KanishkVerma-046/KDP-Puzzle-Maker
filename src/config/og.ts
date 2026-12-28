@@ -31,6 +31,7 @@ const wordSearchPage: OgSvgSource = { page: '/word-search-maker', match: 'graysc
 const sudokuPage: OgSvgSource = { page: '/sudoku-generator', match: 'grayscale' };
 const mazePage: OgSvgSource = { page: '/maze-generator', match: 'grayscale' };
 const scramblePage: OgSvgSource = { page: '/word-scramble-maker', match: 'grayscale' };
+const fillinPage: OgSvgSource = { page: '/number-fill-in-maker', match: 'grayscale' };
 const coverDiagram: OgSvgSource = { page: '/kdp-cover-calculator', match: 'cover-diagram-compact-title' };
 const spreadDiagram: OgSvgSource = { page: '/kdp-trim-sizes', match: 'margin-diagram-compact-title' };
 
@@ -40,6 +41,7 @@ export const OG_DRAWINGS: Partial<Record<string, OgDrawing>> = {
   '/sudoku-generator': { kind: 'single', source: sudokuPage, paper: true },
   '/maze-generator': { kind: 'single', source: mazePage, paper: true },
   '/word-scramble-maker': { kind: 'single', source: scramblePage, paper: true },
+  '/number-fill-in-maker': { kind: 'single', source: fillinPage, paper: true },
   '/book-builder': { kind: 'fan', sources: [sudokuPage, mazePage, wordSearchPage] },
   '/kdp-cover-calculator': { kind: 'single', source: coverDiagram, paper: false },
   '/kdp-spine-calculator': { kind: 'single', source: coverDiagram, paper: false },

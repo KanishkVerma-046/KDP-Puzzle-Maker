@@ -88,6 +88,7 @@ Slugs are ours; where the keyword map differs, the note says so.
 | `/guides/how-to-make-a-maze-book-for-kids` | maze book for kids | — | live | R15 | Not in the keyword map. Sizes by level and trim from the builder. “printable mazes for kids” and the maze generator’s phrases stay out of title, H1 and H2s. No age claims. |
 | `/dot-to-dot-printables` | dot to dot printables | free dot to dot printables, extreme dot to dot printables, dot to dot printables for adults, dot to dot printables 1-100, free dot to dot printables 1-1000 pdf | planned | Later | |
 | `/word-scramble-maker` | word scramble maker | free word scramble maker, word scramble maker free, spelling word scramble maker, word scramble maker with clues | live | Later | |
+| `/number-fill-in-maker` | number fill-in maker | number fill in puzzle maker, free number fill in puzzles, printable number fill in puzzles, number fill in puzzle generator | live | Later | |
 | `/crossword-maker` | crossword maker | name crossword maker, free crossword maker, crossword maker free printable, crossword puzzle book | planned | Later | |
 | `/about` | — | — | exempt | T18 | Who built the site and why, what it gives you (cards), not affiliated with Amazon. H1 a tagline with no lead keyword. Exempt: no lead keyword. |
 | `/contact` | — | — | exempt | T18 | Feedback form (once `feedbackFormUrl` is set), email, GitHub issues. Exempt. |

@@ -2002,3 +2002,14 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - No draft is saved on the device (a stored word list would need new privacy wording).
 - Fit refusals name only changes that were checked to fit; nothing is changed for the visitor.
 - A scramble may spell an unlisted ordinary word (there is no dictionary); the FAQ says so.
+
+## R25: number fill-in maker (28 December 2026)
+
+- Address `/number-fill-in-maker` (the keyword map had no row for it).
+- The maker chooses the numbers with the grid; typed number lists are not offered, because a
+  list can’t be promised a grid with one solution.
+- Every puzzle is proved to have exactly one solution in the worker before it is shown.
+- No difficulty setting: the grid size is what changes. No number is filled in for the
+  solver; the longest number is the only one of its length, which gives the start.
+- The builder section is the next release: `JobKind` includes `fillin`, `PuzzleKind` not yet.
+

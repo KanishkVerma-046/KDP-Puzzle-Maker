@@ -23,6 +23,7 @@ export const puzzleMakers: NavLink[] = [
   { label: 'Sudoku', href: '/sudoku-generator', status: 'live', description: 'Sudoku from easy to expert, rated by the techniques they need, 1 to 6 per page.' },
   { label: 'Maze', href: '/maze-generator', status: 'live', description: 'Mazes for kids and adults, easy to hard, 1 to 6 per page, with the solution.' },
   { label: 'Word scramble', href: '/word-scramble-maker', status: 'live', description: 'Your words or a theme, scrambled, with hints if you like and an answer key.' },
+  { label: 'Number fill-in', href: '/number-fill-in-maker', status: 'live', description: 'A crossword-style grid and numbers to fit in, one solution each, with an answer key.' },
 ];
 
 /**

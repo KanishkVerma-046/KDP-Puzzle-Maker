@@ -55,3 +55,5 @@ export type { ScrambleHint, ScramblePoolWord, ScrambleSet } from './scramble';
 export { DisplayList } from './display-list';
 export { svgPage, type SvgPage } from './svg-writer';
 export type { MazeSheetFit, MazeSheetLayout, MazeSheetOptions } from './maze-sheet';
+export { drawFillinSheet, FILLIN_INSTRUCTION, FILLIN_STYLES, fillinGroups, fillinGroupTitle, fitFillinPage, renderFillinGrid } from './fillin';
+export type { FillinSet } from './fillin';

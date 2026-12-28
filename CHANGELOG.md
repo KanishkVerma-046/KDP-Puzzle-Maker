@@ -16,6 +16,10 @@ Policy (see `docs/engines.md`):
 Printable sets (T19): the site's ready-made PDFs (`src/content/printables`) freeze with
 these versions at launch; see `docs/engines.md`.
 
+## Number fill-in
+
+- 2026-12-28: new engine (R25), `FILLIN_OUTPUT_VERSION` 1. No other engine’s output changed.
+
 ## Word scramble
 
 - 2026-12-28: new engine (R23), `SCRAMBLE_OUTPUT_VERSION` 1. No other engine’s output changed.

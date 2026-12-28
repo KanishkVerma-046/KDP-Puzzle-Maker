@@ -9,6 +9,8 @@ import { SCRAMBLE_STYLES } from './scramble';
 import { SUDOKU_STYLES } from './sudoku';
 import { fitTextInBox, measureText } from './text';
 import { WORD_SEARCH_STYLES } from './wordsearch';
+// Last: loading it first would change the order of an import cycle (printable-text → fit).
+import { FILLIN_STYLES } from './fillin';
 
 /*
  * Page geometry of single-page printables (printable.ts draws them): page size, the box
@@ -26,7 +28,7 @@ export const HOME_MARGIN_IN = 0.5;
 /** 'letter', 'a4', or a KDP trim id such as '6x9'. */
 export type PrintablePageSize = keyof typeof HOME_PAGE_SIZES | (string & {});
 
-export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze' | 'scramble';
+export type PrintableKind = 'wordsearch' | 'sudoku' | 'maze' | 'scramble' | 'fillin';
 
 /** The credit line: small in every print size (the one text item large print exempts). */
 const CREDIT_SIZE = 8;
@@ -106,6 +108,9 @@ export function printableFonts(
   } else if (kind === 'scramble') {
     const { heading, label, letters, hint, answer } = (largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard).fonts;
     [heading, label, letters, hint, ...(includeAnswerPage ? [answer] : [])].forEach((id) => ids.add(id));
+  } else if (kind === 'fillin') {
+    const { heading, label, list, group, hint, answer } = (largePrint ? FILLIN_STYLES.largePrint : FILLIN_STYLES.standard).fonts;
+    [heading, label, list, group, hint, ...(includeAnswerPage ? [answer] : [])].forEach((id) => ids.add(id));
   } else {
     const { heading, label } = (largePrint ? MAZE_STYLES.largePrint : MAZE_STYLES.standard).fonts;
     [heading, label].forEach((id) => ids.add(id));

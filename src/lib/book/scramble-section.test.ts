@@ -3,6 +3,7 @@ import { elementProblems, inspectPdf, loadFontBytes, pdfProblems } from '@lib/pd
 import { loadWordLists } from '@lib/wordlists/catalog';
 import type { PuzzleItem } from '@lib/workers/protocol';
 import { runJobNow } from '@lib/workers/run-now';
+import { autoFit, scrambleWordsHint } from '@lib/tools/builder';
 import { applyImport, planImport } from './import';
 import { planJobs } from './jobs';
 import { layoutBook, type BookLayout } from './layout';
@@ -110,6 +111,31 @@ describe('book', () => {
     expect(pages.flat()).toContain('How to Play Word Scramble');
   });
 
+  it('never prints a large-print answer word under 16 pt, compact answers included', async () => {
+    const long = ['international space station', 'Wolfgang Amadeus Mozart', 'supercalifragilistic', 'Massachusetts Institute', 'the great barrier reef', 'electroencephalography', 'counterrevolutionaries', 'uncharacteristically', 'Floccinaucinihilipilification'];
+    const spec = book([own(long, { wordsPerPuzzle: 9 })], { trim: '8.5x11', largePrint: true });
+    expect(spec.largePrintAnswers).toBe('compact');
+    // Four a page would need smaller words: it is refused, and auto-fit takes the count down.
+    expect(errors(lay(spec))).toMatchObject([{ code: 'solutions-dont-fit' }]);
+    const fitted = autoFit(spec, bookLimits(lay(spec), { wordLists })).spec;
+    expect(fitted.solutions.perPage).toBeLessThan(spec.solutions.perPage);
+    // draw() holds every text of every page to the large-print minimum.
+    await draw(fitted);
+  }, 20_000);
+
+  it('keeps a hint with its own word when there are no answer lines', async () => {
+    const long = ['Siberian husky', 'golden retriever', 'Bernese mountain dog', 'Cavalier spaniel', 'Irish wolfhound', 'border collie'];
+    const { layout, results } = await draw(book([own(long, { wordsPerPuzzle: 6, perPage: 4, hint: 'letter', answerLines: false, count: 40 })]));
+    const doc = await createBookDocument(layout, { fonts: loadFontBytes(), record: true });
+    const page = layout.pages.find((p) => p.kind === 'puzzles')!;
+    const drawn = drawBook(doc, layout, resultsByLabel(results), { year: 2026 })[page.number - 1]!.elements!;
+    const texts = drawn.flatMap((e) => (e.kind === 'text' ? [e] : []));
+    // The first puzzle's first column: its letters, its hint, then the next word's letters.
+    const [first, hint, next] = [texts.findIndex((t) => t.text === '1.'), texts.findIndex((t) => t.text.startsWith('Starts with')), texts.findIndex((t) => t.text === '2.')].map((i) => texts[i]!.bbox.y);
+    expect(first! - hint!).toBeGreaterThan(0);
+    expect(first! - hint!).toBeLessThan(hint! - next!);
+  }, 20_000);
+
   it('refuses words it can’t use, at the field, and offers only settings that fit', () => {
     const bad = lay(book([own(['aaaa', 'tiger', 'zebra'], { wordsPerPuzzle: 3 })]));
     expect(errors(bad)).toMatchObject([{ code: 'word-list-invalid', path: 'sections[0].words.list' }]);
@@ -136,6 +162,22 @@ describe('book', () => {
     expect(note(book([own(WORDS, { count: 3 })]))).toMatch(/8 words.*18 places/);
     expect(note(book([own(WORDS, { count: 3 })]))).not.toContain('alike');
     expect(note(book([own(['cat', 'dog', 'owl'], { count: 200, wordsPerPuzzle: 3 })]))).toContain('alike');
+  });
+});
+
+describe('messages', () => {
+  it('says when the list, not the page, sets the most words', () => {
+    const section = own(WORDS, { wordsPerPuzzle: 6 });
+    expect(scrambleWordsHint(section, 8, 'a 6 × 9 in book')).toBe('Up to 8: your list has 8 words.');
+    expect(scrambleWordsHint(section, 7, 'a 6 × 9 in book')).toBe('Up to 7 fit a 6 × 9 in book at 1 a page.');
+    expect(scrambleWordsHint(section, null, 'a 6 × 9 in book')).toBe('These words don’t fit a 6 × 9 in book at 1 a page.');
+    expect(scrambleWordsHint(section, 30, 'a 6 × 9 in book')).toBeUndefined();
+  });
+
+  it('gives advice for a short list that works in one step', () => {
+    const message = (perPuzzle: number) => errors(lay(book([own(['tiger', 'zebra'], { wordsPerPuzzle: perPuzzle })])))[0]!.message;
+    expect(message(30)).toContain('Add words until the list has 30, or until it has at least 3 and then choose that many or fewer words per puzzle.');
+    expect(message(3)).toContain('Add words until the list has 3.');
   });
 });
 

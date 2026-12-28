@@ -69,6 +69,17 @@ function overlaps(elements: readonly DrawnElement[]): string[] {
   return all.flatMap((a, i) => all.slice(i + 1).filter((b) => !apart(a.bbox, b.bbox)).map((b) => `${a.text} / ${b.text}`));
 }
 
+describe('large print with long words', () => {
+  it('keeps every word of the puzzle and answer pages at 16 pt or more', async () => {
+    const words = ['international space station', 'Wolfgang Amadeus Mozart', 'electroencephalography', 'Floccinaucinihilipilification'];
+    const results = [generateScramble({ words, seed: 3 })];
+    const doc = await createDocument({ title: 'T', author: 'A', creationDate: FIXED_DATE, fonts, record: true });
+    const pages = renderPrintable(doc, { kind: 'scramble', results, perPage: 1, hint: 'letter', answerLines: true, pageSize: 'letter', includeAnswerPage: true, largePrint: true });
+    expect(pages).toHaveLength(2);
+    for (const { page } of pages) for (const t of texts(page.elements).filter((t) => t.role !== 'credit')) expect(t.size, t.text).toBeGreaterThanOrEqual(16);
+  });
+});
+
 describe('word scramble pages', () => {
   it('fits, within the KDP rules, wherever the fit check says so, and throws where it says no', async () => {
     let fitted = 0;

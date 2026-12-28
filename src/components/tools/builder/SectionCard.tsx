@@ -19,7 +19,7 @@ import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
-import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
+import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize, scrambleWordsHint } from '@lib/tools/builder';
 import { ALGORITHM_LABELS, AUDIENCE_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription, endpointLabel } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
@@ -329,7 +329,7 @@ function ScrambleFields({ index, section, limits, where }: { index: number; sect
         value={section.wordsPerPuzzle}
         min={min}
         max={max}
-        hint={most === null ? `These words don’t fit ${where} at ${section.perPage} a page.` : most < max ? `Up to ${most} fit ${where} at ${section.perPage} a page.` : undefined}
+        hint={scrambleWordsHint(section, most, where)}
         error={state.fieldError(sectionId(id, 'wordsPerPuzzle'))}
         onCommit={(value) => set({ wordsPerPuzzle: value })}
       />

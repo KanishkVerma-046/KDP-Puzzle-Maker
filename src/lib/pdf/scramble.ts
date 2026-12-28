@@ -2,7 +2,7 @@ import type { ClueMap } from '@lib/clues';
 import { normalizeWord } from '@lib/puzzles/wordsearch/normalize';
 import type { ScrambleResult } from '@lib/puzzles';
 import { fontMetrics, type FontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, type LargePrintAnswers } from './guards';
+import { ANSWER_SHADE, type LargePrintAnswers } from './guards';
 import { doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import { wrap } from './message-block';
 import { sheetGrid, sheetPuzzleLabel, type SheetCount } from './sheet';
@@ -83,6 +83,11 @@ export interface ScramblePageOptions {
   answerPage?: boolean | undefined;
   /** One of several puzzles on a book page: a small heading and no instruction line. */
   compact?: boolean;
+  /**
+   * With no answer lines, a puzzle page's hint sits right under its letters, the room to
+   * write below it. A book's answers are listed apart, so its puzzle pages need no mirror.
+   */
+  hintByLetters?: boolean;
 }
 
 interface Arrangement {
@@ -110,6 +115,7 @@ export interface ScramblePageLayout {
   style: ScrambleStyle;
   arrangement: Arrangement;
   answerLines: boolean;
+  hintByLetters: boolean;
 }
 
 export type ScrambleFit = { ok: true; layout: ScramblePageLayout } | DoesntFit;
@@ -184,7 +190,7 @@ function instructionLines(style: ScrambleStyle, box: Box, top: number): { lines:
  * doesn't fit. Needs the word list, not the puzzles.
  */
 export function fitScramblePage(box: Box, pool: readonly ScramblePoolWord[], options: ScramblePageOptions): ScrambleFit {
-  const { mode, largePrint, title, perPage, total, first, count, answerLines, answerPage = true, compact = false } = options;
+  const { mode, largePrint, title, perPage, total, first, count, answerLines, answerPage = true, compact = false, hintByLetters = false } = options;
   const style = largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard;
   const numbered = total > 1;
   const head = (m: PuzzleMode) =>
@@ -223,6 +229,7 @@ export function fitScramblePage(box: Box, pool: readonly ScramblePoolWord[], opt
       style,
       arrangement,
       answerLines,
+      hintByLetters,
     },
   };
 }
@@ -261,7 +268,7 @@ export function renderScramblePage(page: DrawSurface, layout: ScramblePageLayout
       if (mode === 'answer') {
         page.text(scrambleAnswer(entry.display), { x: line + 0.25 * a.size, y: write, font: style.fonts.answer, size: a.size, shade: ANSWER_SHADE, role: 'answer' });
       }
-      let hint = write - 0.2 * a.size - HINT_LEADING * a.smallSize;
+      let hint = (layout.hintByLetters && mode === 'puzzle' && !answerLines ? first : write) - 0.2 * a.size - HINT_LEADING * a.smallSize;
       for (const text of wrapped[i]!) {
         page.text(text, { x, y: hint, font: style.fonts.hint, size: a.smallSize });
         hint -= HINT_LEADING * a.smallSize;
@@ -313,7 +320,8 @@ export interface ScrambleThumbnailSpec {
 const THUMBNAIL = {
   standard: { label: 'geist-medium', word: 'geist-semibold', heading: { size: 9, minSize: 7 }, size: { min: 7, max: 11 } },
   largePrint: { label: 'atkinson-bold', word: 'atkinson-bold', heading: { size: 16, minSize: 16 }, size: { min: 16, max: 18 } },
-  largePrintCompact: { label: 'atkinson-bold', word: 'atkinson-bold', heading: { size: 16, minSize: 16 }, size: { min: LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, max: 16 } },
+  // These are word lists, not grids: compact answers keep to the large-print minimum, only smaller.
+  largePrintCompact: { label: 'atkinson-bold', word: 'atkinson-bold', heading: { size: 16, minSize: 16 }, size: { min: 16, max: 16 } },
 } as const;
 
 export interface ScrambleThumbnailLayout {

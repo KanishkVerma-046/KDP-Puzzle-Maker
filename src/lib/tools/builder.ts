@@ -3,7 +3,7 @@ import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
 import { layoutBook, type BookIssue, type LayoutContext } from '@lib/book/layout';
 import { bookLimits, type BookLimits } from '@lib/book/limits';
 import type { PreflightReport } from '@lib/book/preflight';
-import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type MazeSectionSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
+import { BOOK_LIMITS, defaultBookSpec, defaultSection, newSectionId, type BookSpec, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuLevelMix, type SudokuSectionSpec } from '@lib/book/spec';
 import { formatCoverInches, formatPages, PAPERBACK_TRIMS } from '@lib/kdp';
 import type { SudokuDifficulty, SudokuGridSize } from '@lib/puzzles';
 import { mazePresetFor, mazeRings, type MazeAudience, type MazeDifficulty } from '@lib/puzzles/maze/presets';
@@ -114,6 +114,14 @@ const sameMix = (a: SudokuLevelMix, b: SudokuLevelMix) => SUDOKU_LEVELS.every((l
 export function sudokuChoiceId(difficulty: SudokuSectionSpec['difficulty']): string {
   if (typeof difficulty === 'string') return difficulty;
   return SUDOKU_MIX_CHOICES.find((c) => typeof c.difficulty !== 'string' && sameMix(c.difficulty, difficulty))?.id ?? CUSTOM_MIX;
+}
+
+/** The note under a word scramble section's words per puzzle: what limits it, the list or the page. */
+export function scrambleWordsHint(section: ScrambleSectionSpec, most: number | null, where: string): string | undefined {
+  if (most === null) return `These words don’t fit ${where} at ${section.perPage} a page.`;
+  if (most >= BOOK_LIMITS.scrambleWords.max) return undefined;
+  if (section.words.source === 'custom' && most === section.words.list.length) return `Up to ${most}: your list has ${most} words.`;
+  return `Up to ${most} fit ${where} at ${section.perPage} a page.`;
 }
 
 /** "Your mix: 60% easy, 40% hard". */

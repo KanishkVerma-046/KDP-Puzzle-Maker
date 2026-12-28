@@ -687,7 +687,9 @@ or 4 puzzles a page.
 - Hints and clues are drawing only: they are not in the job, so changing them changes no puzzle.
 - Sizes: `fitScramblePage` is measured over the whole list (`scramblePool`), so any draw from
   it fits and no puzzle needs generating to check. The instruction line prints only on
-  one-a-page puzzles. Solutions are `fitScrambleThumbnail`: the words in order, 1 to 3 columns.
+  one-a-page puzzles. Solutions are `fitScrambleThumbnail`: the words in order, 1 to 3 columns,
+  16 pt or more in large print (compact too: they are word lists, not grids). With no answer
+  lines, a book puzzle’s hint sits under its letters (`hintByLetters`; the maker doesn’t).
 - `bookLimits` adds `maxWords`; `autoFit` lowers words per puzzle to it. Refusals name only
   changes checked against the fit (`scrambleFitIssue`). Note `words-repeat` when a list has
   fewer words than a section’s places.

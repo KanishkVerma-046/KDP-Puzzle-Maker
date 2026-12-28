@@ -251,7 +251,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
     case 'scramble': {
       const pool = scramblePool(content.words ?? [], section.hint, scrambleCluesOf(section));
       const title = slot.title ? `${slot.label}: ${slot.title}` : slot.label;
-      return fitScramblePage(slot.box, pool, { mode: 'puzzle', largePrint, title, perPage: 1, total: 1, first: 0, count: section.wordsPerPuzzle, answerLines: section.answerLines, answerPage: spec.solutions.include, compact });
+      return fitScramblePage(slot.box, pool, { mode: 'puzzle', largePrint, title, perPage: 1, total: 1, first: 0, count: section.wordsPerPuzzle, answerLines: section.answerLines, answerPage: spec.solutions.include, compact, hintByLetters: true });
     }
     case 'maze':
       return fitMaze(slot.box, {
@@ -666,7 +666,12 @@ export function wordSourceIssues(spec: BookSpec, lists: WordLists): BookIssue[] 
           const list = p.theme === null ? 'Your word list' : `The “${lists[p.theme]!.title}” list`;
           const has = `${p.words} words${p.fitting ? ` that fit a ${grid} × ${grid}${shape ? ` ${shape}` : ''} grid` : ''}`;
           const least = s.type === 'scramble' ? BOOK_LIMITS.scrambleWords.min : BOOK_LIMITS.words.min;
-          const fix = p.words >= least ? `Choose ${p.words} or fewer words per puzzle.` : `Add words: a puzzle takes at least ${least}.`;
+          const fix =
+            p.words >= least
+              ? `Choose ${p.words} or fewer words per puzzle.`
+              : s.wordsPerPuzzle === least
+                ? `Add words until the list has ${least}.`
+                : `Add words until the list has ${s.wordsPerPuzzle}, or until it has at least ${least} and then choose that many or fewer words per puzzle.`;
           return { ...base, path: `${path}.${p.words >= least ? 'wordsPerPuzzle' : 'words.list'}`, message: `${name}: ${list} has ${has}; each puzzle needs ${s.wordsPerPuzzle}. ${fix}` };
         }
         case 'word-list-invalid': {

@@ -174,7 +174,9 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     `guides/how-to-make-a-puzzle-book.mdx` and `pages/index.astro`; the `scramble` page in
     `content/book/how-to-play.json`; labels and hints in `components/tools/builder/SectionCard.tsx`
     and `ImportPanel.tsx`; messages in `lib/book/layout.ts`, `lib/book/sections.ts`,
-    `lib/book/import.ts`, `lib/tools/builder.ts` and `lib/pdf/scramble.ts`
+    `lib/book/import.ts`, `lib/tools/builder.ts` and `lib/pdf/scramble.ts`; “word scramble” added
+    to the descriptions or intros of `tool-guides/book-builder.mdx` (also its FAQ, step 2 and the
+    themes import line), `pages/home.mdx`, `info/about.mdx` and `guides/low-content-books.mdx`
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

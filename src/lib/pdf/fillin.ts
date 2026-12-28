@@ -1,12 +1,13 @@
 import { FILLIN_MIN_LENGTH, FILLIN_SPECS, type FillinSize } from '@lib/puzzles/fillin/limits';
 import type { FillinResult } from '@lib/puzzles';
 import { fontMetrics, type FontMetrics, type PdfFontId } from './fonts';
-import { ANSWER_SHADE } from './guards';
+import { ANSWER_SHADE, LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
 import { wrap } from './message-block';
 import { sheetGrid, sheetPuzzleLabel, type SheetCount } from './sheet';
 import type { Box, DrawSurface } from './surface';
 import { measureText } from './text';
+import type { ThumbnailOptions } from './wordsearch';
 
 /*
  * A number fill-in page: heading and instruction, then 1, 2, 4 or 6 puzzles in equal cells
@@ -76,6 +77,8 @@ export interface FillinPageOptions {
   size: FillinSize;
   /** One of several puzzles on a book page: a small heading and no instruction line. */
   compact?: boolean;
+  /** Whether a full answer page follows (default true); a book prints small solutions instead. */
+  answerPage?: boolean;
 }
 
 interface Arrangement {
@@ -165,7 +168,7 @@ function instructionLines(style: FillinStyle, box: Box, top: number): { lines: H
  * doesn't fit. Needs the grid size, not the puzzles.
  */
 export function fitFillinPage(box: Box, options: FillinPageOptions): FillinFit {
-  const { mode, largePrint, title, perPage, total, first, size, compact = false } = options;
+  const { mode, largePrint, title, perPage, total, first, size, compact = false, answerPage = true } = options;
   const style = largePrint ? FILLIN_STYLES.largePrint : FILLIN_STYLES.standard;
   const numbered = total > 1;
   const head = (m: PuzzleMode) =>
@@ -175,7 +178,7 @@ export function fitFillinPage(box: Box, options: FillinPageOptions): FillinFit {
     });
   const puzzle = head('puzzle');
   if (!puzzle.ok) return puzzle;
-  const answer = head('answer');
+  const answer = answerPage ? head('answer') : puzzle;
   if (!answer.ok) return answer;
   // Both pages start below the lower of the two headings, so the answers sit where the squares do.
   const below = Math.min(puzzle.top, answer.top);
@@ -198,8 +201,54 @@ export function fitFillinPage(box: Box, options: FillinPageOptions): FillinFit {
   };
 }
 
+export interface FillinThumbnailStyle {
+  fonts: { label: PdfFontId; answer: PdfFontId };
+  label: { size: number; minSize: number };
+  /** The smallest digit, and the largest square. */
+  minDigit: number;
+  maxCell: number;
+}
+
+const THUMBNAIL: Record<'standard' | 'largePrint' | 'largePrintCompact', FillinThumbnailStyle> = {
+  standard: { fonts: { label: 'geist-medium', answer: 'geist-semibold' }, label: { size: 9, minSize: 7 }, minDigit: 7, maxCell: 24 },
+  largePrint: { fonts: { label: 'atkinson-bold', answer: 'atkinson-bold' }, label: { size: 16, minSize: 16 }, minDigit: 16, maxCell: 40 },
+  /** Large print with compact answers: the digits may go down to 12 pt, as in the other answer grids. */
+  largePrintCompact: { fonts: { label: 'atkinson-bold', answer: 'atkinson-bold' }, label: { size: 16, minSize: 16 }, minDigit: LARGE_PRINT_COMPACT_ANSWER_MIN_FONT_PT, maxCell: 40 },
+};
+
+export interface FillinThumbnailLayout {
+  style: FillinThumbnailStyle;
+  heading: HeadingLayout | null;
+  /** The whole `size` × `size` area's left and top edge, and its square. */
+  x: number;
+  top: number;
+  cell: number;
+}
+
+export type FillinThumbnailFit = { ok: true; layout: FillinThumbnailLayout } | DoesntFit;
+
+/** A solution thumbnail: the label, then the filled grid right under it. */
+export function fitFillinThumbnail(box: Box, size: FillinSize, { label, largePrint = false, largePrintAnswers = 'full' }: ThumbnailOptions): FillinThumbnailFit {
+  const style = !largePrint ? THUMBNAIL.standard : largePrintAnswers === 'compact' ? THUMBNAIL.largePrintCompact : THUMBNAIL.largePrint;
+  const head = layoutHeading(label, box, { font: style.fonts.label, ...style.label });
+  if (!head.ok) return head;
+  // A point to spare, as on the puzzle pages: the outer lines reach past the squares.
+  const cell = Math.min(style.maxCell, (box.width - 2) / size, (head.top - box.y - 2) / size);
+  if (!(cell * DIGIT >= style.minDigit)) return doesntFit(`This ${size} × ${size} fill-in doesn’t fit${largePrint ? ' in large print' : ''}. Put fewer solutions on each page or choose a larger trim size.`);
+  return { ok: true, layout: { style, heading: head.heading, x: box.x + (box.width - size * cell) / 2, top: head.top - 1, cell } };
+}
+
+export function drawFillinThumbnail(page: DrawSurface, box: Box, result: FillinResult, options: ThumbnailOptions): FillinThumbnailFit {
+  const fit = fitFillinThumbnail(box, result.settings.size, options);
+  if (!fit.ok) return fit;
+  const { heading, style, x, top, cell } = fit.layout;
+  if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
+  renderFillinGrid(page, result, { x, top, cell, mode: 'answer', font: style.fonts.answer });
+  return fit;
+}
+
 /** The open squares of a grid whose whole `size` × `size` area has its top left at (x, top), centred on the squares in use. */
-export function renderFillinGrid(page: DrawSurface, result: FillinResult, { x, top, cell, mode, font }: { x: number; top: number; cell: number; mode: PuzzleMode; font: PdfFontId }): void {
+export function renderFillinGrid(page: DrawSurface, result: { rows: readonly string[]; settings: { size: number } }, { x, top, cell, mode, font }: { x: number; top: number; cell: number; mode: PuzzleMode; font: PdfFontId }): void {
   const size = result.settings.size;
   const open = result.rows.flatMap((row, r) => [...row].map((digit, c) => ({ digit, r, c }))).filter((s) => s.digit !== '.');
   const middle = (at: number[]) => ((size - 1) - Math.max(...at) - Math.min(...at)) / 2;

@@ -40,6 +40,7 @@ export const EXPORT_COSTS = {
   sudoku: { easy: 4, medium: 6, hard: 12, expert: 28 } satisfies Record<SudokuDifficulty, number>,
   maze: 3,
   scramble: 1,
+  fillin: 5,
   /** Drawing one page. */
   page: 9,
   /** Saving, per page (pdf-lib's save at the end). */

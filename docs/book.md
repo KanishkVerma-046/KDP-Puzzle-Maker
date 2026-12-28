@@ -695,6 +695,20 @@ or 4 puzzles a page.
   fewer words than a section’s places.
 - Not in the page count planner (`PlannerType`).
 
+## Number fill-in sections (R26)
+
+`{ type: 'fillin', size }`, `size` 9, 11, 13 (default), 15 or 17; `specVersion` stays 1 (an
+older site refuses a settings file or draft holding one). 1, 2 or 4 puzzles a page.
+
+- Jobs: `{ size }` per puzzle, seeded by the usual section-id labels. The engine proves one
+  solution and `verifyFillin` runs in `runJob`. 500 puzzles of 17 × 17 take about 5 s in Node.
+- Pages: `fitFillinPage` on the slot, from the grid size alone (`perPage: 1`, `compact` when the
+  book page holds several, no full answer page). Solutions are `fitFillinThumbnail`: the label and
+  the filled grid; digits 7 pt or more, 16 in large print, 12 with compact answers.
+- `bookLimits` adds `fillinSizes`; `autoFit` lowers the size to the largest that fits. Refusals
+  name only changes checked against the fit (`fillinFitIssue`, `fillinAnswerAdvice`).
+- Not in the page count planner (`PlannerType`), and it takes no words, so no import.
+
 ## Shaped mazes (R19)
 
 A maze section may hold `shape` (the six word search ids); absent is the rectangle, and the

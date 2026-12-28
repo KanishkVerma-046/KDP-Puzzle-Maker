@@ -1,4 +1,5 @@
 import { thumbnailBoxes, type Box } from '@lib/pdf/fit';
+import { FILLIN_SIZES, type FillinSize } from '@lib/puzzles/fillin/limits';
 import { MAX_MAZE_SIZE } from '@lib/puzzles/maze/limits';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { minSizeOf } from '@lib/tools/maze';
@@ -28,6 +29,8 @@ export interface SectionLimits {
   maxMaze: { cols: number; rows: number } | null;
   /** Word scramble: the most words per puzzle at the section's per page count; null when none fit (and for other types). */
   maxWords: number | null;
+  /** Number fill-in: the grid sizes that fit at the section's per page count. Absent for other types. */
+  fillinSizes?: FillinSize[];
 }
 
 export interface BookLimits {
@@ -42,7 +45,7 @@ export interface BookLimits {
 }
 
 const ALL_SOLUTIONS = Array.from({ length: SOLUTIONS_PER_PAGE.max - SOLUTIONS_PER_PAGE.min + 1 }, (_, i) => SOLUTIONS_PER_PAGE.min + i);
-const NO_LIMITS: SectionLimits = { perPage: [...PUZZLES_PER_PAGE], maxGrid: MAX_GRID_SIZE, maxMaze: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE }, maxWords: BOOK_LIMITS.scrambleWords.max };
+const NO_LIMITS: SectionLimits = { perPage: [...PUZZLES_PER_PAGE], maxGrid: MAX_GRID_SIZE, maxMaze: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE }, maxWords: BOOK_LIMITS.scrambleWords.max, fillinSizes: [...FILLIN_SIZES] };
 
 const withSection = (spec: BookSpec, s: number, patch: Partial<SectionSpec>): BookSpec => ({
   ...spec,
@@ -58,7 +61,7 @@ function probeIndices(section: SectionSpec): number[] {
     return Array.from({ length: Math.min(section.words.themes.length, section.count) }, (_, i) => i);
   }
   if (section.type === 'scramble') return scrambleProbes(section);
-  return section.type === 'maze' ? mazeProbes(section) : [section.count - 1];
+  return section.type === 'maze' || section.type === 'fillin' ? mazeProbes(section) : [section.count - 1];
 }
 
 /** Every probe puzzle of section `s` fits `box` (as the layout checks it); unknown word lists count as fitting. */
@@ -153,6 +156,15 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
     const counts = (patch: Partial<SectionSpec>) =>
       PUZZLES_PER_PAGE.filter((n) => puzzlesFit(withSection(spec, s, { ...patch, perPage: n }), s, puzzleCells(section.type, body, n, spec.largePrint)[0]!, wordLists));
     if (section.type === 'sudoku') return { perPage: counts({}), maxGrid: null, maxMaze: null, maxWords: null };
+    if (section.type === 'fillin') {
+      const box = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
+      // A size is offered when its puzzle fits, and, with solutions on, its thumbnail at one a page.
+      const fillinSizes = FILLIN_SIZES.filter((size) => {
+        const at = withSection(spec, s, { size });
+        return puzzlesFit(at, s, box, wordLists) && (!spec.solutions.include || fitSolutionSlot(at, solutionProbe(at, s, thumbnailBox(at, s, body, SOLUTIONS_PER_PAGE.min))).ok);
+      });
+      return { perPage: counts({ size: FILLIN_SIZES[0] }), maxGrid: null, maxMaze: null, maxWords: null, fillinSizes };
+    }
     const unloaded = (section.type === 'wordsearch' || section.type === 'scramble') && probeIndices(section).some((i) => worstCases(spec, slot(spec, s, i, body, wordLists), wordLists) === null);
     if (unloaded) return NO_LIMITS;
     if (section.type === 'scramble') {
@@ -182,6 +194,14 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
       if (section.type === 'scramble') {
         const probe = solutionProbe(spec, s, thumbnailBox(spec, s, body, n));
         return scrambleProbes(section).every((index) => fitSolutionSlot(spec, { ...probe, index }, wordLists).ok);
+      }
+      if (section.type === 'fillin') {
+        // A grid too big for its puzzle page is about to shrink: the solutions are sized for the
+        // grid it shrinks to, and a section no grid fits mustn't move them.
+        const size = sections[s]!.fillinSizes!.filter((fits) => fits <= section.size).at(-1);
+        if (size === undefined) return true;
+        const at = withSection(spec, s, { size });
+        return fitSolutionSlot(at, solutionProbe(at, s, thumbnailBox(at, s, body, n))).ok;
       }
       if (section.type !== 'maze' || !section.cellStyle) return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
       return hexFitsAt(spec, s, n, wordLists);

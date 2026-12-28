@@ -378,7 +378,7 @@ function setShape(id: string, shape: string): void {
   setSpec({
     ...spec.value,
     sections: spec.value.sections.map((s) => {
-      if (s.id !== id || s.type === 'sudoku' || s.type === 'scramble') return s;
+      if (s.id !== id || (s.type !== 'wordsearch' && s.type !== 'maze')) return s;
       const { shape: _, ...rest } = s;
       return isShapeId(shape) ? { ...rest, shape } : rest;
     }),

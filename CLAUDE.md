@@ -118,7 +118,7 @@ Path aliases (also in Vitest): `@lib/*`, `@components/*`, `@layouts/*`, `@config
 
 - [x] T1–T8b foundation, engines, KDP rules, shell, UI kit · T9–T9d calculators, guides · T10–T13 PDF writer, makers ·
   T14–T15b book engine, export · T16–T17 builder, home, SEO · T18–T22, T20b launch, printables · T23 cover · T24 preview
-- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05, R09, R15 guides, R23–R24 scrambles, R25 fill-in maker done; fill-in book section next), then `docs/launch.md`, `docs/backlog.md`
+- [ ] **← current: feature roadmap** (`docs/roadmap/`, local, read RESUME.md; R01 Valentine’s, R02 St Patrick’s, R03 Easter, R04 royalty, R05, R09, R15 guides, R23–R24 scrambles, R25–R26 fill-ins done), then `docs/launch.md`, `docs/backlog.md`
 
 ## Visual design and UI components
 
@@ -167,7 +167,7 @@ previews. Utilities: `page-gutter`, `touch-target`, `focus-ring` (with `focus-vi
   and in the review. Summary bar sticky, never `fixed` (ads below); `scroll-padding` keeps focus clear of it.
   `?preset=<id>` (`lib/book/presets.ts`, known ids only) opens a preset, asking inline first over a different draft.
 - Review's "Page by page" (T24, docs/book.md "Preview"): `drawBookPage` lists as SVG, loaded near view (`PreviewSlot`);
-  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12) and the seller's title font (`titleFont`, R14, never changes a layout or puzzle): docs/book.md. Clue mode (R17, `lib/clues.ts`): clues never reach the engine. Shaped grids (R18, `wordsearch/shapes.ts`) and mazes (R19, `maze/shape.ts`), maze cells (`cellStyle`: hexagons R20; rings R21, `maze/circle.ts`, size `rings` via `mazeSizeOf`): absent is square or rectangle; fit sizes follow it. Scramble sections (R24): sized over the whole list; hints and clues are drawing only.
+  puzzles on demand from `planJobs`, cached by `previewKeys` (small sudoku and easiest-first need more than their slots). Word import: `lib/book/import.ts`. One-puzzle “New puzzle”: `lib/book/replace.ts`; section title pages (`dividerPages`, R12) and the seller's title font (`titleFont`, R14, never changes a layout or puzzle): docs/book.md. Clue mode (R17, `lib/clues.ts`): clues never reach the engine. Shaped grids (R18, `wordsearch/shapes.ts`) and mazes (R19, `maze/shape.ts`), maze cells (`cellStyle`: hexagons R20; rings R21, `maze/circle.ts`, size `rings` via `mazeSizeOf`): absent is square or rectangle; fit sizes follow it. Scramble sections (R24): sized over the whole list; hints and clues are drawing only. Fill-in sections (R26): sized from the grid size alone.
 
 ## Guides (GuideLayout, from T9c)
 

@@ -27,7 +27,7 @@ import type { SudokuGridSize } from '@lib/puzzles';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { markReach } from './page-style';
 import type { PuzzleKind } from '@lib/workers/protocol';
-import { howToPlayCopy, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
+import { FILLIN_EXAMPLE, howToPlayCopy, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, SUDOKU_BOX_EXAMPLES, type ClueMode, type SudokuBoxExample } from './examples';
 import { copyrightParagraphs, typeName, type BookSpec } from './spec';
 
 /*
@@ -153,7 +153,8 @@ export type ExampleFigure =
   | { type: 'wordsearch'; layout: WordSearchLayout; answerStyle: WordSearchAnswerStyle }
   | { type: 'sudoku'; layout: SudokuBoxLayout }
   | { type: 'maze'; layout: MazeLayout }
-  | { type: 'scramble'; layout: ScrambleExampleLayout };
+  | { type: 'scramble'; layout: ScrambleExampleLayout }
+  | { type: 'fillin'; layout: { x: number; top: number; cell: number; font: PdfFontId } };
 
 export interface PageDrawing {
   texts: PlacedText[];
@@ -453,6 +454,14 @@ function exampleFigure(type: PuzzleKind, box: Box, largePrint: boolean, answerSt
     const fit = fitMaze(box, { cols, rows, endpoints: 'corners', exitSide: openings[1].side, mode: 'puzzle', minCellSizeIn: MAZE_MIN_CELL_IN.adults, largePrint });
     return fit.ok ? { type, layout: fit.layout } : null;
   }
+  if (type === 'fillin') {
+    const { size } = FILLIN_EXAMPLE.settings;
+    const cell = Math.min((Math.min(box.width, box.height) - 2) / size, largePrint ? 36 : 28);
+    const font: PdfFontId = largePrint ? 'atkinson-bold' : 'geist-semibold';
+    // The digits are 0.62 of a square.
+    if (cell * 0.62 < (largePrint ? 16 : 7)) return null;
+    return { type, layout: { x: box.x + (box.width - size * cell) / 2, top: box.y + box.height - 1, cell, font } };
+  }
   if (type === 'scramble') {
     const [font, answerFont]: [PdfFontId, PdfFontId] = largePrint ? ['atkinson-bold', 'atkinson-bold'] : ['geist-medium', 'geist-semibold'];
     const size = largePrint ? 22 : 18;
@@ -504,6 +513,11 @@ function figureBounds(figure: ExampleFigure): Box {
   if (figure.type === 'wordsearch') return grow(figure.layout.grid, figure.layout.style.frameWidth / 2);
   if (figure.type === 'sudoku') return grow(figure.layout.grid, figure.layout.thick / 2);
   if (figure.type === 'scramble') return figure.layout.bounds;
+  if (figure.type === 'fillin') {
+    const { x, top, cell } = figure.layout;
+    const side = FILLIN_EXAMPLE.settings.size * cell;
+    return { x, y: top - side, width: side, height: side };
+  }
   return figure.layout.block!;
 }
 

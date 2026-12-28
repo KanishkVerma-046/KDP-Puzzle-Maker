@@ -745,4 +745,4 @@ number }], seed, settings: { size }, outputVersion }`; `verifyFillin` never thro
   `FillinError`. Over 5000 seeds no run failed; the slowest took about 60 ms.
 - Pages: `src/lib/pdf/fillin.ts` (`fitFillinPage` is the layout drawn, from the grid size
   alone; `drawFillinSheet`; `renderFillinGrid` is the grid alone, for book solutions). The
-  worker job kind is `fillin`, not yet a book section type.
+  worker job kind is `fillin`, a book section type since R26 (`docs/book.md`).

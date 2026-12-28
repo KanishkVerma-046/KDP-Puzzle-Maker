@@ -42,6 +42,7 @@ const ADD_TYPES: { type: PuzzleKind; label: string }[] = [
   { type: 'sudoku', label: 'Sudoku' },
   { type: 'maze', label: 'Maze' },
   { type: 'scramble', label: 'Word scramble' },
+  { type: 'fillin', label: 'Number fill-in' },
 ];
 const FRONT_PAGES: { key: keyof FrontMatter; label: string; hint?: string }[] = [
   { key: 'title', label: 'Title page' },

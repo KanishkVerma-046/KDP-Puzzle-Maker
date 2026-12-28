@@ -1,4 +1,6 @@
-import type { MazeResult, ScrambleResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { FillinResult, MazeResult, ScrambleResult, SudokuGridSize, SudokuResult, WordSearchResult } from '@lib/puzzles';
+import type { FillinSize } from '@lib/puzzles/fillin/limits';
+import { drawFillinThumbnail, fitFillinThumbnail, type FillinThumbnailFit } from './fillin';
 import { drawMazeThumbnail, fitMazeThumbnail, type MazeFit, type MazeSpec } from './maze';
 import { drawScrambleThumbnail, fitScrambleThumbnail, type ScrambleThumbnailFit, type ScrambleThumbnailSpec } from './scramble';
 import type { Box, DrawSurface } from './surface';
@@ -24,6 +26,7 @@ export interface PuzzleResults {
   sudoku: SudokuResult;
   maze: MazeResult;
   scramble: ScrambleResult;
+  fillin: FillinResult;
 }
 
 export type PuzzleKind = keyof PuzzleResults;
@@ -34,6 +37,7 @@ export interface ThumbnailSpecs {
   sudoku: { size: SudokuGridSize } | null;
   maze: MazeSpec;
   scramble: ScrambleThumbnailSpec;
+  fillin: { size: FillinSize };
 }
 
 /** Options per kind: word search thumbnails also take an answer style. */
@@ -42,6 +46,7 @@ export interface ThumbnailOptionsByKind {
   sudoku: ThumbnailOptions;
   maze: ThumbnailOptions;
   scramble: ThumbnailOptions;
+  fillin: ThumbnailOptions;
 }
 
 export interface ThumbnailFits {
@@ -49,6 +54,7 @@ export interface ThumbnailFits {
   sudoku: SudokuFit;
   maze: MazeFit;
   scramble: ScrambleThumbnailFit;
+  fillin: FillinThumbnailFit;
 }
 
 export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec: ThumbnailSpecs[K], options: ThumbnailOptionsByKind[K]): ThumbnailFits[K] {
@@ -57,6 +63,7 @@ export function fitAnswerThumbnail<K extends PuzzleKind>(kind: K, box: Box, spec
     sudoku: (s) => fitSudokuThumbnail(box, options, s?.size ?? 9),
     maze: (s) => fitMazeThumbnail(box, s, options),
     scramble: (s) => fitScrambleThumbnail(box, s, options),
+    fillin: (s) => fitFillinThumbnail(box, s.size, options),
   };
   return fits[kind](spec);
 }
@@ -73,6 +80,7 @@ export function drawAnswerThumbnail<K extends PuzzleKind>(
     sudoku: (r) => drawSudokuThumbnail(page, box, r, options),
     maze: (r) => drawMazeThumbnail(page, box, r, options),
     scramble: (r) => drawScrambleThumbnail(page, box, r, options),
+    fillin: (r) => drawFillinThumbnail(page, box, r, options),
   };
   return draws[kind](result);
 }

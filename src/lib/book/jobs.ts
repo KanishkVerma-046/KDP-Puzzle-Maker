@@ -95,6 +95,8 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
         return { kind: 'scramble', label: label(i), options: { words, count: section.wordsPerPuzzle, deck } };
       });
     }
+    case 'fillin':
+      return Array.from({ length: section.count }, (_, i) => ({ kind: 'fillin', label: label(i), options: { size: section.size } }));
     case 'maze': {
       const { algorithm, endpoints, shape, cellStyle } = section;
       const size = mazeSizeOf({ ...section.size, cellStyle, rings: section.rings });

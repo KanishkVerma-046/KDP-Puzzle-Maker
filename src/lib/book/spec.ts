@@ -3,6 +3,7 @@ import { SELLER_FONT_NAME_MAX } from '@lib/pdf/seller-font';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeCellStyle, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
+import { FILLIN_SIZES, isFillinSize, type FillinSize } from '@lib/puzzles/fillin/limits';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
 import { mazePresetFor, mazeRings } from '@lib/puzzles/maze/presets';
 import { FOUR_BY_FOUR_GRID_COUNT, DIFFICULTIES as SUDOKU_LEVELS, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
@@ -138,6 +139,12 @@ export interface ScrambleSectionSpec extends SectionCommon {
   clues?: string[];
 }
 
+export interface FillinSectionSpec extends SectionCommon {
+  type: 'fillin';
+  /** Grid side: 9, 11, 13 (the default), 15 or 17. */
+  size: FillinSize;
+}
+
 export interface SudokuSectionSpec extends SectionCommon {
   type: 'sudoku';
   /** Grid side (T20b): 9, or 6 and 4 for kids (easy and medium only). Default 9. */
@@ -162,7 +169,7 @@ export interface MazeSectionSpec extends SectionCommon {
   rings?: number;
 }
 
-export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec | ScrambleSectionSpec;
+export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec | ScrambleSectionSpec | FillinSectionSpec;
 
 export interface BookSpec {
   specVersion: typeof BOOK_SPEC_VERSION;
@@ -220,8 +227,8 @@ export interface SpecIssue {
   kept?: boolean;
 }
 
-const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble' };
-const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze', scramble: 'word scramble' };
+const SECTION_TITLES: Record<PuzzleKind, string> = { wordsearch: 'Word Search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word Scramble', fillin: 'Number Fill-In' };
+const TYPE_NAMES: Record<PuzzleKind, string> = { wordsearch: 'word search', sudoku: 'sudoku', maze: 'maze', scramble: 'word scramble', fillin: 'number fill-in' };
 const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2);
 
 /** A maze section's level settings: the level's paths and Finish, and the middle of the audience's size range. */
@@ -243,6 +250,7 @@ export function defaultSection(type: 'wordsearch', id?: string): WordSearchSecti
 export function defaultSection(type: 'sudoku', id?: string): SudokuSectionSpec;
 export function defaultSection(type: 'maze', id?: string): MazeSectionSpec;
 export function defaultSection(type: 'scramble', id?: string): ScrambleSectionSpec;
+export function defaultSection(type: 'fillin', id?: string): FillinSectionSpec;
 export function defaultSection(type: PuzzleKind, id?: string): SectionSpec;
 export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
   const common = { id, variant: 0, count: 50, perPage: BOOK_DEFAULTS.perPage, title: SECTION_TITLES[type] };
@@ -263,6 +271,8 @@ export function defaultSection(type: PuzzleKind, id = 's1'): SectionSpec {
       return { type, ...common, count: 30, audience: 'kids', difficulty: 'easy', ...mazeLevel('kids', 'easy') };
     case 'scramble':
       return { type, ...common, words: { source: 'themes', themes: ['animals'] }, wordsPerPuzzle: 10, hint: 'none', answerLines: true };
+    case 'fillin':
+      return { type, ...common, size: 13 };
   }
 }
 
@@ -457,8 +467,8 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     return null;
   }
   const type = raw.type;
-  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze' && type !== 'scramble') {
-    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku, maze or word scramble.`);
+  if (type !== 'wordsearch' && type !== 'sudoku' && type !== 'maze' && type !== 'scramble' && type !== 'fillin') {
+    r.issue(`${at}.type`, `Section ${i + 1}: choose word search, sudoku, maze, word scramble or number fill-in.`);
     return null;
   }
   const d = defaultSection(type, id);
@@ -535,6 +545,11 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       ...(cellStyle && { cellStyle }),
       ...(rings !== undefined && { rings }),
     };
+  }
+
+  if (type === 'fillin') {
+    const sizes = `${FILLIN_SIZES.slice(0, -1).join(', ')} or ${FILLIN_SIZES.at(-1)}`;
+    return { type, ...common, size: r.field(raw, 'size', `${at}.size`, (d as FillinSectionSpec).size, (v): v is FillinSize => typeof v === 'number' && isFillinSize(v), `${name}: the grid size must be ${sizes}.`) };
   }
 
   if (type === 'scramble') {

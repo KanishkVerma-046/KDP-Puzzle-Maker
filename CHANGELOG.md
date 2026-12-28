@@ -18,6 +18,7 @@ these versions at launch; see `docs/engines.md`.
 
 ## Number fill-in
 
+- 2026-12-28: a book builder section type (R26); no output change.
 - 2026-12-28: new engine (R25), `FILLIN_OUTPUT_VERSION` 1. No other engine’s output changed.
 
 ## Word scramble

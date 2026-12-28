@@ -13,9 +13,11 @@ import { CLUE_MAX } from '@lib/clues';
 import type { SectionLimits } from '@lib/book/limits';
 import { PUZZLES_PER_PAGE, type PuzzlesPerPage } from '@lib/book/plan';
 import { messageRoom } from '@lib/book/sections';
-import { BOOK_LIMITS, bookSizePhrase, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec, type WordSource } from '@lib/book/spec';
+import { BOOK_LIMITS, bookSizePhrase, type FillinSectionSpec, type MazeSectionSpec, type ScrambleSectionSpec, type SectionSpec, type SudokuSectionSpec, type WordSearchSectionSpec, type WordSource } from '@lib/book/spec';
 import type { MazeAudience, MazeDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
+import { FILLIN_SIZES, FILLIN_SPECS, type FillinSize } from '@lib/puzzles/fillin/limits';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
+import { gridName } from '@lib/tools/fillin';
 import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
@@ -25,7 +27,7 @@ import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
 
-const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble' } as const;
+const TYPE_NAMES = { wordsearch: 'Word search', sudoku: 'Sudoku', maze: 'Maze', scramble: 'Word scramble', fillin: 'Number fill-in' } as const;
 const LEVELS3 = [
   { value: 'easy', label: 'Easy' },
   { value: 'medium', label: 'Medium' },
@@ -111,6 +113,7 @@ export function SectionCard({ section, index, count, limits }: CardProps) {
         {section.type === 'wordsearch' && <WordSearchFields index={index} section={section} limits={limits} where={where} />}
         {section.type === 'sudoku' && <SudokuFields section={section} />}
         {section.type === 'maze' && <MazeFields section={section} limits={limits} where={where} />}
+        {section.type === 'fillin' && <FillinFields section={section} limits={limits} where={where} />}
         {section.type === 'scramble' && <ScrambleFields index={index} section={section} limits={limits} where={where} />}
       </div>
 
@@ -357,6 +360,37 @@ function ScrambleFields({ index, section, limits, where }: { index: number; sect
         </div>
       )}
     </>
+  );
+}
+
+function FillinFields({ section, limits, where }: { section: FillinSectionSpec; limits: SectionLimits | undefined; where: string }) {
+  const id = section.id;
+  const sizes = limits?.fillinSizes ?? [...FILLIN_SIZES];
+  const largest = sizes.at(-1);
+  return (
+    <Field
+      id={sectionId(id, 'size')}
+      label="Grid size"
+      hint={
+        largest === undefined
+          ? `No grid fits ${where} at ${section.perPage} a page.`
+          : largest < FILLIN_SIZES.at(-1)!
+            ? `Up to ${gridName(largest)} fits ${where} at ${section.perPage} a page.`
+            : 'A larger grid has more numbers to place.'
+      }
+      error={state.fieldError(sectionId(id, 'size'))}
+    >
+      <Select
+        name={sectionId(id, 'size')}
+        value={String(section.size)}
+        options={FILLIN_SIZES.map((size) => ({
+          value: String(size),
+          label: `${gridName(size)} (${FILLIN_SPECS[size].minNumbers} to ${FILLIN_SPECS[size].maxNumbers} numbers)`,
+          disabled: size !== section.size && !sizes.includes(size),
+        }))}
+        onChange={(event) => state.updateSection(id, { size: Number(event.currentTarget.value) as FillinSize })}
+      />
+    </Field>
   );
 }
 

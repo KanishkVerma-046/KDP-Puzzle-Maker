@@ -85,6 +85,7 @@ export function popTake(section: SectionSpec, puzzle: number, of: string): Secti
 /** What shows on the page: two puzzles that share it look the same there. */
 function shown(item: PuzzleItem): { puzzle: string; answer: string } {
   if (item.kind === 'sudoku') return { puzzle: item.result.puzzle.join(''), answer: item.result.solution.join('') };
+  if (item.kind === 'fillin') return { puzzle: item.result.entries.map((e) => e.number).sort().join(), answer: item.result.rows.join() };
   if (item.kind === 'scramble') return { puzzle: item.result.entries.map((e) => e.scrambled).join(), answer: item.result.entries.map((e) => e.word).join() };
   const key = JSON.stringify(item.kind === 'wordsearch' ? item.result.grid : item.result.cells);
   return { puzzle: key, answer: key };

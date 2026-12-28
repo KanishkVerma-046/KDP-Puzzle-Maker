@@ -173,6 +173,13 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     hints in `components/tools/fillin/`; the refusals and size names in `lib/tools/fillin.ts`;
     the page instruction in `lib/pdf/fillin.ts`; its description in `config/nav.ts`; the maker
     card in `pages/index.astro`; two sentences in `info/about.mdx`.
+  - Number fill-in book sections (R26): “Number fill-in sections” in
+    `tool-guides/book-builder.mdx`; the builder sentence in `tool-guides/number-fill-in-maker.mdx`;
+    the `fillin` page in `content/book/how-to-play.json`; the grid size field in
+    `components/tools/builder/SectionCard.tsx`; messages in `lib/book/layout.ts`; “number
+    fill-in” added to the descriptions or intros of `tool-guides/book-builder.mdx` (also its FAQ
+    and step 2), `pages/home.mdx`, `info/about.mdx`, `pages/index.astro`,
+    `guides/how-to-make-a-puzzle-book.mdx` and `guides/low-content-books.mdx`
   - Word scramble book sections (R24): “Word scramble sections” and the import line in
     `tool-guides/book-builder.mdx`; the builder sentence in `tool-guides/word-scramble-maker.mdx`,
     `guides/how-to-make-a-puzzle-book.mdx` and `pages/index.astro`; the `scramble` page in

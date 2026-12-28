@@ -1,6 +1,6 @@
 import {
   deriveSeed,
-  generateMaze, generateScramble,
+  generateMaze, generateFillin, generateScramble,
   generateSudoku,
   generateWordSearch,
   type Seed,
@@ -75,6 +75,8 @@ export function direct(item: JobItem, bookSeed: Seed): PuzzleResultByKind[JobIte
       return generateMaze({ ...item.options, seed });
     case 'scramble':
       return generateScramble({ ...item.options, seed });
+    case 'fillin':
+      return generateFillin({ ...item.options, seed });
   }
 }
 

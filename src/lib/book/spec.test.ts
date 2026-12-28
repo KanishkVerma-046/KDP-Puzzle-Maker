@@ -142,7 +142,7 @@ describe('validateBookSpec', () => {
     expect(message('sections[0].perPage')).toBe('Section 1 (Sudoku): puzzles per page must be 1, 2 or 4.');
     expect(message('sections[0].difficulty')).toBe('Section 1 (Sudoku): the difficulty mix must add up to 100%; it adds up to 90%.');
     expect(message('sections[1].size')).toMatch(/^Section 2 \(Maze\): the maze size must be whole numbers from 5 to 100/);
-    expect(message('sections[3].type')).toBe('Section 4: choose word search, sudoku, maze or word scramble.');
+    expect(message('sections[3].type')).toBe('Section 4: choose word search, sudoku, maze, word scramble or number fill-in.');
     // Defaults stand in for the bad values; the unknown section type is left out.
     expect(spec).toMatchObject({ seed: defaultBookSpec().seed, trim: '8.5x11', paper: 'black-white', pageNumbers: { show: true, position: 'outside' } });
     expect(spec.sections.map((s) => s.type)).toEqual(['sudoku', 'maze', 'wordsearch']);

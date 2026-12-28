@@ -1,5 +1,6 @@
 import { getTrim } from '@lib/kdp';
 import { DisplayList } from '@lib/pdf/display-list';
+import { renderFillinGrid, renderFillinPage, type FillinPageLayout } from '@lib/pdf/fillin';
 import { fontMetrics } from '@lib/pdf/fonts';
 import { ANSWER_SHADE } from '@lib/pdf/guards';
 import { centredBaseline, PdfFitError } from '@lib/pdf/layout';
@@ -13,7 +14,7 @@ import { measureText } from '@lib/pdf/text';
 import { drawAnswerThumbnail } from '@lib/pdf/thumbnail';
 import { DEFAULT_ANSWER_STYLE, renderWordSearch, wordSearchSpec, type WordSearchLayout } from '@lib/pdf/wordsearch';
 import type { PuzzleItem } from '@lib/workers/protocol';
-import { MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
+import { FILLIN_EXAMPLE, MAZE_EXAMPLE, SCRAMBLE_EXAMPLE, WORD_SEARCH_EXAMPLE } from './examples';
 import {
   layoutBelongsToPage,
   layoutCopyrightPage,
@@ -65,6 +66,9 @@ function contentOf(item: PuzzleItem): PuzzleContent {
     case 'scramble':
       // The whole list: the sizes come from it, as in the layout's own check.
       return { words: item.result.settings.words };
+    case 'fillin':
+      // Sized from the section's grid size alone.
+      return {};
   }
 }
 
@@ -84,6 +88,8 @@ function drawPuzzle(page: DrawSurface, { spec, face }: BookLayout, slot: BookSlo
       return renderSudoku(page, layout as SudokuLayout, item.result, 'puzzle');
     case 'maze':
       return renderMaze(page, layout as MazeLayout, item.result, 'puzzle');
+    case 'fillin':
+      return renderFillinPage(page, layout as FillinPageLayout, [item.result], 'puzzle');
     case 'scramble': {
       const section = spec.sections[slot.section] as ScrambleSectionSpec;
       const pool = scramblePool(item.result.settings.words, section.hint, scrambleCluesOf(section));
@@ -103,6 +109,8 @@ function drawFigure(page: DrawSurface, figure: ExampleFigure): void {
     renderWordSearch(page, figure.layout, WORD_SEARCH_EXAMPLE, { mode: 'answer', gridLines: false, answerStyle: figure.answerStyle });
   } else if (figure.type === 'maze') {
     renderMaze(page, figure.layout, MAZE_EXAMPLE, 'answer');
+  } else if (figure.type === 'fillin') {
+    renderFillinGrid(page, FILLIN_EXAMPLE, { ...figure.layout, mode: 'answer' });
   } else if (figure.type === 'scramble') {
     const { size, font, answerFont, letters, line, answer } = figure.layout;
     page.text(SCRAMBLE_EXAMPLE.scrambled, { x: letters.x, y: letters.y, font, size });

@@ -57,6 +57,7 @@ const TYPE_LABELS: Record<PuzzleKind, { one: string; many: string }> = {
   sudoku: { one: 'sudoku', many: 'sudoku' },
   maze: { one: 'maze', many: 'mazes' },
   scramble: { one: 'word scramble', many: 'word scrambles' },
+  fillin: { one: 'number fill-in', many: 'number fill-ins' },
 };
 
 /** "40 word searches", "1 sudoku". */
@@ -217,6 +218,9 @@ export function autoFit(spec: BookSpec, limits: BookLimits): { spec: BookSpec; c
     } else if (s.type === 'scramble' && limit.maxWords !== null && s.wordsPerPuzzle > limit.maxWords) {
       s = { ...s, wordsPerPuzzle: limit.maxWords };
       changes.push(`${name}: words per puzzle set to ${limit.maxWords}, the most that fit.`);
+    } else if (s.type === 'fillin' && limit.fillinSizes && limit.fillinSizes.length > 0 && !limit.fillinSizes.includes(s.size)) {
+      s = { ...s, size: clampDown(s.size, limit.fillinSizes) as typeof s.size };
+      changes.push(`${name}: grid set to ${s.size} × ${s.size}, the largest that fits.`);
     } else if (s.type === 'wordsearch' && limit.maxGrid !== null && s.gridSize > limit.maxGrid && limit.maxGrid >= (s.shape ? SHAPE_MIN_SIZE[s.shape] : 0)) {
       s = { ...s, gridSize: limit.maxGrid };
       changes.push(`${name}: grid set to ${limit.maxGrid} × ${limit.maxGrid}, the largest that fits.`);

@@ -81,6 +81,7 @@ export const HOW_TO_PLAY: Readonly<Record<PuzzleKind, HowToPlayCopy>> = {
   sudoku: howToPlayCopy('sudoku'),
   maze: howToPlayCopy('maze'),
   scramble: howToPlayCopy('scramble'),
+  fillin: howToPlayCopy('fillin'),
 };
 /** False until the owner has edited the how-to-play copy. */
 export const HOW_TO_PLAY_REVIEWED: boolean = howToPlay.reviewed;
@@ -110,6 +111,9 @@ export const WORD_SEARCH_EXAMPLE: WordSearchResult = {
   },
   outputVersion: 1,
 };
+
+/** The number fill-in example: 417 across and 163 down, sharing the 1. Shown filled in. */
+export const FILLIN_EXAMPLE = { rows: ['417', '.6.', '.3.'], settings: { size: 3 } } as const;
 
 /** The word scramble example: its letters, spaced as the puzzles print them, and the word. */
 export const SCRAMBLE_EXAMPLE = { scrambled: 'X F O', word: 'FOX' } as const;

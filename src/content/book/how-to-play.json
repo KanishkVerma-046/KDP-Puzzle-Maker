@@ -55,6 +55,16 @@
       ],
       "caption": "These letters make the word FOX.",
       "solutionsCaption": "The solutions at the back list every word."
+    },
+    "fillin": {
+      "heading": "How to Play Number Fill-In",
+      "paragraphs": [
+        "Fit every number in the list into the grid, once each, across or down, with one digit in each square.",
+        "Where two numbers cross, they share a square, so both need the same digit there.",
+        "Start with the longest number: there is only one space for it. Then look at the spaces that cross it. Every puzzle has exactly one solution. If you get stuck, try a number in pencil."
+      ],
+      "caption": "417 runs across and 163 runs down. They share the square with the 1.",
+      "solutionsCaption": "The solutions at the back show each grid filled in."
     }
   }
 }

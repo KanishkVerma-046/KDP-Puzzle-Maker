@@ -45,6 +45,7 @@ function ScramblePreview({ sample, defaultWords }: ScramblePreviewProps) {
     hint: s.hint,
     clues: map,
     answerLines: s.answerLines,
+    answerPage: s.answerPage,
     largePrint: s.largePrint,
     pageSize: s.pageSize,
     title: s.title,

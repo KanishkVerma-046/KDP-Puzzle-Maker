@@ -210,13 +210,64 @@ export const perPageAllowed = (s: ScrambleMakerSettings, words: readonly string[
 
 /** The most words in each puzzle, under `below`, that fit; null when not even the fewest do. */
 function mostWords(s: ScrambleMakerSettings, words: readonly string[], below: number): number | null {
+  if (!fits({ ...s, words: SCRAMBLE_LIMITS.minWords }, words)) return null;
   for (let n = Math.min(below - 1, words.length); n >= SCRAMBLE_LIMITS.minWords; n--) {
     if (fits({ ...s, words: n }, words)) return n;
   }
   return null;
 }
 
-const either = (parts: readonly string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, or ${parts.at(-1)}` : parts[0]!);
+const listOf = (parts: readonly string[], join: 'and' | 'or') =>
+  parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${join === 'or' ? ',' : ''} ${join} ${parts.at(-1)}` : parts[0]!;
+
+/** The settings besides words and puzzles per page that can make room, as they are named. */
+function roomier(s: ScrambleMakerSettings): { name: string; patch: Partial<ScrambleMakerSettings> }[] {
+  return [
+    ...(s.pageSize !== 'letter' ? [{ name: 'the Letter page size', patch: { pageSize: 'letter' } }] : []),
+    ...(s.largePrint ? [{ name: 'large print off', patch: { largePrint: false } }] : []),
+    ...(s.hint !== 'none' ? [{ name: 'no hint', patch: { hint: 'none' as const } }] : []),
+  ];
+}
+
+/** Every choice of some of `items`, the fewest first, the empty one included. */
+const choices = <T>(items: readonly T[]): T[][] =>
+  items.reduce<T[][]>((all, item) => [...all, ...all.map((chosen) => [...chosen, item])], [[]]).sort((x, y) => x.length - y.length);
+
+/**
+ * Several changes at once: settings, then fewer words, then one puzzle a page (in that order,
+ * so each can be chosen when it is reached). Null when none of them make the puzzles fit.
+ */
+function together(s: ScrambleMakerSettings, words: readonly string[]): string | null {
+  for (const chosen of choices(roomier(s))) {
+    const base: ScrambleMakerSettings = Object.assign({ ...s, perPage: 1 as const }, ...chosen.map((c) => c.patch));
+    const n = mostWords(base, words, s.words + 1);
+    if (n === null) continue;
+    const parts = [...chosen.map((c) => c.name), ...(n < s.words ? [`${n} words in each puzzle`] : [])];
+    const per = s.perPage > 1 ? '1 puzzle per page' : '';
+    if (parts.length === 0) return `Choose ${per}.`;
+    return `Choose ${listOf(parts, 'and')}${per && `, then ${per}`}.`;
+  }
+  return null;
+}
+
+/** The fewest of the longest words whose removal makes the puzzles fit, named; or null. */
+function without(s: ScrambleMakerSettings, words: readonly string[]): string | null {
+  const length = (word: string) => normalizeWord(word).word.length;
+  const longest = [...words].sort((x, y) => length(y) - length(x));
+  // No further than a handful: past that the advice is no use, and each try is a fit check.
+  for (let k = 1; k <= 5 && words.length - k >= SCRAMBLE_LIMITS.minWords; k++) {
+    const gone = new Set(longest.slice(0, k));
+    const rest = words.filter((w) => !gone.has(w));
+    for (const perPage of new Set([s.perPage, 1 as const])) {
+      const n = mostWords({ ...s, perPage }, rest, s.words + 1);
+      if (n === null) continue;
+      const named = k > 2 ? `the ${k} longest words` : listOf(longest.slice(0, k).map((w) => `“${shortQuote(w)}”`), 'and');
+      const parts = [...(n < s.words ? [`${n} words in each puzzle`] : []), ...(perPage < s.perPage ? ['1 puzzle per page'] : [])];
+      return `remove ${named}${parts.length ? ` and choose ${listOf(parts, 'and')}` : ''}.`;
+    }
+  }
+  return null;
+}
 
 /**
  * Why the puzzles don't fit the page, naming only changes that were checked and do fit;
@@ -232,15 +283,13 @@ export function fitProblem(s: ScrambleMakerSettings, words: readonly string[]): 
   if (perPage) ways.push(`${perPage} ${perPage === 1 ? 'puzzle' : 'puzzles'} per page`);
   const most = mostWords(s, words, s.words);
   if (most) ways.push(`${most} words in each puzzle`);
-  if (s.pageSize !== 'letter' && fits({ ...s, pageSize: 'letter' }, words)) ways.push('the Letter page size');
-  if (s.largePrint && fits({ ...s, largePrint: false }, words)) ways.push('large print off');
-  if (s.hint !== 'none' && fits({ ...s, hint: 'none' }, words)) ways.push('no hint');
-  if (ways.length > 0) return `${lead} Choose ${either(ways)}.`;
+  for (const { name, patch } of roomier(s)) if (fits({ ...s, ...patch }, words)) ways.push(name);
+  if (ways.length > 0) return `${lead} Choose ${listOf(ways, 'or')}.`;
 
-  const alone = { ...s, perPage: 1 as const };
-  const fewer = mostWords(alone, words, s.words + 1);
-  if (fewer) return `${lead} Choose 1 puzzle per page and ${fewer} words in each puzzle.`;
-  return `${lead} Choose a larger page, or shorten the longest words${s.hint === 'clue' ? ' and clues' : ''}.`;
+  const several = together(s, words);
+  const removal = without(s, words);
+  if (several) return `${lead} ${several}${removal ? ` Or ${removal}` : ''}`;
+  return removal ? `${lead} ${removal[0]!.toUpperCase()}${removal.slice(1)}` : lead;
 }
 
 /** A problem with the title's characters or length on this page, or null. */

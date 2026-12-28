@@ -62,6 +62,7 @@ const makers = [
   { link: puzzleMakers[0]!, name: 'Word search maker' },
   { link: puzzleMakers[1]!, name: 'Sudoku generator' },
   { link: puzzleMakers[2]!, name: 'Maze generator' },
+  { link: puzzleMakers[3]!, name: 'Word scramble maker' },
 ];
 
 const home = new URL('/', Astro.site ?? Astro.url).href;
@@ -211,7 +212,7 @@ const proseLink = 'text-link underline underline-offset-2';
         For a worksheet, a classroom handout or a quick test of a puzzle style, each maker
         gives you one page with its answer key, sized for home printers or any KDP trim.
       </p>
-      <ul class="mt-10 grid gap-4 md:grid-cols-3">
+      <ul class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {
           makers.map(({ link, name }, i) => (
             <li class="flex flex-col rounded-md border border-border bg-surface p-6">
@@ -232,6 +233,12 @@ const proseLink = 'text-link underline underline-offset-2';
                   <g class="fill-current font-mono text-[11px]" text-anchor="middle">
                     <text x="11" y="15">5</text><text x="53" y="15">3</text>
                     <text x="32" y="36">7</text><text x="11" y="57">1</text><text x="53" y="57">9</text>
+                  </g>
+                )}
+                {i === 3 && (
+                  <g class="fill-current font-mono text-[11px]" text-anchor="middle">
+                    <text x="13" y="24">T</text><text x="32" y="24">C</text><text x="51" y="24">A</text>
+                    <path d="M8 48.5h10M27 48.5h10M46 48.5h10" fill="none" stroke="currentColor" stroke-width="1.25" />
                   </g>
                 )}
               </svg>

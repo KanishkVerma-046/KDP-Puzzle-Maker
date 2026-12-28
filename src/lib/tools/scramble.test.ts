@@ -17,6 +17,7 @@ import {
   titleProblem,
   type ScrambleMakerSettings,
 } from './scramble';
+import { checkWordList } from './wordsearch';
 import { scramblePages } from './scramble-page';
 
 const WORDS = ['Elephant', 'Giraffe', 'Kangaroo', 'Penguin', 'Dolphin', 'Ice cream', 'Zèbre', 'Tiger', 'Otter', 'Panda', 'Koala', 'Camel', 'Hippopotamus', 'Yak'];
@@ -69,8 +70,9 @@ describe('word scramble fit', () => {
   it('suggests only changes that fit, and changes nothing itself', () => {
     const kept = { ...tight };
     // One change is not enough here: two are named together, and together they fit.
-    expect(fitProblem(tight, WORDS)).toBe('These puzzles don’t fit the page. Choose 1 puzzle per page and 5 words in each puzzle.');
+    expect(fitProblem(tight, WORDS)).toBe('These puzzles don’t fit the page. Choose 5 words in each puzzle, then 1 puzzle per page. Or remove “Hippopotamus” and choose 8 words in each puzzle and 1 puzzle per page.');
     expect(fits({ ...tight, perPage: 1, words: 5 }, WORDS)).toBe(true);
+    expect(fits({ ...tight, perPage: 1, words: 8 }, WORDS.filter((w) => w !== 'Hippopotamus'))).toBe(true);
     expect(tight).toEqual(kept);
     const six = { ...D, words: 14, perPage: 6 as const, puzzles: 6 };
     expect(fitProblem(six, WORDS)).toBe('These puzzles don’t fit the page. Choose 4 puzzles per page, or 9 words in each puzzle.');
@@ -86,6 +88,25 @@ describe('word scramble fit', () => {
     const title = { ...D, pageSize: '5x8', largePrint: true, title: 'A very long title for a very small page indeed yes' };
     expect(titleProblem(title)).toMatch(/too long/);
     expect(titleProblem(D)).toBeNull();
+  });
+});
+
+describe('word scramble fit with a very long word', () => {
+  const animals = ['Elephant', 'Giraffe', 'Zebra', 'Lion', 'Tiger', 'Monkey', 'Kangaroo', 'Penguin', 'Dolphin', 'Rabbit', 'Turtle', 'Squirrel', 'Hedgehog', 'Fox', 'Bear', 'Owl', 'Panda', 'Koala', 'Camel', 'Horse'];
+  const list = ['Siberian flying squirrel', ...animals];
+  const s: ScrambleMakerSettings = { ...D, pageSize: '5x8', largePrint: true, words: 16 };
+
+  it('names only changes that were checked and fit', () => {
+    const message = fitProblem(s, list)!;
+    expect(message).not.toMatch(/larger page|shorten the longest/);
+    const removed = /remove “Siberian flying squirrel”(?: and choose (\d+) words in each puzzle)?/i.exec(message);
+    expect(removed, message).not.toBeNull();
+    expect(fits({ ...s, perPage: 1, words: Number(removed![1] ?? s.words) }, animals)).toBe(true);
+  });
+
+  it('names a word that can’t be drawn as a whole character', () => {
+    expect(checkScrambleWords(['🎉🎉🎉'], false).errors[0]!.message).toContain('has “🎉”');
+    expect(checkWordList(['🎉🎉🎉'], { size: 15, largePrint: false, directions: ['E'] }).errors[0]!.message).toContain('has “🎉”');
   });
 });
 

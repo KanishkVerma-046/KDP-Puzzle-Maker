@@ -86,7 +86,7 @@ export function renderPrintable(
     // Odd and even pages have their gutter on opposite sides.
     const layout = printableLayout(options.pageSize, { page: ((i % 2) + 1) as 1 | 2, credit, largePrint: options.largePrint });
     const page = addPageOfSize(doc, layout.size);
-    const fit = options.kind === 'scramble' ? drawScrambleSheet(page, layout.box, options, mode, sheet) : drawPuzzle(page, layout.box, options, mode, options);
+    const fit = options.kind === 'scramble' ? drawScrambleSheet(page, layout.box, { ...options, answerPage: options.includeAnswerPage }, mode, sheet) : drawPuzzle(page, layout.box, options, mode, options);
     if (!fit.ok) throw new PdfFitError(fit.error);
     if (layout.credit) {
       const { text, font, size, x, baseline } = layout.credit;

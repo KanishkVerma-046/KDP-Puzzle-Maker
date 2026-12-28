@@ -111,7 +111,8 @@ export const output = computed<Output>(() => {
 /** Sets up the state for server rendering and hydration: the theme list and the page's sample puzzle. */
 export function init({ themeList, defaultWords, sample }: { themeList?: WordListInfo[]; defaultWords?: string[]; sample?: ScrambleResult[] }) {
   if (themeList && themes.value.length === 0) themes.value = themeList;
-  if (defaultWords && wordsText.value === '') wordsText.value = drawnWords = defaultWords.join('\n');
+  // Once only: every island calls this on each render, and an emptied box stays empty.
+  if (defaultWords && drawnWords === '' && wordsText.value === '') wordsText.value = drawnWords = defaultWords.join('\n');
   if (sample && !runner.results.value) runner.adopt({ seed: SCRAMBLE_DEFAULTS.seed, items: scrambleJobItems(SCRAMBLE_DEFAULTS, defaultWords ?? []) }, sample);
 }
 

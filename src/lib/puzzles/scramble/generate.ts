@@ -49,13 +49,15 @@ function allOrders(word: string): string[] {
 }
 
 /** A random order of `word` that `ok` accepts, or null when it has none. */
+const tooManyToList = (word: string) => orders(word) > LIST_LIMIT;
+
 function pick(word: string, ok: (order: string) => boolean, rng: Rng): string | null {
   const letters = [...word];
   for (let i = 0; i < TRIES; i++) {
     const order = rng.shuffle(letters).join('');
     if (ok(order)) return order;
   }
-  if (orders(word) > LIST_LIMIT) return null;
+  if (tooManyToList(word)) return null;
   const accepted = allOrders(word).filter(ok);
   return accepted.length > 0 ? rng.pick(accepted) : null;
 }
@@ -92,7 +94,8 @@ export function generateScramble({ words, count = words.length, deck, blocklistV
     const own = rng.fork(`word-${i}`);
     const scrambled = pick(word, (order) => !used.has(order) && ok(order), own) ?? pick(word, ok, own);
     if (scrambled === null) {
-      throw new ScrambleError(`"${display}" can’t be scrambled: every other order of its letters spells another listed word or a blocked word. Remove or change it.`);
+      const why = tooManyToList(word) ? 'no other order of its letters that could be used was found' : 'every other order of its letters spells another listed word or a blocked word';
+      throw new ScrambleError(`"${display}" can’t be scrambled: ${why}. Remove or change it.`);
     }
     used.add(scrambled);
     return { display, word, scrambled };

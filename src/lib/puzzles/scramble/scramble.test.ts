@@ -74,6 +74,8 @@ describe('generateScramble', () => {
   });
 
   it('refuses bad input clearly', () => {
+    // Too many orders to list them all: the message claims no more than what was tried.
+    expect(() => generateScramble({ words: ['as'.repeat(12)], seed: 1 })).toThrow(/no other order of its letters that could be used was found/);
     expect(() => generateScramble({ words: [], seed: 1 })).toThrow(/at least one word/);
     expect(() => generateScramble({ words: ['cat', 'Cat'], seed: 1 })).toThrow(/same/);
     expect(() => generateScramble({ words: ['cat', 'dog'], count: 3, seed: 1 })).toThrow(/2 words/);

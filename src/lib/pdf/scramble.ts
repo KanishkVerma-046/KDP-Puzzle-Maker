@@ -79,6 +79,8 @@ export interface ScramblePageOptions {
   /** Words in each puzzle. */
   count: number;
   answerLines: boolean;
+  /** Whether an answer page is made; absent is yes. */
+  answerPage?: boolean | undefined;
 }
 
 interface Arrangement {
@@ -127,7 +129,8 @@ const entryHeight = (a: Pick<Arrangement, 'size' | 'smallSize' | 'stacked'>, lin
   ((a.stacked ? LETTER_ROW : 0) + WRITE_ROW + BETWEEN) * a.size + lines * HINT_LEADING * a.smallSize;
 
 /** The largest letters, and then the fewest columns, that hold `count` words of the pool in a list this big. */
-function arrange(style: ScrambleStyle, pool: readonly ScramblePoolWord[], count: number, width: number, height: number): Arrangement | null {
+/** `bare`: nothing is ever written beside the letters, so centring leaves no room for it. */
+function arrange(style: ScrambleStyle, pool: readonly ScramblePoolWord[], count: number, width: number, height: number, bare: boolean): Arrangement | null {
   const letters = fontMetrics(style.fonts.letters);
   const answer = fontMetrics(style.fonts.answer);
   const hintFont = fontMetrics(style.fonts.hint);
@@ -150,7 +153,7 @@ function arrange(style: ScrambleStyle, pool: readonly ScramblePoolWord[], count:
         if (heights.slice(0, rows).reduce((sum, h) => sum + h, 0) > height) continue;
         const lineWidth = Math.min(rest, Math.max(answerWidth * 1.6, 12 * size));
         const widest = Math.max(
-          stacked ? Math.max(scrambleWidth, lineWidth) : scrambleWidth + size + lineWidth,
+          bare ? scrambleWidth : stacked ? Math.max(scrambleWidth, lineWidth) : scrambleWidth + size + lineWidth,
           ...hints.flat().map((line) => measureText(hintFont, line, smallSize)),
         );
         return { size, smallSize, columns, stacked, numberWidth, scrambleWidth, lineWidth, columnWidth, columnGap, contentWidth: numberWidth + widest };
@@ -179,7 +182,7 @@ function instructionLines(style: ScrambleStyle, box: Box, top: number): { lines:
  * doesn't fit. Needs the word list, not the puzzles.
  */
 export function fitScramblePage(box: Box, pool: readonly ScramblePoolWord[], options: ScramblePageOptions): ScrambleFit {
-  const { mode, largePrint, title, perPage, total, first, count, answerLines } = options;
+  const { mode, largePrint, title, perPage, total, first, count, answerLines, answerPage = true } = options;
   const style = largePrint ? SCRAMBLE_STYLES.largePrint : SCRAMBLE_STYLES.standard;
   const numbered = total > 1;
   const head = (m: PuzzleMode) =>
@@ -197,7 +200,7 @@ export function fitScramblePage(box: Box, pool: readonly ScramblePoolWord[], opt
   const area = { x: box.x, y: box.y, width: box.width, height: instruction.bottom - box.y };
   const labelRoom = perPage > 1 && numbered ? 2 * style.label.size : 0;
   const cells = perPage === 1 ? [area] : sheetGrid(area, { count: perPage, largePrint, labelRoom, columns: perPage === 2 ? 1 : 2 });
-  const arrangement = arrange(style, pool, count, cells[0]!.width, cells[0]!.height - labelRoom);
+  const arrangement = arrange(style, pool, count, cells[0]!.width, cells[0]!.height - labelRoom, mode === 'puzzle' && !answerLines && !answerPage);
   if (!arrangement) return doesntFit(`These words don’t fit this page with letters of ${style.size.min} pt or more.`);
   const labelFont = fontMetrics(style.fonts.label);
   const labels = cells.map((cell, i): HeadingLayout | null => {
@@ -273,6 +276,7 @@ export interface ScrambleSet {
   /** By grid form, with the clue hint. */
   clues?: ClueMap | undefined;
   answerLines: boolean;
+  answerPage?: boolean | undefined;
   largePrint: boolean;
   title?: string | undefined;
 }
@@ -281,11 +285,11 @@ export interface ScrambleSet {
 export const scrambleSheets = (puzzles: number, perPage: SheetCount): number => Math.ceil(puzzles / perPage);
 
 /** Draws page `sheet` (from 0) of the set into `box`, in puzzle or answer mode; nothing when it doesn't fit. */
-export function drawScrambleSheet(page: DrawSurface, box: Box, { results, perPage, hint, clues, answerLines, largePrint, title }: ScrambleSet, mode: PuzzleMode, sheet: number): ScrambleFit {
+export function drawScrambleSheet(page: DrawSurface, box: Box, { results, perPage, hint, clues, answerLines, answerPage, largePrint, title }: ScrambleSet, mode: PuzzleMode, sheet: number): ScrambleFit {
   const { words, count } = results[0]!.settings;
   const pool = scramblePool(words, hint, clues);
   const first = sheet * perPage;
-  const fit = fitScramblePage(box, pool, { mode, largePrint, ...(title && { title }), perPage, total: results.length, first, count, answerLines });
+  const fit = fitScramblePage(box, pool, { mode, largePrint, ...(title && { title }), perPage, total: results.length, first, count, answerLines, answerPage });
   if (fit.ok) renderScramblePage(page, fit.layout, results.slice(first, first + perPage), pool, mode);
   return fit;
 }

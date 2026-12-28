@@ -27,6 +27,18 @@ const CLUES = Object.fromEntries(scramblePool(WORDS, 'none').map((w) => [w.word,
 const set = (puzzles: number, count: number) =>
   Array.from({ length: puzzles }, (_, index) => generateScramble({ words: WORDS, count, deck: { seed: 5, index }, seed: 100 + index }));
 
+describe('a puzzle with nothing to write on and no answer key', () => {
+  it('is centred on its letters alone', () => {
+    const pool = scramblePool(WORDS, 'none');
+    const width = (answerPage: boolean) => {
+      const fit = fitScramblePage({ x: 36, y: 36, width: 540, height: 720 }, pool, { mode: 'puzzle', largePrint: false, perPage: 1, total: 1, first: 0, count: 8, answerLines: false, answerPage });
+      if (!fit.ok) throw new Error(fit.error);
+      return fit.layout.arrangement.contentWidth;
+    };
+    expect(width(false)).toBeLessThan(width(true));
+  });
+});
+
 interface Spec {
   pageSize: string;
   perPage: SheetCount;

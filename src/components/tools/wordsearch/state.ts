@@ -188,7 +188,8 @@ export const themeShare = computed(() => {
 /** Sets up the state for server rendering and hydration: the theme list and the page’s sample puzzle. */
 export function init({ themeList, defaultWords, sample }: { themeList?: WordListInfo[]; defaultWords?: string[]; sample?: WordSearchResult }) {
   if (themeList && themes.value.length === 0) themes.value = themeList;
-  if (defaultWords && wordsText.value === '') wordsText.value = drawnWords = defaultWords.join('\n');
+  // Once only: every island calls this on each render, and an emptied box stays empty.
+  if (defaultWords && drawnWords === '' && wordsText.value === '') wordsText.value = drawnWords = defaultWords.join('\n');
   if (sample && !runner.result.value) runner.adopt({ seed: WORD_SEARCH_DEFAULTS.seed, items: [wordSearchJobItem(WORD_SEARCH_DEFAULTS, defaultWords ?? sample.settings.words)] }, [sample]);
 }
 

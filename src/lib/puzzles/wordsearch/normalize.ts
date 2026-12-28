@@ -51,7 +51,8 @@ export function normalizeWord(input: string): NormalizedWord {
   const stripped = display.replace(IGNORED, '');
   if (stripped === '') throw new Error('The word list contains an empty word.');
   const folded = foldAccents(stripped);
-  const bad = folded.match(/[^A-Za-z]/);
+  // The u flag keeps an emoji whole in the message.
+  const bad = folded.match(/[^A-Za-z]/u);
   if (bad) {
     throw new Error(
       `Word "${display}" contains "${bad[0]}". Only the letters A–Z are allowed ` +

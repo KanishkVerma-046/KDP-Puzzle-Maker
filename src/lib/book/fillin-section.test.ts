@@ -117,6 +117,26 @@ describe('book', () => {
     expect(messages.join()).toContain('Choose a 9 × 9 grid and 1 puzzle per page.');
   });
 
+  it('offers only counts per page that hold the longest puzzle number, in every section type that can', () => {
+    const long = 'Number Fill-In Puzzles for Long Rainy Afternoons';
+    const cases: [BookSpec['trim'], BookSpec['sections'][number]][] = [
+      ['6x9', fillin({ size: 15, count: 40, perPage: 2, title: long })],
+      // Fewer a page is more pages, so a wider gutter and a narrower page.
+      ['6x9', fillin({ size: 15, count: 500, perPage: 2, title: `${long} Again` })],
+      ['5.25x8', { ...defaultSection('sudoku', 's1'), count: 100, perPage: 4, title: long }],
+      ['5.06x7.81', { ...defaultSection('maze', 's1'), count: 40, perPage: 2, title: 'Puzzles for Long Rainy Winter Afternoons' }],
+    ];
+    const refusals = (spec: BookSpec) => errors(lay(spec)).filter((i) => i.code === 'puzzles-dont-fit').map((i) => i.message);
+    for (const [trim, section] of cases) {
+      const spec = book([section], { trim, numbering: 'per-section', solutions: { include: false, perPage: 4 } });
+      const [message] = refusals(spec);
+      expect(message, section.type).toBeDefined();
+      for (const n of message!.match(/; choose ([124](?: or [124])?)\./)?.[1]!.split(' or ') ?? []) {
+        expect(refusals({ ...spec, sections: [{ ...section, perPage: Number(n) } as BookSpec['sections'][number]] }), message).toEqual([]);
+      }
+    }
+  });
+
   it('leaves the solutions per page alone when only the grid has to shrink', () => {
     const after = fitted(book([fillin({ size: 17 })], { largePrint: true, solutions: { include: true, perPage: 4 } }));
     expect([(after.sections[0] as FillinSectionSpec).size, after.solutions.perPage]).toEqual([13, 4]);

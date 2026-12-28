@@ -911,11 +911,16 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   const base = { code: 'puzzles-dont-fit' as const, severity: 'error' as const, section: failed.section };
   const at = `sections[${failed.section}]`;
   if (section.type === 'maze' && section.cellStyle) return cellFitIssue(spec, failed, body, error);
-  // Another count that fits: the same puzzle in that count's first cell.
+  // Another count that fits, checked for every puzzle whose fit can differ, not just the one that
+  // failed: a later number can make a longer heading, and more pages can widen the gutter.
+  const indices = section.type === 'fillin' || section.type === 'maze' ? mazeProbes(section) : Array.from({ length: section.count }, (_, i) => i);
   const fits = PUZZLES_PER_PAGE.filter((n) => {
-    const box = puzzleCells(section.type, body, n, spec.largePrint)[0]!;
     const trial = { ...spec, sections: spec.sections.map((s, i) => (i === failed.section ? { ...s, perPage: n } : s)) };
-    return (worstCases(trial, failed, lists) ?? [{}]).every((c) => fitPuzzleSlot(trial, { ...failed, box }, c).ok);
+    const box = puzzleCells(section.type, bodyOf(trial), n, spec.largePrint)[0]!;
+    return indices.every((index) => {
+      const at = slot(trial, failed.section, index, box, lists);
+      return (worstCases(trial, at, lists) ?? []).every((c) => fitPuzzleSlot(trial, at, c).ok);
+    });
   });
   if (fits.length > 0) {
     return { ...base, path: `${at}.perPage`, message: `${name}: ${section.perPage} per page doesn’t fit ${where}; choose ${orList(fits)}.` };

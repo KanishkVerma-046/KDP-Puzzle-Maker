@@ -919,7 +919,7 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
     const box = puzzleCells(section.type, bodyOf(trial), n, spec.largePrint)[0]!;
     return indices.every((index) => {
       const at = slot(trial, failed.section, index, box, lists);
-      return (worstCases(trial, at, lists) ?? []).every((c) => fitPuzzleSlot(trial, at, c).ok);
+      return (worstCases(trial, at, lists) ?? [{}]).every((c) => fitPuzzleSlot(trial, at, c).ok);
     });
   });
   if (fits.length > 0) {

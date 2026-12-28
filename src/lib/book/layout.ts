@@ -39,7 +39,7 @@ import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_MIN_SIZE } from '@lib/puzzles/wordsearch/shapes';
-import { HEX_SHAPE_REFUSAL, hexRefusal, MAZE_LIMITS, shapeRefusal, shapeSizeProblem, type ShapeFixes } from '@lib/tools/maze';
+import { cellRefusal, cellShapeRefusal, MAZE_LIMITS, mazeSizeOf, minSizeOf, shapeRefusal, shapeSizeProblem, type CellChange, type ShapeFixes } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import {
   layoutBelongsToPage,
@@ -241,7 +241,7 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
       return fitSudoku(slot.box, { mode: 'puzzle', largePrint, title: slot.label, compact, size: section.size ?? 9, ...(content.level && { difficultyLabel: LEVEL_NAMES[content.level] }) });
     case 'maze':
       return fitMaze(slot.box, {
-        ...section.size,
+        ...sectionSize(section),
         endpoints: section.endpoints,
         ...(section.cellStyle && { cellStyle: section.cellStyle }),
         ...(content.exitSide && { exitSide: content.exitSide }),
@@ -254,6 +254,9 @@ export function fitPuzzleSlot(spec: BookSpec, slot: BookSlot, content: PuzzleCon
       });
   }
 }
+
+/** A maze section's size as the fit checks read it (a circular maze's is its rings). */
+export const sectionSize = (section: MazeSectionSpec) => mazeSizeOf({ ...section.size, cellStyle: section.cellStyle, rings: section.rings });
 
 /** A solution thumbnail's options in its slot: the fit check's, and the renderer's. */
 export function solutionSlotOptions(spec: BookSpec, slot: BookSlot) {
@@ -290,7 +293,7 @@ export function fitSolutionSlot(spec: BookSpec, slot: BookSlot) {
     case 'sudoku':
       return fitAnswerThumbnail('sudoku', slot.box, { size: section.size ?? 9 }, options);
     case 'maze':
-      return fitAnswerThumbnail('maze', slot.box, { ...section.size, endpoints: section.endpoints, ...(section.cellStyle && { cellStyle: section.cellStyle }) }, options);
+      return fitAnswerThumbnail('maze', slot.box, { ...sectionSize(section), endpoints: section.endpoints, ...(section.cellStyle && { cellStyle: section.cellStyle }) }, options);
   }
 }
 
@@ -514,30 +517,39 @@ export function bodyOf(spec: BookSpec): Box {
   return spec.pageNumbers.show ? pageBody(content, spec.largePrint) : content;
 }
 
-/** The refusal of a hexagon maze the page can't hold, at the size field, with only changes that work. */
-function hexFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
+/** The refusal of a hexagon or circular maze the page can't hold, at the size field, with only changes that work. */
+function cellFitIssue(spec: BookSpec, failed: BookSlot, body: Box): BookIssue {
   const s = failed.section;
   const section = spec.sections[s] as MazeSectionSpec;
+  const min = minSizeOf(section.cellStyle);
   const room = mazeRoom(spec, s, body);
-  const limit = room && Math.min(room.cols, room.rows) >= MAZE_LIMITS.minSize ? room : null;
-  const { cols, rows } = section.size;
-  const patched = (patch: Partial<MazeSectionSpec>): BookSpec => ({ ...spec, sections: spec.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
-  const refusal = hexRefusal(
-    { cols, rows, perPage: section.perPage, audience: section.audience },
+  const limit = room && Math.min(room.cols, room.rows) >= min ? room : null;
+  const { cols, rows } = sectionSize(section);
+  const patched = (patch: Partial<MazeSectionSpec>, from: BookSpec = spec): BookSpec => ({ ...from, sections: from.sections.map((x, i) => (i === s ? ({ ...x, ...patch } as SectionSpec) : x)) });
+  const refusal = cellRefusal(
+    { cellStyle: section.cellStyle!, cols, rows, perPage: section.perPage, audience: section.audience },
     limit,
     (holdingSize) => {
       const holds = (next: BookSpec) => {
         const found = mazeRoomIn(next, s);
-        if (!found || Math.min(found.cols, found.rows) < MAZE_LIMITS.minSize) return false;
+        if (!found || Math.min(found.cols, found.rows) < min) return false;
         return !holdingSize || (cols <= found.cols && rows <= found.rows);
       };
+      const together = (changes: readonly CellChange[]) => {
+        if (changes.includes('adults') && section.audience !== 'kids') return false;
+        const counts = changes.includes('fewerPerPage') ? PUZZLES_PER_PAGE.filter((n) => n < section.perPage) : [section.perPage];
+        const trims = changes.includes('largerPage') ? PAPERBACK_TRIMS.trims.filter((t) => trimArea(t.id) > trimArea(spec.trim)).map((t) => t.id) : [spec.trim];
+        const audience = changes.includes('adults') ? ('adults' as const) : section.audience;
+        return counts.some((perPage) => trims.some((trim) => holds(patched({ perPage, audience }, { ...spec, trim }))));
+      };
       // Square cells would shrink a size they can't hold, so they must hold this one.
-      const squares = mazeRoomIn(patched({ cellStyle: undefined }), s);
+      const squares = mazeRoomIn(patched({ cellStyle: undefined, rings: undefined }), s);
       return {
-        fewerPerPage: PUZZLES_PER_PAGE.some((perPage) => perPage < section.perPage && holds(patched({ perPage }))),
-        largerPage: PAPERBACK_TRIMS.trims.some((t) => trimArea(t.id) > trimArea(spec.trim) && holds({ ...spec, trim: t.id })),
-        adults: section.audience === 'kids' && holds(patched({ audience: 'adults' })),
-        squares: squares !== null && cols <= squares.cols && rows <= squares.rows,
+        fewerPerPage: together(['fewerPerPage']),
+        largerPage: together(['largerPage']),
+        adults: together(['adults']),
+        squares: squares !== null && section.size.cols <= squares.cols && section.size.rows <= squares.rows,
+        together,
       };
     },
     'trim size',
@@ -563,13 +575,13 @@ function shapeFixes(spec: BookSpec, s: number): ShapeFixes {
 }
 
 /**
- * Maze sections with a shape that can't be drawn: hexagon cells with any, and sizes that
+ * Maze sections with a shape that can't be drawn: hexagon or circular cells with any, and sizes that
  * can't show it; with the pages, one the page can't hold says so.
  */
 export function mazeShapeIssues(spec: BookSpec, pages: readonly BookPage[] = []): BookIssue[] {
   return spec.sections.flatMap((s, section): BookIssue[] => {
     if (s.type !== 'maze' || !s.shape) return [];
-    if (s.cellStyle) return [{ code: 'maze-cells', severity: 'error', section, path: `sections[${section}].cellStyle`, message: `${sectionName(spec, section)}: ${HEX_SHAPE_REFUSAL}` }];
+    if (s.cellStyle) return [{ code: 'maze-cells', severity: 'error', section, path: `sections[${section}].cellStyle`, message: `${sectionName(spec, section)}: ${cellShapeRefusal(s.cellStyle)}` }];
     // Every page's body has the same size (the sides only swap the margins).
     const largest = pages[0] ? mazeRoom(spec, section, pages[0].body) : null;
     const problem = largest
@@ -781,7 +793,7 @@ function puzzleFitIssue(spec: BookSpec, failed: BookSlot, body: Box, where: stri
   const name = sectionName(spec, failed.section);
   const base = { code: 'puzzles-dont-fit' as const, severity: 'error' as const, section: failed.section };
   const at = `sections[${failed.section}]`;
-  if (section.type === 'maze' && section.cellStyle) return hexFitIssue(spec, failed, body);
+  if (section.type === 'maze' && section.cellStyle) return cellFitIssue(spec, failed, body);
   // Another count that fits: the same puzzle in that count's first cell.
   const fits = PUZZLES_PER_PAGE.filter((n) => {
     const box = puzzleCells(section.type, body, n, spec.largePrint)[0]!;

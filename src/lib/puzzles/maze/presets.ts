@@ -72,3 +72,12 @@ export function mazePresetFor(audience: MazeAudience, difficulty: MazeDifficulty
   const sizes = audience === 'kids' ? kidsMazeSizes[difficulty] : preset;
   return { ...preset, cols: sizes.cols, rows: sizes.rows, minCellSizeIn: MAZE_MIN_CELL_IN[audience] };
 }
+
+/**
+ * A circular maze's rings for a level: how many circles it has, centre included, each one
+ * passage deep. Measured with fitMaze on a Letter page, one maze a page, both Finish rules.
+ */
+export const mazeRings: Readonly<Record<MazeAudience, Readonly<Record<MazeDifficulty, number>>>> = Object.freeze({
+  kids: { easy: 5, medium: 6, hard: 7 },
+  adults: { easy: 10, medium: 14, hard: 18 },
+});

@@ -24,6 +24,7 @@ import {
   MAZE_DEFAULTS,
   mazeJobItems,
   mazeSearch,
+  mazeSizeOf,
   mazeSummary,
   parseMazeSearch,
   pdfFileName,
@@ -33,6 +34,7 @@ import {
   sizeLimit,
   sizeNote,
   titleProblem,
+  withCellStyle,
   type MazeMakerSettings,
 } from '@lib/tools/maze';
 
@@ -89,7 +91,8 @@ export const pageOptions = computed(() => {
 export const ready = computed(() => {
   const s = settings.value;
   const lim = limit.value;
-  return !titleError.value && !shapeError.value && !cellError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && s.cols <= lim.cols && s.rows <= lim.rows;
+  const size = mazeSizeOf(s);
+  return !titleError.value && !shapeError.value && !cellError.value && allowedPerPage.value.includes(s.perPage) && lim !== null && size.cols <= lim.cols && size.rows <= lim.rows;
 });
 export const generationError = computed(() => {
   const failure = runner.failure.value;
@@ -127,7 +130,7 @@ function run() {
   effect(() => {
     const allowed = allowedPerPage.value;
     const { perPage, cellStyle } = settings.value;
-    // Hexagons never change the count or the size by themselves: cellError says what to change.
+    // Hexagons and rings never change the count or the size by themselves: cellError says what to change.
     if (cellStyle) return;
     if (allowed.length > 0 && !allowed.includes(perPage)) settings.value = { ...settings.value, perPage: clampPerPage(perPage, allowed) };
   });
@@ -186,8 +189,7 @@ export function setShape(shape: string) {
 /** Square cells ('') leave the field out of the settings, as before hexagons. */
 export function setCellStyle(style: string) {
   touched = true;
-  const { cellStyle: _, ...rest } = settings.value;
-  settings.value = style === 'hex' ? { ...rest, cellStyle: 'hex' } : rest;
+  settings.value = withCellStyle(settings.value, style);
 }
 export const setPerPage = (perPage: SheetCount) => update({ perPage });
 export const newMazes = () => update({ seed: randomSeed() });

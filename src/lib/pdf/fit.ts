@@ -45,6 +45,7 @@ export type { PrintableSheetCount, SheetCount } from './sheet';
 export { BLANK_SUDOKU_SHEET_COUNTS, fitBlankSudokuSheet, fitSudokuSheet, isSudokuSheetCount, SUDOKU_SHEET_COUNTS, sudokuPackSheets } from './sudoku-sheet';
 export type { SudokuPackSheet, SudokuSheetCount, SudokuSheetFit, SudokuSheetLabels, SudokuSheetLayout, SudokuSheetOptions } from './sudoku-sheet';
 export { fitMaze, MAZE_STYLES, mazeDrawing, mazeSpec } from './maze';
+export { svgPathData } from './svg-writer';
 export type { SudokuStyle } from './sudoku';
 export type { WordSearchStyle } from './wordsearch';
 export type { MazeDrawing, MazeFit, MazeLayout, MazeMarker, MazeMarkers, MazeSpec, MazeStyle } from './maze';

@@ -1,3 +1,4 @@
+import { mazeSizeOf } from '@lib/tools/maze';
 import type { SudokuDifficulty } from '@lib/puzzles';
 import { DIFFICULTIES as SUDOKU_LEVELS } from '@lib/puzzles/sudoku/bands';
 import { wordSearchPresets } from '@lib/puzzles/wordsearch/presets';
@@ -80,7 +81,8 @@ function sectionItems(section: SectionSpec, lists: WordLists, bookSeed: number):
       }));
     }
     case 'maze': {
-      const { size, algorithm, endpoints, shape, cellStyle } = section;
+      const { algorithm, endpoints, shape, cellStyle } = section;
+      const size = mazeSizeOf({ ...section.size, cellStyle, rings: section.rings });
       return Array.from({ length: section.count }, (_, i) => ({ kind: 'maze', label: label(i), options: { cols: size.cols, rows: size.rows, algorithm, endpoints, ...(shape && { shape }), ...(cellStyle && { cellStyle }) } }));
     }
   }

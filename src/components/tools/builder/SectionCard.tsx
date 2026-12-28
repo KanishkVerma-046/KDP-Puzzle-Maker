@@ -1,3 +1,5 @@
+import { MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
+import { mazeRings } from '@lib/puzzles/maze/presets';
 import { Button } from '@components/ui/Button';
 import { Checkbox } from '@components/ui/Checkbox';
 import { Field, FieldError, FieldHint, FieldLabel } from '@components/ui/Field';
@@ -20,7 +22,7 @@ import { SUDOKU_GRID_SIZES } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { SHAPE_IDS, SHAPE_MIN_SIZE, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
 import { CUSTOM_MIX, customMixLabel, sectionId, sectionSummary, sudokuChoiceId, sudokuChoicesFor, sudokuCountMax, sudokuDifficultyForSize } from '@lib/tools/builder';
-import { ALGORITHM_LABELS, AUDIENCE_LABELS, ENDPOINT_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription } from '@lib/tools/maze';
+import { ALGORITHM_LABELS, AUDIENCE_LABELS, endpointHint, MAZE_ALGORITHMS, MAZE_AUDIENCES, MAZE_ENDPOINTS, MAZE_LEVELS, MAZE_LIMITS, presetSize, CELL_STYLE_OPTIONS, cellStyleHint, cellsWord, levelDescription, endpointLabel } from '@lib/tools/maze';
 import { WordListField } from './fields';
 import { WholeNumberField } from './fields';
 import { previousWords, state } from './state';
@@ -350,13 +352,20 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
   /** A level or audience brings its preset's paths, Finish and size (within what fits). */
   const level = (audience: MazeAudience, difficulty: MazeDifficulty) => {
     const preset = mazePresetFor(audience, difficulty);
-    set({ audience, difficulty, size: presetSize(audience, difficulty, max), algorithm: preset.algorithm, endpoints: preset.endpoints });
+    // A circular maze's limit is in rings: it caps the rings, and the squares' size waits as the level's.
+    const circle = section.cellStyle === 'circle';
+    const rings = mazeRings[audience][difficulty];
+    set({ audience, difficulty, size: presetSize(audience, difficulty, circle ? null : max), ...(circle && { rings: Math.min(rings, max?.rows ?? rings) }), algorithm: preset.algorithm, endpoints: preset.endpoints });
   };
   const shapeHint = section.shape
     ? `Needs at least ${MAZE_SHAPE_MIN[section.shape]} × ${MAZE_SHAPE_MIN[section.shape]} squares, neither side more than one and a half times the other. Start and Finish are on its edge.`
     : 'A shape makes the walls follow its outline.';
   const cells = cellsWord(section.cellStyle);
-  const sizeHint = max === null ? `No maze fits ${where} at ${section.perPage} a page.` : `Up to ${max.cols} × ${max.rows} ${cells} fits ${where} at ${section.perPage} a page.`;
+  const circle = section.cellStyle === 'circle';
+  const sizeHint =
+    max === null
+      ? `No maze fits ${where} at ${section.perPage} a page.`
+      : `Up to ${circle ? `${max.rows} rings` : `${max.cols} × ${max.rows} ${cells}`} fits ${where} at ${section.perPage} a page.`;
   return (
     <>
       <SegmentedControl<MazeAudience>
@@ -365,7 +374,7 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         options={MAZE_AUDIENCES.map((value) => ({ value, label: AUDIENCE_LABELS[value].label }))}
         value={section.audience}
         onChange={(audience) => level(audience, section.difficulty)}
-        hint={`Kids’ mazes keep their ${section.cellStyle ? 'cells' : 'squares'} larger.`}
+        hint={`Kids’ mazes keep their ${circle ? 'paths wider' : `${section.cellStyle ? 'cells' : 'squares'} larger`}.`}
         fullWidth
       />
       <SegmentedControl<MazeDifficulty>
@@ -394,12 +403,20 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
         </legend>
         <FieldHint id={`${sectionId(id, 'size')}-hint`}>{sizeHint}</FieldHint>
         <div class="mt-3 grid gap-4">
-          <Field id={sectionId(id, 'cols')} label="Across" disabled={max === null}>
-            <Range name={sectionId(id, 'cols')} min={min} max={Math.max(max?.cols ?? min, section.size.cols)} value={section.size.cols} unit={cells} onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
-          </Field>
-          <Field id={sectionId(id, 'rows')} label="Down" disabled={max === null}>
-            <Range name={sectionId(id, 'rows')} min={min} max={Math.max(max?.rows ?? min, section.size.rows)} value={section.size.rows} unit={cells} onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
-          </Field>
+          {circle ? (
+            <Field id={sectionId(id, 'rings')} label="Rings" disabled={max === null}>
+              <Range name={sectionId(id, 'rings')} min={MIN_CIRCLE_RINGS} max={Math.max(max?.rows ?? MIN_CIRCLE_RINGS, section.rings!)} value={section.rings!} unit="rings" onValueChange={(rings) => set({ rings })} />
+            </Field>
+          ) : (
+            <>
+              <Field id={sectionId(id, 'cols')} label="Across" disabled={max === null}>
+                <Range name={sectionId(id, 'cols')} min={min} max={Math.max(max?.cols ?? min, section.size.cols)} value={section.size.cols} unit={cells} onValueChange={(cols) => set({ size: { ...section.size, cols } })} />
+              </Field>
+              <Field id={sectionId(id, 'rows')} label="Down" disabled={max === null}>
+                <Range name={sectionId(id, 'rows')} min={min} max={Math.max(max?.rows ?? min, section.size.rows)} value={section.size.rows} unit={cells} onValueChange={(rows) => set({ size: { ...section.size, rows } })} />
+              </Field>
+            </>
+          )}
         </div>
         {state.fieldError(sectionId(id, 'size')) && (
           <div class="mt-2">
@@ -420,7 +437,7 @@ function MazeFields({ section, limits, where }: { section: MazeSectionSpec; limi
           <RadioGroup
             name={sectionId(id, 'endpoints')}
             legend="Start and Finish"
-            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, section.shape, section.cellStyle) }))}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: endpointLabel(value, section.cellStyle), hint: endpointHint(value, section.shape, section.cellStyle) }))}
             value={section.endpoints}
             onChange={(endpoints) => set({ endpoints })}
           />

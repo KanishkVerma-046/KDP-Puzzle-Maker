@@ -690,3 +690,10 @@ field. It goes into each job item and fit check. A hexagon's opening (a side, it
 hold is a `puzzles-dont-fit` error at the size field that suggests only changes that work;
 auto-fit never changes a hexagon section's size or puzzles per page.
 
+## Circular mazes (R21)
+
+`cellStyle: 'circle'` adds `rings` (4–100, filled from the level when absent; dropped for other
+cells). `size` keeps the squares' size; fit checks and jobs take `{ cols: rings, rows: rings }`
+(`sectionSize`). A ring's depth, the narrowest passage, is at least the audience's smallest
+square. Refusals and auto-fit follow the hexagon rules (`cellRefusal`); where no single change
+makes room, two or three are named together. No spec version change.

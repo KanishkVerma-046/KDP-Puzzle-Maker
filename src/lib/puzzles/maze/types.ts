@@ -19,13 +19,19 @@ export type Side = 'N' | 'E' | 'S' | 'W';
 
 /** A side of a hexagon cell, and of either kind of cell. */
 export type HexSide = 'NE' | 'E' | 'SE' | 'SW' | 'W' | 'NW';
-export type AnySide = Side | HexSide;
+/**
+ * A side of a circular maze's cell: the inner arc, the two radial walls (clockwise and
+ * anticlockwise) and the arcs outward (two where the next ring splits, six for the centre).
+ */
+export type CircleSide = 'IN' | 'CW' | 'CCW' | 'OUT' | 'OUT2' | 'OUT3' | 'OUT4' | 'OUT5' | 'OUT6';
+export type AnySide = Side | HexSide | CircleSide;
 
 /**
  * 'hex': pointy-topped hexagons in rows, each odd row half a cell to the right (a rectangular
- * field of cols x rows). Absent: square cells.
+ * field of cols x rows). 'circle': concentric rings (circle.ts); cols and rows are both the
+ * number of rings. Absent: square cells.
  */
-export type MazeCellStyle = 'hex';
+export type MazeCellStyle = 'hex' | 'circle';
 
 /** A gap in the outer wall: `side` of `cell`. */
 export interface MazeOpening {
@@ -34,6 +40,8 @@ export interface MazeOpening {
   side: Side;
   /** Hexagons only: the side that is open. */
   face?: HexSide;
+  /** Circular mazes only: the gap is in the outer circle (the cell's 'OUT' side). */
+  rim?: true;
 }
 
 export interface MazeMetrics {
@@ -60,7 +68,7 @@ export interface MazeOptions {
   endpoints?: MazeEndpoints;
   /** Only the squares inside this shape (shape.ts for the sizes that show it); absent, the whole rectangle. */
   shape?: ShapeId | undefined;
-  /** Hexagonal cells; absent, squares. Not with a shape. */
+  /** Hexagonal cells or circular rings; absent, squares. Not with a shape. */
   cellStyle?: MazeCellStyle | undefined;
 }
 

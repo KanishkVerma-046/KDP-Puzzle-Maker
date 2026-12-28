@@ -172,6 +172,23 @@ Start is on the top left cell. With **Corners**, Finish is on the bottom right c
 **Farthest**, it is the cell on the outer edge farthest along the paths. A hexagon maze has
 exactly one solution, and the answer page draws it.
 
+## Make a circular maze \{#circular}
+
+Set **Cell shape** to Circular (rings) and the maze is a set of rings round a centre, divided
+by straight walls. Its size is one number, the **Rings**, counting the centre. Outer rings are
+longer, so they are cut into more cells, which keeps every path at least as wide as the
+smallest square for the audience you chose: {MAZE_MIN_CELL_IN.kids} in for kids and
+{MAZE_MIN_CELL_IN.adults} in for adults. The walls print as true curves, and all three ways of
+carving and every level work.
+
+Start is at the top of the outer circle. With **Top and bottom**, Finish is at the bottom;
+with **Farthest**, it is on the outer circle in the lower half, as far along the paths as
+that goes. A circular maze has exactly one solution, and the answer page draws it.
+
+The tool never changes your number of rings or the mazes per page to suit the page: if they
+don’t fit, it says what would. Circular mazes can’t be combined with a maze shape. The
+**Circle** under Maze shape is something else: a maze of square cells with a round outline.
+
 ## Exactly one solution \{#one-solution}
 
 Every maze here is a perfect maze: each square can be reached, there are no loops, and

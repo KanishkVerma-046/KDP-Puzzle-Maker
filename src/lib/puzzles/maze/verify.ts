@@ -1,9 +1,10 @@
+import { circleGrid } from './circle';
 import { MAX_MAZE_SIZE, MIN_MAZE_SIZE } from './generate';
 import { isShapeId } from '../wordsearch/shapes';
 import { ALL_WALLS, hexGrid, maskedGrid, mazeGrid, ACROSS, outerSides, SIDE_BITS, type MazeGrid } from './grid';
 import { mazeMask, mazeShapeProblem } from './shape';
-import { bfs, farthestExit, HEX_START, hexExit, measure, shapedExit, shapedStart } from './solve';
-import type { AnySide, MazeResult } from './types';
+import { bfs, circleExit, circleStart, farthestExit, HEX_START, hexExit, measure, shapedExit, shapedStart } from './solve';
+import type { AnySide, HexSide, MazeResult, Side } from './types';
 
 export interface MazeVerification {
   ok: boolean;
@@ -45,12 +46,13 @@ function check(maze: MazeResult, problems: string[]): void {
     return;
   }
   const style: unknown = settings.cellStyle;
-  if (style !== undefined && (style !== 'hex' || shape !== undefined)) {
+  if (style !== undefined && ((style !== 'hex' && style !== 'circle') || shape !== undefined || (style === 'circle' && cols !== rows))) {
     problems.push(`A maze of ${String(style)} cells${shape ? ` in a ${shape} shape` : ''} can’t be made.`);
     return;
   }
   const hex = style === 'hex';
-  const grid = hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  const rings = style === 'circle' ? circleGrid(rows) : null;
+  const grid: MazeGrid<AnySide> = rings ?? (hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows));
   // The square and shaped rules below are only reached with a square grid.
   const squares = grid as MazeGrid;
   const all = grid.allWalls ?? ALL_WALLS;
@@ -61,7 +63,7 @@ function check(maze: MazeResult, problems: string[]): void {
     return;
   }
   cells.forEach((w, i) => {
-    if (!Number.isInteger(w) || w < 0 || w > all || (w & ~all) !== 0) {
+    if (!Number.isInteger(w) || w < 0 || w > all || (w & ~(rings?.walls(i) ?? all)) !== 0) {
       problems.push(`Walls of cell ${i} must be a bitmask of the sides in 0 to ${all}, got ${w}.`);
     }
   });
@@ -69,14 +71,16 @@ function check(maze: MazeResult, problems: string[]): void {
   if (problems.length > 0) return;
 
   checkWalls(maze, grid, problems);
-  const first = shape ? shapedStart(squares).cell : 0;
+  const first = rings ? circleStart(rows).cell : shape ? shapedStart(squares).cell : 0;
   const { dist } = bfs(grid, cells, first);
   const unreached = dist.filter((d, i) => d === -1 && grid.mask?.[i] !== false).length;
   if (unreached > 0) problems.push(`The maze is not connected: ${unreached} cells cannot be reached from cell ${first}.`);
 
   // Endpoints rule.
-  if (start !== first) problems.push(`The start is cell ${start}; it must be cell ${first} (${shape ? 'the top of the shape' : 'top-left'}).`);
-  const expectedExit = hex
+  if (start !== first) problems.push(`The start is cell ${start}; it must be cell ${first} (${rings ? 'the top of the outer circle' : shape ? 'the top of the shape' : 'top-left'}).`);
+  const expectedExit = rings
+    ? circleExit(rings, settings.endpoints, dist)
+    : hex
     ? hexExit(grid, settings.endpoints, dist, first)
     : shape
     ? shapedExit(squares, settings.endpoints, dist, first)
@@ -86,7 +90,7 @@ function check(maze: MazeResult, problems: string[]): void {
   if (end !== expectedExit.cell) {
     problems.push(`The end is cell ${end}; the '${settings.endpoints}' rule gives cell ${expectedExit.cell}.`);
   }
-  const expectedOpenings = [hex ? { ...HEX_START } : { cell: start, side: 'N' }, expectedExit];
+  const expectedOpenings = [rings ? circleStart(rows) : hex ? { ...HEX_START } : { cell: start, side: 'N' }, expectedExit];
   if (JSON.stringify(openings) !== JSON.stringify(expectedOpenings)) {
     problems.push(`The openings are ${JSON.stringify(openings)}; expected ${JSON.stringify(expectedOpenings)}.`);
   }
@@ -113,7 +117,8 @@ function checkWalls(maze: MazeResult, grid: MazeGrid<AnySide>, problems: string[
     for (const { cell: j, side } of grid.neighbours(i)) {
       if (j < i) continue;
       const here = (cells[i] & SIDE_BITS[side]) !== 0;
-      const there = (cells[j] & SIDE_BITS[ACROSS[side]]) !== 0;
+      const back = grid.neighbours(i).find((l) => l.cell === j)!.back ?? ACROSS[side as Side | HexSide];
+      const there = (cells[j] & SIDE_BITS[back]) !== 0;
       if (here !== there) {
         problems.push(
           `Wall between cell ${i} and cell ${j} disagrees: ${here ? 'closed' : 'open'} on the ` +
@@ -123,7 +128,7 @@ function checkWalls(maze: MazeResult, grid: MazeGrid<AnySide>, problems: string[
       if (!here && !there) passageCount++;
     }
     for (const side of outerSides(grid, i)) {
-      const isOpening = openings.some((o) => o.cell === i && (o.face ?? o.side) === side);
+      const isOpening = openings.some((o) => o.cell === i && (o.rim ? 'OUT' : (o.face ?? o.side)) === side);
       const open = (cells[i] & SIDE_BITS[side]) === 0;
       if (open && !isOpening) problems.push(`Outer wall ${side} of cell ${i} is open but is not an opening.`);
       if (!open && isOpening) problems.push(`Opening ${side} of cell ${i} is closed.`);

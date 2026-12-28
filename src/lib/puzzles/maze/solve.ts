@@ -1,3 +1,4 @@
+import { circleCells, type CircleGrid } from './circle';
 import { hexOnEdge, outerSides, passages, type MazeGrid } from './grid';
 import type { AnySide, HexSide, MazeEndpoints, MazeMetrics, MazeOpening, Side } from './types';
 
@@ -103,6 +104,31 @@ export function hexExit(grid: MazeGrid<AnySide>, endpoints: MazeEndpoints, dist:
   return exit!;
 }
 
+/** A circular maze's Start: the outer arc of the first cell clockwise of the top. */
+export function circleStart(rings: number): MazeOpening {
+  const cell = circleCells(rings).findIndex((c) => c.ring === rings - 1);
+  return { cell, side: 'N', rim: true };
+}
+
+/**
+ * A circular maze's Finish, on the outer circle: opposite the Start, just past the bottom
+ * ('corners'), or the cell of the lower half with the longest path from the Start, ties to
+ * the highest index. The lower half keeps its label clear of the Start's.
+ */
+export function circleExit(grid: CircleGrid, endpoints: MazeEndpoints, dist: Int32Array): MazeOpening {
+  const rings = grid.rows;
+  const first = circleStart(rings).cell;
+  const count = grid.cellCount - first;
+  if (endpoints === 'corners') return { cell: first + count / 2, side: 'S', rim: true };
+  let exit: MazeOpening | null = null;
+  for (let index = count / 4; index < (3 * count) / 4; index++) {
+    const cell = first + Math.ceil(index);
+    if (exit && dist[cell]! < dist[exit.cell]!) continue;
+    exit = { cell, side: cell - first < count / 2 ? 'E' : 'W', rim: true };
+  }
+  return exit!;
+}
+
 /** Score weight per junction on the solution path. */
 const JUNCTION_WEIGHT = 3;
 
@@ -120,7 +146,8 @@ export function measure(
   // Direction of each move as the side it leaves through (works for any grid shape).
   const moves = path
     .slice(1)
-    .map((cell, k) => grid.neighbours(path[k]).find((l) => l.cell === cell)?.side);
+    // Outward is one direction, whichever of a ring cell's outer arcs it goes through.
+    .map((cell, k) => grid.neighbours(path[k]).find((l) => l.cell === cell)?.side.replace(/^OUT\d$/, 'OUT'));
   let turns = 0;
   for (let k = 1; k < moves.length; k++) if (moves[k] !== moves[k - 1]) turns++;
   const junctions = path.filter((c) => passages(grid, cells, c).length >= 3).length;

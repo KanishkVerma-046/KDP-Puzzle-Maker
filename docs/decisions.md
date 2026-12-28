@@ -1978,3 +1978,16 @@ well: COK, DIK, HORE, PEDO, KLAN, SHYT, PUSY.
 - Walls are round-capped (they meet at 120°). Printable sets have no hexagons. The book's
   how-to-play example stays a square maze. No outputVersion or spec version change.
 
+## R21: circular mazes (28 December 2026)
+
+- A third "Cell shape", not a maze shape (the Circle shape is square cells in a round outline).
+  Its own size, "Rings", so the squares' size is untouched and comes back.
+- Ring depth is the audience's smallest square; a ring doubles its cells only when both halves
+  stay that wide on the inner arc. Six cells round the centre cell.
+- Start and Finish on the outer circle, as for other mazes. 'corners' reads "Top and bottom";
+  'farthest' is limited to the lower half so the two labels never meet.
+- Walls are Bézier arcs cut at quarter turns (so their control points stay inside the circle's
+  box) and radial lines; the preview draws the same commands.
+- Hexagon and circular refusals name two or three changes together when no single one works
+  (before, they could name a mazes-per-page count that was disabled).
+

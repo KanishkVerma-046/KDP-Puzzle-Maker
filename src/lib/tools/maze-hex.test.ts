@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateMaze } from '@lib/puzzles';
-import { cellError, mazeFacts, MAZE_DEFAULTS, mazeJobItems, mazeSearch, parseMazeSearch, shapeError, sizeLimit, type MazeMakerSettings } from './maze';
+import { cellError, mazeFacts, MAZE_DEFAULTS, mazeJobItems, mazeSearch, parseMazeSearch, shapeError, perPageAllowed, sizeLimit, type MazeMakerSettings } from './maze';
 
 const hex = (patch: Partial<MazeMakerSettings> = {}): MazeMakerSettings => ({ ...MAZE_DEFAULTS, cellStyle: 'hex', ...patch });
 const room = (s: MazeMakerSettings) => sizeLimit(s, s.perPage);
@@ -82,5 +82,12 @@ describe('hexagon cells in the maze maker', () => {
 
   it('are called hexagons', () => {
     expect(mazeFacts(generateMaze({ cols: 8, rows: 9, algorithm: 'prim', cellStyle: 'hex', seed: 1 }))).toMatch(/^8 × 9 hexagons\..*through \d+ hexagons/);
+  });
+
+  it('where only two changes together make room, names both and never a disabled count alone', () => {
+    const s = hex({ pageSize: '5x8', perPage: 2, endpoints: 'farthest' });
+    expect(perPageAllowed(s)).toEqual([]);
+    expect(error(s)).toMatch(/Choose fewer mazes per page and a larger page, then a size that fits\.$/);
+    expect(error({ ...s, perPage: 1, pageSize: 'letter', cols: 5, rows: 5 })).toBeNull();
   });
 });

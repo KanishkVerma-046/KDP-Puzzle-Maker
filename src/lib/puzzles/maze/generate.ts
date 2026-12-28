@@ -1,12 +1,15 @@
 import { createRng } from '../rng';
 import { isShapeId, SHAPE_IDS, type ShapeId } from '../wordsearch/shapes';
 import { CARVERS } from './algorithms';
+import { circleGrid } from './circle';
 import { compactGrid, hexGrid, maskedGrid, mazeGrid, SIDE_BITS, type MazeGrid } from './grid';
 import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from './limits';
 import { mazeMask, mazeShapeProblem } from './shape';
-import { bfs, farthestExit, HEX_START, hexExit, measure, pathTo, shapedExit, shapedStart } from './solve';
+import { bfs, circleExit, circleStart, farthestExit, HEX_START, hexExit, measure, pathTo, shapedExit, shapedStart } from './solve';
 import type {
+  AnySide,
   MazeAlgorithm,
+  MazeCellStyle,
   MazeEndpoints,
   MazeOpening,
   MazeOptions,
@@ -36,6 +39,10 @@ export { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_MAZE_SIZE } from '.
  *
  * With `cellStyle: 'hex'` the cells are a field of hexagons, carved by the same algorithms;
  * Start is the top left side of the first cell and Finish follows the same two rules.
+ *
+ * With `cellStyle: 'circle'` the cells are rings round a centre (circle.ts; cols and rows are
+ * the number of rings). Start is on the outer circle at the top; Finish is opposite it, or
+ * the outer cell of the lower half farthest along the paths.
  */
 export function generateMaze(options: MazeOptions): MazeResult {
   const settings: MazeSettings = {
@@ -47,25 +54,33 @@ export function generateMaze(options: MazeOptions): MazeResult {
   const { cols, rows, algorithm, endpoints } = settings;
   const shape = resolveShape(options.shape, cols, rows);
   if (shape) settings.shape = shape;
-  const hex = resolveCellStyle(options.cellStyle, shape);
-  if (hex) settings.cellStyle = 'hex';
-  const grid = hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows);
+  const style = resolveCellStyle(options.cellStyle, shape);
+  if (style) settings.cellStyle = style;
+  if (style === 'circle' && cols !== rows) throw new Error(`A circular maze’s size is its number of rings: cols and rows must both be that number, got ${cols} and ${rows}.`);
+  const hex = style === 'hex';
+  const rings = style === 'circle' ? circleGrid(rows) : null;
+  const grid: MazeGrid<AnySide> = rings ?? (hex ? hexGrid(cols, rows) : shape ? maskedGrid(cols, rows, mazeMask(shape, cols, rows)) : mazeGrid(cols, rows));
   // The square and shaped rules below are only reached with a square grid.
   const squares = grid as MazeGrid;
   const rng = createRng(options.seed).fork('carve');
   const cells = shape ? carveShape(squares, algorithm, rng) : CARVERS[algorithm](grid, rng);
 
-  const entrance: MazeOpening = hex ? { ...HEX_START } : shape ? shapedStart(squares) : { cell: 0, side: 'N' };
+  // Carved with every bit standing: keep only the sides each ring cell has.
+  if (rings) cells.forEach((walls, i) => (cells[i] = walls & rings.walls(i)));
+
+  const entrance: MazeOpening = rings ? circleStart(rows) : hex ? { ...HEX_START } : shape ? shapedStart(squares) : { cell: 0, side: 'N' };
   const start = entrance.cell;
   const { dist, parent } = bfs(grid, cells, start);
-  const exit: MazeOpening = hex
+  const exit: MazeOpening = rings
+    ? circleExit(rings, endpoints, dist)
+    : hex
     ? hexExit(grid, endpoints, dist, start)
     : shape
     ? shapedExit(squares, endpoints, dist, start)
     : endpoints === 'corners'
       ? { cell: grid.cellCount - 1, side: 'S' }
       : farthestExit(squares, dist, start);
-  for (const { cell, side, face } of [entrance, exit]) cells[cell] &= ~SIDE_BITS[face ?? side];
+  for (const { cell, side, face, rim } of [entrance, exit]) cells[cell] &= ~SIDE_BITS[rim ? 'OUT' : (face ?? side)];
 
   const solutionPath = pathTo(parent, exit.cell);
   return {
@@ -99,11 +114,11 @@ function resolveShape(shape: ShapeId | undefined, cols: number, rows: number): S
   return shape;
 }
 
-function resolveCellStyle(style: 'hex' | undefined, shape: ShapeId | undefined): boolean {
-  if (style === undefined) return false;
-  if (style !== 'hex') throw new Error(`Unknown maze cell style "${String(style)}". Use "hex", or leave it out for squares.`);
-  if (shape) throw new Error('Hexagon cells can’t be used with a maze shape.');
-  return true;
+function resolveCellStyle(style: MazeCellStyle | undefined, shape: ShapeId | undefined): MazeCellStyle | undefined {
+  if (style === undefined) return undefined;
+  if (style !== 'hex' && style !== 'circle') throw new Error(`Unknown maze cell style "${String(style)}". Use "hex" or "circle", or leave it out for squares.`);
+  if (shape) throw new Error(`${style === 'hex' ? 'Hexagon cells' : 'Circular mazes'} can’t be used with a maze shape.`);
+  return style;
 }
 
 function resolveSize(name: 'cols' | 'rows', value: number): number {

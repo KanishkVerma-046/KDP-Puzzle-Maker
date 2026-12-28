@@ -1,11 +1,11 @@
 import { thumbnailBoxes, type Box } from '@lib/pdf/fit';
 import { MAX_MAZE_SIZE } from '@lib/puzzles/maze/limits';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
-import { MAZE_LIMITS } from '@lib/tools/maze';
+import { minSizeOf } from '@lib/tools/maze';
 import type { PuzzleKind } from '@lib/workers/protocol';
 import { BOOK_DEFAULTS } from './defaults';
 import { layoutSolutionsHeading } from './front-matter';
-import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, slot, worstCases, type BookLayout, type BookSlot } from './layout';
+import { bodyOf, fitPuzzleSlot, fitSolutionSlot, layoutBook, puzzleCells, puzzleLabel, sectionSize, slot, worstCases, type BookLayout, type BookSlot } from './layout';
 import { BOOK_PLAN_LIMITS, PUZZLES_PER_PAGE, SOLUTIONS_PER_PAGE, type PuzzlesPerPage } from './plan';
 import type { WordLists } from './sections';
 import { defaultBookSpec, defaultSection, type BookSpec, type SectionSpec } from './spec';
@@ -79,7 +79,7 @@ type Largest = { cols: number; rows: number } | null;
 const smaller = (a: Largest, b: Largest): Largest => (a && b ? { cols: Math.min(a.cols, b.cols), rows: Math.min(a.rows, b.rows) } : null);
 
 /**
- * Whether a hexagon section still fits with `n` solutions a page: the page count, and so the
+ * Whether a hexagon or circular section still fits with `n` solutions a page: the page count, and so the
  * margins, can change with `n`, and section 1's solutions use the heading page's boxes and
  * then the taller page's.
  */
@@ -94,10 +94,14 @@ function hexFitsAt(spec: BookSpec, s: number, n: number, lists: WordLists): bool
   );
 }
 
+/** A maze section at `n` both ways: its squares or hexagons, or a circular maze's rings. */
+const mazeOfSize = (section: SectionSpec, n: number): Partial<SectionSpec> =>
+  section.type === 'maze' && section.cellStyle === 'circle' ? { rings: n } : { size: { cols: n, rows: n } };
+
 /** The largest size of a word search or maze section in its cells (and thumbnails): each fit check's `largest` at the largest size. */
 function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): Largest {
   const section = spec.sections[s]!;
-  const big = withSection(spec, s, section.type === 'maze' ? { size: { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE } } : { gridSize: MAX_GRID_SIZE });
+  const big = withSection(spec, s, section.type === 'maze' ? mazeOfSize(section, MAX_MAZE_SIZE) : { gridSize: MAX_GRID_SIZE });
   const cell = puzzleCells(section.type, body, section.perPage, spec.largePrint)[0]!;
   let largest: Largest = { cols: MAX_MAZE_SIZE, rows: MAX_MAZE_SIZE };
   for (const i of probeIndices(section)) {
@@ -111,7 +115,7 @@ function largestSize(spec: BookSpec, s: number, body: Box, lists: WordLists): La
     // At one a page: the size leaves some solutions count that fits, and that list follows the size.
     const fit = fitSolutionSlot(big, solutionProbe(big, s, thumbnailBox(big, s, body, SOLUTIONS_PER_PAGE.min)));
     largest = smaller(largest, 'largest' in fit && fit.largest ? { cols: fit.largest.cols, rows: fit.largest.rows } : null);
-    // A hexagon maze can fit the heading page and not the wider, shorter cells after it.
+    // A hexagon or circular maze can fit the heading page and not the wider, shorter cells after it.
     if (s === 0 && section.type === 'maze' && section.cellStyle && section.count > SOLUTIONS_PER_PAGE.min) {
       const later = fitSolutionSlot(big, solutionProbe(big, s, thumbnailBoxes(body, SOLUTIONS_PER_PAGE.min, { largePrint: spec.largePrint })[0]!));
       largest = smaller(largest, 'largest' in later && later.largest ? { cols: later.largest.cols, rows: later.largest.rows } : null);
@@ -153,16 +157,17 @@ export function bookLimits(layout: BookLayout, { wordLists = {} }: { wordLists?:
       const grid = largest ? Math.min(largest.cols, largest.rows) : null;
       return { perPage: counts({ gridSize: MIN_GRID_SIZE }), maxGrid: grid !== null && grid >= MIN_GRID_SIZE ? grid : null, maxMaze: null };
     }
-    const min = MAZE_LIMITS.minSize;
+    const min = minSizeOf(section.cellStyle);
     const maxMaze = largest && largest.cols >= min && largest.rows >= min ? largest : null;
-    return { perPage: counts({ size: { cols: min, rows: min } }), maxGrid: null, maxMaze };
+    return { perPage: counts(mazeOfSize(section, min)), maxGrid: null, maxMaze };
   });
 
   const solutionsPerPage = ALL_SOLUTIONS.filter((n) =>
     spec.sections.every((section, s) => {
-      // A hexagon maze the page can't hold is refused at its size; it mustn't move the solutions.
+      // A hexagon or circular maze the page can't hold is refused at its size; it mustn't move the solutions.
       const max = sections[s]!.maxMaze;
-      if (section.type === 'maze' && section.cellStyle && (!max || section.size.cols > max.cols || section.size.rows > max.rows || !sections[s]!.perPage.includes(section.perPage))) return true;
+      const size = section.type === 'maze' ? sectionSize(section) : null;
+      if (section.type === 'maze' && section.cellStyle && (!max || size!.cols > max.cols || size!.rows > max.rows || !sections[s]!.perPage.includes(section.perPage))) return true;
       if (section.type !== 'maze' || !section.cellStyle) return fitSolutionSlot(spec, solutionProbe(spec, s, thumbnailBox(spec, s, body, n))).ok;
       return hexFitsAt(spec, s, n, wordLists);
     }),

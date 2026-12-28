@@ -16,7 +16,7 @@ describe('hexagon cells in the maker', () => {
       start('preview');
     });
     const select = screen.getByRole('combobox', { name: 'Cell shape' }) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Square', 'Hexagon']);
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Square', 'Hexagon', 'Circular (rings)']);
     const before = settings.value;
     await act(() => void fireEvent.change(select, { target: { value: 'hex' } }));
     expect(settings.value).toEqual({ ...before, cellStyle: 'hex' });

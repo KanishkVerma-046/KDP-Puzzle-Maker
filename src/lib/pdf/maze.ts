@@ -1,11 +1,12 @@
 import { inToPt, ptToIn, withUnit } from '@lib/kdp';
 import type { MazeEndpoints, MazeResult, MazeSide as Side } from '@lib/puzzles';
-import type { HexSide, MazeOpening } from '@lib/puzzles/maze/types';
-import { hexCentre, hexFieldSize, toHexWallSegments, toWallSegments } from '@lib/puzzles/maze/segments';
+import { circleCells } from '@lib/puzzles/maze/circle';
+import type { HexSide, MazeCellStyle, MazeOpening } from '@lib/puzzles/maze/types';
+import { hexCentre, hexFieldSize, toCircleWalls, toHexWallSegments, toWallSegments } from '@lib/puzzles/maze/segments';
 import { fontMetrics, type PdfFontId } from './fonts';
 import { ANSWER_SHADE } from './guards';
 import { centredBaseline, doesntFit, layoutHeading, lowerHeading, puzzleHeading, type DoesntFit, type HeadingLayout, type PuzzleMode } from './layout';
-import type { Box, DrawSurface, Point } from './surface';
+import type { Box, DrawSurface, PathCommand, Point } from './surface';
 import { measureText } from './text';
 import { mostCells, type ThumbnailOptions } from './wordsearch';
 
@@ -114,8 +115,10 @@ export interface MazeSpec {
    * Hexagonal cells. `cell` is then a hexagon's width, flat to flat; the minimum applies to
    * the openings between cells, which are a side long (that width over √3), so a hex maze's
    * narrowest passage is never under the audience's smallest square.
+   *
+   * A circular maze (cols = rows = rings): `cell` is one ring's depth, the narrowest passage.
    */
-  cellStyle?: 'hex';
+  cellStyle?: MazeCellStyle;
 }
 
 export interface MazeDrawOptions {
@@ -219,18 +222,24 @@ function layout(
   const hex = cellStyle === 'hex';
   // The smallest cell width: a hexagon's opening is a side, its width over √3.
   const smallest = hex ? minCell * Math.sqrt(3) : minCell;
-  const maxCols = hex ? Math.max(0, hexMost(width, smallest, (n) => hexFieldSize(n, 2).width)) : mostCells(width, minCell);
-  const maxRows = hex ? Math.max(0, hexMost(height, smallest, (n) => hexFieldSize(2, n).height)) : mostCells(height, minCell);
+  const circle = cellStyle === 'circle';
+  // Across a circle is two rings' depth for each ring.
+  const ringsIn = circle ? mostCells(Math.min(width, height) / 2, minCell) : 0;
+  const maxCols = circle ? ringsIn : hex ? Math.max(0, hexMost(width, smallest, (n) => hexFieldSize(n, 2).width)) : mostCells(width, minCell);
+  const maxRows = circle ? ringsIn : hex ? Math.max(0, hexMost(height, smallest, (n) => hexFieldSize(2, n).height)) : mostCells(height, minCell);
   const largest = maxCols >= 2 && maxRows >= 2 ? { cols: maxCols, rows: maxRows } : null;
-  const units = hex ? hexFieldSize(cols, rows) : { width: cols, height: rows };
+  const units = circle ? { width: 2 * rows, height: 2 * rows } : hex ? hexFieldSize(cols, rows) : { width: cols, height: rows };
   const cell = Math.min(width / units.width, height / units.height, style.maxCell);
 
   if (!(cell >= smallest)) {
     const shown = Math.floor(ptToIn(Math.max(0, hex ? cell / Math.sqrt(3) : cell)) * 100) / 100;
     const what = hex ? `This ${cols} × ${rows} hexagon maze doesn’t fit: its openings` : `This ${cols} × ${rows} maze doesn’t fit: its cells`;
-    const why = `${what} would be ${withUnit(shown, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`;
+    const why = circle
+      ? `This ${rows}-ring circular maze doesn’t fit: its paths would be ${withUnit(shown, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`
+      : `${what} would be ${withUnit(shown, 'in')}, under the ${withUnit(ptToIn(minCell), 'in')} minimum.`;
     if (thumbnail) return { ...doesntFit(`${why} Put fewer solutions on each page or choose a larger trim size.`), largest };
     if (!largest) return { ...doesntFit(`${why} This page is too small for it; choose ${compact ? 'fewer mazes per page or ' : ''}a larger page size.`), largest };
+    if (circle) return { ...doesntFit(`${why} Use at most ${maxRows} rings, or ${compact ? 'fewer mazes per page' : 'choose a larger trim size'}.`), largest };
     if (compact) return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or fewer mazes per page.`), largest };
     return { ...doesntFit(`${why} Use at most ${maxCols} columns and ${maxRows} rows, or choose a larger trim size.`), largest };
   }
@@ -298,8 +307,13 @@ export interface MazeMarker {
  */
 export interface MazeDrawing {
   heading: HeadingLayout | null;
-  /** Through the openings and cell centres, turns only; null on the puzzle page. */
-  path: { points: Point[]; width: number } | null;
+  /**
+   * Through the openings and cell centres, turns only; null on the puzzle page. A circular
+   * maze's bends round the rings: `commands`, with no points.
+   */
+  path: { points: Point[]; width: number; commands?: PathCommand[] } | null;
+  /** A circular maze's walls along the circles, as one path of Béziers; absent otherwise. */
+  arcs?: PathCommand[];
   walls: { from: Point; to: Point }[];
   wallWidth: number;
   /** Square caps close a square maze's corners; hexagons' walls meet at 120°, so theirs are round. */
@@ -316,21 +330,29 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
 
   const at = (x: number, y: number): Point => ({ x: m.x + x * cell, y: m.y + m.height - y * cell });
   const hex = maze.settings?.cellStyle === 'hex';
+  const circle = maze.settings?.cellStyle === 'circle' ? circleGeometry(maze.rows, m, cell) : null;
   const centre = (i: number) => {
+    if (circle) return circle.centre(i);
     if (!hex) return at((i % maze.cols) + 0.5, Math.floor(i / maze.cols) + 0.5);
     const c = hexCentre(i, maze.cols);
     return at(c.x, c.y);
   };
   /** Midpoint of a cell's side, on the wall line. */
   const opening = ({ cell: i, side, face }: MazeOpening): Point => {
+    if (circle) return circle.gate(i);
     const c = centre(i);
     if (face) return { x: c.x + HEX_MIDPOINTS[face].x * cell, y: c.y - HEX_MIDPOINTS[face].y * cell };
     const d = OUTWARD[side];
     return { x: c.x + (d.x * cell) / 2, y: c.y + (d.y * cell) / 2 };
   };
 
+  /** The way an opening faces: a circular maze's points away from the centre. */
+  const facing = (hole: MazeOpening): Point => (circle ? circle.outward(hole.cell) : OUTWARD[hole.side]);
+
   let path: MazeDrawing['path'] = null;
-  if (mode === 'answer') {
+  if (mode === 'answer' && circle) {
+    path = { points: [], width: pathWidth, commands: circle.route(maze.solutionPath) };
+  } else if (mode === 'answer') {
     const [entrance, exit] = maze.openings;
     const points = [opening(entrance), ...maze.solutionPath.map(centre), opening(exit)];
     // Keep only the turns: collinear points add nothing.
@@ -342,7 +364,11 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
     path = { points: turns, width: pathWidth };
   }
 
-  const walls = (hex ? toHexWallSegments(maze) : toWallSegments(maze)).map((s) => ({ from: at(s.x1, s.y1), to: at(s.x2, s.y2) }));
+  const rings = circle ? toCircleWalls(maze) : null;
+  const walls = rings
+    ? rings.lines.map((s) => ({ from: circle!.at(s.from, s.angle), to: circle!.at(s.to, s.angle) }))
+    : (hex ? toHexWallSegments(maze) : toWallSegments(maze)).map((s) => ({ from: at(s.x1, s.y1), to: at(s.x2, s.y2) }));
+  const arcs = rings?.arcs.flatMap((a) => [{ op: 'M' as const, ...circle!.at(a.r, a.from) }, ...circle!.arc(a.r, a.from, a.to)]);
 
   const markers: MazeMarker[] = [];
   const { labelSize, arrow } = fit.markers;
@@ -352,9 +378,8 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
     const { length, headLength, headWidth, shaft, clear, gap } = arrow;
     const labels: Box[] = [];
     maze.openings.forEach((hole, k) => {
-      const { side } = hole;
       const p = opening(hole);
-      const d = OUTWARD[side];
+      const d = facing(hole);
       const near = { x: p.x + d.x * (edge + clear), y: p.y + d.y * (edge + clear) };
       const far = { x: near.x + d.x * length, y: near.y + d.y * length };
       // The entrance arrow points in, the exit arrow points out.
@@ -368,7 +393,13 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
       const tall = (font.ascent - font.descent) * labelSize;
       let x: number;
       let y: number;
-      if (d.x === 0) {
+      if (circle) {
+        // Past the arrow's end, the whole label beyond it whatever the angle.
+        const past = gap + (Math.abs(d.x) * w + Math.abs(d.y) * tall) / 2;
+        const middle = { x: far.x + d.x * past, y: far.y + d.y * past };
+        x = Math.min(Math.max(middle.x - w / 2, box.x), box.x + box.width - w);
+        y = Math.min(Math.max(middle.y - tall / 2, box.y), box.y + box.height - tall) - font.descent * labelSize;
+      } else if (d.x === 0) {
         x = Math.min(Math.max(p.x - w / 2, box.x), box.x + box.width - w);
         y = d.y > 0 ? far.y + gap - font.descent * labelSize : far.y - gap - font.ascent * labelSize;
         // Two labels on the top band (a 'farthest' exit in the top wall): set the second beside the first.
@@ -389,14 +420,79 @@ export function mazeDrawing(fit: MazeLayout, maze: MazeResult, mode: PuzzleMode)
       });
     });
   }
-  return { heading, path, walls, wallWidth: wall, wallCap: hex ? 'round' : 'square', markers };
+  return { heading, path, ...(arcs && { arcs }), walls, wallWidth: wall, wallCap: hex || circle ? 'round' : 'square', markers };
+}
+
+const QUARTER = Math.PI / 2;
+
+/** Where a circular maze's cells, openings and arcs go in its box (y up): `depth` is one ring. */
+function circleGeometry(rings: number, box: Box, depth: number) {
+  const cells = circleCells(rings);
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const at = (r: number, angle: number): Point => ({ x: middle.x + r * depth * Math.sin(angle), y: middle.y + r * depth * Math.cos(angle) });
+  const angle = (i: number) => ((cells[i]!.index + 0.5) / cells[i]!.count) * 2 * Math.PI;
+  const mid = (i: number) => (cells[i]!.ring === 0 ? 0 : cells[i]!.ring + 0.5);
+  /** Béziers along the circle of radius `r` from `from` to `to`, either way, cut at each quarter turn so their control points stay inside the circle's box. */
+  const arc = (r: number, from: number, to: number): PathCommand[] => {
+    const stops = [from];
+    const way = Math.sign(to - from);
+    for (let q = way > 0 ? Math.floor(from / QUARTER) + 1 : Math.ceil(from / QUARTER) - 1; way * (to - q * QUARTER) > 1e-9; q += way) {
+      if (way * (q * QUARTER - from) > 1e-9) stops.push(q * QUARTER);
+    }
+    stops.push(to);
+    return stops.slice(1).map((b, i): PathCommand => {
+      const a = stops[i]!;
+      const k = (4 / 3) * Math.tan((b - a) / 4) * r * depth;
+      const p = at(r, a);
+      const q = at(r, b);
+      return { op: 'C', x1: p.x + k * Math.cos(a), y1: p.y - k * Math.sin(a), x2: q.x - k * Math.cos(b), y2: q.y + k * Math.sin(b), x: q.x, y: q.y };
+    });
+  };
+  /** From the Start's gap through each cell's middle to the Finish's: round a ring at its middle, then straight across. */
+  const route = (solution: readonly number[]): PathCommand[] => {
+    const first = solution[0]!;
+    const commands: PathCommand[] = [{ op: 'M', ...at(rings, angle(first)) }, { op: 'L', ...at(mid(first), angle(first)) }];
+    let now = angle(first);
+    /** Along ring `r` to angle `to`, the short way round. */
+    const turn = (r: number, to: number) => {
+      const by = Math.atan2(Math.sin(to - now), Math.cos(to - now));
+      if (r > 0 && Math.abs(by) > 1e-9) commands.push(...arc(r, now, now + by));
+      now = to;
+    };
+    solution.slice(1).forEach((i, k) => {
+      const a = solution[k]!;
+      const [from, to] = [cells[a]!.ring, cells[i]!.ring];
+      if (from === to) return turn(mid(a), angle(i));
+      if (to > from) {
+        // Outwards: round to the child's angle inside this cell, then out into it.
+        if (from === 0) now = angle(i);
+        else turn(mid(a), angle(i));
+        commands.push({ op: 'L', ...at(mid(i), now) });
+      } else {
+        commands.push({ op: 'L', ...at(mid(i), now) });
+        turn(mid(i), angle(i));
+      }
+    });
+    commands.push({ op: 'L', ...at(rings, angle(solution.at(-1)!)) });
+    return commands;
+  };
+  return {
+    at,
+    arc,
+    route,
+    centre: (i: number) => at(mid(i), angle(i)),
+    gate: (i: number) => at(rings, angle(i)),
+    outward: (i: number): Point => ({ x: Math.sin(angle(i)), y: Math.cos(angle(i)) }),
+  };
 }
 
 /** Draws a laid-out maze (from fitMaze, fitMazeThumbnail or a sheet, with its exit side known). */
 export function renderMaze(page: DrawSurface, fit: MazeLayout, maze: MazeResult, mode: PuzzleMode): void {
-  const { heading, path, walls, wallWidth, wallCap, markers } = mazeDrawing(fit, maze, mode);
+  const { heading, path, arcs, walls, wallWidth, wallCap, markers } = mazeDrawing(fit, maze, mode);
   if (heading) page.text(heading.text, { x: heading.x, y: heading.baseline, font: heading.font, size: heading.size });
-  if (path) page.polyline(path.points, { width: path.width, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
+  if (path?.commands) page.path(path.commands, { stroke: { width: path.width, shade: ANSWER_SHADE } }, { role: 'answer', cap: 'round' });
+  else if (path) page.polyline(path.points, { width: path.width, shade: ANSWER_SHADE }, { role: 'answer', cap: 'round' });
+  if (arcs) page.path(arcs, { stroke: { width: wallWidth } }, { cap: wallCap });
   for (const s of walls) page.line(s.from, s.to, { width: wallWidth }, { cap: wallCap });
   for (const { shaft, head, label } of markers) {
     page.line(shaft.from, shaft.to, { width: shaft.width });

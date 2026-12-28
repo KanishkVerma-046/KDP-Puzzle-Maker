@@ -1,10 +1,11 @@
+import { CIRCLE_BITS } from './circle';
 import type { AnySide, HexSide, Side } from './types';
 
 /** Wall bits per side. A cell's walls are a bitmask of these; 15 = all four walls. */
 export const WALL: Readonly<Record<'N' | 'E' | 'S' | 'W', number>> = Object.freeze({ N: 1, E: 2, S: 4, W: 8 });
 
-/** Every side's wall bit, hexagons' included (they share E and W with squares). */
-export const SIDE_BITS: Readonly<Record<AnySide, number>> = Object.freeze({ ...WALL, NE: 16, SE: 32, SW: 64, NW: 128 });
+/** Every side's wall bit: hexagons' (they share E and W with squares) and ring cells' included. */
+export const SIDE_BITS: Readonly<Record<AnySide, number>> = Object.freeze({ ...WALL, NE: 16, SE: 32, SW: 64, NW: 128, ...CIRCLE_BITS });
 
 export const ALL_WALLS = 15;
 
@@ -18,18 +19,20 @@ export const HEX_ALL_WALLS = HEX_SIDES.reduce((bits, side) => bits | SIDE_BITS[s
 export const OPPOSITE: Readonly<Record<Side, Side>> = Object.freeze({ N: 'S', E: 'W', S: 'N', W: 'E' });
 
 /** The side a neighbour sees each side from, hexagons' included. */
-export const ACROSS: Readonly<Record<AnySide, AnySide>> = Object.freeze({ ...OPPOSITE, NE: 'SW', SW: 'NE', SE: 'NW', NW: 'SE' });
+export const ACROSS: Readonly<Record<Side | HexSide, AnySide>> = Object.freeze({ ...OPPOSITE, NE: 'SW', SW: 'NE', SE: 'NW', NW: 'SE' });
 
 /** A neighbouring cell and the side of the current cell it lies across. */
 export interface Link<S extends AnySide = Side> {
   cell: number;
   side: S;
+  /** The side the neighbour sees it from, where the side alone doesn't say (rings). */
+  back?: AnySide;
 }
 
 /**
  * The shape of a maze. Everything else (carving, solving, verifying) finds adjacent
- * cells only through `neighbours`, so masked shapes, circular and hex grids can slot in
- * later by supplying another grid.
+ * cells only through `neighbours`, so masked shapes, hex and circular grids (circle.ts)
+ * supply their own.
  */
 export interface MazeGrid<S extends AnySide = Side> {
   readonly cols: number;
@@ -40,6 +43,8 @@ export interface MazeGrid<S extends AnySide = Side> {
   /** A cell's sides and its bitmask with every wall standing; absent for squares (SIDES, ALL_WALLS). */
   readonly sides?: readonly S[];
   readonly allWalls?: number;
+  /** A cell's sides on the outer boundary, where they aren't just the sides without a neighbour. */
+  outer?(cell: number): readonly S[];
   /** Adjacent cells in the order of its sides. Sides without a neighbour are outer walls. */
   neighbours(cell: number): readonly Link<S>[];
 }
@@ -113,6 +118,7 @@ export function compactGrid<S extends AnySide>(grid: MazeGrid<S>): { grid: MazeG
 
 /** Sides of `cell` on the outer boundary (no neighbour), in the grid's side order. */
 export function outerSides<S extends AnySide>(grid: MazeGrid<S>, cell: number): S[] {
+  if (grid.outer) return [...grid.outer(cell)];
   const inner = grid.neighbours(cell).map((l) => l.side);
   // Only a square grid leaves its sides out.
   return (grid.sides ?? (SIDES as readonly AnySide[] as readonly S[])).filter((s) => !inner.includes(s));
@@ -121,7 +127,7 @@ export function outerSides<S extends AnySide>(grid: MazeGrid<S>, cell: number): 
 /** Removes the wall between `cell` and its neighbour `link`, on both sides. */
 export function carve(cells: number[], cell: number, link: Link<AnySide>): void {
   cells[cell] &= ~SIDE_BITS[link.side];
-  cells[link.cell] &= ~SIDE_BITS[ACROSS[link.side]];
+  cells[link.cell] &= ~SIDE_BITS[link.back ?? ACROSS[link.side as Side | HexSide]];
 }
 
 /** Neighbours reachable from `cell` (no wall on this cell's side between them). */

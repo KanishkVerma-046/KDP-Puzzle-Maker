@@ -159,6 +159,11 @@ qualified) before launch, and again before ads go live. `/cookies` was merged in
     mazes” in `tool-guides/book-builder.mdx`; the “Cell shape” field (maker and book) and its
     hints (`cellStyleHint`), `hexRefusal`, `HEX_SHAPE_REFUSAL` and the hexagon words
     (`lib/tools/maze.ts`); the hexagon fit message in `lib/pdf/maze.ts`
+  - Circular mazes (R21): “Make a circular maze” in `tool-guides/maze-generator.mdx` and
+    “Circular mazes” in `tool-guides/book-builder.mdx`; the “Circular (rings)” choice, “Rings”
+    slider, “Top and bottom” and their hints, `cellRefusal` (also now names two changes
+    together for hexagons) and `cellShapeRefusal` (`lib/tools/maze.ts`); the circular fit
+    message in `lib/pdf/maze.ts`; the builder's rings hint (`SectionCard.tsx`)
   - Home page: `src/content/pages/home.mdx` (and the section copy in `src/pages/index.astro`)
   - Book front matter: `src/content/book/how-to-play.json`
   - About, Contact and the legal pages (Stockade house style, 24 November 2026):

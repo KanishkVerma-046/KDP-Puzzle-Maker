@@ -13,6 +13,7 @@ import { TextInput } from '@components/ui/TextInput';
 import { withUnit } from '@lib/kdp';
 import { creditDefault } from '@lib/pdf/fit';
 import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints } from '@lib/puzzles';
+import { MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
 import { MAZE_MIN_CELL_IN } from '@lib/puzzles/maze/presets';
 import { MAZE_SHAPE_MIN } from '@lib/puzzles/maze/shape';
 import { SHAPE_IDS, SHAPE_NAMES } from '@lib/puzzles/wordsearch/shapes';
@@ -21,7 +22,7 @@ import {
   ALGORITHM_LABELS,
   AUDIENCE_LABELS,
   endpointHint,
-  ENDPOINT_LABELS,
+  endpointLabel,
   CELL_STYLE_OPTIONS,
   cellStyleHint,
   cellsWord,
@@ -92,7 +93,7 @@ function MazeSettings() {
         options={AUDIENCES}
         value={s.audience}
         onChange={setAudience}
-        hint={s.cellStyle ? AUDIENCE_HINT[s.audience].replace('Squares', 'Openings') : AUDIENCE_HINT[s.audience]}
+        hint={s.cellStyle ? AUDIENCE_HINT[s.audience].replace('Squares', s.cellStyle === 'circle' ? 'Paths' : 'Openings') : AUDIENCE_HINT[s.audience]}
         fullWidth
       />
 
@@ -130,31 +131,47 @@ function MazeSettings() {
       <fieldset class="flex flex-col gap-3" disabled={lim === null}>
         <legend class="mb-1">
           <FieldLabel as="span" disabled={lim === null}>
-            Size in {cellsWord(s.cellStyle)}
+            Size in {s.cellStyle === 'circle' ? 'rings' : cellsWord(s.cellStyle)}
           </FieldLabel>
         </legend>
-        <Field id="maze-cols" label="Across">
-          <Range
-            name="cols"
-            min={MAZE_LIMITS.minSize}
-            max={Math.max(max(lim?.cols ?? s.cols), s.cols)}
-            value={s.cols}
-            unit="across"
-            aria-describedby="maze-size-hint"
-            onValueChange={(cols) => update({ cols })}
-          />
-        </Field>
-        <Field id="maze-rows" label="Down">
-          <Range
-            name="rows"
-            min={MAZE_LIMITS.minSize}
-            max={Math.max(max(lim?.rows ?? s.rows), s.rows)}
-            value={s.rows}
-            unit="down"
-            aria-describedby="maze-size-hint"
-            onValueChange={(rows) => update({ rows })}
-          />
-        </Field>
+        {s.cellStyle === 'circle' ? (
+          <Field id="maze-rings" label="Rings">
+            <Range
+              name="rings"
+              min={MIN_CIRCLE_RINGS}
+              max={Math.max(lim?.rows ?? s.rings!, s.rings!)}
+              value={s.rings!}
+              unit="rings"
+              aria-describedby="maze-size-hint"
+              onValueChange={(rings) => update({ rings })}
+            />
+          </Field>
+        ) : (
+          <>
+            <Field id="maze-cols" label="Across">
+              <Range
+                name="cols"
+                min={MAZE_LIMITS.minSize}
+                max={Math.max(max(lim?.cols ?? s.cols), s.cols)}
+                value={s.cols}
+                unit="across"
+                aria-describedby="maze-size-hint"
+                onValueChange={(cols) => update({ cols })}
+              />
+            </Field>
+            <Field id="maze-rows" label="Down">
+              <Range
+                name="rows"
+                min={MAZE_LIMITS.minSize}
+                max={Math.max(max(lim?.rows ?? s.rows), s.rows)}
+                value={s.rows}
+                unit="down"
+                aria-describedby="maze-size-hint"
+                onValueChange={(rows) => update({ rows })}
+              />
+            </Field>
+          </>
+        )}
         {sizeHint.value && <FieldHint id="maze-size-hint">{sizeHint.value}</FieldHint>}
       </fieldset>
 
@@ -171,7 +188,7 @@ function MazeSettings() {
           <RadioGroup<MazeEndpoints>
             name="maze-endpoints"
             legend="Start and Finish"
-            options={MAZE_ENDPOINTS.map((value) => ({ value, label: ENDPOINT_LABELS[value].label, hint: endpointHint(value, s.shape, s.cellStyle) }))}
+            options={MAZE_ENDPOINTS.map((value) => ({ value, label: endpointLabel(value, s.cellStyle), hint: endpointHint(value, s.shape, s.cellStyle) }))}
             value={s.endpoints}
             onChange={(endpoints) => update({ endpoints })}
           />

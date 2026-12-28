@@ -5,6 +5,7 @@ import {
   mazeDrawing,
   printableLayout,
   SHADES,
+  svgPathData,
   type PdfFontId,
   type Point,
   type PrintablePageSize,
@@ -44,10 +45,12 @@ export interface MazePageMaze {
   /** Wall segments, square-capped, all one width. */
   walls: MazeLine[];
   wallWidth: number;
-  /** A hex maze's walls are round-capped. */
+  /** A circular maze's walls along the circles, as SVG path data. */
+  arcs?: string;
+  /** A hex or circular maze's walls are round-capped. */
   wallCap?: 'round';
   /** The solution through the openings and cell centres, in the answer grey; null on the puzzle page. */
-  path: { points: Point[]; width: number } | null;
+  path: { points: Point[]; width: number; d?: string } | null;
   /** Start and Finish arrows: a butt-capped shaft and a filled head (tip first). */
   arrows: { shaft: MazeLine & { width: number }; head: [Point, Point, Point] }[];
 }
@@ -111,7 +114,8 @@ export function mazePage(
       walls: drawing.walls.map((w) => line(w.from, w.to)),
       wallWidth: drawing.wallWidth,
       ...(drawing.wallCap === 'round' && { wallCap: 'round' as const }),
-      path: drawing.path && { points: drawing.path.points.map(pt), width: drawing.path.width },
+      path: drawing.path && { points: drawing.path.points.map(pt), width: drawing.path.width, ...(drawing.path.commands && { d: svgPathData(drawing.path.commands, height) }) },
+      ...(drawing.arcs && { arcs: svgPathData(drawing.arcs, height) }),
       arrows: drawing.markers.map((m) => ({ shaft: { ...line(m.shaft.from, m.shaft.to), width: m.shaft.width }, head: [pt(m.head[0]), pt(m.head[1]), pt(m.head[2])] })),
     });
     for (const m of drawing.markers) text(m.label, 'marker');

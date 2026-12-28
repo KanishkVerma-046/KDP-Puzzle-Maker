@@ -277,6 +277,13 @@ generateMaze({
   (`'SE'`) or the farthest `hexOnEdge` cell. `toHexWallSegments` gives one line per standing
   side, in cell widths. Not with `shape`. `settings.cellStyle` is absent for squares, which draw
   the same RNG numbers as before (no outputVersion change).
+- `cellStyle: 'circle'` (R21, `maze/circle.ts`): a centre cell of radius 1 and `rings - 1` rings
+  one unit deep; `cols` = `rows` = the number of rings. Ring 1 has 6 cells; a ring doubles when
+  the doubled cells would still be a unit of arc wide, so every passage is at least one unit.
+  Sides IN, CW, CCW, OUT… (`CIRCLE_BITS`; the centre has six ways out), links carry `back`.
+  Openings are `rim: true` on the outer circle: Start first cell clockwise of the top; Finish
+  opposite ('corners') or the farthest outer cell of the lower half. `toCircleWalls` gives arcs
+  and radial lines (angles from the top, clockwise). Not with `shape`; no outputVersion change.
 - `verifyMaze(maze)` → `{ ok, problems }`: walls agree between neighbours; outer boundary
   closed except at the two openings; spanning tree (all cells reachable from cell 0,
   passages = cells − 1); start/end/openings follow the endpoints rule; solution starts

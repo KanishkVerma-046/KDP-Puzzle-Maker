@@ -1,3 +1,4 @@
+import { mazeRings } from '@lib/puzzles/maze/presets';
 import { batch, computed, signal } from '@preact/signals';
 import { isAbort, toolError, type ToolError } from '@components/generator/errors';
 import { exportBookPdf, prefetchPdf, readBookFont, saveFile } from '@components/generator/pdf-download';
@@ -337,8 +338,9 @@ function setCellStyle(id: string, style: string): void {
     ...spec.value,
     sections: spec.value.sections.map((s) => {
       if (s.id !== id || s.type !== 'maze') return s;
-      const { cellStyle: _, ...rest } = s;
-      return style === 'hex' ? { ...rest, cellStyle: 'hex' } : rest;
+      const { cellStyle: _, rings: __, ...rest } = s;
+      if (style === 'hex') return { ...rest, cellStyle: style };
+      return style === 'circle' ? { ...rest, cellStyle: style, rings: mazeRings[s.audience][s.difficulty] } : rest;
     }),
   });
 }

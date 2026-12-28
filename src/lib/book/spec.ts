@@ -1,10 +1,10 @@
 import { getTrim, INK_PAPERS, withArticle, PAPERBACK_TRIMS, type InkPaperId, type MarginProfile } from '@lib/kdp';
 import { SELLER_FONT_NAME_MAX } from '@lib/pdf/seller-font';
 import { DEFAULT_ANSWER_STYLE, WORD_SEARCH_ANSWER_STYLES, type LargePrintAnswers, type PageNumberPosition, type WordSearchAnswerStyle } from '@lib/pdf/fit';
-import type { MazeAlgorithm, MazeAudience, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
+import type { MazeAlgorithm, MazeAudience, MazeCellStyle, MazeDifficulty, MazeEndpoints, SudokuDifficulty, SudokuGridSize, WordSearchDifficulty } from '@lib/puzzles';
 // Leaf modules, not the @lib/puzzles barrel: the engines stay out of page code.
-import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS } from '@lib/puzzles/maze/limits';
-import { mazePresetFor } from '@lib/puzzles/maze/presets';
+import { MAX_MAZE_SIZE, MAZE_ALGORITHMS, MAZE_ENDPOINTS, MIN_CIRCLE_RINGS } from '@lib/puzzles/maze/limits';
+import { mazePresetFor, mazeRings } from '@lib/puzzles/maze/presets';
 import { FOUR_BY_FOUR_GRID_COUNT, DIFFICULTIES as SUDOKU_LEVELS, SUDOKU_GRID_SIZES, sudokuDifficultiesFor } from '@lib/puzzles/sudoku/bands';
 import { MAX_GRID_SIZE, MIN_GRID_SIZE } from '@lib/puzzles/wordsearch/limits';
 import { isShapeId, SHAPE_IDS, type ShapeId } from '@lib/puzzles/wordsearch/shapes';
@@ -141,8 +141,10 @@ export interface MazeSectionSpec extends SectionCommon {
   endpoints: MazeEndpoints;
   /** Only the squares inside this shape; absent, the whole rectangle. */
   shape?: ShapeId;
-  /** Hexagonal cells; absent, squares. */
-  cellStyle?: 'hex';
+  /** Hexagonal cells or circular rings; absent, squares. */
+  cellStyle?: MazeCellStyle;
+  /** A circular maze's size; only with 'circle' (`size` then keeps the squares' size). */
+  rings?: number;
 }
 
 export type SectionSpec = WordSearchSectionSpec | SudokuSectionSpec | MazeSectionSpec;
@@ -487,8 +489,12 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
     const difficulty = r.oneOf(raw, 'difficulty', `${at}.difficulty`, (d as MazeSectionSpec).difficulty, MAZE_LEVELS, `${name}: choose easy, medium or hard.`);
     const level = mazeLevel(audience, difficulty);
     const shape = readShape(r, raw, at, `${name}: the maze shape must be ${SHAPE_IDS.join(', ')}, or left out for a rectangle.`);
-    const cellStyle = raw.cellStyle === 'hex' ? raw.cellStyle : undefined;
-    if (raw.cellStyle !== undefined && !cellStyle) r.issue(`${at}.cellStyle`, `${name}: the cell shape must be “hex”, or left out for squares.`);
+    const cellStyle = raw.cellStyle === 'hex' || raw.cellStyle === 'circle' ? raw.cellStyle : undefined;
+    if (raw.cellStyle !== undefined && !cellStyle) r.issue(`${at}.cellStyle`, `${name}: the cell shape must be “hex” or “circle”, or left out for squares.`);
+    const rings =
+      cellStyle === 'circle'
+        ? r.field(raw, 'rings', `${at}.rings`, mazeRings[audience][difficulty], (v): v is number => isWhole(v, MIN_CIRCLE_RINGS, MAX_MAZE_SIZE), `${name}: the number of rings must be a whole number from ${MIN_CIRCLE_RINGS} to ${MAX_MAZE_SIZE}.`)
+        : undefined;
     const { minSize } = MAZE_LIMITS;
     const size = r.field(
       raw,
@@ -508,6 +514,7 @@ function readSection(r: Reader, raw: unknown, i: number, id: string): SectionSpe
       endpoints: r.oneOf(raw, 'endpoints', `${at}.endpoints`, level.endpoints, MAZE_ENDPOINTS, `${name}: Start and Finish must be “corners” or “farthest”.`),
       ...(shape && { shape }),
       ...(cellStyle && { cellStyle }),
+      ...(rings !== undefined && { rings }),
     };
   }
 

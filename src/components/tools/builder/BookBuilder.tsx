@@ -230,7 +230,7 @@ function BookPart() {
           <Switch
             id={builderId('largePrint')}
             label="Large print"
-            hint={`Our large-print standard: every letter and word at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible${spec.titleFont ? ' (titles and headings in your own font)' : ''}.`}
+            hint={`Our large-print standard: letters and words at ${withUnit(LARGE_PRINT_MIN_FONT_PT, 'pt')} or larger, in Atkinson Hyperlegible${spec.titleFont ? ' (titles and headings in your own font)' : ''}. Compact answer grids and the credit line can be smaller.`}
             checked={spec.largePrint}
             onChange={(e) => state.update({ largePrint: e.currentTarget.checked })}
           />
